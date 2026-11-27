@@ -27,10 +27,11 @@ export const useResolvedSharepointConfig = (spConfigRef, projectId) => {
         ? {
             ...resolvedCred.data,
             configuration_uuid: resolvedCred.uuid,
-            configuration_project_id: credProjectId,
+            // The project the list reports for the credential, never a guess
+            configuration_project_id: resolvedCred.project_id,
           }
         : null,
-    [resolvedCred, credProjectId],
+    [resolvedCred],
   );
 
   const oauthEndpoint = spConfig?.oauth_discovery_endpoint ?? '';

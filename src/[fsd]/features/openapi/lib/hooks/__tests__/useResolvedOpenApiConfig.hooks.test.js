@@ -17,6 +17,7 @@ vi.mock('@/api/configurations', () => ({
 const CREDENTIAL = {
   uuid: 'uuid-1',
   elitea_title: 'api',
+  project_id: 5,
   data: { oauth_discovery_endpoint: 'https://login.example.test/t' },
 };
 
@@ -33,9 +34,25 @@ describe('useResolvedOpenApiConfig', () => {
   });
 
   it('carries the personal project for a private credential', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: 77 }];
     const { result } = renderHook(() => useResolvedOpenApiConfig({ elitea_title: 'api', private: true }, 5));
 
     expect(result.current.openApiConfig.configuration_project_id).toBe(77);
+  });
+
+  it('carries the project of a shared credential, not the open project', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: 1 }];
+    const { result } = renderHook(() => useResolvedOpenApiConfig({ elitea_title: 'api' }, 5));
+
+    expect(result.current.openApiConfig.configuration_project_id).toBe(1);
+  });
+
+  it('omits the project when the credential row holds no project id', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: undefined }];
+    const { result } = renderHook(() => useResolvedOpenApiConfig({ elitea_title: 'api' }, 5));
+
+    expect(result.current.openApiConfig.configuration_uuid).toBe('uuid-1');
+    expect(result.current.openApiConfig.configuration_project_id).toBeUndefined();
   });
 
   it('resolves nothing when the credential is not found', () => {

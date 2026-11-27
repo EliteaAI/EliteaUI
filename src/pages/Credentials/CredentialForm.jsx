@@ -228,10 +228,12 @@ const CredentialForm = memo(props => {
   }, [isFormDirty]);
   const configurationUuid = CredentialProbeHelpers.getProbeConfigurationUuid(credentialDetails, isFormDirty);
   // The sign-in names the saved credential, so the server reads its secret and the form never sends one.
-  // A private credential lives in the personal project.
-  const referencedProjectId =
-    credentialDetails?.project_id ??
-    (credentialDetails?.settings?.private ? personal_project_id : selectedProjectId);
+  // Other unsaved edits keep the reference; a secret the user typed is sent as typed, with no reference.
+  const signInConfigurationUuid = CredentialProbeHelpers.getSignInConfigurationUuid(
+    credentialDetails,
+    isFormDirty,
+    formikInitialValues?.settings?.client_secret,
+  );
   const configOAuth = useConfigOAuthModal({
     onSuccess: async () => {
       const saved = await storedLoginRef.current?.saveLogin({ isFormDirty: isFormDirtyRef.current });
@@ -248,8 +250,9 @@ const CredentialForm = memo(props => {
       scopes: credentialDetails?.settings?.scopes,
       oauth_app_id: credentialDetails?.settings?.oauth_app_id,
       credential_type: credentialDetails?.type,
-      configuration_uuid: configurationUuid,
-      configuration_project_id: configurationUuid ? referencedProjectId : undefined,
+      configuration_uuid: signInConfigurationUuid,
+      // Never a guess: a shared credential lives in another project than the open one
+      configuration_project_id: signInConfigurationUuid ? credentialDetails?.project_id : undefined,
     },
   });
 
