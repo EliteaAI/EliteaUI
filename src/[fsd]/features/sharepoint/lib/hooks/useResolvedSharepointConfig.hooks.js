@@ -22,8 +22,15 @@ export const useResolvedSharepointConfig = (spConfigRef, projectId) => {
   );
 
   const spConfig = useMemo(
-    () => (resolvedCred?.data ? { ...resolvedCred.data, configuration_uuid: resolvedCred.uuid } : null),
-    [resolvedCred],
+    () =>
+      resolvedCred?.data
+        ? {
+            ...resolvedCred.data,
+            configuration_uuid: resolvedCred.uuid,
+            configuration_project_id: credProjectId,
+          }
+        : null,
+    [resolvedCred, credProjectId],
   );
 
   const oauthEndpoint = spConfig?.oauth_discovery_endpoint ?? '';

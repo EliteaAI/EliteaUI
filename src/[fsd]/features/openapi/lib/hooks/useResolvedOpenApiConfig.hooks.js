@@ -21,8 +21,15 @@ export const useResolvedOpenApiConfig = (openApiConfigRef, projectId) => {
   );
 
   const openApiConfig = useMemo(
-    () => (resolvedCred?.data ? { ...resolvedCred.data, configuration_uuid: resolvedCred.uuid } : null),
-    [resolvedCred],
+    () =>
+      resolvedCred?.data
+        ? {
+            ...resolvedCred.data,
+            configuration_uuid: resolvedCred.uuid,
+            configuration_project_id: credProjectId,
+          }
+        : null,
+    [resolvedCred, credProjectId],
   );
 
   const oauthEndpoint = openApiConfig?.oauth_discovery_endpoint ?? '';
