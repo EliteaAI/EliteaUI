@@ -228,11 +228,11 @@ const CredentialForm = memo(props => {
   }, [isFormDirty]);
   const configurationUuid = CredentialProbeHelpers.getProbeConfigurationUuid(credentialDetails, isFormDirty);
   // The sign-in names the saved credential, so the server reads its secret and the form never sends one.
-  // Other unsaved edits keep the reference; a secret the user typed is sent as typed, with no reference.
+  // Unrelated unsaved edits keep the reference; a changed sign-in setting or a typed secret sends no reference.
   const signInConfigurationUuid = CredentialProbeHelpers.getSignInConfigurationUuid(
     credentialDetails,
     isFormDirty,
-    formikInitialValues?.settings?.client_secret,
+    formikInitialValues?.settings,
   );
   const configOAuth = useConfigOAuthModal({
     onSuccess: async () => {

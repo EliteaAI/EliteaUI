@@ -417,13 +417,27 @@ describe('CredentialForm sign-in by credential reference', () => {
     expect(mocks.oauthOptions.credentials.credential_type).toBe('teams');
   });
 
-  it('keeps the reference of a dirty form whose secret is still the saved one', () => {
+  it('keeps the reference of a dirty form when only an unrelated field changed', () => {
     mocks.isDirty = true;
     mocks.initialValues = SAVED;
-    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, client_id: 'edited' } } });
+    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, elitea_title: 'renamed' } } });
 
     expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
     expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(596);
+  });
+
+  it.each([
+    ['client_id', { client_id: 'edited' }],
+    ['the discovery endpoint', { oauth_discovery_endpoint: 'https://login.example.test/other' }],
+    ['the tenant', { tenant_id: 'tenant-2' }],
+    ['the scopes', { scopes: ['mail'] }],
+  ])('sends no reference when the user changed %s', (_name, extra) => {
+    mocks.isDirty = true;
+    mocks.initialValues = SAVED;
+    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, ...extra } } });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
   });
 
   it('sends the typed secret and no reference when the user changed the secret', () => {
