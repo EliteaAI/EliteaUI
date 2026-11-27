@@ -46,14 +46,12 @@ const resourceIndicatorFor = ({ resourceMetadata, authorizationEndpoint, usedDCR
 
 const VAULT_REFERENCE_PATTERN = /^\{\{secret\.[^}]+\}\}$/;
 
-const isVaultReference = value => typeof value === 'string' && VAULT_REFERENCE_PATTERN.test(value.trim());
-
 // The server resolves a vault reference only for a saved toolkit, so the browser never replays one.
 // A credential reference (uuid) stands for the stored secret; a DCR client has its own secret to send.
 const secretForRefresh = (tokenInfo, clientSecret) => {
   if (tokenInfo?.oauth_app_id) return undefined;
   if (tokenInfo?.configuration_uuid && !tokenInfo?.used_dcr) return undefined;
-  if (isVaultReference(clientSecret)) return undefined;
+  if (typeof clientSecret === 'string' && VAULT_REFERENCE_PATTERN.test(clientSecret.trim())) return undefined;
   return clientSecret || undefined;
 };
 

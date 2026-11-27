@@ -383,3 +383,61 @@ describe('CredentialForm stored Microsoft login', () => {
     });
   });
 });
+
+describe('CredentialForm sign-in by credential reference', () => {
+  const SAVED = {
+    id: 5,
+    project_id: 596,
+    type: 'teams',
+    uuid: 'uuid-5',
+    has_test_connection: true,
+    settings: { client_id: 'c', client_secret: '{{secret.teams_secret}}' },
+  };
+
+  beforeEach(() => {
+    mocks.isDirty = false;
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection: vi.fn(), isTestingConnection: false });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('passes the reference of a saved credential with a clean form', () => {
+    renderForm({ credentialDetails: SAVED });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(596);
+    expect(mocks.oauthOptions.credentials.credential_type).toBe('teams');
+  });
+
+  it('passes no reference when the form has unsaved edits', () => {
+    mocks.isDirty = true;
+    renderForm({ credentialDetails: SAVED });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it('passes no reference for a credential that is not saved yet', () => {
+    renderForm({ credentialDetails: { ...SAVED, uuid: undefined, id: undefined, project_id: undefined } });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it('falls back to the personal project for a private credential with no project id', () => {
+    renderForm({
+      credentialDetails: { ...SAVED, project_id: undefined, settings: { ...SAVED.settings, private: true } },
+    });
+
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(1);
+  });
+
+  it('falls back to the selected project for a team credential with no project id', () => {
+    renderForm({ credentialDetails: { ...SAVED, project_id: undefined } });
+
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(7);
+  });
+});

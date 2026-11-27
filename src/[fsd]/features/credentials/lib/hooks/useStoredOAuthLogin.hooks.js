@@ -110,6 +110,8 @@ export const useStoredOAuthLogin = ({
       client_secret: credential?.data?.client_secret,
       scopes: credential?.data?.scopes,
       credential_type: configurationType,
+      configuration_uuid: credential?.uuid,
+      configuration_project_id: credential?.uuid ? credProjectId : undefined,
     },
   });
 

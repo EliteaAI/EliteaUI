@@ -188,6 +188,27 @@ describe('useStoredOAuthLogin', () => {
     expect(mocks.logout).toHaveBeenCalledWith(`uuid-1:${AUTHORITY}`);
   });
 
+  it('signs in by the reference of the credential, not by its vault reference', () => {
+    render();
+
+    expect(mocks.modalOptions.credentials.configuration_uuid).toBe('uuid-1');
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBe(77);
+    expect(mocks.modalOptions.credentials.credential_type).toBe('dataverse');
+  });
+
+  it('references the team project for a team credential', () => {
+    render({ elitea_title: 'onecrm_dataverse', private: false });
+
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBe(5);
+  });
+
+  it('sends no reference while the credential is not loaded', () => {
+    mocks.items = [];
+    render();
+
+    expect(mocks.modalOptions.credentials.configuration_uuid).toBeUndefined();
+  });
+
   it('suppresses the generic modal toast so success is reported only after saving', () => {
     render();
     expect(mocks.modalOptions.showSuccessToast).toBe(false);
