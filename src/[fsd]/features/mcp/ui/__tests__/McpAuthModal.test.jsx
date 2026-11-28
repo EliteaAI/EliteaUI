@@ -467,6 +467,45 @@ describe('McpAuthModal popup after a failed authorization (#6688)', () => {
   });
 });
 
+describe('McpAuthModal passes the credential reference to the OAuth flow', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('hands credentialRef to startMcpAuthFlow', async () => {
+    vi.spyOn(window, 'open').mockReturnValue({
+      closed: false,
+      close: vi.fn(),
+      location: { href: 'about:blank' },
+    });
+    startMcpAuthFlow.mockResolvedValue({});
+    const credentialRef = { configurationUuid: 'u1', configurationProjectId: 5, credentialType: 'teams' };
+    render(
+      <ThemeProvider theme={theme}>
+        <McpAuthModal
+          open
+          serverUrl="https://mcp.example.com"
+          tokenStorageKey="u1:https://mcp.example.com"
+          mcpAuthMetadata={{
+            authServers: ['https://mcp.example.com'],
+            oauthAuthorizationServer: findServerMetadata('Miro'),
+            providedSettings: undefined,
+            resourceScopes: undefined,
+            protectedResource: undefined,
+          }}
+          projectId={2}
+          credentialRef={credentialRef}
+          onClose={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+    await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
+    expect(startMcpAuthFlow).toHaveBeenCalledWith(expect.objectContaining({ credentialRef }));
+  });
+});
+
 describe('McpAuthModal passes the protected resource to the OAuth flow (#6688)', () => {
   afterEach(() => vi.restoreAllMocks());
 

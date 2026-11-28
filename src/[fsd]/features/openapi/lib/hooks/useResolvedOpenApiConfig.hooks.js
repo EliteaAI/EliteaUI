@@ -21,7 +21,15 @@ export const useResolvedOpenApiConfig = (openApiConfigRef, projectId) => {
   );
 
   const openApiConfig = useMemo(
-    () => (resolvedCred?.data ? { ...resolvedCred.data, configuration_uuid: resolvedCred.uuid } : null),
+    () =>
+      resolvedCred?.data
+        ? {
+            ...resolvedCred.data,
+            configuration_uuid: resolvedCred.uuid,
+            // The project the list reports for the credential, never a guess
+            configuration_project_id: resolvedCred.project_id,
+          }
+        : null,
     [resolvedCred],
   );
 

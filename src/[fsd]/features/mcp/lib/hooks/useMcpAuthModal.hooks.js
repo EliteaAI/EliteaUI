@@ -272,6 +272,8 @@ export const useMcpAuthModal = (options = {}) => {
  * @param {string} [options.credentials.client_id] - OAuth client ID from credential settings
  * @param {string} [options.credentials.client_secret] - OAuth client secret from credential settings
  * @param {string|string[]} [options.credentials.scopes] - OAuth scopes from credential settings
+ * @param {string} [options.credentials.configuration_uuid] - Saved credential: sign in by reference, no secret sent
+ * @param {number} [options.credentials.configuration_project_id] - Project that holds the saved credential
  * @param {boolean} [options.showSuccessToast=true] - Set false when onSuccess reports the outcome itself
  * @param {number} [options.projectId] - Project owning the credential; vault references resolve only there
  */
@@ -329,6 +331,18 @@ export const useConfigOAuthModal = (options = {}) => {
     setTokenStorageKey('');
   }, []);
 
+  const credentialUuid = credentials?.configuration_uuid;
+  const referencedProjectId = credentials?.configuration_project_id;
+  const credentialType = credentials?.credential_type;
+  // A saved credential is signed in by its reference, so the vault reference of the form is never sent
+  const credentialRef = useMemo(
+    () =>
+      credentialUuid
+        ? { configurationUuid: credentialUuid, configurationProjectId: referencedProjectId, credentialType }
+        : undefined,
+    [credentialUuid, referencedProjectId, credentialType],
+  );
+
   const getModalProps = useCallback(
     () => ({
       open: showModal && mcpAuthMetadata !== null,
@@ -340,6 +354,7 @@ export const useConfigOAuthModal = (options = {}) => {
       formScopes: credentials?.scopes,
       oauthAppId: credentials?.oauth_app_id || undefined,
       oauthAppCredentialType: credentials?.credential_type,
+      credentialRef,
       projectId,
       toolkitId: toolkitId || undefined,
       toolkitType: undefined,
@@ -357,6 +372,7 @@ export const useConfigOAuthModal = (options = {}) => {
       credentials?.scopes,
       credentials?.oauth_app_id,
       credentials?.credential_type,
+      credentialRef,
       projectId,
       toolkitId,
       handleCloseModal,

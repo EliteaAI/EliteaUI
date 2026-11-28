@@ -134,3 +134,47 @@ describe('useConfigOAuthModal success toast', () => {
     expect(ownProject.current.getModalProps().projectId).toBe(82);
   });
 });
+
+describe('useConfigOAuthModal credential reference', () => {
+  const credentials = {
+    client_id: 'own-client',
+    client_secret: '{{secret.teams_client_secret}}',
+    configuration_uuid: 'cfg-uuid-1',
+    configuration_project_id: 42,
+    credential_type: 'teams',
+  };
+
+  it('hands the saved credential reference to the modal', () => {
+    const { result } = renderHook(() => useConfigOAuthModal({ credentials }));
+
+    expect(result.current.getModalProps().credentialRef).toEqual({
+      configurationUuid: 'cfg-uuid-1',
+      configurationProjectId: 42,
+      credentialType: 'teams',
+    });
+  });
+
+  it('hands no reference to the modal for a credential without a uuid', () => {
+    const { result } = renderHook(() =>
+      useConfigOAuthModal({ credentials: { ...credentials, configuration_uuid: undefined } }),
+    );
+
+    expect(result.current.getModalProps().credentialRef).toBeUndefined();
+  });
+
+  it('hands no reference to the modal without credentials', () => {
+    const { result } = renderHook(() => useConfigOAuthModal({}));
+
+    expect(result.current.getModalProps().credentialRef).toBeUndefined();
+  });
+
+  it('follows a change of the credential uuid', () => {
+    const { result, rerender } = renderHook(props => useConfigOAuthModal({ credentials: props }), {
+      initialProps: credentials,
+    });
+
+    rerender({ ...credentials, configuration_uuid: 'cfg-uuid-2' });
+
+    expect(result.current.getModalProps().credentialRef.configurationUuid).toBe('cfg-uuid-2');
+  });
+});

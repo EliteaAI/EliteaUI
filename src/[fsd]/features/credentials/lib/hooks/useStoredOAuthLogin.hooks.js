@@ -110,6 +110,9 @@ export const useStoredOAuthLogin = ({
       client_secret: credential?.data?.client_secret,
       scopes: credential?.data?.scopes,
       credential_type: configurationType,
+      configuration_uuid: credential?.uuid,
+      // The project the list reports for the credential; a shared one is not in credProjectId
+      configuration_project_id: credential?.uuid ? credential.project_id : undefined,
     },
   });
 

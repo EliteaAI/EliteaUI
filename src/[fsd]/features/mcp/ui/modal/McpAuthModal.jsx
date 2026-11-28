@@ -70,6 +70,9 @@ const McpAuthModal = memo(props => {
     oauthAppId,
     // Credential type (teams/outlook/sharepoint) the server checks the app serves
     oauthAppCredentialType,
+    // { configurationUuid, configurationProjectId, credentialType } of a saved credential: the backend
+    // reads its stored secret, so the form's vault reference is not sent
+    credentialRef,
     projectId,
     toolkitId,
     toolkitType, // Pre-built MCP type (e.g., 'mcp_github') - used as storage key
@@ -291,6 +294,7 @@ const McpAuthModal = memo(props => {
         toolkitId,
         oauthAppId: effectiveOAuthAppId,
         credentialType: effectiveCredentialType,
+        credentialRef,
         // Pass toolkitType for pre-built MCPs so tokens are stored under toolkitType key
         toolkitType: isPrebuildMcp ? toolkitType : undefined,
         saveLogin,
@@ -354,6 +358,7 @@ const McpAuthModal = memo(props => {
     saveCredentials,
     effectiveOAuthAppId,
     effectiveCredentialType,
+    credentialRef,
   ]);
 
   const onClientIdChange = useCallback(e => {
