@@ -46,5 +46,7 @@ export const getSignInConfigurationUuid = (credentialDetails, isDirty, savedSett
   const settings = credentialDetails?.settings;
   const secret = settings?.client_secret;
   if (typeof secret !== 'string' || secret === '') return undefined;
-  return SIGN_IN_SETTING_KEYS.every(key => sameSetting(settings?.[key], savedSettings?.[key])) ? uuid : undefined;
+  return SIGN_IN_SETTING_KEYS.every(key => sameSetting(settings?.[key], savedSettings?.[key]))
+    ? uuid
+    : undefined;
 };
