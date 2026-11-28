@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   useCreateConfiguration: vi.fn(),
   handleConfigAuthRequired: vi.fn(),
   isDirty: false,
+  initialValues: undefined,
   oauthOptions: null,
   browserLoggedIn: false,
   storedLogin: { hasStoredLogin: false, saveLogin: vi.fn(), removeLogin: vi.fn() },
@@ -20,7 +21,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Heavy collaborators; this test reads what the form passes to the test connection and renders for errors
-vi.mock('formik', () => ({ useFormikContext: () => ({ setFieldValue: vi.fn() }) }));
+vi.mock('formik', () => ({
+  useFormikContext: () => ({ setFieldValue: vi.fn(), initialValues: mocks.initialValues }),
+}));
 vi.mock('react-redux', () => ({ useSelector: () => ({ personal_project_id: 1 }) }));
 vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams()] }));
 vi.mock('@/ComponentsLib/Tooltip', () => ({
@@ -33,6 +36,7 @@ vi.mock('@/[fsd]/features/credentials/lib/constants', () => ({
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async importOriginal => ({
   ...(await importOriginal()),
   CredentialProbeHelpers: {
+    ...(await importOriginal()).CredentialProbeHelpers,
     getProbeConfigurationUuid: (details, dirty) => (dirty ? undefined : details?.uuid),
   },
 }));
@@ -381,5 +385,94 @@ describe('CredentialForm stored Microsoft login', () => {
 
       expect(onTestConnection).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('CredentialForm sign-in by credential reference', () => {
+  const SAVED = {
+    id: 5,
+    project_id: 596,
+    type: 'teams',
+    uuid: 'uuid-5',
+    has_test_connection: true,
+    settings: { client_id: 'c', client_secret: '{{secret.teams_secret}}' },
+  };
+
+  beforeEach(() => {
+    mocks.isDirty = false;
+    mocks.initialValues = undefined;
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection: vi.fn(), isTestingConnection: false });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('passes the reference of a saved credential with a clean form', () => {
+    renderForm({ credentialDetails: SAVED });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(596);
+    expect(mocks.oauthOptions.credentials.credential_type).toBe('teams');
+  });
+
+  it('keeps the reference of a dirty form when only an unrelated field changed', () => {
+    mocks.isDirty = true;
+    mocks.initialValues = SAVED;
+    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, elitea_title: 'renamed' } } });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBe(596);
+  });
+
+  it.each([
+    ['client_id', { client_id: 'edited' }],
+    ['the discovery endpoint', { oauth_discovery_endpoint: 'https://login.example.test/other' }],
+    ['the tenant', { tenant_id: 'tenant-2' }],
+    ['the scopes', { scopes: ['mail'] }],
+  ])('sends no reference when the user changed %s', (_name, extra) => {
+    mocks.isDirty = true;
+    mocks.initialValues = SAVED;
+    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, ...extra } } });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it('sends the typed secret and no reference when the user changed the secret', () => {
+    mocks.isDirty = true;
+    mocks.initialValues = SAVED;
+    renderForm({ credentialDetails: { ...SAVED, settings: { ...SAVED.settings, client_secret: 'typed' } } });
+
+    expect(mocks.oauthOptions.credentials.client_secret).toBe('typed');
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it('sends no reference when a dirty form has no saved secret to compare with', () => {
+    mocks.isDirty = true;
+    renderForm({ credentialDetails: SAVED });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+  });
+
+  it('passes no reference for a credential that is not saved yet', () => {
+    renderForm({ credentialDetails: { ...SAVED, uuid: undefined, id: undefined, project_id: undefined } });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBeUndefined();
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it.each([
+    ['a private credential', { private: true }],
+    ['a team credential', {}],
+  ])('omits the project of %s when the details hold no project id', (_name, extra) => {
+    renderForm({
+      credentialDetails: { ...SAVED, project_id: undefined, settings: { ...SAVED.settings, ...extra } },
+    });
+
+    expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
+    expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
   });
 });

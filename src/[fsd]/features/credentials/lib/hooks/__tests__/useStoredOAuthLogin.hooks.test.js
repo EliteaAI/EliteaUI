@@ -60,6 +60,7 @@ const AUTHORITY = 'https://login.microsoftonline.com/tenant-1';
 const CREDENTIAL = {
   id: 3094,
   uuid: 'uuid-1',
+  project_id: 77,
   elitea_title: 'onecrm_dataverse',
   data: { url: 'https://org.crm4.dynamics.com', client_id: 'client-1', client_secret: '{{secret.s}}' },
 };
@@ -186,6 +187,43 @@ describe('useStoredOAuthLogin', () => {
     expect(mocks.toastError).toHaveBeenCalledWith('Could not save the login to the credential.');
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
     expect(mocks.logout).toHaveBeenCalledWith(`uuid-1:${AUTHORITY}`);
+  });
+
+  it('signs in by the reference of the credential, not by its vault reference', () => {
+    render();
+
+    expect(mocks.modalOptions.credentials.configuration_uuid).toBe('uuid-1');
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBe(77);
+    expect(mocks.modalOptions.credentials.credential_type).toBe('dataverse');
+  });
+
+  it('references the team project for a team credential', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: 5 }];
+    render({ elitea_title: 'onecrm_dataverse', private: false });
+
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBe(5);
+  });
+
+  it('references the project of a shared credential, not the open project', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: 1 }];
+    render({ elitea_title: 'onecrm_dataverse', private: false });
+
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBe(1);
+  });
+
+  it('omits the project when the credential row holds no project id', () => {
+    mocks.items = [{ ...CREDENTIAL, project_id: undefined }];
+    render({ elitea_title: 'onecrm_dataverse', private: false });
+
+    expect(mocks.modalOptions.credentials.configuration_uuid).toBe('uuid-1');
+    expect(mocks.modalOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+
+  it('sends no reference while the credential is not loaded', () => {
+    mocks.items = [];
+    render();
+
+    expect(mocks.modalOptions.credentials.configuration_uuid).toBeUndefined();
   });
 
   it('suppresses the generic modal toast so success is reported only after saving', () => {

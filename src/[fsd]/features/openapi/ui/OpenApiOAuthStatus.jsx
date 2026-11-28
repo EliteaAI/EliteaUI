@@ -52,6 +52,9 @@ const OpenApiOAuthStatus = memo(() => {
     client_id: config?.client_id,
     client_secret: config?.client_secret,
     scopes: config?.scope,
+    credential_type: 'openapi',
+    configuration_uuid: config?.configuration_uuid,
+    configuration_project_id: config?.configuration_project_id,
   };
 
   const configOAuth = useConfigOAuthModal({ credentials, toolkitId: values?.id });

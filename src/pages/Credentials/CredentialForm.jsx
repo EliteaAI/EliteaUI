@@ -221,6 +221,19 @@ const CredentialForm = memo(props => {
   const onTestConnectionRef = useRef();
   const storedLoginRef = useRef();
   const isFormDirtyRef = useRef(false);
+  // A saved credential with no unsaved edits is tested by reference; anything else by the typed values
+  const isFormDirty = useFormDirtyExcluding();
+  useEffect(() => {
+    isFormDirtyRef.current = isFormDirty;
+  }, [isFormDirty]);
+  const configurationUuid = CredentialProbeHelpers.getProbeConfigurationUuid(credentialDetails, isFormDirty);
+  // The sign-in names the saved credential, so the server reads its secret and the form never sends one.
+  // Unrelated unsaved edits keep the reference; a changed sign-in setting or a typed secret sends no reference.
+  const signInConfigurationUuid = CredentialProbeHelpers.getSignInConfigurationUuid(
+    credentialDetails,
+    isFormDirty,
+    formikInitialValues?.settings,
+  );
   const configOAuth = useConfigOAuthModal({
     onSuccess: async () => {
       const saved = await storedLoginRef.current?.saveLogin({ isFormDirty: isFormDirtyRef.current });
@@ -237,6 +250,9 @@ const CredentialForm = memo(props => {
       scopes: credentialDetails?.settings?.scopes,
       oauth_app_id: credentialDetails?.settings?.oauth_app_id,
       credential_type: credentialDetails?.type,
+      configuration_uuid: signInConfigurationUuid,
+      // Never a guess: a shared credential lives in another project than the open one
+      configuration_project_id: signInConfigurationUuid ? credentialDetails?.project_id : undefined,
     },
   });
 
@@ -304,10 +320,6 @@ const CredentialForm = memo(props => {
   const onCloseLogoutModal = useCallback(() => {
     setShowLogoutModal(false);
   }, []);
-  // A saved credential with no unsaved edits is tested by reference; anything else by the typed values
-  const isFormDirty = useFormDirtyExcluding();
-  isFormDirtyRef.current = isFormDirty;
-  const configurationUuid = CredentialProbeHelpers.getProbeConfigurationUuid(credentialDetails, isFormDirty);
   const { onTestConnection, isTestingConnection } = useCreateConfiguration({
     type: configurationType,
     configuration,

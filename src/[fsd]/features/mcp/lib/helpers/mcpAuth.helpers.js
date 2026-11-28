@@ -503,6 +503,7 @@ export const setAccessToken = (
 
   // Helper to get value with fallback to existing
   const getOrExisting = field => oauthMeta[field] || existingToken[field];
+  const getReference = field => (field in oauthMeta ? oauthMeta[field] : existingToken[field]);
 
   const authorizationServer = getOrExisting('authorization_server');
   const familyCandidate = authorizationServer
@@ -529,7 +530,14 @@ export const setAccessToken = (
     // OAuth metadata for token refresh
     token_endpoint: getOrExisting('token_endpoint'),
     client_id: getOrExisting('client_id'),
-    client_secret: getOrExisting('client_secret'),
+    // The backend holds the secret of a referenced credential, so none from an earlier sign-in stays
+    client_secret:
+      oauthMeta.configuration_uuid && !oauthMeta.used_dcr ? undefined : getOrExisting('client_secret'),
+    // A sign-in that states the reference replaces it (a typed-secret sign-in states none), so an old
+    // reference never outlives it; a call that does not mention it keeps the stored one
+    configuration_uuid: getReference('configuration_uuid'),
+    configuration_project_id: getReference('configuration_project_id'),
+    credential_type: getReference('credential_type'),
     project_id: getOrExisting('project_id'),
     toolkit_id: getOrExisting('toolkit_id'),
     used_dcr: getOrExisting('used_dcr'),

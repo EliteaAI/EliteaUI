@@ -44,6 +44,26 @@ const resourceIndicatorFor = ({ resourceMetadata, authorizationEndpoint, usedDCR
     ? resourceMetadata?.resource || undefined
     : undefined;
 
+const VAULT_REFERENCE_PATTERN = /^\{\{secret\.[^}]+\}\}$/;
+
+// The server resolves a vault reference only for a saved toolkit, so the browser never replays one.
+// A credential reference (uuid) stands for the stored secret; a DCR client has its own secret to send.
+const secretForRefresh = (tokenInfo, clientSecret) => {
+  if (tokenInfo?.oauth_app_id) return undefined;
+  if (tokenInfo?.configuration_uuid && !tokenInfo?.used_dcr) return undefined;
+  if (typeof clientSecret === 'string' && VAULT_REFERENCE_PATTERN.test(clientSecret.trim())) return undefined;
+  return clientSecret || undefined;
+};
+
+const credentialReferenceOf = tokenInfo =>
+  tokenInfo?.configuration_uuid
+    ? {
+        configuration_uuid: tokenInfo.configuration_uuid,
+        configuration_project_id: tokenInfo.configuration_project_id,
+        credential_type: tokenInfo.credential_type,
+      }
+    : {};
+
 const resolveCredentials = (serverUrl, tokenInfo) => {
   const savedCredentials = McpAuthHelpers.getSavedCredentials(serverUrl);
   return {
@@ -80,6 +100,8 @@ const buildOAuthMetadata = (tokenInfo, clientId, clientSecret, projectId, toolki
   used_dcr: tokenInfo.used_dcr || undefined,
   oauth_app_id: tokenInfo.oauth_app_id,
   credential_type: tokenInfo.credential_type,
+  configuration_uuid: tokenInfo.configuration_uuid,
+  configuration_project_id: tokenInfo.configuration_project_id,
   authorization_endpoint: tokenInfo.authorization_endpoint,
   revocation_endpoint: tokenInfo.revocation_endpoint,
   registration_endpoint: tokenInfo.registration_endpoint,
@@ -143,15 +165,17 @@ export const triggerProactiveRefresh = serverUrl => {
         return;
       }
 
+      const refreshSecret = secretForRefresh(tokenInfo, clientSecret);
       const requestBody = {
         projectId: tokenInfo.project_id || 1,
         grant_type: 'refresh_token',
         refresh_token: tokenInfo.refresh_token,
         token_endpoint: tokenEndpoint,
         client_id: clientId || undefined,
-        client_secret: tokenInfo.oauth_app_id ? undefined : clientSecret || undefined,
+        client_secret: refreshSecret,
         oauth_app_id: tokenInfo.oauth_app_id || undefined,
         credential_type: tokenInfo.oauth_app_id ? tokenInfo.credential_type : undefined,
+        ...credentialReferenceOf(tokenInfo),
         toolkit_id: tokenInfo.toolkit_id,
         used_dcr: tokenInfo.used_dcr || undefined,
         resource: tokenInfo.resource,
@@ -181,7 +205,7 @@ export const triggerProactiveRefresh = serverUrl => {
           sessionId,
           tokenJson.id_token,
           tokenJson.refresh_token || tokenInfo.refresh_token,
-          buildOAuthMetadata(tokenInfo, clientId, clientSecret),
+          buildOAuthMetadata(tokenInfo, clientId, refreshSecret),
         );
         // eslint-disable-next-line no-console
         console.debug(`Proactively refreshed MCP token for ${serverUrl}`);
@@ -204,11 +228,13 @@ export const refreshAccessToken = async options => {
   }
 
   const canonicalServer = McpAuthHelpers.canonicalizeServerUrl(serverUrl);
-  const {
-    oauth_app_id: oauthAppId,
-    credential_type: credentialType,
-    resource,
-  } = McpAuthHelpers.getTokenInfo(serverUrl) || {};
+  const storedToken = McpAuthHelpers.getTokenInfo(serverUrl) || {};
+  const { oauth_app_id: oauthAppId, credential_type: credentialType, resource } = storedToken;
+  const refreshSecret = secretForRefresh(
+    { ...storedToken, used_dcr: usedDcr || storedToken.used_dcr },
+    clientSecret,
+  );
+  const credentialReference = credentialReferenceOf(storedToken);
 
   const requestBody = {
     projectId: projectId || 1,
@@ -216,9 +242,10 @@ export const refreshAccessToken = async options => {
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
     client_id: clientId || undefined,
-    client_secret: oauthAppId ? undefined : clientSecret || undefined,
+    client_secret: refreshSecret,
     oauth_app_id: oauthAppId || undefined,
     credential_type: oauthAppId ? credentialType : undefined,
+    ...credentialReference,
     toolkit_id: toolkitId || undefined,
     used_dcr: usedDcr || undefined,
     resource,
@@ -255,9 +282,10 @@ export const refreshAccessToken = async options => {
     {
       token_endpoint: tokenEndpoint,
       client_id: clientId,
-      client_secret: oauthAppId ? undefined : clientSecret,
+      client_secret: refreshSecret,
       oauth_app_id: oauthAppId,
       credential_type: oauthAppId ? credentialType : undefined,
+      ...credentialReference,
       project_id: projectId,
       toolkit_id: toolkitId,
       used_dcr: usedDcr || undefined,
@@ -387,7 +415,11 @@ export const startMcpAuthFlow = async options => {
     oauthAppId, // Default app mode (#7149): the backend resolves this admin app's client and secret
     credentialType, // teams/outlook/sharepoint: the backend checks the app serves it
     saveLogin, // #7643: { configurationUuid } - the backend keeps the refresh token for unattended runs
+    // { configurationUuid, configurationProjectId, credentialType } of a saved credential: the backend reads
+    // its stored secret, so the vault reference of the form never leaves the browser
+    credentialRef,
   } = options;
+  const signsInWithCredentialRef = Boolean(credentialRef?.configurationUuid) && !saveLogin;
 
   let clientId = initialClientId;
   let authWindow = initialAuthWindow;
@@ -534,6 +566,10 @@ export const startMcpAuthFlow = async options => {
     // that secret belongs to a different OAuth client and will cause "unknown client".
     const effectiveClientSecret = usedDCR ? dcrClientSecret : clientSecret;
 
+    // A DCR client has its own secret; the stored secret of a credential is read by the backend
+    const keepsClientSecret = !oauthAppId && !(signsInWithCredentialRef && !usedDCR);
+    const referencedCredentialType = signsInWithCredentialRef ? credentialRef.credentialType : undefined;
+
     const requestBody = {
       projectId: projectId || 1,
       token_endpoint: tokenEndpoint,
@@ -544,9 +580,10 @@ export const startMcpAuthFlow = async options => {
       client_id: shouldSendCredentials ? clientId || undefined : undefined,
       // When DCR was used: send the secret issued during DCR (null for true public clients).
       // When DCR was NOT used: send pre-configured clientSecret (if any).
-      client_secret: shouldSendCredentials && !oauthAppId ? effectiveClientSecret || undefined : undefined,
+      client_secret:
+        shouldSendCredentials && keepsClientSecret ? effectiveClientSecret || undefined : undefined,
       oauth_app_id: oauthAppId || undefined,
-      credential_type: oauthAppId ? credentialType : undefined,
+      credential_type: oauthAppId ? credentialType : referencedCredentialType,
       code_verifier: usePKCE ? codeVerifier : undefined,
       scope: normalizedScope || undefined,
       toolkit_id: toolkitId || undefined,
@@ -554,7 +591,12 @@ export const startMcpAuthFlow = async options => {
       used_dcr: usedDCR || undefined,
       resource,
       save_login: saveLogin ? true : undefined,
-      configuration_uuid: saveLogin?.configurationUuid,
+      configuration_uuid: saveLogin
+        ? saveLogin.configurationUuid
+        : signsInWithCredentialRef
+          ? credentialRef.configurationUuid
+          : undefined,
+      configuration_project_id: signsInWithCredentialRef ? credentialRef.configurationProjectId : undefined,
     };
     const tokenResult = await store.dispatch(
       mcpOAuthApi.endpoints.exchangeMcpOAuthToken.initiate(requestBody),
@@ -592,9 +634,11 @@ export const startMcpAuthFlow = async options => {
         // Core fields for token refresh
         token_endpoint: tokenEndpoint,
         client_id: clientId,
-        client_secret: oauthAppId ? undefined : effectiveClientSecret,
+        client_secret: keepsClientSecret ? effectiveClientSecret : undefined,
         oauth_app_id: oauthAppId || undefined,
-        credential_type: oauthAppId ? credentialType : undefined,
+        credential_type: oauthAppId ? credentialType : referencedCredentialType,
+        configuration_uuid: signsInWithCredentialRef ? credentialRef.configurationUuid : undefined,
+        configuration_project_id: signsInWithCredentialRef ? credentialRef.configurationProjectId : undefined,
         project_id: projectId,
         toolkit_id: toolkitId,
         used_dcr: usedDCR || undefined,

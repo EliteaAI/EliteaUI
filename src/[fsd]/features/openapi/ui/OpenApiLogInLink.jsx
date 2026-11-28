@@ -31,6 +31,9 @@ const OpenApiLogInLink = memo(props => {
       client_id: openApiConfig?.client_id,
       client_secret: openApiConfig?.client_secret,
       scopes: openApiConfig?.scope,
+      credential_type: 'openapi',
+      configuration_uuid: openApiConfig?.configuration_uuid,
+      configuration_project_id: openApiConfig?.configuration_project_id,
     },
     toolkitId,
   });

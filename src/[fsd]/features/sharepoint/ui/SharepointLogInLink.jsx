@@ -35,6 +35,8 @@ const SharepointLogInLink = memo(props => {
       scopes: spConfig?.scopes,
       oauth_app_id: spConfig?.oauth_app_id,
       credential_type: 'sharepoint',
+      configuration_uuid: spConfig?.configuration_uuid,
+      configuration_project_id: spConfig?.configuration_project_id,
     },
     toolkitId,
   });
