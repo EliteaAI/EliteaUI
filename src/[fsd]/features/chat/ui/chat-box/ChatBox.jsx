@@ -59,12 +59,17 @@ import {
 } from '@/[fsd]/features/chat/lib/hooks';
 import { sendFailuresActions } from '@/[fsd]/features/chat/model';
 import {
+  MENTION_EVERYONE_USER,
   areDetailsOfParticipant,
+  buildMentionableUsers,
   getEveryoneUserIds,
   getSkillUnavailableReason,
   isSavedConversation,
 } from '@/[fsd]/features/chat/participants/lib/helpers';
-import { useFetchParticipantDetails } from '@/[fsd]/features/chat/participants/lib/hooks';
+import {
+  useFetchParticipantDetails,
+  useWholeTeamMentionMembers,
+} from '@/[fsd]/features/chat/participants/lib/hooks';
 import {
   BudgetWarningBanner,
   ChatStatusPill,
@@ -338,8 +343,14 @@ const ChatBox = memo(
 
     // Mentions states
     const [isMentioningEveryone, setIsMentioningEveryone] = useState(false);
-    // People mentioned from the Users panel who have not joined the chat yet (any member of a whole-team chat)
+    // People mentioned from the Users panel or the "@" list who have not joined the chat yet
     const [panelMentionedUsers, setPanelMentionedUsers] = useState([]);
+    const rememberMentionedUser = useCallback(participant => {
+      if (participant?.entity_meta?.id == null) return;
+      setPanelMentionedUsers(prev =>
+        prev.some(item => item.entity_meta?.id == participant.entity_meta.id) ? prev : [...prev, participant],
+      );
+    }, []);
     const isWholeTeamChat = activeConversation?.is_private === false;
     const { everyoneMemberIds, isFetchingEveryoneIds, canSendToEveryone } = useEveryoneMentionIds({
       projectId,
@@ -1069,17 +1080,11 @@ const ChatBox = memo(
     useImperativeHandle(boxRef, () => ({
       onClear: onClickClearChat,
       mentionUser: (content, participant) => {
-        if (participant?.entity_meta?.id != null) {
-          setPanelMentionedUsers(prev =>
-            prev.some(item => item.entity_meta?.id == participant.entity_meta.id)
-              ? prev
-              : [...prev, participant],
-          );
-        }
+        rememberMentionedUser(participant);
         chatInput.current?.mentionUser(content);
       },
       selectEveryoneMention: () => {
-        onSelectUserMention({ id: '@everyone', name: 'Everyone', participant: 'All users' });
+        onSelectUserMention(MENTION_EVERYONE_USER);
       },
       stopAll: handleStopStreaming,
     }));
@@ -2434,18 +2439,20 @@ const ChatBox = memo(
             chatInput.current.mentionUser('@' + user.name + ' ');
           }
         }
-        if (user.id === '@everyone') {
+        if (user.id === MENTION_EVERYONE_USER.id) {
           setIsMentioningEveryone(true);
           onClearActiveParticipant();
           setSelectedUsers([]);
         } else {
+          // A whole-team member picked from the "@" list stays mentionable after the list is closed
+          rememberMentionedUser(user.participant);
           setSelectedUsers(prev => [...prev.filter(u => u.user?.id !== user.id), { user, isValid: true }]);
         }
         stopProcessingAtSymbol();
       },
       // atAnchorRef is a ref — stable, no dep needed
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [atQuery, stopProcessingAtSymbol, onClearActiveParticipant],
+      [atQuery, stopProcessingAtSymbol, onClearActiveParticipant, rememberMentionedUser],
     );
 
     const onResendQuestionStream = useCallback(
@@ -2550,32 +2557,21 @@ const ChatBox = memo(
     }, []);
     const { fetchOriginalDetails, isFetchingParticipant, fetchOriginalVersionDetails } =
       useFetchParticipantDetails();
-    const users = useMemo(() => {
-      const userParticipants = (activeConversation?.participants || []).filter(
-        participant =>
-          participant.entity_name === ChatParticipantType.Users && participant.entity_meta?.id !== userId,
-      );
-      const joined = new Set(userParticipants.map(participant => participant.entity_meta?.id));
-      const panelOnly = panelMentionedUsers.filter(
-        participant => !joined.has(participant.entity_meta.id) && participant.entity_meta.id != userId,
-      );
-      const mentionable = [...userParticipants, ...panelOnly].map(participant => ({
-        id: participant.id,
-        name: participant.meta?.user_name,
-        participant,
-      }));
-
-      // A whole-team chat keeps Everyone with no one joined yet, or the input would drop the panel's «@Everyone»
-      if (userParticipants.length > 0 || isWholeTeamChat) {
-        mentionable.push({
-          id: '@everyone',
-          name: 'Everyone',
-          participant: 'All users',
-        });
-      }
-
-      return mentionable;
-    }, [activeConversation?.participants, isWholeTeamChat, panelMentionedUsers, userId]);
+    const wholeTeamMembers = useWholeTeamMentionMembers({
+      isWholeTeamChat,
+      isOpen: isProcessingAtSymbol,
+      atQuery,
+    });
+    const users = useMemo(
+      () =>
+        buildMentionableUsers({
+          participants: activeConversation?.participants,
+          extraUsers: [...panelMentionedUsers, ...wholeTeamMembers],
+          userId,
+          isWholeTeamChat,
+        }),
+      [activeConversation?.participants, isWholeTeamChat, panelMentionedUsers, userId, wholeTeamMembers],
+    );
 
     useEffect(() => {
       setPanelMentionedUsers([]);
@@ -3180,7 +3176,7 @@ const ChatBox = memo(
                 onClose={onShowParticipantsList}
               />
             )}
-            {isProcessingAtSymbol && hasOtherUsers && (
+            {isProcessingAtSymbol && (hasOtherUsers || isWholeTeamChat) && (
               <UserMentionList
                 users={users}
                 query={atQuery}
