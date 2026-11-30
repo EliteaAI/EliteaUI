@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  MENTION_EVERYONE_USER,
   areDetailsOfParticipant,
+  buildMentionableUsers,
   findChatParticipantOfEntity,
   getDefaultActiveParticipant,
   getEveryoneUserIds,
@@ -12,6 +14,7 @@ import {
   isSkippedContainerParticipant,
   resolveChatSkillParticipant,
   shouldDeselectParticipant,
+  toMemberParticipant,
   validationBlocksChat,
 } from '../participants.helpers';
 
@@ -330,5 +333,79 @@ describe('groupParticipantsByKind', () => {
 
   it('returns no groups for no participants', () => {
     expect(groupParticipantsByKind()).toEqual({});
+  });
+});
+
+describe('toMemberParticipant', () => {
+  it('shapes a project member as a user participant', () => {
+    expect(toMemberParticipant({ id: 5, name: 'Ann', avatar: 'a.png' })).toEqual({
+      id: 'member-5',
+      entity_name: 'user',
+      entity_meta: { id: 5 },
+      meta: { user_name: 'Ann', user_avatar: 'a.png' },
+    });
+  });
+
+  it('falls back to the email for a member without a name', () => {
+    expect(toMemberParticipant({ id: 5, email: 'ann@x.io' }).meta.user_name).toBe('ann@x.io');
+  });
+});
+
+// #7718: with Whole Team the "@" list holds every project member, not only the joined ones
+describe('buildMentionableUsers', () => {
+  const person = (id, userId, name = `U${userId}`) => ({
+    id,
+    entity_name: 'user',
+    entity_meta: { id: userId },
+    meta: { user_name: name },
+  });
+  const agent = { id: 9, entity_name: 'application', entity_meta: { id: 70 } };
+  const ids = users => users.map(user => user.id);
+
+  it('lists the joined people but you, then Everyone', () => {
+    const users = buildMentionableUsers({
+      participants: [person(1, 10), person(2, 11), agent],
+      userId: 10,
+      isWholeTeamChat: false,
+    });
+    expect(ids(users)).toEqual([2, MENTION_EVERYONE_USER.id]);
+    expect(users[0]).toMatchObject({ name: 'U11', participant: person(2, 11) });
+  });
+
+  it('adds members who have not joined, without repeating a joined one or you', () => {
+    const users = buildMentionableUsers({
+      participants: [person(1, 10), person(2, 11)],
+      extraUsers: [
+        toMemberParticipant({ id: 10 }),
+        toMemberParticipant({ id: 11 }),
+        toMemberParticipant({ id: 12 }),
+      ],
+      userId: 10,
+      isWholeTeamChat: true,
+    });
+    expect(ids(users)).toEqual([2, 'member-12', MENTION_EVERYONE_USER.id]);
+  });
+
+  it('lists one member once when the panel and the server both have them', () => {
+    const member = toMemberParticipant({ id: 12, name: 'Ann' });
+    const users = buildMentionableUsers({
+      participants: [person(1, 10)],
+      extraUsers: [member, { ...member }],
+      userId: 10,
+      isWholeTeamChat: true,
+    });
+    expect(ids(users)).toEqual(['member-12', MENTION_EVERYONE_USER.id]);
+  });
+
+  it('keeps Everyone in a whole-team chat no one else has joined', () => {
+    expect(
+      ids(buildMentionableUsers({ participants: [person(1, 10)], userId: 10, isWholeTeamChat: true })),
+    ).toEqual([MENTION_EVERYONE_USER.id]);
+  });
+
+  it('has no one to mention in a chat of your own', () => {
+    expect(
+      buildMentionableUsers({ participants: [person(1, 10)], userId: 10, isWholeTeamChat: false }),
+    ).toEqual([]);
   });
 });
