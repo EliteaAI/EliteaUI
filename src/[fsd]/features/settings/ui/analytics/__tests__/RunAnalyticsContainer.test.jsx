@@ -19,9 +19,12 @@ const {
   viewProps,
   complexityQuery,
   platformSettings,
+  permissions,
 } = vi.hoisted(() => ({
   complexityQuery: vi.fn(() => ({ data: undefined })),
   platformSettings: { current: {} },
+  // The complexity permission is held (admin or editor) unless a test turns it off
+  permissions: { complexity: true },
   useGetRunHistoryDetailsQuery: vi.fn(),
   useApplicationDetailsQuery: vi.fn(),
   useAnalyticsRunDetailQuery: vi.fn(),
@@ -33,6 +36,12 @@ vi.mock('@/[fsd]/features/settings/api/analyticsApi', () => ({
   useAnalyticsRunDetailQuery,
   useAnalyticsCostsQuery,
   useAnalyticsComplexityDetailQuery: (...args) => complexityQuery(...args),
+}));
+
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({
+    checkPermission: permission => !permission.includes('complexity') || permissions.complexity,
+  }),
 }));
 
 vi.mock('@/api/platformSettings', () => ({
@@ -572,6 +581,21 @@ describe('RunAnalyticsContainer version names from the usage run (#7033)', () =>
       expect.objectContaining({ entityId: '5', entityProjectId: '1', runId: USAGE_RUN_ID }),
       expect.objectContaining({ skip: false }),
     );
+    platformSettings.current = {};
+  });
+
+  // #7784: a viewer is denied by the API, so the tab and its request are not offered
+  it('does not request or show the Complexity tab without the complexity permission', () => {
+    platformSettings.current = { complexity_enabled: true };
+    permissions.complexity = false;
+    renderAt(`/agents/all/5/history/analytics?usage_run_id=${USAGE_RUN_ID}`);
+
+    expect(complexityQuery).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ skip: true }),
+    );
+    expect(viewProps.current.complexity).toBeUndefined();
+    permissions.complexity = true;
     platformSettings.current = {};
   });
 });

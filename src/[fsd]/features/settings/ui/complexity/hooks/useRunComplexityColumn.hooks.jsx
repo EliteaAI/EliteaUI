@@ -10,6 +10,8 @@ import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
+import { PERMISSIONS } from '@/common/constants';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 import ComplexityLabelChip from '../components/ComplexityLabelChip';
 
@@ -38,7 +40,10 @@ export const useRunComplexityColumn = ({ entityId, rows }) => {
   const projectId = useSelectedProjectId();
   const dispatch = useDispatch();
   const { data: platformSettings } = useGetPlatformSettingsQuery();
-  const enabled = Boolean(platformSettings?.complexity_enabled);
+  const { checkPermission } = useCheckPermission();
+  // Viewers hold no complexity permission: the API denies them, so the column is not offered (#7784)
+  const enabled =
+    Boolean(platformSettings?.complexity_enabled) && checkPermission(PERMISSIONS.complexity.view);
 
   const chunks = useMemo(
     () => chunkIds([...new Set((rows ?? []).map(row => row.uuid).filter(Boolean))]),
