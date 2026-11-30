@@ -10,7 +10,7 @@ import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
 import BackupAlert from './BackupAlert';
 
-const { formatCount, formatSize } = ProjectBackupHelpers;
+const { formatCount, formatSize, getSkillFilesBackupSummaryText } = ProjectBackupHelpers;
 const {
   CHATS_OPTION,
   CHAT_BACKUP_OPTION_LABELS,
@@ -107,7 +107,12 @@ const CreateBackupDialog = memo(props => {
   }, [isDownloading, onClose, resetOptions]);
 
   const handleBackup = useCallback(async () => {
-    const isDone = await onBackup({ chats, skillFiles, missingAttachments: summary?.missing_attachments });
+    const isDone = await onBackup({
+      chats,
+      skillFiles,
+      missingAttachments: summary?.missing_attachments,
+      missingSkillFiles: summary?.missing_skill_files,
+    });
     if (isDone) {
       resetOptions();
       onClose?.();
@@ -199,9 +204,7 @@ const CreateBackupDialog = memo(props => {
             sx={styles.summary}
             data-testid="project-backup-skill-files-summary"
           >
-            {hasSkillFiles
-              ? `${formatCount(summary.skill_files_count, 'attached file')} · ~${formatSize(summary.skill_files_size)}`
-              : 'No files attached to skills'}
+            {hasSkillFiles ? getSkillFilesBackupSummaryText(summary) : 'No files attached to skills'}
           </Typography>
         )}
       </Box>
