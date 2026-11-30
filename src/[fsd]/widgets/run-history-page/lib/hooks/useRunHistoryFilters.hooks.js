@@ -45,6 +45,8 @@ export const useRunHistoryFilters = ({
   versions = [],
   toolNames = [],
   statusKeys = STATUS_FILTER_KEYS.agent,
+  // Off by default: a ?complexity= link only filters where the caller may see complexity (#7784)
+  complexityEnabled = false,
 } = {}) => {
   const statusOptions = useMemo(() => statusOptionsOf(statusKeys), [statusKeys]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -56,9 +58,9 @@ export const useRunHistoryFilters = ({
   const outcomes = readList(searchParams, FILTER_PARAMS.run_outcome, value => statusKeys.includes(value));
   // A linked tool is kept before its runs load
   const tools = readList(searchParams, FILTER_PARAMS.tool, value => value.length > 0);
-  const complexityValues = readList(searchParams, FILTER_PARAMS.complexity, value =>
-    COMPLEXITY_VALUES.includes(value),
-  );
+  const complexityValues = complexityEnabled
+    ? readList(searchParams, FILTER_PARAMS.complexity, value => COMPLEXITY_VALUES.includes(value))
+    : [];
 
   // Keyed on joined strings so the object stays stable until a filter changes
   const eventKey = eventValues.join(',');

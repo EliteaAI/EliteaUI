@@ -129,6 +129,7 @@ const SETTINGS_TABS_CONFIG = [
         id: 'complexity',
         label: 'Complexity',
         icon: <PieChartIcon />,
+        permission: PERMISSIONS.complexity.view,
       },
     ],
   },

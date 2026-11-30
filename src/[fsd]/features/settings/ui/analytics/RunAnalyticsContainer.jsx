@@ -23,7 +23,8 @@ import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
 import { useApplicationDetailsQuery } from '@/api/applications';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
-import { SearchParams } from '@/common/constants';
+import { PERMISSIONS, SearchParams } from '@/common/constants';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 const { ParticipantEntityTypes } = ParticipantEntityConstants;
 const { RUN_SCOPE_TYPE, RUN_NO_DATA_MESSAGE } = AnalyticsCommonConstants;
@@ -159,8 +160,13 @@ const RunAnalyticsContainer = memo(props => {
   // Complexity is scored per root agent run; skills and evaluation runs have no score
   const { data: platformSettings } = useGetPlatformSettingsQuery();
   const complexityRunId = usageRunId || runDetails?.uuid;
+  const { checkPermission } = useCheckPermission();
+  // Viewers hold no complexity permission, so the Complexity tab is not offered to them (#7784)
   const showsComplexity =
-    Boolean(platformSettings?.complexity_enabled) && !isEntityScoped && Boolean(agentId);
+    Boolean(platformSettings?.complexity_enabled) &&
+    checkPermission(PERMISSIONS.complexity.view) &&
+    !isEntityScoped &&
+    Boolean(agentId);
   // A public agent's runs are stored under its owning project, not the one viewing them
   const complexityArgs = {
     projectId,
