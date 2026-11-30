@@ -135,6 +135,7 @@ vi.mock('@/[fsd]/shared/ui', async () => ({
       value,
       onValueChange,
       customRenderValue,
+      customRenderOption,
       withSearch,
       label,
       'data-testid': testId,
@@ -165,7 +166,7 @@ vi.mock('@/[fsd]/shared/ui', async () => ({
                         )
                       }
                     />
-                    {option.label}
+                    {customRenderOption ? customRenderOption(option) : option.label}
                   </label>
                 );
               })}
@@ -461,6 +462,36 @@ describe('RunHistoryPage schedule filter and links', () => {
     openFilter('event');
     ['cron', 'manual', 'webhook', 'test', 'chat', 'api', 'mcp'].forEach(value =>
       expect(screen.getByTestId(`run-history-filter-event-option-${value}-checkbox`)).toBeInTheDocument(),
+    );
+  });
+
+  it('marks API and MCP as not recorded while the admin switch is off, and still sends them', () => {
+    renderAt('/agents/all/127/history?trigger=api', { scheduleEntityType: 'agent' });
+
+    openFilter('event');
+    ['api', 'mcp'].forEach(value =>
+      expect(screen.getByTestId(`run-history-filter-event-option-${value}-checkbox-hint`)).toHaveTextContent(
+        'Not recorded',
+      ),
+    );
+    ['cron', 'manual', 'webhook', 'test', 'chat'].forEach(value =>
+      expect(screen.queryByTestId(`run-history-filter-event-option-${value}-checkbox-hint`)).toBeNull(),
+    );
+    // Runs recorded before the switch went off still match
+    expect(containerProps.current.queryParams).toEqual({ execution_type: 'api' });
+  });
+
+  it('shows API and MCP without a hint while the admin switch is on', () => {
+    globalThis.elitea_ui_config = { record_api_runs: true };
+    try {
+      renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+      openFilter('event');
+    } finally {
+      delete globalThis.elitea_ui_config;
+    }
+
+    ['api', 'mcp'].forEach(value =>
+      expect(screen.queryByTestId(`run-history-filter-event-option-${value}-checkbox-hint`)).toBeNull(),
     );
   });
 

@@ -69,6 +69,9 @@ const RunHistoryFilters = memo(props => {
                 <StatusOptionLabel
                   label={option.label}
                   color={option.color}
+                  hint={option.hint}
+                  hintTitle={option.hintTitle}
+                  testId={option.testId}
                 />
               )}
               value={selected}
