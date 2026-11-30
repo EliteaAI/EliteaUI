@@ -622,7 +622,11 @@ const NewConversationView = forwardRef(
       // Only apply defaults when no participants are already set (e.g., via agent catalog selection)
       const syncApplied = selectedParticipantsRef.current.length === 0;
       setSelectedParticipants(prev => (prev.length ? prev : baseParticipants));
-      if (syncApplied && baseParticipants.length === 1) {
+      if (
+        syncApplied &&
+        baseParticipants.length === 1 &&
+        NewConversationHelpers.canTemplateParticipantBeActive(baseParticipants[0])
+      ) {
         setSelectedParticipant(baseParticipants[0]);
         setActiveParticipant(baseParticipants[0]);
       }
@@ -666,7 +670,7 @@ const NewConversationView = forwardRef(
           return;
         }
         setSelectedParticipants(enriched);
-        if (enriched.length === 1) {
+        if (enriched.length === 1 && NewConversationHelpers.canTemplateParticipantBeActive(enriched[0])) {
           const details = detailsList[availableIndexes[0]];
           setSelectedParticipant(enriched[0]);
           setSelectedParticipantDetails(details && Object.keys(details).length ? details : enriched[0]);

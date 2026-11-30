@@ -9,6 +9,7 @@ import { ChatParticipantType } from '@/common/constants';
 import {
   buildDefaultUserParticipant,
   buildUserParticipant,
+  canTemplateParticipantBeActive,
   getSkippedTemplateParticipantsMessage,
   isUnavailableTemplateSkill,
 } from '../newConversation.helpers';
@@ -95,4 +96,20 @@ describe('template skills on a new chat', () => {
     expect(getSkippedTemplateParticipantsMessage(1)).toBe('1 template participant was skipped');
     expect(getSkippedTemplateParticipantsMessage(2)).toBe('2 template participants were skipped');
   });
+});
+
+describe('canTemplateParticipantBeActive', () => {
+  it.each([ChatParticipantType.Applications, ChatParticipantType.Pipelines, ChatParticipantType.Skills])(
+    'lets a single %s from a template become the participant the chat replies to',
+    entity_name => {
+      expect(canTemplateParticipantBeActive({ entity_name })).toBe(true);
+    },
+  );
+
+  it.each([ChatParticipantType.Toolkits, ChatParticipantType.Users])(
+    'keeps a single %s from a template out of the reply slot so the model stays selected',
+    entity_name => {
+      expect(canTemplateParticipantBeActive({ entity_name })).toBe(false);
+    },
+  );
 });
