@@ -16,6 +16,8 @@ const serializeRunHistory = conversation => {
     index_name: conversation.meta?.index_name ?? null,
     operation_type: conversation.meta?.operation_type ?? null,
     execution_type: conversation.execution_type ?? null,
+    // The caller of an API or MCP run, who decides it while it waits
+    author_id: conversation.author_id ?? null,
     schedule_run: conversation.schedule_run ?? null,
     run_status: conversation.run_status ?? null,
     tool_names: conversation.tool_names ?? [],

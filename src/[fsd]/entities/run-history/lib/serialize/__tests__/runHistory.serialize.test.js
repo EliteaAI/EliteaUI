@@ -173,3 +173,20 @@ describe('serializeRunHistoryListResponse — complexity truncation', () => {
     expect(serializeRunHistoryListResponse({ rows: [], total: 0 }).complexityTruncated).toBe(false);
   });
 });
+
+describe('serializeRunHistory — who decides a waiting run', () => {
+  it('keeps the author id of the row and the decider of its run record', () => {
+    const run = { id: 7, status: 'waiting_for_approval', schedule_id: null, decider_id: 5 };
+    const { rows } = serializeRunHistoryListResponse([{ ...agentRun, author_id: 5, schedule_run: run }]);
+
+    expect(rows[0].author_id).toBe(5);
+    expect(rows[0].schedule_run).toEqual(run);
+  });
+
+  it('gives null for a row of an older server that has neither field', () => {
+    const { rows } = serializeRunHistoryListResponse([agentRun]);
+
+    expect(rows[0].author_id).toBeNull();
+    expect(rows[0].schedule_run).toBeNull();
+  });
+});

@@ -64,6 +64,7 @@ const CONVERSATION_ROWS = [
 beforeEach(() => {
   vi.clearAllMocks();
   receivedRowSets.length = 0;
+  receivedChatProps.length = 0;
   queryResult.data = { rows: CONVERSATION_ROWS, total: CONVERSATION_ROWS.length };
   queryResult.isUninitialized = false;
   queryResult.isLoading = false;
@@ -73,6 +74,7 @@ beforeEach(() => {
 });
 
 const receivedRowSets = [];
+const receivedChatProps = [];
 
 vi.mock('@/[fsd]/entities/run-history/ui', () => ({
   RunHistoryList: props => {
@@ -94,7 +96,11 @@ vi.mock('@/[fsd]/entities/run-history/ui', () => ({
       </Box>
     );
   },
-  RunHistoryChat: () => null,
+  RunHistoryChat: props => {
+    receivedChatProps.push(props);
+
+    return null;
+  },
 }));
 
 const DetailComponent = props => <Box data-testid="detail">{String(props.row.id)}</Box>;
@@ -673,6 +679,70 @@ describe('RunHistoryContainer in-place run view (AC-13 to AC-15, AC-17)', () => 
 
     expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('detail')).toBeInTheDocument();
+  });
+});
+
+describe('RunHistoryContainer open run for the parent', () => {
+  it('reports the open row, and null when no run is open', () => {
+    const onSelectedRunChange = vi.fn();
+    renderContainer('', { openInPlace: true, onSelectedRunChange });
+
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: CONVERSATION_ID }));
+
+    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5678 }));
+
+    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('reports nothing when the run does not open in place', () => {
+    const onSelectedRunChange = vi.fn();
+    renderContainer('', { openInPlace: false, onSelectedRunChange });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(onSelectedRunChange).not.toHaveBeenCalled();
+  });
+
+  it('reports the row again only when the row changes, not on each render', () => {
+    const onSelectedRunChange = vi.fn();
+    const view = renderContainer('', { openInPlace: true, onSelectedRunChange });
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const calls = onSelectedRunChange.mock.calls.length;
+
+    view.rerender(containerTree('', { openInPlace: true, onSelectedRunChange }));
+
+    expect(onSelectedRunChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it('gives the chat of the run the note and the decision handler', () => {
+    const onHitlResume = vi.fn();
+    renderContainer('', {
+      openInPlace: true,
+      DetailComponent: undefined,
+      hitlNote: 'Only the owner can decide',
+      onHitlResume,
+    });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(receivedChatProps.at(-1)).toMatchObject({
+      hitlNote: 'Only the owner can decide',
+      onHitlResume,
+      selectedHistoryItem: CONVERSATION_ID,
+    });
+  });
+
+  it('gives the chat no note when the parent has none', () => {
+    renderContainer('', { openInPlace: true, DetailComponent: undefined });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(receivedChatProps.at(-1).hitlNote).toBeUndefined();
   });
 });
 
