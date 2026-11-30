@@ -5,11 +5,13 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
   EditEntityComparisonLayout: props => (
     <div>
+      <div data-testid="left-header">{props.currentLabel}</div>
+      <div data-testid="right-header">{props.suggestedLabel}</div>
       <div data-testid="left">{props.currentContent}</div>
       <div data-testid="right">{props.suggestedContent}</div>
     </div>
@@ -42,10 +44,6 @@ const renderStep = (leftData, rightData, extraProps) =>
         rightEdits={{}}
         onLeftEdit={vi.fn()}
         onRightEdit={vi.fn()}
-        onSaveLeft={vi.fn()}
-        onSaveRight={vi.fn()}
-        savingLeftKeys={{}}
-        savingRightKeys={{}}
         {...extraProps}
       />
     </ThemeProvider>,
@@ -66,7 +64,6 @@ describe('CompareUserInteractionStep', () => {
       expect(column.querySelectorAll('[data-testid="diff-field"]')).toHaveLength(2);
     });
     expect(screen.getAllByText('No differences in this section.')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Save starters — base' })).toBeDisabled();
   });
 
   it('shows one row per starter of the longer list', () => {
@@ -79,47 +76,36 @@ describe('CompareUserInteractionStep', () => {
     ['left', 'right'].forEach(side => {
       expect(screen.getByTestId(side)).not.toHaveTextContent('Chat Starters');
     });
-    expect(screen.queryByRole('button', { name: /Save starters/ })).not.toBeInTheDocument();
   });
 
-  describe('save buttons', () => {
-    const saveWelcome = () => screen.getByRole('button', { name: 'Save base' });
-    const saveStarters = () => screen.getByRole('button', { name: 'Save starters — base' });
+  describe('with one Save in each version header', () => {
+    const headerSave = overrides => ({ isDirty: true, isSaving: false, onSave: vi.fn(), ...overrides });
+    const data = { welcome_message: 'hi', conversation_starters: ['a'] };
 
-    it('stay disabled when there are no edits', () => {
-      renderStep({ welcome_message: 'hi', conversation_starters: ['a'] }, {});
-      expect(saveWelcome()).toBeDisabled();
-      expect(saveStarters()).toBeDisabled();
+    it('has no Save under the fields', () => {
+      renderStep(data, data, { leftHeaderSave: headerSave(), rightHeaderSave: headerSave() });
+      expect(within(screen.getByTestId('left')).queryByRole('button')).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('right')).queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('stay disabled when an edit equals the saved value', () => {
-      renderStep(
-        { welcome_message: 'hi', conversation_starters: ['a'] },
-        {},
-        { leftEdits: { welcome_message: 'hi', conversation_starters: ['a'] } },
-      );
-      expect(saveWelcome()).toBeDisabled();
-      expect(saveStarters()).toBeDisabled();
+    it('saves a version from its own header', () => {
+      const left = headerSave();
+      const right = headerSave();
+      renderStep(data, data, { leftHeaderSave: left, rightHeaderSave: right });
+      fireEvent.click(within(screen.getByTestId('left-header')).getByRole('button', { name: 'Save' }));
+      expect(left.onSave).toHaveBeenCalledTimes(1);
+      expect(right.onSave).not.toHaveBeenCalled();
     });
 
-    it('stay disabled when an emptied field is compared with a missing saved value', () => {
-      renderStep(
-        { conversation_starters: [''] },
-        {},
-        { leftEdits: { welcome_message: '', conversation_starters: [] }, alwaysShowStarters: true },
-      );
-      expect(saveWelcome()).toBeDisabled();
-      expect(saveStarters()).toBeDisabled();
-    });
-
-    it('enable when an edit differs from the saved value', () => {
-      renderStep(
-        { welcome_message: 'hi', conversation_starters: ['a'] },
-        {},
-        { leftEdits: { welcome_message: 'changed', conversation_starters: ['a', 'b'] } },
-      );
-      expect(saveWelcome()).toBeEnabled();
-      expect(saveStarters()).toBeEnabled();
+    it('stays disabled until that version has an edit, and while it saves', () => {
+      renderStep(data, data, {
+        leftHeaderSave: headerSave({ isDirty: false }),
+        rightHeaderSave: headerSave({ isSaving: true }),
+      });
+      expect(within(screen.getByTestId('left-header')).getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(
+        within(screen.getByTestId('right-header')).getByRole('button', { name: 'Saving...' }),
+      ).toBeDisabled();
     });
   });
 
@@ -145,12 +131,11 @@ describe('CompareUserInteractionStep', () => {
       expect(screen.getByTestId('right')).toHaveTextContent('theirs');
     });
 
-    it('keeps both sides editable, with their save buttons, otherwise', () => {
+    it('keeps both sides editable otherwise', () => {
       renderStep(left, right);
       screen
         .getAllByTestId('diff-field')
         .forEach(field => expect(field).toHaveAttribute('data-editable', 'true'));
-      expect(screen.getAllByRole('button', { name: /^Save/ }).length).toBeGreaterThan(0);
     });
   });
 });

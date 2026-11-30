@@ -15,7 +15,7 @@ import {
   PUBLIC_AGENT_COMPARE_STEPS,
   SKILL_COMPARE_STEPS,
 } from '../lib/constants/compareVersions.constants';
-import { hasUnsavedEdits } from '../lib/helpers';
+import { filterEmptyStarters, hasUnsavedEdits, validatePipelineYaml } from '../lib/helpers';
 import ComparePublicVersionSelector from './ComparePublicVersionSelector';
 import CompareVersionSelector from './CompareVersionSelector';
 import CompareVersionsStepIndicator from './CompareVersionsStepIndicator';
@@ -35,10 +35,23 @@ const DISCARD_TARGETS = {
   navigate: 'navigate',
 };
 
-const blankInstructionsReason = edits =>
-  edits.instructions !== undefined && !edits.instructions.trim()
-    ? COMPARE_MESSAGES.blankInstructions
-    : undefined;
+const VALID_YAML = { valid: true, message: '' };
+
+const validateEditedYaml = (isPipeline, instructions) =>
+  isPipeline && instructions !== undefined ? validatePipelineYaml(instructions) : VALID_YAML;
+
+const invalidInstructionsReason = (entityType, instructions, storedInstructions, yamlValidation) => {
+  if (instructions === undefined || instructions === storedInstructions) return undefined;
+  if (entityType === COMPARE_ENTITY_TYPES.skill) {
+    return instructions.trim() ? undefined : COMPARE_MESSAGES.blankInstructions;
+  }
+  return yamlValidation.valid ? undefined : COMPARE_MESSAGES.invalidPipelineYaml;
+};
+
+const toSavePayload = edits =>
+  edits.conversation_starters === undefined
+    ? edits
+    : { ...edits, conversation_starters: filterEmptyStarters(edits.conversation_starters) };
 
 const PHASES = {
   SELECTION: 'selection',
@@ -106,7 +119,6 @@ const CompareVersionsModal = memo(props => {
     );
   }, [isPublic, entityType, nestedRows.length, hasFiles]);
   const isPipeline = entityType === COMPARE_ENTITY_TYPES.pipeline;
-  const isSkill = entityType === COMPARE_ENTITY_TYPES.skill;
   const isLastStep = activeStepIndex === steps.length - 1;
   const leftSaveDisabledReason = isEditorDirty ? COMPARE_MESSAGES.editorDirtySave : undefined;
   // In public mode the user chooses the version of this agent; otherwise it is the open one
@@ -280,30 +292,59 @@ const CompareVersionsModal = memo(props => {
     }
   }, [isDirty]);
 
+  const leftYamlValidation = useMemo(
+    () => validateEditedYaml(isPipeline, leftEdits.instructions),
+    [isPipeline, leftEdits.instructions],
+  );
+  const rightYamlValidation = useMemo(
+    () => validateEditedYaml(isPipeline, rightEdits.instructions),
+    [isPipeline, rightEdits.instructions],
+  );
+  const leftInvalidReason = invalidInstructionsReason(
+    entityType,
+    leftEdits.instructions,
+    leftData?.instructions,
+    leftYamlValidation,
+  );
+  const rightInvalidReason = invalidInstructionsReason(
+    entityType,
+    rightEdits.instructions,
+    rightData?.instructions,
+    rightYamlValidation,
+  );
+
   const leftHeaderSave = useMemo(
     () =>
-      isSkill
-        ? {
+      isPublic
+        ? undefined
+        : {
             isDirty: isLeftDirty,
             isSaving: Object.keys(savingLeftKeys ?? {}).length > 0,
-            disabledReason: leftSaveDisabledReason ?? blankInstructionsReason(leftEdits),
-            onSave: () => handleSaveLeftField(leftEdits),
-          }
-        : undefined,
-    [isSkill, isLeftDirty, leftEdits, savingLeftKeys, leftSaveDisabledReason, handleSaveLeftField],
+            disabledReason: leftSaveDisabledReason ?? leftInvalidReason,
+            onSave: () => handleSaveLeftField(toSavePayload(leftEdits)),
+          },
+    [
+      isPublic,
+      isLeftDirty,
+      leftEdits,
+      savingLeftKeys,
+      leftSaveDisabledReason,
+      leftInvalidReason,
+      handleSaveLeftField,
+    ],
   );
 
   const rightHeaderSave = useMemo(
     () =>
-      isSkill
-        ? {
+      isPublic
+        ? undefined
+        : {
             isDirty: isRightDirty,
             isSaving: Object.keys(savingRightKeys ?? {}).length > 0,
-            disabledReason: blankInstructionsReason(rightEdits),
-            onSave: () => handleSaveRightField(rightEdits),
-          }
-        : undefined,
-    [isSkill, isRightDirty, rightEdits, savingRightKeys, handleSaveRightField],
+            disabledReason: rightInvalidReason,
+            onSave: () => handleSaveRightField(toSavePayload(rightEdits)),
+          },
+    [isPublic, isRightDirty, rightEdits, savingRightKeys, rightInvalidReason, handleSaveRightField],
   );
 
   const onLeftEdit = useCallback((field, val) => setLeftEdits(prev => ({ ...prev, [field]: val })), []);
@@ -320,11 +361,6 @@ const CompareVersionsModal = memo(props => {
       rightEdits,
       onLeftEdit,
       onRightEdit,
-      onSaveLeft: handleSaveLeftField,
-      onSaveRight: handleSaveRightField,
-      savingLeftKeys: savingLeftKeys ?? {},
-      savingRightKeys: savingRightKeys ?? {},
-      leftSaveDisabledReason,
       // A public version can be read and copied from, but not changed
       readOnly: isPublic,
     };
@@ -336,7 +372,6 @@ const CompareVersionsModal = memo(props => {
           <CompareInstructionsStep
             {...stepProps}
             {...headerSaveProps}
-            instructionsRequired={isSkill}
           />
         );
       case 'files':
@@ -345,6 +380,7 @@ const CompareVersionsModal = memo(props => {
         return (
           <CompareUserInteractionStep
             {...stepProps}
+            {...headerSaveProps}
             alwaysShowStarters={isPipeline}
           />
         );
@@ -367,7 +403,14 @@ const CompareVersionsModal = memo(props => {
       case 'run-settings':
         return <CompareRunSettingsStep {...stepProps} />;
       case 'pipeline-yaml':
-        return <ComparePipelineYamlStep {...stepProps} />;
+        return (
+          <ComparePipelineYamlStep
+            {...stepProps}
+            {...(activeStepKey === 'pipeline-yaml' ? headerSaveProps : {})}
+            leftYamlValidation={leftYamlValidation}
+            rightYamlValidation={rightYamlValidation}
+          />
+        );
       case 'tools':
         return (
           <CompareToolsSkillsStep
