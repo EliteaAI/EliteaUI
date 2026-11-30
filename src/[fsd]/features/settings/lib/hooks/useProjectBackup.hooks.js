@@ -4,12 +4,14 @@ import { useSelector } from 'react-redux';
 
 import { useLazyDownloadProjectBackupQuery } from '@/[fsd]/features/settings/api';
 import { ProjectBackupConstants } from '@/[fsd]/features/settings/lib/constants';
+import { ProjectBackupHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { PERMISSIONS } from '@/common/constants';
 import { buildErrorMessage, downloadBlobFile } from '@/common/utils';
 import useCheckPermission from '@/hooks/useCheckPermission';
 
 const { CHATS_OPTION, SKILL_FILES_OPTION } = ProjectBackupConstants;
+const { getBackupWarningText } = ProjectBackupHelpers;
 
 export const useProjectBackup = () => {
   const projectId = useSelectedProjectId();
@@ -29,7 +31,7 @@ export const useProjectBackup = () => {
   const canRestore = checkPermission(PERMISSIONS.projectBackup.restore) || isPersonalProject;
 
   const doDownload = useCallback(
-    async ({ chats, skillFiles, missingAttachments = 0 } = {}) => {
+    async ({ chats, skillFiles, missingAttachments = 0, missingSkillFiles = 0 } = {}) => {
       if (!projectId) return false;
 
       try {
@@ -42,8 +44,12 @@ export const useProjectBackup = () => {
         }).unwrap();
         downloadBlobFile(blob, filename);
         // Files that could not be read are left out of the archive and listed in its manifest
-        if (includeChats === CHATS_OPTION.withAttachments && missingAttachments) {
-          toastWarning(`Backup created. ${missingAttachments} attachment file(s) could not be included.`);
+        const warning = getBackupWarningText({
+          missingAttachments: includeChats === CHATS_OPTION.withAttachments ? missingAttachments : 0,
+          missingSkillFiles: skillFiles === SKILL_FILES_OPTION.all ? missingSkillFiles : 0,
+        });
+        if (warning) {
+          toastWarning(warning);
         } else {
           toastInfo('Backup downloaded.');
         }
