@@ -22,8 +22,7 @@ export const useCreateFolder = () => {
   const createFolder = useCallback(
     async ({ name, entityType, meta }) => {
       if (!projectId) return null;
-      const result = await mutation({ projectId, name, entityType, meta }).unwrap();
-      return result.data;
+      return await mutation({ projectId, name, entityType, meta }).unwrap();
     },
     [projectId, mutation],
   );
