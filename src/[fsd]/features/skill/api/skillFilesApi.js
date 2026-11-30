@@ -10,11 +10,15 @@ const EMPTY_FILES = [];
 
 const encodeFilePath = path => path.split('/').map(encodeURIComponent).join('/');
 
-const versionUrl = ({ projectId, skillId, versionId }) =>
-  `${apiSlicePath}/skill_files/${mode}/${projectId}/${skillId}/${versionId}`;
+const versionUrl = ({ projectId, skillId, versionId, isPublic }) =>
+  isPublic
+    ? `${apiSlicePath}/public_skill_files/${mode}/${skillId}/${versionId}`
+    : `${apiSlicePath}/skill_files/${mode}/${projectId}/${skillId}/${versionId}`;
 
-const fileUrl = ({ projectId, skillId, versionId, path }) =>
-  `${apiSlicePath}/skill_file/${mode}/${projectId}/${skillId}/${versionId}/${encodeFilePath(path)}`;
+const fileUrl = ({ projectId, skillId, versionId, path, isPublic }) =>
+  isPublic
+    ? `${apiSlicePath}/public_skill_file/${mode}/${skillId}/${versionId}/${encodeFilePath(path)}`
+    : `${apiSlicePath}/skill_file/${mode}/${projectId}/${skillId}/${versionId}/${encodeFilePath(path)}`;
 
 const toSkillFile = entry => ({
   path: entry.path,

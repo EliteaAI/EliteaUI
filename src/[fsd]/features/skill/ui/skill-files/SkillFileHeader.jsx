@@ -11,8 +11,8 @@ import SkillPaneHeader from './SkillPaneHeader';
 import SkillTestButton from './SkillTestButton';
 
 /**
- * The header of the file column in Files: the open file's name and Copy link, and Instructions and Test (each
- * hides while its panel is open) also when no file is open.
+ * The header of the file column in Files: the open file's name and Copy link, and Instructions and Test when
+ * given (each hides while its panel is open) also when no file is open.
  */
 const SkillFileHeader = memo(props => {
   const { file, isInstructionsOpen, isTestPanelOpen, onOpenInstructions, onOpenTest, onCopyPath } = props;
@@ -25,7 +25,7 @@ const SkillFileHeader = memo(props => {
       title={file?.path.slice(file.path.lastIndexOf('/') + 1) ?? ''}
       testId="skill-file-header"
     >
-      {!isInstructionsOpen && (
+      {onOpenInstructions && !isInstructionsOpen && (
         <Button.IconLabelButton
           label="Instructions"
           icon={<FileIcon />}
@@ -34,7 +34,7 @@ const SkillFileHeader = memo(props => {
           testId="skill-open-instructions"
         />
       )}
-      {!isTestPanelOpen && <SkillTestButton onClick={onOpenTest} />}
+      {onOpenTest && !isTestPanelOpen && <SkillTestButton onClick={onOpenTest} />}
       {file && (
         <Button.BaseBtn
           variant={BUTTON_VARIANTS.tertiary}

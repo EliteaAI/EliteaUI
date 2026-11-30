@@ -68,6 +68,26 @@ describe('skill files API', () => {
     expect(data).toBe('print(1)');
   });
 
+  it('reads the files of a catalog skill through the catalog, without a project', async () => {
+    fetchSpy.mockResolvedValue(jsonResponse({ files: [] }));
+    await makeStore().dispatch(eliteaApi.endpoints.skillVersionFiles.initiate({ ...SCOPE, isPublic: true }));
+    expect(sentRequest(fetchSpy).url).toBe(
+      'https://test.local/elitea_core/public_skill_files/prompt_lib/7/70',
+    );
+
+    fetchSpy.mockResolvedValue(new Response('print(1)', { status: 200 }));
+    await makeStore().dispatch(
+      eliteaApi.endpoints.skillVersionFileText.initiate({
+        ...SCOPE,
+        isPublic: true,
+        path: 'scripts/my tool.py',
+      }),
+    );
+    expect(sentRequest(fetchSpy).url).toBe(
+      'https://test.local/elitea_core/public_skill_file/prompt_lib/7/70/scripts/my%20tool.py',
+    );
+  });
+
   it('keeps the byte order mark of a file it reads as text', async () => {
     fetchSpy.mockResolvedValue(new Response(new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a, 0x62])));
     const { data } = await makeStore().dispatch(
