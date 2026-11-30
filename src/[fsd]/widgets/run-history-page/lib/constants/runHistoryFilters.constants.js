@@ -27,8 +27,10 @@ export const EXECUTION_TYPE_PARAM = 'execution_type';
 export const RECORD_API_RUNS_KEY = 'record_api_runs';
 // Shown on an option whose runs this environment does not record; earlier runs still match
 export const NOT_RECORDED_HINT = 'Not recorded';
+// The switch is read when the page loads, so the tooltip says a reload picks up a change
 export const NOT_RECORDED_TITLE =
-  'Recording of API and MCP runs is off on this environment. Only runs recorded earlier are listed.';
+  'Recording of API and MCP runs is off on this environment. Only runs recorded earlier are listed. ' +
+  'If an admin has just turned it on, reload the page.';
 
 // One `trigger` value in the URL; `param` is the list API param it is sent as. `apiRun` marks the
 // options whose runs are recorded only while RECORD_API_RUNS_KEY is on
