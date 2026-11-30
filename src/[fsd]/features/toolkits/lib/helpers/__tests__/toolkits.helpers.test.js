@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { prettifyToolkitConversation } from '../toolkits.helpers';
+import { enhanceToolkitData, prettifyToolkitConversation } from '../toolkits.helpers';
 
 vi.mock('@/common/toolkitUtils', () => ({ getToolIconByType: vi.fn() }));
 vi.mock('@/common/constants', () => ({ BLOCKED_TOOLKITS: [] }));
-vi.mock('@/pages/Applications/Components/Tools/consts', () => ({ ToolTypes: {} }));
-vi.mock('@/[fsd]/features/credentials', () => ({ CredentialNameHelpers: {} }));
+vi.mock('@/pages/Applications/Components/Tools/consts', () => ({
+  ToolTypes: { application: { value: 'application' } },
+}));
+vi.mock('@/[fsd]/features/credentials', () => ({
+  CredentialNameHelpers: { extraCredentialName: name => name },
+}));
 vi.mock('@/[fsd]/shared/lib/helpers', () => ({ resolveToolkitSchemaByType: vi.fn() }));
 
 const conversationWith = content => [
@@ -87,5 +91,33 @@ describe('prettifyToolkitConversation — tool call messages', () => {
 
   it('leaves plain messages untouched', () => {
     expect(prettify('just text')).toBe('just text');
+  });
+});
+
+describe('enhanceToolkitData — indexes_count', () => {
+  const indexableSchema = {
+    properties: { selected_tools: { items: { enum: ['get_issue', 'index_data'] } } },
+  };
+  const plainSchema = { properties: { selected_tools: { items: { enum: ['get_issue'] } } } };
+  const schemas = { jira: indexableSchema, outlook: plainSchema };
+
+  const enhance = (toolkits, isMCP = false) => enhanceToolkitData(toolkits, schemas, {}, isMCP);
+
+  it('defaults indexes_count to 0 for an indexable type without a backend count', () => {
+    expect(enhance([{ type: 'jira', indexes_count: null }])[0].indexes_count).toBe(0);
+    expect(enhance([{ type: 'jira' }])[0].indexes_count).toBe(0);
+  });
+
+  it('keeps the backend count when it is present', () => {
+    expect(enhance([{ type: 'jira', indexes_count: 3 }])[0].indexes_count).toBe(3);
+  });
+
+  it('leaves indexes_count empty for a type without index tools', () => {
+    expect(enhance([{ type: 'outlook', indexes_count: null }])[0].indexes_count).toBeNull();
+    expect(enhance([{ type: 'unknown' }])[0].indexes_count).toBeUndefined();
+  });
+
+  it('leaves indexes_count empty for MCPs', () => {
+    expect(enhance([{ type: 'jira' }], true)[0].indexes_count).toBeUndefined();
   });
 });
