@@ -32,7 +32,12 @@ const RunHistoryChat = memo(props => {
 
   const [
     fetchConversationDetails,
-    { data: conversationDetails, isFetching: isConversationDetailsFetching, reset },
+    {
+      data: conversationDetails,
+      currentData: currentConversation,
+      isFetching: isConversationDetailsFetching,
+      reset,
+    },
   ] = RunHistoryApi.useLazyGetRunHistoryDetailsQuery();
   const [getMessageTraces] = useLazyMessageTracesQuery();
   const [traceSteps, setTraceSteps] = useState(null);
@@ -87,7 +92,9 @@ const RunHistoryChat = memo(props => {
   const onCopyToClipboard = useCopyChatMessage(chatHistory);
 
   // The run detail has no active chat, so the handler gets the conversation and the paused message.
-  const conversationUuid = conversationData?.uuid;
+  // `data` still holds the run that was open before while a newly selected run loads; `currentData` is empty
+  // then, so the uuid and the paused card never come from another run.
+  const conversationUuid = selectedHistoryItem ? currentConversation?.uuid : undefined;
   const pausedMessage = chatHistory.at(-1);
   const pausedMessageId = pausedMessage?.id;
   // The pause the buttons belong to: the run, and the message that waits in it

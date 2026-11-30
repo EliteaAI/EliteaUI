@@ -20,7 +20,7 @@ vi.hoisted(() => {
 const { fetchDetails, getTraces, detailsResult, history } = vi.hoisted(() => ({
   fetchDetails: vi.fn(),
   getTraces: vi.fn(() => Promise.resolve({ data: null })),
-  detailsResult: { data: undefined, isFetching: false },
+  detailsResult: { data: undefined, currentData: undefined, isFetching: false },
   history: { messages: [] },
 }));
 
@@ -70,6 +70,8 @@ const sensitive = { guardrail_type: 'sensitive_tool', decided: false };
 beforeEach(() => {
   received.length = 0;
   detailsResult.data = { uuid: 'conv-uuid', message_groups: [] };
+  detailsResult.currentData = detailsResult.data;
+  detailsResult.isFetching = false;
   history.messages = pausedWith(sensitive);
 });
 
@@ -176,6 +178,17 @@ describe('RunHistoryChat', () => {
 
   it('passes no handler while the conversation is not loaded, so no decision goes without its chat', () => {
     detailsResult.data = undefined;
+    detailsResult.currentData = undefined;
+
+    renderChat({ onHitlResume: vi.fn() });
+
+    expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
+  it('passes no handler while a newly selected run loads and the old run is still in data', () => {
+    // The paused card of the old run is still shown from `data`; `currentData` is empty for the new run
+    detailsResult.currentData = undefined;
+    detailsResult.isFetching = true;
 
     renderChat({ onHitlResume: vi.fn() });
 
@@ -184,6 +197,7 @@ describe('RunHistoryChat', () => {
 
   it('passes no handler when the conversation has no uuid', () => {
     detailsResult.data = { message_groups: [] };
+    detailsResult.currentData = detailsResult.data;
 
     renderChat({ onHitlResume: vi.fn() });
 
