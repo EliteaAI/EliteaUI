@@ -1,4 +1,5 @@
 export { useWaitingRunDecision } from './useWaitingRunDecision.hooks';
+export { useRunHistoryDecision } from './useRunHistoryDecision.hooks';
 export { useScheduleRiskCheck } from './useScheduleRiskCheck.hooks';
 export { useScheduleEntityDetails } from './useScheduleEntityDetails.hooks';
 export { useScheduleSave } from './useScheduleSave.hooks';

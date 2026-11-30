@@ -21,5 +21,6 @@ export { useScheduleRowActions } from './lib/hooks/useScheduleRowActions.hooks';
 export { useEntityScheduleRoute } from './lib/hooks/useEntityScheduleRoute.hooks';
 export { useScheduleRunsView } from './lib/hooks/useScheduleRunsView.hooks';
 export { useNow } from './lib/hooks/useNow.hooks';
+export { useRunHistoryDecision } from './lib/hooks/useRunHistoryDecision.hooks';
 export { default as BuildScheduleWithAiModal } from './ui/BuildScheduleWithAiModal';
 export { default as ChangeOwnerDialog } from './ui/ChangeOwnerDialog';
