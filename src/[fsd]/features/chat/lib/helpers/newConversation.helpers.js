@@ -71,3 +71,8 @@ export const isUnavailableTemplateSkill = (templateParticipant, details) =>
 
 export const getSkippedTemplateParticipantsMessage = count =>
   count === 1 ? '1 template participant was skipped' : `${count} template participants were skipped`;
+
+// Toolkits and users join a chat without becoming the one it replies to, so the model stays in charge
+export const canTemplateParticipantBeActive = participant =>
+  participant?.entity_name !== ChatParticipantType.Toolkits &&
+  participant?.entity_name !== ChatParticipantType.Users;
