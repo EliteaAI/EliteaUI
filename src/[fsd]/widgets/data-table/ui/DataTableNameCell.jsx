@@ -7,15 +7,18 @@ import { useCardLink, useDataViewMode, useProjectType, useSelectedProjectId } fr
 import { AppLink } from '@/[fsd]/shared/ui';
 import { useEliteaAssistantRef, useGetSupportAssistantConfigQuery } from '@/[fsd]/widgets/support-assistant';
 import EliteaAssistantIcon from '@/assets/icons/elitea-assistant-icon.svg?react';
+import PinIconFilled from '@/assets/pin-filled-icon.svg?react';
 import PublishIcon from '@/assets/publish-version.svg?react';
 import { isApplicationCard } from '@/common/checkCardType';
+import { getEntityTypeByCardType } from '@/common/utils';
+import { IconLinkWithToolTip } from '@/components/Fork/IconLinkWithToolTip.jsx';
 import HighlightQuery from '@/components/HighlightQuery';
 import FolderIcon from '@/components/Icons/FolderIcon';
 
 const DataTableNameCell = memo(props => {
   const styles = dataTableNameCellStyles();
   const { row, cardType, viewMode, showFolders = true } = props;
-  const { id, status, folder_id: folderId } = row;
+  const { id, status, folder_id: folderId, is_pinned: isPinned, is_forked: isForked, meta } = row;
   const projectId = useSelectedProjectId();
   const { isPublic: isPublicProject } = useProjectType();
   const { data: supportAssistantConfig } = useGetSupportAssistantConfigQuery({ enabled: false });
@@ -117,6 +120,18 @@ const DataTableNameCell = memo(props => {
           />
         </IconButton>
       )}
+      {isForked && (
+        <Box
+          data-testid="data-table-row-forked-icon"
+          sx={styles.statusIcon}
+        >
+          <IconLinkWithToolTip
+            meta={meta}
+            type={getEntityTypeByCardType(row.cardType || cardType)}
+            disabled
+          />
+        </Box>
+      )}
       {showFolders && folderId && !isPublicProject && (
         <StyledTooltip
           placement="top"
@@ -131,6 +146,19 @@ const DataTableNameCell = memo(props => {
             })}
           >
             <FolderIcon sx={{ fontSize: '1rem' }} />
+          </Box>
+        </StyledTooltip>
+      )}
+      {isPinned && (
+        <StyledTooltip
+          placement="top"
+          title="Pinned"
+        >
+          <Box
+            data-testid="data-table-row-pinned-icon"
+            sx={styles.pinnedIcon}
+          >
+            <PinIconFilled />
           </Box>
         </StyledTooltip>
       )}
@@ -196,6 +224,19 @@ const dataTableNameCellStyles = () => ({
     whiteSpace: 'nowrap',
     textOverflow: 'ellipsis',
   },
+  statusIcon: {
+    display: 'flex',
+    flexShrink: 0,
+  },
+  pinnedIcon: ({ palette }) => ({
+    display: 'flex',
+    flexShrink: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '1.75rem',
+    height: '1.75rem',
+    color: palette.icon.default,
+  }),
   supportAssistantContainer: ({ palette }) => ({
     width: '1.75rem',
     height: '1.75rem',
