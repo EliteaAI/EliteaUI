@@ -112,6 +112,7 @@ describe('nodeAiMode.helpers', () => {
       disabled: false,
       isRunningPipeline: false,
       isVersionLocked: false,
+      isSaved: true,
       llmSettings: MODEL,
     };
 
@@ -146,6 +147,7 @@ describe('nodeAiMode.helpers', () => {
       ['a viewer', { disabled: true }, "You can't edit this pipeline"],
       ['a published version', { isVersionLocked: true }, "This version can't be edited"],
       ['a running pipeline', { isRunningPipeline: true }, 'Wait for the run to finish'],
+      ['an unsaved pipeline', { isSaved: false }, 'Save the pipeline to use AI'],
       ['no model', { llmSettings: null }, 'Select a model for this pipeline to use AI'],
       [
         'a model without a name',
