@@ -12,12 +12,13 @@ import {
 import YAML from 'js-yaml';
 import { useDispatch, useStore } from 'react-redux';
 
-import { Box, Tab, Tabs } from '@mui/material';
+import { Box } from '@mui/material';
 
 import { useTrackEvent } from '@/GA';
 import { CreateAgentForm } from '@/[fsd]/features/agent/ui';
 import { useRefetchAgentVersionDetailsOnClose } from '@/[fsd]/features/chat/lib/hooks/useRefetchAgentVersionDetailsOnClose.hooks';
 import BaseEditor from '@/[fsd]/features/chat/ui/editors/BaseEditor.jsx';
+import EditorTabBar from '@/[fsd]/features/chat/ui/editors/EditorTabBar';
 import PipelineAttachmentYamlSync from '@/[fsd]/features/chat/ui/editors/PipelineAttachmentYamlSync';
 import PipelineEditorContent from '@/[fsd]/features/chat/ui/editors/PipelineEditorContent';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
@@ -29,7 +30,6 @@ import { useGetApplicationVersionDetailQuery, usePublicApplicationDetailsQuery }
 import FlowIcon from '@/assets/flow-icon.svg?react';
 import { ChatParticipantType, PERMISSIONS, PUBLIC_PROJECT_ID, ViewMode } from '@/common/constants.js';
 import GearIcon from '@/components/Icons/GearIcon.jsx';
-import { StyledTabBar } from '@/components/StyledTabs.jsx';
 import useCheckPermission from '@/hooks/useCheckPermission';
 import getValidateSchema from '@/pages/Applications/Components/Applications/ApplicationCreationValidateSchema';
 import ApplicationValidator from '@/pages/Applications/Components/Applications/ApplicationValidator';
@@ -42,6 +42,11 @@ import { actions } from '@/slices/pipeline';
 import { actions as editorActions } from '@/slices/pipelineEditor';
 
 const { GA_EVENT_NAMES, GA_EVENT_PARAMS } = AnalyticConstants;
+
+const PIPELINE_TABS = [
+  { label: 'Configuration', icon: <GearIcon />, testId: 'pipeline-canvas-tab-configuration' },
+  { label: 'Flow editor', icon: <FlowIcon />, testId: 'pipeline-canvas-tab-flow' },
+];
 
 const getPipelineId = pipeline => {
   // pipeline is a chat participant with entity_meta structure
@@ -586,31 +591,12 @@ const PipelineEditor = memo(
           closeButtonTestId="pipeline-canvas-close-button"
           formContent={
             !isCreateMode ? (
-              <StyledTabBar sx={styles.tabBar}>
-                <Box sx={styles.tabsContainer}>
-                  <Tabs
-                    value={activeTab}
-                    onChange={handleTabChange}
-                    aria-label="pipeline editor tabs"
-                    sx={styles.customTabs}
-                  >
-                    <Tab
-                      sx={styles.tab}
-                      icon={<GearIcon />}
-                      label="Configuration"
-                      iconPosition="start"
-                      data-testid="pipeline-canvas-tab-configuration"
-                    />
-                    <Tab
-                      sx={styles.tab}
-                      icon={<FlowIcon />}
-                      label="Flow editor"
-                      iconPosition="start"
-                      data-testid="pipeline-canvas-tab-flow"
-                    />
-                  </Tabs>
-                </Box>
-              </StyledTabBar>
+              <EditorTabBar
+                tabs={PIPELINE_TABS}
+                value={activeTab}
+                onChange={handleTabChange}
+                ariaLabel="pipeline editor tabs"
+              />
             ) : null
           }
           saveButton={
@@ -690,35 +676,6 @@ const pipelineEditorStyles = () => ({
     maxWidth: '100%',
     width: '100%',
     padding: '1rem',
-  },
-  tabBar: theme => ({
-    boxSizing: 'border-box',
-    padding: '0 1.5rem',
-    background: `${theme.palette.background.default.tertiary} !important`,
-  }),
-  tabsContainer: {
-    display: 'flex',
-  },
-  customTabs: theme => ({
-    [theme.breakpoints.up('lg')]: {
-      width: 'auto',
-    },
-    marginRight: '2rem',
-    marginTop: '1rem',
-    minHeight: '2rem',
-    fontSize: '0.875rem',
-    fontWeight: '500',
-    '& button': {
-      minHeight: '1.875rem',
-      textTransform: 'capitalize',
-    },
-    '& button>svg': {
-      fontSize: '1rem',
-    },
-  }),
-  tab: {
-    padding: '0.25rem 1.25rem',
-    flex: '0 0 auto',
   },
   flowEditorContainer: {
     height: 'calc(100% + 1rem)',

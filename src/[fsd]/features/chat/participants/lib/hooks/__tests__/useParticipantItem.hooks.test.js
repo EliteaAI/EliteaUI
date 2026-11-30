@@ -59,3 +59,27 @@ describe('useParticipantItem deselect of an active participant (#7585)', () => {
     );
   });
 });
+
+describe('useParticipantItem edit button', () => {
+  afterEach(() => cleanup());
+
+  const showsEditButton = participant =>
+    renderHook(() => useParticipantItem({ participant: { meta: {}, ...participant }, onClickItem: vi.fn() }))
+      .result.current.showEditButton;
+
+  it.each([
+    ['an own skill', ChatParticipantType.Skills, 2],
+    ['a catalog skill', ChatParticipantType.Skills, 1],
+    ['a catalog agent', ChatParticipantType.Applications, 1],
+  ])('offers it for %s', (_label, entityName, projectId) => {
+    expect(
+      showsEditButton({ id: 5, entity_name: entityName, entity_meta: { id: 5, project_id: projectId } }),
+    ).toBe(true);
+  });
+
+  it('offers none for a user', () => {
+    expect(showsEditButton({ id: 9, entity_name: ChatParticipantType.Users, entity_meta: { id: 9 } })).toBe(
+      false,
+    );
+  });
+});

@@ -1,8 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Box } from '@mui/material';
+
 import { LATEST_VERSION_NAME } from '@/[fsd]/entities/version/lib/constants';
 import { useSkillEditorDetails } from '@/[fsd]/features/chat/lib/hooks/useSkillEditorDetails.hooks';
+import { useSkillEditorFiles } from '@/[fsd]/features/chat/lib/hooks/useSkillEditorFiles.hooks';
 import BaseEditor from '@/[fsd]/features/chat/ui/editors/BaseEditor';
+import EditorTabBar from '@/[fsd]/features/chat/ui/editors/EditorTabBar';
 import SkillCanvasModelSelector from '@/[fsd]/features/chat/ui/editors/SkillCanvasModelSelector';
 import SkillEditorCreateButton from '@/[fsd]/features/chat/ui/editors/SkillEditorCreateButton';
 import SkillEditorSaveButton from '@/[fsd]/features/chat/ui/editors/SkillEditorSaveButton';
@@ -12,7 +16,14 @@ import {
   withoutSkillChatModel,
 } from '@/[fsd]/features/skill/lib/helpers';
 import { useSkillModels, useSkillValidationSchema } from '@/[fsd]/features/skill/lib/hooks';
-import { CreateSkillForm } from '@/[fsd]/features/skill/ui';
+import { CreateSkillForm, SkillFilesPane } from '@/[fsd]/features/skill/ui';
+import FolderIcon from '@/components/Icons/FolderIcon';
+import GearIcon from '@/components/Icons/GearIcon';
+
+const SKILL_EDITOR_TABS = {
+  configuration: 0,
+  files: 1,
+};
 
 const buildInitialValues = (data, defaultModel) => ({
   id: data?.id ?? null,
@@ -53,6 +64,46 @@ const SkillEditor = memo(props => {
   const validationSchema = useSkillValidationSchema(data?.version_details?.instructions);
   const initialValues = useMemo(() => buildInitialValues(data, defaultModel), [data, defaultModel]);
   const isAwaitingSkillDetails = !!skillId && data?.id !== skillId;
+  const pinnedVersionId = skill?.entity_settings?.version_id;
+  const isAwaitingPinnedVersion = !!pinnedVersionId && data?.version_details?.id !== pinnedVersionId;
+  const {
+    files,
+    scope,
+    readOnly,
+    error: filesError,
+    isLoading: isLoadingFiles,
+  } = useSkillEditorFiles({
+    details: isAwaitingSkillDetails || isAwaitingPinnedVersion ? undefined : data,
+    detailsError: error,
+    isPublic,
+  });
+
+  const [activeTab, setActiveTab] = useState(SKILL_EDITOR_TABS.configuration);
+  const isFilesTab = !isCreateMode && activeTab === SKILL_EDITOR_TABS.files;
+  const onChangeTab = useCallback((_event, nextTab) => setActiveTab(nextTab), []);
+  const [openFilePath, setOpenFilePath] = useState(null);
+  const onOpenFile = useCallback(path => {
+    setOpenFilePath(path);
+    setActiveTab(SKILL_EDITOR_TABS.files);
+  }, []);
+  const tabs = useMemo(
+    () => [
+      { label: 'Settings', icon: <GearIcon />, testId: 'skill-canvas-tab-configuration' },
+      {
+        label: filesError || isLoadingFiles ? 'Files' : `Files – ${files.length}`,
+        icon: <FolderIcon />,
+        testId: 'skill-canvas-tab-files',
+      },
+    ],
+    [files.length, filesError, isLoadingFiles],
+  );
+
+  useEffect(() => {
+    setActiveTab(SKILL_EDITOR_TABS.configuration);
+    setOpenFilePath(null);
+  }, [skillId]);
+
+  const styles = skillEditorStyles();
 
   const onDirtyStateChangeRef = useRef(onDirtyStateChange);
 
@@ -80,6 +131,17 @@ const SkillEditor = memo(props => {
       validationSchema={validationSchema}
       error={error}
       isPublic={isPublic}
+      formContent={
+        isCreateMode ? null : (
+          <EditorTabBar
+            tabs={tabs}
+            value={activeTab}
+            onChange={onChangeTab}
+            ariaLabel="skill editor tabs"
+          />
+        )
+      }
+      contentSX={isFilesTab ? styles.filesContent : undefined}
       saveButton={
         isCreateMode ? (
           <SkillEditorCreateButton
@@ -94,23 +156,54 @@ const SkillEditor = memo(props => {
         )
       }
     >
-      {!isCreateMode && (
-        <SkillCanvasModelSelector
-          skill={skill}
-          onChangeSkillSettings={onChangeSkillSettings}
-          isNewConversation={isNewConversation}
+      {isFilesTab && (
+        <SkillFilesPane
+          files={files}
+          scope={scope}
+          readOnly={readOnly}
+          error={filesError}
+          isLoading={isLoadingFiles}
+          selectedPath={openFilePath}
+          onSelectPath={setOpenFilePath}
         />
       )}
-      {!isLoadingModels && (
-        <CreateSkillForm
-          disabled={isPublic || isCreating || isAwaitingSkillDetails}
-          isCreateMode={isCreateMode}
-        />
-      )}
+      <Box
+        sx={isFilesTab ? styles.hiddenConfiguration : undefined}
+        data-testid="skill-canvas-configuration"
+      >
+        {!isCreateMode && (
+          <SkillCanvasModelSelector
+            skill={skill}
+            onChangeSkillSettings={onChangeSkillSettings}
+            isNewConversation={isNewConversation}
+          />
+        )}
+        {!isLoadingModels && (
+          <CreateSkillForm
+            disabled={isPublic || isCreating || isAwaitingSkillDetails}
+            isCreateMode={isCreateMode}
+            files={files}
+            onOpenFile={isCreateMode ? undefined : onOpenFile}
+          />
+        )}
+      </Box>
     </BaseEditor>
   );
 });
 
 SkillEditor.displayName = 'SkillEditor';
+
+/** @type {MuiSx} */
+const skillEditorStyles = () => ({
+  filesContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    padding: 0,
+    overflow: 'hidden',
+  },
+  hiddenConfiguration: {
+    display: 'none',
+  },
+});
 
 export default SkillEditor;

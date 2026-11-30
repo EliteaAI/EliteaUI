@@ -24,9 +24,11 @@ const { actions, smallWindow } = vi.hoisted(() => ({
   smallWindow: { current: false },
 }));
 
+vi.mock('@/[fsd]/features/skill/lib/hooks/useSkillFileActions.hooks', () => ({
+  useSkillFileActions: () => actions,
+}));
 vi.mock('@/[fsd]/features/skill/lib/hooks', async importOriginal => ({
   ...(await importOriginal()),
-  useSkillFileActions: () => actions,
   useSkillFrontmatterEditor: () => ({ editorText: '', onEditorChange: () => {}, frontmatterErrors: [] }),
   useSkillModels: () => ({ models: [] }),
 }));

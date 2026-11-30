@@ -6,7 +6,11 @@ import { Box, Typography, useTheme } from '@mui/material';
 
 import { EditableEntityIcon } from '@/[fsd]/features/entity-icon-editor';
 import { SKILL_NAME_MAX_LENGTH, SPEC_MAX_DESCRIPTION_LENGTH } from '@/[fsd]/features/skill/lib/constants';
-import { countSkillBodyLength } from '@/[fsd]/features/skill/lib/helpers';
+import {
+  countSkillBodyLength,
+  resolveFileLink,
+  skillInstructionsDecorations,
+} from '@/[fsd]/features/skill/lib/helpers';
 import {
   useSkillFrontmatterEditor,
   useSkillInstructionsMaxLength,
@@ -30,6 +34,7 @@ import SkillRunSettings from './SkillRunSettings';
 const { MARKDOWN_VIEW_MODES } = MarkdownConstants;
 
 const PREVIEW_FIRST = [MARKDOWN_VIEW_MODES.preview, MARKDOWN_VIEW_MODES.edit];
+const NO_FILES = [];
 
 const CreateSkillForm = memo(props => {
   const {
@@ -43,6 +48,8 @@ const CreateSkillForm = memo(props => {
     summaryEditAction = null,
     showRunSettings = true,
     showInstructions = true,
+    files = NO_FILES,
+    onOpenFile,
   } = props;
   const formik = useFormikContext();
   const theme = useTheme();
@@ -62,7 +69,25 @@ const CreateSkillForm = memo(props => {
   const { editorText, onEditorChange, frontmatterErrors } = useSkillFrontmatterEditor({ models });
   const maxInstructionsLength = useSkillInstructionsMaxLength();
 
-  const markdownExtensions = useMemo(() => [markdown()], []);
+  const filePaths = useMemo(() => files.map(file => file.path), [files]);
+  const markdownExtensions = useMemo(
+    () =>
+      onOpenFile
+        ? [markdown(), skillInstructionsDecorations({ paths: filePaths, onOpenFile })]
+        : [markdown()],
+    [filePaths, onOpenFile],
+  );
+  const onPreviewClick = useCallback(
+    event => {
+      const link = event.target.closest?.('a');
+      const file = link && onOpenFile && resolveFileLink(files, link.getAttribute('href'));
+      if (!file) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onOpenFile(file.path);
+    },
+    [files, onOpenFile],
+  );
 
   const formikName = formik.values?.name;
   useEffect(() => {
@@ -361,6 +386,7 @@ const CreateSkillForm = memo(props => {
                       <Box
                         data-testid="create-skill-instructions-preview"
                         sx={[styles.instructionsPreview, Boolean(instructionsError) && styles.errorBorder]}
+                        onClickCapture={onPreviewClick}
                       >
                         {instructions ? (
                           <Markdown>{instructions}</Markdown>
