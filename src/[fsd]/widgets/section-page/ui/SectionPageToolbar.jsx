@@ -13,7 +13,8 @@ import SectionModeTabs from './SectionModeTabs';
 import SectionProjectSearch from './SectionProjectSearch';
 import SectionPublicFilter from './SectionPublicFilter';
 
-// Left: Yours|Team / Discover or the Public "Filter by"; right: view switch, search with the filter switch, «+ Add»
+// Left: Yours|Team / Discover or the Public "Filter by"; right: view switch, search with the filter switch,
+// «+ Add» (not in Discover: what it creates never shows up there)
 const SectionPageToolbar = memo(
   forwardRef((props, ref) => {
     const {
@@ -94,7 +95,7 @@ const SectionPageToolbar = memo(
             filterButton={filterButton}
           />
         )}
-        <SectionAddMenu sectionKey={sectionKey} />
+        {!isDiscover && <SectionAddMenu sectionKey={sectionKey} />}
       </Box>
     );
   }),
