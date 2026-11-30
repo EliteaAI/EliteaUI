@@ -250,6 +250,43 @@ describe('CreateBackupDialog', () => {
     );
   });
 
+  it('counts the skill attachments that cannot be read and passes them to the backup', async () => {
+    summaryQuery.current = {
+      data: {
+        ...summaryQuery.current.data,
+        skill_files_count: 5,
+        skill_files_size: 0,
+        missing_skill_files: 5,
+      },
+      isFetching: false,
+    };
+    const onBackup = vi.fn().mockResolvedValue(true);
+    renderDialog({ onBackup });
+
+    expect(screen.getByTestId('project-backup-skill-files-summary')).toHaveTextContent(
+      '5 attached files, 5 cannot be read · ~0 B',
+    );
+    fireEvent.click(skillOption('all'));
+    fireEvent.click(screen.getByTestId('project-backup-confirm'));
+    await waitFor(() =>
+      expect(onBackup).toHaveBeenCalledWith(expect.objectContaining({ missingSkillFiles: 5 })),
+    );
+  });
+
+  it('does not mention unreadable skill attachments when all can be read', () => {
+    summaryQuery.current.data = {
+      ...summaryQuery.current.data,
+      skill_files_count: 5,
+      skill_files_size: 1024,
+      missing_skill_files: 0,
+    };
+    renderDialog();
+
+    expect(screen.getByTestId('project-backup-skill-files-summary')).toHaveTextContent(
+      '5 attached files · ~1.0 KB',
+    );
+  });
+
   it('sends no skill attachments by default', async () => {
     summaryQuery.current.data = { ...summaryQuery.current.data, skill_files_count: 1, skill_files_size: 10 };
     const onBackup = vi.fn().mockResolvedValue(true);
