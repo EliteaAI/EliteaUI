@@ -15,6 +15,7 @@ import {
   getMessagePreview,
   getPasswordError,
   getWholeTeamName,
+  isLinkExpired,
   isSameAccessList,
   resolveLinkScope,
   sortShareLinks,
@@ -124,6 +125,15 @@ describe('links', () => {
     expect(buildLinkContentLabel({ scope: 'all' }, { messages: 12, files: 5, isLoaded: true })).toBe(
       'All 12 messages',
     );
+  });
+
+  // #7653: the backend sends naive UTC dates, which a browser east of UTC read as already past
+  it('keeps a 1 hour link active when its dates come without a zone', () => {
+    const createdNow = Date.UTC(2026, 10, 23, 5, 51, 1, 87);
+    const link = { created_at: '2026-11-23T05:51:01.087235', expires_at: '2026-11-23T06:51:01.085266' };
+    expect(isLinkExpired(link, createdNow)).toBe(false);
+    expect(isLinkExpired(link, createdNow + 59 * 60 * 1000)).toBe(false);
+    expect(isLinkExpired(link, createdNow + 61 * 60 * 1000)).toBe(true);
   });
 
   it('reads a link with no access count as never opened', () => {

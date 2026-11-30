@@ -1,3 +1,4 @@
+import { parseServerDate, serverDateToMs } from '@/[fsd]/shared/lib/helpers/serverDate.helpers';
 import { ChatParticipantType } from '@/common/constants';
 
 import {
@@ -16,29 +17,23 @@ const SHARE_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
-const toValidDate = value => {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-};
-
 export const formatShareDate = value => {
-  const date = toValidDate(value);
+  const date = parseServerDate(value);
   return date ? SHARE_DATE_FORMAT.format(date) : '';
 };
 
 export const formatShareTime = value => {
-  const date = toValidDate(value);
+  const date = parseServerDate(value);
   return date ? `${pad(date.getHours())}:${pad(date.getMinutes())}` : '';
 };
 
-export const isLinkExpired = (link, now) => !!link.expires_at && new Date(link.expires_at).getTime() < now;
+export const isLinkExpired = (link, now) => !!link.expires_at && serverDateToMs(link.expires_at) < now;
 
 export const sortShareLinks = (links, now) =>
   [...links].sort((a, b) => {
     const expiredDiff = Number(isLinkExpired(a, now)) - Number(isLinkExpired(b, now));
     if (expiredDiff) return expiredDiff;
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    return serverDateToMs(b.created_at) - serverDateToMs(a.created_at);
   });
 
 export const countShareLinks = (links, now) => {
