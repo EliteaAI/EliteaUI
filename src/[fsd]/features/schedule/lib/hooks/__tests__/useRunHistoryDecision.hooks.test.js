@@ -152,10 +152,10 @@ describe('useRunHistoryDecision', () => {
     expect(result.current.onHitlResume).toBeTypeOf('function');
   });
 
-  it('gives the caller of an API run whose run has ended no handler', () => {
-    const { result } = setup({ ...apiRow, run_status: 'failed' });
+  it('gives the caller of an API run that the server lists as success, while paused, a handler', () => {
+    const { result } = setup({ ...apiRow, run_status: 'success' });
 
-    expect(result.current).toEqual({ onHitlResume: undefined, hitlNote: null });
+    expect(result.current.onHitlResume).toBeTypeOf('function');
   });
 
   it('gives the caller of an API run that still waits a handler', () => {

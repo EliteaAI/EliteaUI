@@ -327,27 +327,13 @@ describe('getRunHistoryDeciderId', () => {
     expect(getRunHistoryDeciderId({ execution_type: 'mcp', author_id: 6 })).toBe(6);
   });
 
-  it('is the caller of an API or MCP row while the run is live or its state is unknown', () => {
-    ['running', 'waiting_for_approval', null, undefined, 'something_new'].forEach(run_status => {
-      expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: 5, run_status })).toBe(5);
-    });
-  });
-
-  it('is null for an API or MCP row whose run has ended', () => {
-    [
-      'success',
-      'failed',
-      'skipped',
-      'blocked',
-      'partial',
-      'stopped',
-      'completed',
-      'cancelled',
-      'canceled',
-    ].forEach(run_status => {
-      expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: 5, run_status })).toBe(null);
-      expect(getRunHistoryDeciderId({ execution_type: 'mcp', author_id: 5, run_status })).toBe(null);
-    });
+  it('is the caller of a paused API or MCP row, which the server lists as success, whatever its state', () => {
+    ['success', 'running', 'failed', 'waiting_for_approval', null, undefined, 'something_new'].forEach(
+      run_status => {
+        expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: 5, run_status })).toBe(5);
+        expect(getRunHistoryDeciderId({ execution_type: 'mcp', author_id: 6, run_status })).toBe(6);
+      },
+    );
   });
 
   it('is null for an API row whose author is missing, and not false', () => {

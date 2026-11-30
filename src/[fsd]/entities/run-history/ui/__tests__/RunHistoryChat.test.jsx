@@ -270,6 +270,31 @@ describe('RunHistoryChat', () => {
       view.rerender(tree(99));
       expect(received.at(-1).onHitlResume).toBeUndefined();
     });
+
+    it('does not load the run it left when the decision of an earlier click is done', async () => {
+      const decision = deferred();
+      const view = renderChat({ onHitlResume: vi.fn(() => decision.promise) });
+
+      let pending;
+      act(() => {
+        pending = received.at(-1).onHitlResume({ action: 'approve' });
+      });
+      view.rerender(
+        <RunHistoryChat
+          selectedHistoryItem={100}
+          ChatMessageListComponent={ListStub}
+          onHitlResume={vi.fn()}
+        />,
+      );
+      fetchDetails.mockClear();
+
+      await act(async () => {
+        decision.resolve();
+        await pending;
+      });
+
+      expect(fetchDetails).not.toHaveBeenCalledWith({ projectId: 7, conversationId: 99 });
+    });
   });
 
   it('shows the note above the chat when it is given', () => {

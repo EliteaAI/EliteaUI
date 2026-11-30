@@ -96,13 +96,20 @@ const RunHistoryChat = memo(props => {
   // The pause that has a decision on its way. It stays set until the run detail has loaded again, so the old card
   // cannot send a second decision; another run or message has another key and is not held.
   const [decidingKey, setDecidingKey] = useState(null);
+  // The run that is open now. The handler of an earlier click must not load a run the user has left.
+  const openRunRef = useRef(selectedHistoryItem);
+  useEffect(() => {
+    openRunRef.current = selectedHistoryItem;
+  }, [selectedHistoryItem]);
   const handleHitlResume = useCallback(
     async request => {
       setDecidingKey(pauseKey);
       try {
         await onHitlResume({ ...request, conversationUuid, messageId: pausedMessageId });
         // Loads the detail again, also after a refused decision, so the card shows what the server has
-        await fetchConversationDetails({ projectId, conversationId: selectedHistoryItem });
+        if (openRunRef.current === selectedHistoryItem) {
+          await fetchConversationDetails({ projectId, conversationId: selectedHistoryItem });
+        }
       } finally {
         setDecidingKey(current => (current === pauseKey ? null : current));
       }
