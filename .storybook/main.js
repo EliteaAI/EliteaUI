@@ -5,10 +5,10 @@ import { screenshotHistory } from './screenshotHistory.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-// Concept stories show the team's real chat screen with one part replaced, without editing product files: an import
-// listed here is redirected to a switch in src/[fsd]/stories/concepts/chat/swaps/. The switch renders the team's own
-// component everywhere, and the concept copy only inside <ConceptSwapProvider> of a concept story, so every other story
-// stays as it is. Storybook only; the app's Vite config is not touched.
+// Concept stories show the team's real screen with one part replaced, without editing product files: an import listed
+// here is redirected to a switch in src/[fsd]/stories/concepts/<concept>/swaps/. The switch renders the team's own code
+// everywhere, and the concept copy only inside the concept's swap provider, so every other story stays as it is.
+// Storybook only; the app's Vite config is not touched.
 const CONCEPT_SWAPS = [
   {
     importers: [
@@ -36,6 +36,38 @@ const CONCEPT_SWAPS = [
     importers: ['src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantAttentionCard.jsx'],
     source: 'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantWarning',
     to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantWarning.swap.jsx',
+  },
+  // catalog, Yours and Team: the Agents project list gets cards with a description and the new filter panel
+  {
+    importers: ['src/[fsd]/pages/agent/AgentsPage.jsx'],
+    source: 'src/pages/Applications/PrivateAgentsList',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/PrivateAgentsList.swap.jsx',
+  },
+  // catalog, Team: the number on the filter button also counts «Created by»
+  {
+    importers: ['src/[fsd]/widgets/section-page/lib/hooks/index.js'],
+    specifier: './useSectionFilterCount.hooks',
+    source: 'src/[fsd]/widgets/section-page/lib/hooks/useSectionFilterCount.hooks',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/useSectionFilterCount.swap.hooks.js',
+  },
+  // catalog, Yours and Team: the filter panel as wide as the Discover rail, the list takes the freed width
+  {
+    importers: [
+      'src/components/CardList.jsx',
+      'src/components/RightPanel.jsx',
+      'src/components/DataCards.jsx',
+      'src/components/EmptyListBox.jsx',
+      'src/[fsd]/widgets/data-table/ui/DataTable.jsx',
+    ],
+    source: 'src/common/constants',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/panelWidth.swap.js',
+  },
+  // catalog, Discover: the rail on the page's ground, without the vertical line, as the Yours filter panel
+  {
+    importers: ['src/[fsd]/shared/ui/category/index.js'],
+    specifier: './CatalogBody',
+    source: 'src/[fsd]/shared/ui/category/CatalogBody',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/CatalogBody.swap.jsx',
   },
 ];
 
@@ -165,7 +197,7 @@ const matches = (list, source, importer) => {
   const target = raw.startsWith('.') ? path.posix.join(path.posix.dirname(file), raw) : raw;
   return list.find(
     s =>
-      (target === s.source || target.endsWith(`/${s.source}`)) &&
+      (target === s.source || target.endsWith(`/${s.source}`) || (s.specifier && raw === s.specifier)) &&
       s.importers.some(i => file.endsWith(`/${i}`)),
   );
 };

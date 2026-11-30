@@ -117,8 +117,15 @@ export const mockApi = routes => {
 };
 
 // The team's .storybook/preview.jsx pads every story by 16 px; a fixed frame at the window's corner ignores that, so a
-// shot of width × height shows exactly the frame, as Figma does.
-const FRAME_SX = { position: 'fixed', top: 0, left: 0, display: 'flex', bgcolor: 'background.default' };
+// shot of width × height shows exactly the frame, as Figma does. Its ground is the app's page ground (root.jsx paints
+// the body with background.default.primary); the bare 'background.default' resolved to the lighter secondary.
+const FRAME_SX = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  display: 'flex',
+  bgcolor: 'background.default.primary',
+};
 
 // A number is CSS px (the Figma frame size); a string such as '100vw' is taken as is (a frame that fills the window).
 const size = value => (typeof value === 'number' ? `${value}px` : value);
