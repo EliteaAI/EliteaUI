@@ -13,6 +13,7 @@ import {
   useAllEntitySchedules,
 } from '@/[fsd]/entities/schedule';
 import { ChatMessageList } from '@/[fsd]/features/chat';
+import { useRunHistoryDecision } from '@/[fsd]/features/schedule';
 import { DrawerPageHeader } from '@/[fsd]/features/settings';
 import { useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits';
@@ -71,6 +72,9 @@ const RunHistoryPage = memo(props => {
   );
   const filters = useRunHistoryFilters({ schedules, versions, toolNames });
   const [runOpen, setRunOpen] = useState(false);
+  // The open row decides who may approve its waiting run: the container reports it
+  const [openRow, setOpenRow] = useState(null);
+  const { onHitlResume, hitlNote } = useRunHistoryDecision({ row: openRow });
   const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
   const scheduleColumns = useMemo(() => {
     if (!scheduleEntityType) return [];
@@ -198,6 +202,9 @@ const RunHistoryPage = memo(props => {
           shareOpensHistoryTab
           openInPlace
           onRunOpenChange={setRunOpen}
+          onSelectedRunChange={setOpenRow}
+          onHitlResume={onHitlResume}
+          hitlNote={hitlNote}
         />
       </Box>
     </Box>

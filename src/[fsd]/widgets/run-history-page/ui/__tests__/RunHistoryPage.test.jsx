@@ -8,7 +8,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import RunHistoryPage from '../RunHistoryPage';
 
@@ -48,8 +48,17 @@ vi.mock('@/[fsd]/features/settings/ui/complexity', () => ({
   useRunComplexityColumn: () =>
     complexitySwitch.on ? { id: 'complexity', label: 'Complexity', render: () => null } : null,
 }));
+// The decision hook is the feature's own, tested there; here it only reports which row it was given
+const decision = vi.hoisted(() => ({
+  rows: [],
+  result: { onHitlResume: undefined, hitlNote: null },
+}));
 vi.mock('@/[fsd]/features/schedule', () => ({
   ScheduleRunStatusChip: ({ status }) => <span data-testid="status-chip">{status}</span>,
+  useRunHistoryDecision: ({ row }) => {
+    decision.rows.push(row);
+    return decision.result;
+  },
 }));
 
 vi.mock('@/[fsd]/features/settings', () => ({ DrawerPageHeader: () => null }));
@@ -171,6 +180,44 @@ const renderAt = (url, extraProps) =>
       </Routes>
     </MemoryRouter>,
   );
+
+describe('RunHistoryPage decision of a waiting run', () => {
+  beforeEach(() => {
+    decision.rows = [];
+    decision.result = { onHitlResume: undefined, hitlNote: null };
+  });
+
+  afterEach(() => cleanup());
+
+  it('hands the decision handler and the note of the feature to the container', () => {
+    const onHitlResume = vi.fn();
+    decision.result = { onHitlResume, hitlNote: 'Only the owner can decide' };
+
+    renderAt('/agents/all/127/history');
+
+    expect(containerProps.current.onHitlResume).toBe(onHitlResume);
+    expect(containerProps.current.hitlNote).toBe('Only the owner can decide');
+  });
+
+  it('hands over no handler and no note when the viewer has none', () => {
+    renderAt('/agents/all/127/history');
+
+    expect(containerProps.current.onHitlResume).toBeUndefined();
+    expect(containerProps.current.hitlNote).toBeNull();
+  });
+
+  it('starts with no open row and follows the row the container reports', () => {
+    renderAt('/agents/all/127/history');
+    expect(decision.rows.at(-1)).toBeNull();
+
+    const row = { id: 5, schedule_run: { schedule_id: null, decider_id: 3 } };
+    act(() => containerProps.current.onSelectedRunChange(row));
+    expect(decision.rows.at(-1)).toBe(row);
+
+    act(() => containerProps.current.onSelectedRunChange(null));
+    expect(decision.rows.at(-1)).toBeNull();
+  });
+});
 
 describe('RunHistoryPage opening run analytics', () => {
   beforeEach(() => {
