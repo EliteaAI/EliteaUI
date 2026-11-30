@@ -20,11 +20,12 @@ import { ToolkitTypesPanel, ToolkitsEmptyListPlaceHolder } from '@/[fsd]/feature
 import { isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible, useIsTableView, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
-import { ContentType, PUBLIC_PROJECT_ID, ViewMode } from '@/common/constants';
+import { ContentType, PERMISSIONS, PUBLIC_PROJECT_ID, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import useMCPListStatusMonitor from '@/hooks/toolkit/useMCPListStatusMonitor';
 import useTypes from '@/hooks/toolkit/useTypes';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions from '@/routes';
 import { actions as tagsActions } from '@/slices/tags';
 
@@ -39,6 +40,8 @@ const ToolkitsList = memo(props => {
     showFolders = true,
   } = props;
   const navigate = useNavigate();
+  const { checkPermission } = useCheckPermission();
+  const canCreate = checkPermission(PERMISSIONS.toolkits.create);
   const firstRender = useRef(true);
   const { selectedTypes } = useTypes();
   const dispatch = useDispatch();
@@ -243,7 +246,7 @@ const ToolkitsList = memo(props => {
         title: 'No applications yet',
         description:
           'Create your first app to build AI-powered solutions for specific tasks. Or take a quick tour to get started.',
-        onCreateClick: () => navigate(RouteDefinitions.AppsCatalog),
+        onCreateClick: canCreate ? () => navigate(RouteDefinitions.AppsCatalog) : null,
       };
     }
     if (isMCP) {
@@ -251,16 +254,16 @@ const ToolkitsList = memo(props => {
         title: 'No MCPs yet',
         description:
           'Create your first MCP to integrate tools and data into your AI workflows. Or take a quick tour to get started.',
-        onCreateClick: () => navigate(RouteDefinitions.CreateMCP),
+        onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreateMCP) : null,
       };
     }
 
     return {
       title: 'No toolkits yet',
       description: 'Create your first toolkit to add new functionality. Or take a quick tour to get started.',
-      onCreateClick: () => navigate(RouteDefinitions.CreateToolkit),
+      onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreateToolkit) : null,
     };
-  }, [isApplication, isMCP, navigate]);
+  }, [canCreate, isApplication, isMCP, navigate]);
 
   return (
     <CardList

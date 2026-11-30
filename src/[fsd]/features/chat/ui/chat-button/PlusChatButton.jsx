@@ -26,11 +26,12 @@ import MCPIcon from '@/assets/mcp-icon.svg?react';
 import SkillIcon from '@/assets/skill-icon.svg?react';
 import ToolIcon from '@/assets/tool-icon.svg?react';
 import ValueIcon from '@/assets/value-icon.svg?react';
-import { ChatParticipantType } from '@/common/constants';
+import { ChatParticipantType, PERMISSIONS } from '@/common/constants';
 import ApplicationsIcon from '@/components/Icons/ApplicationsIcon.jsx';
 import ArrowRightIcon from '@/components/Icons/ArrowRightIcon';
 import PlusIcon from '@/components/Icons/PlusIcon';
 import UsersIcon from '@/components/Icons/UsersIcon';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 import AttachmentButton from './AttachmentButton';
 import ModuleRow from './ModuleRow';
@@ -104,6 +105,10 @@ const PlusChatButton = memo(props => {
   const selectedProjectId = useSelectedProjectId();
   const personalProjectId = useSelector(state => state.user.personal_project_id);
   const isPrivateProject = selectedProjectId == personalProjectId;
+  const { checkPermission } = useCheckPermission();
+  const canCreateApplication = checkPermission(PERMISSIONS.applications.create);
+  const canCreateSkill = checkPermission(PERMISSIONS.skills.create);
+  const canCreateToolkit = checkPermission(PERMISSIONS.toolkits.create);
   const canInviteUsers = !isPrivateProject && !!onInviteUsers;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -234,7 +239,7 @@ const PlusChatButton = memo(props => {
     () => ({
       [SUBMENU_KEYS.AGENTS]: {
         searchPlaceholder: 'Search agents...',
-        showCreateNew: !!onCreateAgent,
+        showCreateNew: !!onCreateAgent && canCreateApplication,
         createNewLabel: 'Create Agent',
         onCreateNew: handleCreateAgent,
         emptyMessage: 'No agents available',
@@ -242,7 +247,7 @@ const PlusChatButton = memo(props => {
       },
       [SUBMENU_KEYS.PIPELINES]: {
         searchPlaceholder: 'Search pipelines...',
-        showCreateNew: !!onCreatePipeline,
+        showCreateNew: !!onCreatePipeline && canCreateApplication,
         createNewLabel: 'Create Pipeline',
         onCreateNew: handleCreatePipeline,
         emptyMessage: 'No pipelines available',
@@ -250,7 +255,7 @@ const PlusChatButton = memo(props => {
       },
       [SUBMENU_KEYS.SKILLS]: {
         searchPlaceholder: 'Search skills...',
-        showCreateNew: !!onCreateSkill,
+        showCreateNew: !!onCreateSkill && canCreateSkill,
         createNewLabel: 'Create Skill',
         onCreateNew: handleCreateSkill,
         emptyMessage: 'No skills available',
@@ -259,7 +264,7 @@ const PlusChatButton = memo(props => {
       },
       [SUBMENU_KEYS.TOOLKITS]: {
         searchPlaceholder: 'Search toolkits...',
-        showCreateNew: !!onCreateToolkit,
+        showCreateNew: !!onCreateToolkit && canCreateToolkit,
         createNewLabel: 'Create Toolkit',
         onCreateNew: handleCreateToolkit,
         emptyMessage: 'No toolkits available',
@@ -270,7 +275,7 @@ const PlusChatButton = memo(props => {
       ...(isMcpVisible && {
         [SUBMENU_KEYS.MCPS]: {
           searchPlaceholder: 'Search MCPs...',
-          showCreateNew: !!onCreateToolkit,
+          showCreateNew: !!onCreateToolkit && canCreateToolkit,
           createNewLabel: 'Create MCP',
           onCreateNew: handleCreateMCP,
           emptyMessage: 'No MCPs available',
@@ -281,6 +286,9 @@ const PlusChatButton = memo(props => {
       }),
     }),
     [
+      canCreateApplication,
+      canCreateSkill,
+      canCreateToolkit,
       onCreateAgent,
       onCreatePipeline,
       onCreateToolkit,
