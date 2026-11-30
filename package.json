@@ -1,7 +1,7 @@
 {
   "name": "elitea_ui",
   "private": true,
-  "version": "0.4.2692",
+  "version": "0.4.2693",
   "type": "module",
   "homepage": "./elitea_ui/",
   "scripts": {
