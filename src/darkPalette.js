@@ -433,7 +433,7 @@ const darkPalette = {
     },
     tab: { background: { default: gray10, hover: cyanPressed, active: cyanDefault, disabled: gray20 } },
     categoryTag: {
-      background: { default: gray50, hover: gray40, selected: purple30, hoverSelected: purple20 },
+      background: { default: gray50, hover: white20, selected: purple30, hoverSelected: purple20 },
       text: { default: white, selected: white },
       shadow: 'none',
     },
