@@ -52,6 +52,8 @@ const RunHistoryContainer = memo(props => {
     eventColumnLabel,
     DetailComponent = null,
     onHitlResume,
+    // Why the buttons of a waiting run are off for this viewer; the chat shows it above the messages
+    hitlNote,
     shareOpensHistoryTab = false,
     queryParams = NO_QUERY_PARAMS,
     extraColumns,
@@ -62,6 +64,8 @@ const RunHistoryContainer = memo(props => {
     // true: an opened run replaces the list, with prev/next and close
     openInPlace = false,
     onRunOpenChange,
+    // Reports the open row (null when none), so a parent can decide the run it shows
+    onSelectedRunChange,
     // true: only the additional rows show and no conversation is fetched
     skipConversations = false,
   } = props;
@@ -246,8 +250,10 @@ const RunHistoryContainer = memo(props => {
   }, [setSearchParams]);
 
   useEffect(() => {
-    if (openInPlace) onRunOpenChange?.(selectedHistoryItem !== null);
-  }, [openInPlace, selectedHistoryItem, onRunOpenChange]);
+    if (!openInPlace) return;
+    onRunOpenChange?.(selectedHistoryItem !== null);
+    onSelectedRunChange?.(selectedRow);
+  }, [openInPlace, selectedHistoryItem, selectedRow, onRunOpenChange, onSelectedRunChange]);
 
   useEffect(() => {
     if (!openInPlace || selectedHistoryItem === null) return undefined;
@@ -274,6 +280,7 @@ const RunHistoryContainer = memo(props => {
         ChatMessageListComponent={ChatMessageListComponent}
         prettifyConversation={prettifyConversation}
         onHitlResume={onHitlResume}
+        hitlNote={hitlNote}
       />
     );
 

@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Typography } from '@mui/material';
+
 import { RunHistoryApi } from '@/[fsd]/entities/run-history/api';
 import { useCopyChatMessage, useIsSmallWindow, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useLazyMessageTracesQuery } from '@/api';
@@ -10,9 +12,28 @@ import {
 import { ChatBodyContainer } from '@/components/Chat/StyledComponents';
 import { ContentContainer } from '@/pages/Common';
 
+// The decision of Run History resumes a sensitive-action card only (Authorize, Block, Block with Comment). It sends
+// no tool ids and no per-tool decisions, so an answer, an edit, a credential form or a parallel card stays off.
+const SENSITIVE_TOOL = 'sensitive_tool';
+
+const getPendingInterrupts = message => {
+  const interrupts = Array.isArray(message?.hitlInterrupts)
+    ? message.hitlInterrupts
+    : message?.hitlInterrupt
+      ? [message.hitlInterrupt]
+      : [];
+  return interrupts.filter(interrupt => !interrupt?.decided);
+};
+
 const RunHistoryChat = memo(props => {
-  const { selectedHistoryItem, prettifyChat, ChatMessageListComponent, prettifyConversation, onHitlResume } =
-    props;
+  const {
+    selectedHistoryItem,
+    prettifyChat,
+    ChatMessageListComponent,
+    prettifyConversation,
+    onHitlResume,
+    hitlNote,
+  } = props;
   const { isSmallWindow } = useIsSmallWindow();
 
   const projectId = useSelectedProjectId();
@@ -75,14 +96,32 @@ const RunHistoryChat = memo(props => {
 
   // The run detail has no active chat, so the handler gets the conversation and the paused message.
   const conversationUuid = conversationData?.uuid;
-  const pausedMessageId = chatHistory.at(-1)?.id;
+  const pausedMessage = chatHistory.at(-1);
+  const pausedMessageId = pausedMessage?.id;
   const handleHitlResume = useCallback(
     request => onHitlResume({ ...request, conversationUuid, messageId: pausedMessageId }),
     [onHitlResume, conversationUuid, pausedMessageId],
   );
+  const pendingInterrupts = getPendingInterrupts(pausedMessage);
+  // Every pending card must be a sensitive action, and the run needs its chat to resume
+  const canResume =
+    Boolean(onHitlResume) &&
+    Boolean(conversationUuid) &&
+    pendingInterrupts.length > 0 &&
+    pendingInterrupts.every(interrupt => interrupt.guardrail_type === SENSITIVE_TOOL);
 
   return (
     <ContentContainer sx={styles.wrapper}>
+      {hitlNote && (
+        <Typography
+          data-testid="run-history-hitl-note"
+          variant="bodySmall"
+          color="text.secondary"
+          sx={styles.note}
+        >
+          {hitlNote}
+        </Typography>
+      )}
       <ChatBodyContainer sx={styles.chatContainer}>
         <ChatMessageListComponent
           chat_history={chatHistory}
@@ -95,7 +134,7 @@ const RunHistoryChat = memo(props => {
           questionItemRef={useRef()}
           onRegenerateAnswer={() => null}
           onCopyToClipboard={onCopyToClipboard}
-          onHitlResume={onHitlResume ? handleHitlResume : undefined}
+          onHitlResume={canResume ? handleHitlResume : undefined}
         />
       </ChatBodyContainer>
     </ContentContainer>
@@ -114,6 +153,9 @@ const runHistoryChatStyles = isSmallWindow => ({
     gap: '.75rem',
 
     ...(isSmallWindow ? { paddingLeft: '1.5rem', minHeight: '40rem', paddingBottom: '1.5rem' } : {}),
+  },
+  note: {
+    flexShrink: 0,
   },
 });
 
