@@ -36,14 +36,25 @@ const chunkIds = ids => {
   return chunks;
 };
 
+// Viewers hold no complexity permission: the API denies them, so complexity is not offered to them (#7784).
+// isKnown tells "still loading" from "denied": settings and permissions load asynchronously, and a list that
+// reads the first as the second would fetch once without the complexity filter and again with it.
+export const useComplexityAccess = () => {
+  const { data: platformSettings, isLoading: settingsLoading } = useGetPlatformSettingsQuery();
+  const { checkPermission, permissionsLoaded } = useCheckPermission();
+  const switchedOn = Boolean(platformSettings?.complexity_enabled);
+
+  return {
+    // A failed settings call counts as known (complexity off); permissions only matter once it is switched on
+    isKnown: !settingsLoading && (!switchedOn || Boolean(permissionsLoaded)),
+    isAllowed: switchedOn && checkPermission(PERMISSIONS.complexity.view),
+  };
+};
+
 export const useRunComplexityColumn = ({ entityId, rows }) => {
   const projectId = useSelectedProjectId();
   const dispatch = useDispatch();
-  const { data: platformSettings } = useGetPlatformSettingsQuery();
-  const { checkPermission } = useCheckPermission();
-  // Viewers hold no complexity permission: the API denies them, so the column is not offered (#7784)
-  const enabled =
-    Boolean(platformSettings?.complexity_enabled) && checkPermission(PERMISSIONS.complexity.view);
+  const { isAllowed: enabled } = useComplexityAccess();
 
   const chunks = useMemo(
     () => chunkIds([...new Set((rows ?? []).map(row => row.uuid).filter(Boolean))]),

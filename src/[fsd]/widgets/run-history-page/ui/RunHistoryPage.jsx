@@ -14,7 +14,7 @@ import {
 } from '@/[fsd]/entities/schedule';
 import { ChatMessageList } from '@/[fsd]/features/chat';
 import { DrawerPageHeader } from '@/[fsd]/features/settings';
-import { useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
+import { useComplexityAccess, useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits';
 import { NavigationConstants } from '@/[fsd]/shared/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
@@ -70,12 +70,13 @@ const RunHistoryPage = memo(props => {
     [loadedRows],
   );
   const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
+  const { isKnown: complexityAccessKnown, isAllowed: complexityAllowed } = useComplexityAccess();
   const filters = useRunHistoryFilters({
     schedules,
     versions,
     toolNames,
-    // The column is null for a role without the complexity permission, so its link filter is ignored too
-    complexityEnabled: Boolean(complexityColumn),
+    // A role without the complexity permission ignores a ?complexity= link filter (#7784)
+    complexityEnabled: complexityAllowed,
   });
   const [runOpen, setRunOpen] = useState(false);
   const scheduleColumns = useMemo(() => {
@@ -186,25 +187,29 @@ const RunHistoryPage = memo(props => {
             keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
           />
         )}
-        <RunHistoryContainer
-          // A new filter restarts paging at page 1
-          key={JSON.stringify(filters.queryParams)}
-          entityId={agentId}
-          source={source}
-          versions={versions}
-          handleRestoreConversation={handleRestoreConversation}
-          handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
-          ChatMessageListComponent={ChatMessageList}
-          prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
-          eventColumnLabel={eventColumnLabel}
-          decorateRow={decorateRow}
-          extraColumns={extraColumns}
-          onRowsChange={setLoadedRows}
-          queryParams={filters.queryParams}
-          shareOpensHistoryTab
-          openInPlace
-          onRunOpenChange={setRunOpen}
-        />
+        {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
+            the ?complexity= filter and again with it */}
+        {complexityAccessKnown && (
+          <RunHistoryContainer
+            // A new filter restarts paging at page 1
+            key={JSON.stringify(filters.queryParams)}
+            entityId={agentId}
+            source={source}
+            versions={versions}
+            handleRestoreConversation={handleRestoreConversation}
+            handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
+            ChatMessageListComponent={ChatMessageList}
+            prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
+            eventColumnLabel={eventColumnLabel}
+            decorateRow={decorateRow}
+            extraColumns={extraColumns}
+            onRowsChange={setLoadedRows}
+            queryParams={filters.queryParams}
+            shareOpensHistoryTab
+            openInPlace
+            onRunOpenChange={setRunOpen}
+          />
+        )}
       </Box>
     </Box>
   );

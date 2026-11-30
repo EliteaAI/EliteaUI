@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import RunHistoryPage from '../RunHistoryPage';
 
@@ -25,6 +25,7 @@ vi.hoisted(() => {
 // The light palette only: the full MainTheme pulls in API modules this test does not mock
 const LIGHT_THEME = createTheme({ palette: lightPalette });
 const containerProps = vi.hoisted(() => ({ current: null }));
+const mounts = vi.hoisted(() => []);
 
 vi.mock('@/[fsd]/entities/run-history', async () => ({
   ...(await vi.importActual('@/[fsd]/entities/run-history/lib/helpers')),
@@ -33,6 +34,10 @@ vi.mock('@/[fsd]/entities/run-history', async () => ({
     .default,
   RunHistoryContainer: props => {
     containerProps.current = props;
+    // One entry per mount: a remount into another key is what a late-loading filter causes
+    useEffect(() => {
+      mounts.push(props.queryParams);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     return (
       <button
         data-testid="open-analytics"
@@ -43,10 +48,44 @@ vi.mock('@/[fsd]/entities/run-history', async () => ({
 }));
 
 vi.mock('@/[fsd]/features/chat', () => ({ ChatMessageList: () => null }));
-const complexitySwitch = vi.hoisted(() => ({ on: false }));
+// known: false while settings and permissions load, like the real hook; set() notifies the mounted page
+const complexitySwitch = vi.hoisted(() => {
+  const listeners = new Set();
+  const state = { on: false, known: true };
+  return {
+    get on() {
+      return state.on;
+    },
+    set on(value) {
+      state.on = value;
+    },
+    get known() {
+      return state.known;
+    },
+    set known(value) {
+      state.known = value;
+    },
+    snapshot: () => `${state.on}|${state.known}`,
+    subscribe: listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    finishLoading: on => {
+      state.on = on;
+      state.known = true;
+      listeners.forEach(listener => listener());
+    },
+  };
+});
 vi.mock('@/[fsd]/features/settings/ui/complexity', () => ({
-  useRunComplexityColumn: () =>
-    complexitySwitch.on ? { id: 'complexity', label: 'Complexity', render: () => null } : null,
+  useRunComplexityColumn: () => {
+    useSyncExternalStore(complexitySwitch.subscribe, complexitySwitch.snapshot);
+    return complexitySwitch.on ? { id: 'complexity', label: 'Complexity', render: () => null } : null;
+  },
+  useComplexityAccess: () => {
+    useSyncExternalStore(complexitySwitch.subscribe, complexitySwitch.snapshot);
+    return { isKnown: complexitySwitch.known, isAllowed: complexitySwitch.on };
+  },
 }));
 vi.mock('@/[fsd]/features/schedule', () => ({
   ScheduleRunStatusChip: ({ status }) => <span data-testid="status-chip">{status}</span>,
@@ -483,6 +522,7 @@ describe('RunHistoryPage complexity filter (BE-2)', () => {
 
   afterEach(() => {
     complexitySwitch.on = false;
+    complexitySwitch.known = true;
   });
 
   it('is not drawn while the platform complexity switch is off', () => {
@@ -517,6 +557,30 @@ describe('RunHistoryPage complexity filter (BE-2)', () => {
     renderAt('/agents/all/127/history?complexity=bogus', { scheduleEntityType: 'agent' });
 
     expect(containerProps.current.queryParams).toEqual({});
+  });
+
+  // #7784 review: settings and permissions load after the first render, and an editor's link must not fetch an
+  // unfiltered list first and then remount into the filtered one
+  it('mounts the list once, with the link filter, when access finishes loading for an editor', () => {
+    complexitySwitch.known = false;
+    mounts.length = 0;
+    renderAt('/agents/all/127/history?complexity=H', { scheduleEntityType: 'agent' });
+
+    expect(mounts).toEqual([]);
+
+    act(() => complexitySwitch.finishLoading(true));
+
+    expect(mounts).toEqual([{ complexity: 'H' }]);
+  });
+
+  it('mounts the list once, without the link filter, when access finishes loading for a viewer', () => {
+    complexitySwitch.known = false;
+    mounts.length = 0;
+    renderAt('/agents/all/127/history?complexity=H', { scheduleEntityType: 'agent' });
+
+    act(() => complexitySwitch.finishLoading(false));
+
+    expect(mounts).toEqual([{}]);
   });
 
   // #7784: a viewer has no Complexity column, so a ?complexity= link must not filter its runs
