@@ -12,6 +12,7 @@ import { ErrorTrace } from '@/[fsd]/features/chat/ui';
 import { SHARED_CONVERSATION_CONSTANTS } from '@/[fsd]/pages/shared-conversation/lib/constants/sharedConversation.constants';
 import { buildSharedArtifactLinkResolver } from '@/[fsd]/pages/shared-conversation/lib/helpers';
 import { ArtifactLinkContext } from '@/[fsd]/shared/lib/context';
+import { parseServerDate } from '@/[fsd]/shared/lib/helpers/serverDate.helpers';
 import { Input } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
@@ -213,7 +214,7 @@ const SharedConversationPage = memo(() => {
         >
           Shared chat · Read only
           {conversation.expires_at
-            ? ` · Expires ${new Date(conversation.expires_at).toLocaleDateString()}`
+            ? ` · Expires ${parseServerDate(conversation.expires_at)?.toLocaleDateString() ?? ''}`
             : ''}
         </Typography>
       </Box>
@@ -252,7 +253,7 @@ const SharedConversationPage = memo(() => {
                   variant="bodySmall"
                   color="text.disabled"
                 >
-                  {new Date(group.created_at).toLocaleString()}
+                  {parseServerDate(group.created_at)?.toLocaleString() ?? ''}
                 </Typography>
               </Box>
               <Box sx={styles.messageBody}>
