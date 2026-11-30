@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  OWNER_ONLY_NOTE,
+  TEST_RUN_ONLY_NOTE,
   describeRunNoteActions,
   findWaitingRun,
   formatTool,
@@ -8,6 +10,8 @@ import {
   getPausedMoreCount,
   getPausedTools,
   getRunDeciderId,
+  getRunHistoryDeciderId,
+  getRunHistoryDecisionNote,
   getRunNoteActions,
   getWaitingRunNeed,
   hasMissingCredential,
@@ -300,6 +304,70 @@ describe('describeRunNoteActions', () => {
   it('names one action alone and gives no text for none', () => {
     expect(describeRunNoteActions(['run'], 'schedule')).toBe('You can start a new run as yourself.');
     expect(describeRunNoteActions([], 'schedule')).toBe('');
+  });
+});
+
+describe('getRunHistoryDeciderId', () => {
+  const testRun = { schedule_id: null, status: 'waiting_for_approval', decider_id: 5 };
+
+  it('is the decider of the run record for a Test run, a schedule run and a webhook run', () => {
+    expect(getRunHistoryDeciderId({ author_id: 9, schedule_run: testRun })).toBe(5);
+    expect(getRunHistoryDeciderId({ author_id: 9, schedule_run: { schedule_id: 3, decider_id: 7 } })).toBe(7);
+  });
+
+  it('is null for a run record that names no decider, an ended run included', () => {
+    expect(getRunHistoryDeciderId({ author_id: 9, schedule_run: { schedule_id: 3, decider_id: null } })).toBe(
+      null,
+    );
+    expect(getRunHistoryDeciderId({ author_id: 9, schedule_run: { schedule_id: 3 } })).toBe(null);
+  });
+
+  it('is the caller of an API or MCP row that has no run record', () => {
+    expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: 5, schedule_run: null })).toBe(5);
+    expect(getRunHistoryDeciderId({ execution_type: 'mcp', author_id: 6 })).toBe(6);
+  });
+
+  it('is null for an API row whose author is missing, and not false', () => {
+    expect(getRunHistoryDeciderId({ execution_type: 'api', schedule_run: null })).toBe(null);
+    expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: null })).toBe(null);
+  });
+
+  it('is null for a chat row, an unknown type, an empty row and no row', () => {
+    expect(getRunHistoryDeciderId({ execution_type: 'chat', author_id: 5, schedule_run: null })).toBe(null);
+    expect(getRunHistoryDeciderId({ execution_type: 'other', author_id: 5 })).toBe(null);
+    expect(getRunHistoryDeciderId({ author_id: 5 })).toBe(null);
+    expect(getRunHistoryDeciderId({})).toBe(null);
+    expect(getRunHistoryDeciderId(null)).toBe(null);
+    expect(getRunHistoryDeciderId(undefined)).toBe(null);
+  });
+
+  it('prefers the run record over the author of an API row', () => {
+    expect(getRunHistoryDeciderId({ execution_type: 'api', author_id: 9, schedule_run: testRun })).toBe(5);
+  });
+});
+
+describe('getRunHistoryDecisionNote', () => {
+  it('is the Test run note for a waiting run without a schedule', () => {
+    expect(
+      getRunHistoryDecisionNote({ schedule_run: { schedule_id: null, status: 'waiting_for_approval' } }),
+    ).toBe(TEST_RUN_ONLY_NOTE);
+  });
+
+  it('is the owner note for a waiting run of a schedule or a webhook, a webhook sample run included', () => {
+    const row = trigger => ({
+      schedule_run: { schedule_id: 3, status: 'waiting_for_approval', trigger },
+    });
+    expect(getRunHistoryDecisionNote(row('cron'))).toBe(OWNER_ONLY_NOTE);
+    expect(getRunHistoryDecisionNote(row('test'))).toBe(OWNER_ONLY_NOTE);
+  });
+
+  it('is null for a run that does not wait, an API row, a chat row and an unknown shape', () => {
+    expect(getRunHistoryDecisionNote({ schedule_run: { schedule_id: null, status: 'running' } })).toBe(null);
+    expect(getRunHistoryDecisionNote({ schedule_run: { schedule_id: 3, status: 'completed' } })).toBe(null);
+    expect(getRunHistoryDecisionNote({ execution_type: 'api', author_id: 5, schedule_run: null })).toBe(null);
+    expect(getRunHistoryDecisionNote({ execution_type: 'chat' })).toBe(null);
+    expect(getRunHistoryDecisionNote({})).toBe(null);
+    expect(getRunHistoryDecisionNote(null)).toBe(null);
   });
 });
 

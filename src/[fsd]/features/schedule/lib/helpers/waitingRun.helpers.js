@@ -142,6 +142,32 @@ export const isSignInUnanswerable = (run, schedule) => {
 export const OWNER_ONLY_NOTE = 'Only the owner can approve or reject this run.';
 export const TEST_RUN_ONLY_NOTE = 'Only the user who started this Test run can approve or reject it';
 
+// A row of Run History has a run record (`schedule_run`) when a schedule, a webhook or a Test run made it. A Test run
+// is the one without a schedule; its trigger is not a safe sign, because a webhook sample run also has `test`.
+const CALLER_EXECUTION_TYPES = ['api', 'mcp'];
+const WAITING_STATUS = 'waiting_for_approval';
+
+/**
+ * The user who decides the waiting run of a Run History row, or null. A row with a run record: its `decider_id`
+ * (the starter of a Test run, the schedule owner of a schedule run). An API or MCP row has no run record: its
+ * caller, `author_id`. Any other row, a chat for one, has no decider, so its buttons stay disabled.
+ */
+export const getRunHistoryDeciderId = row => {
+  if (!row) return null;
+  if (row.schedule_run) return row.schedule_run.decider_id ?? null;
+  return CALLER_EXECUTION_TYPES.includes(row.execution_type) ? (row.author_id ?? null) : null;
+};
+
+/**
+ * Why a waiting run of a Run History row cannot be decided by a viewer who is not its decider: the Test run note or
+ * the owner note. Null for a row that is not a waiting run with a run record (an API or MCP row gets no note).
+ */
+export const getRunHistoryDecisionNote = row => {
+  const run = row?.schedule_run;
+  if (!run || run.status !== WAITING_STATUS) return null;
+  return run.schedule_id == null ? TEST_RUN_ONLY_NOTE : OWNER_ONLY_NOTE;
+};
+
 // What a viewer who may not decide can do instead, in the order of the note. The server's `allowed_actions`
 // decides: a member without rights gets none. Pause and Resume follow the state of the schedule.
 export const getRunNoteActions = schedule => {

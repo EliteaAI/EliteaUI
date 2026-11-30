@@ -199,6 +199,26 @@ describe('useWaitingRunDecision', () => {
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
+  it('passes the comment of a Block with Comment request to the mutation', async () => {
+    mocks.decide.mockReturnValue(ok());
+    const result = setup();
+    await act(() => result.current({ ...request, action: 'block_with_comment', value: 'Not now' }));
+    expect(mocks.decide).toHaveBeenCalledWith({
+      projectId: 3,
+      conversationUuid: 'c-1',
+      messageId: 'm-1',
+      action: 'block_with_comment',
+      value: 'Not now',
+    });
+  });
+
+  it('sends no value key when the request has none', async () => {
+    mocks.decide.mockReturnValue(ok());
+    const result = setup();
+    await act(() => result.current(request));
+    expect(mocks.decide.mock.calls[0][0]).not.toHaveProperty('value');
+  });
+
   it('shows an info toast and refetches on a 409', async () => {
     mocks.decide.mockReturnValue(fail({ status: 409 }));
     const result = setup();
