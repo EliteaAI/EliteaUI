@@ -1,17 +1,16 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 
 import { Box, Typography, useTheme } from '@mui/material';
 
 import {
   SKILL_EDITOR_VIEWS,
   SKILL_FILES_SEARCH_PARAMS,
-  SKILL_FILE_ACTIONS,
   SKILL_SIDE_PANELS,
 } from '@/[fsd]/features/skill/lib/constants';
-import { findSkillFile, isPathInFolder } from '@/[fsd]/features/skill/lib/helpers';
+import { findSkillFile } from '@/[fsd]/features/skill/lib/helpers';
 import {
   useSkillEditorSearchParams,
-  useSkillFileActions,
+  useSkillFileTreeActions,
   useSkillFrontmatterEditor,
   useSkillModels,
 } from '@/[fsd]/features/skill/lib/hooks';
@@ -25,9 +24,8 @@ import {
 } from '@/[fsd]/widgets/entity-test-panel';
 import PlusIcon from '@/components/Icons/PlusIcon';
 
-import SkillFileDeleteDialog from './SkillFileDeleteDialog';
+import SkillFileActionDialogs from './SkillFileActionDialogs';
 import SkillFileHeader from './SkillFileHeader';
-import SkillFileRenameDialog from './SkillFileRenameDialog';
 import SkillFileTree from './SkillFileTree';
 import SkillFileViewer from './SkillFileViewer';
 import SkillFilesEmpty from './SkillFilesEmpty';
@@ -39,13 +37,6 @@ import SkillViewSwitch from './SkillViewSwitch';
 const { TEST_PANEL_STORAGE_KEYS } = EntityTestPanelConstants;
 const TREE_WIDTH = '18.75rem';
 const NO_FILES = [];
-const RENAME_ACTIONS = [SKILL_FILE_ACTIONS.rename, SKILL_FILE_ACTIONS.renameFolder];
-const DELETE_ACTIONS = [SKILL_FILE_ACTIONS.delete, SKILL_FILE_ACTIONS.deleteFolder];
-const FOLDER_ACTIONS = [
-  SKILL_FILE_ACTIONS.renameFolder,
-  SKILL_FILE_ACTIONS.deleteFolder,
-  SKILL_FILE_ACTIONS.uploadHere,
-];
 
 /**
  * The skill page under its header:
@@ -113,24 +104,12 @@ const SkillSplitEditor = memo(props => {
     testWidth,
   });
 
-  const onPathMoved = useCallback(
-    (path, newPath) => {
-      if (path === openPath) updateParams({ [SKILL_FILES_SEARCH_PARAMS.file]: newPath });
-    },
-    [openPath, updateParams],
+  const onOpenPathChange = useCallback(
+    path => updateParams({ [SKILL_FILES_SEARCH_PARAMS.file]: path }),
+    [updateParams],
   );
-  const onPathRemoved = useCallback(
-    path => {
-      if (path === openPath) updateParams({ [SKILL_FILES_SEARCH_PARAMS.file]: null });
-    },
-    [openPath, updateParams],
-  );
-  const { isBusy, uploadFiles, renamePath, deletePath, downloadPath, copyPath } = useSkillFileActions({
-    ...scope,
-    files,
-    onPathMoved,
-    onPathRemoved,
-  });
+  const treeActions = useSkillFileTreeActions({ scope, files, openPath, onOpenPathChange });
+  const { isBusy, downloadPath, copyPath, onAddFiles, onFileAction } = treeActions;
 
   const onChangeView = useCallback(
     nextView =>
@@ -160,61 +139,6 @@ const SkillSplitEditor = memo(props => {
   const onCloseInstructions = useCallback(
     () => updateParams({ [SKILL_FILES_SEARCH_PARAMS.panel]: null }),
     [updateParams],
-  );
-
-  const fileInputRef = useRef(null);
-  const uploadTarget = useRef(null);
-  const pickFiles = useCallback(target => {
-    uploadTarget.current = target;
-    if (!fileInputRef.current) return;
-    fileInputRef.current.multiple = !target?.file;
-    fileInputRef.current.click();
-  }, []);
-  const onAddFiles = useCallback(() => pickFiles(null), [pickFiles]);
-  const onFilesPicked = useCallback(
-    event => {
-      const picked = Array.from(event.target.files || []);
-      event.target.value = '';
-      if (picked.length) uploadFiles(picked, uploadTarget.current);
-    },
-    [uploadFiles],
-  );
-
-  const [pendingAction, setPendingAction] = useState(null);
-  const closePendingAction = useCallback(() => setPendingAction(null), []);
-
-  const onFileAction = useCallback(
-    (action, rawPath) => {
-      const path = FOLDER_ACTIONS.includes(action) ? rawPath.replace(/\/$/, '') : rawPath;
-      if (action === SKILL_FILE_ACTIONS.download) downloadPath(path);
-      else if (action === SKILL_FILE_ACTIONS.copyPath) copyPath(path);
-      else if (action === SKILL_FILE_ACTIONS.replace) pickFiles({ file: path });
-      else if (action === SKILL_FILE_ACTIONS.uploadHere) pickFiles({ folder: path });
-      else if (RENAME_ACTIONS.includes(action) || DELETE_ACTIONS.includes(action))
-        setPendingAction({ action, path, isFolder: FOLDER_ACTIONS.includes(action) });
-    },
-    [copyPath, downloadPath, pickFiles],
-  );
-
-  const onConfirmRename = useCallback(
-    async newPath => {
-      await renamePath(pendingAction.path, newPath, pendingAction.isFolder);
-      setPendingAction(null);
-    },
-    [pendingAction, renamePath],
-  );
-  const onConfirmDelete = useCallback(async () => {
-    await deletePath(pendingAction.path, pendingAction.isFolder);
-    setPendingAction(null);
-  }, [deletePath, pendingAction]);
-
-  const takenPaths = useMemo(() => files.map(file => file.path), [files]);
-  const pendingFolderFileCount = useMemo(
-    () =>
-      pendingAction?.isFolder
-        ? files.filter(file => isPathInFolder(file.path, pendingAction.path)).length
-        : 0,
-    [files, pendingAction],
   );
 
   const viewSwitch = (
@@ -351,14 +275,6 @@ const SkillSplitEditor = memo(props => {
           </Box>
         )}
       </Box>
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        hidden
-        onChange={onFilesPicked}
-        data-testid="skill-files-input"
-      />
       <Box
         ref={testColumnRef}
         sx={styles.testColumn}
@@ -380,24 +296,7 @@ const SkillSplitEditor = memo(props => {
         </SkillPaneHeader>
         <Box sx={styles.testBody}>{testPanelContent}</Box>
       </Box>
-      <SkillFileRenameDialog
-        open={RENAME_ACTIONS.includes(pendingAction?.action)}
-        path={pendingAction?.path}
-        isFolder={pendingAction?.isFolder}
-        takenPaths={takenPaths}
-        isLoading={isBusy}
-        onClose={closePendingAction}
-        onConfirm={onConfirmRename}
-      />
-      <SkillFileDeleteDialog
-        open={DELETE_ACTIONS.includes(pendingAction?.action)}
-        path={pendingAction?.path}
-        isFolder={pendingAction?.isFolder}
-        fileCount={pendingFolderFileCount}
-        isLoading={isBusy}
-        onClose={closePendingAction}
-        onConfirm={onConfirmDelete}
-      />
+      <SkillFileActionDialogs treeActions={treeActions} />
     </Box>
   );
 });
