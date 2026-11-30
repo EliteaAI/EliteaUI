@@ -422,9 +422,9 @@ const lightPalette = {
     },
     tab: { background: { default: light10, hover: magentaHover, active: magentaDefault, disabled: light20 } },
     categoryTag: {
-      background: { default: white, hover: light40, selected: irisBlue, hoverSelected: blue02 },
+      background: { default: white01, hover: dark20, selected: irisBlue, hoverSelected: blue02 },
       text: { default: gray60, selected: white },
-      shadow: '0 0.125rem 0.25rem 0 #0000000f',
+      shadow: '0 0.125rem 0.25rem 0 #0000001f',
     },
     styledChip: {
       background: {
