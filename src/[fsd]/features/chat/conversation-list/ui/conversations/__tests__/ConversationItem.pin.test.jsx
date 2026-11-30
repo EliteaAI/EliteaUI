@@ -20,7 +20,8 @@ vi.mock('@/[fsd]/features/chat/lib/hooks', async () => ({
   ...(await vi.importActual('@/[fsd]/features/chat/lib/hooks/useChatRights.hooks')),
   useConversationRunStatus: () => ({ isRunning: false, unread: null }),
 }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({
+vi.mock('@/[fsd]/shared/lib/hooks', async () => ({
+  ...(await vi.importActual('@/[fsd]/shared/lib/hooks/useTextOverflow.hooks')),
   useSelectedProjectId: () => 406,
   useDeleteConfirmationDisabled: () => false,
 }));
