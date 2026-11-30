@@ -95,11 +95,12 @@ const RunHistoryChat = memo(props => {
   // The run detail has no active chat, so the handler gets the conversation and the paused message.
   // After the selection changes, `data` and `currentData` still hold the run that was open before, in the first
   // render (the fetch starts in an effect) and while the new run loads. The detail belongs to the open run only
-  // when the last request was for this run and its result is there; only then are `data` and `currentData` the
+  // when the last request was for this run in this project and its result is there; only then are `data` and `currentData` the
   // same and the paused card is of this run.
   const isOpenRunLoaded =
     Boolean(selectedHistoryItem) &&
     detailsArgs?.conversationId === selectedHistoryItem &&
+    detailsArgs?.projectId === projectId &&
     Boolean(currentConversation);
   const conversationUuid = isOpenRunLoaded ? currentConversation.uuid : undefined;
   const pausedMessage = chatHistory.at(-1);
