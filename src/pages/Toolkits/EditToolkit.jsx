@@ -8,10 +8,14 @@ import { Box } from '@mui/material';
 import { AppDetailHeader } from '@/[fsd]/features/apps';
 import { SHARED_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours/lib/constants';
 import { useGetIndexesListQuery } from '@/[fsd]/features/toolkits/indexes/api';
-import { IndexesToolsEnum, IndexingBlockers } from '@/[fsd]/features/toolkits/indexes/lib/constants';
+import { IndexingBlockers } from '@/[fsd]/features/toolkits/indexes/lib/constants';
 import { indexBuildBlockedReason, shouldFetchIndexes } from '@/[fsd]/features/toolkits/indexes/lib/helpers';
 // TODO: DELETE after migration period (Q1 2026) - Legacy OpenAPI toolkit migration
-import { LegacyOpenApiMigration, ToolkitFormHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
+import {
+  LegacyOpenApiMigration,
+  ToolkitFormHelpers,
+  ToolkitsHelpers,
+} from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitsControls, ToolkitsTabBar } from '@/[fsd]/features/toolkits/ui';
 import { useEliteATheme, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
@@ -190,18 +194,10 @@ const EditToolkit = memo(props => {
 
   const isSidePanelUndecided = !mcpId && !areToolkitTypesSettled;
 
-  const shouldHideIndexesTab = useMemo(() => {
-    try {
-      if (mcpId) return true;
-
-      const schemaTools = toolSchema?.properties?.selected_tools?.items?.enum;
-      if (!Array.isArray(schemaTools) || schemaTools.length === 0) return true;
-
-      return !schemaTools.some(st => Object.values(IndexesToolsEnum).includes(st));
-    } catch {
-      return false;
-    }
-  }, [mcpId, toolSchema]);
+  const shouldHideIndexesTab = useMemo(
+    () => Boolean(mcpId) || !ToolkitsHelpers.isIndexingSupportedBySchema(toolSchema),
+    [mcpId, toolSchema],
+  );
 
   useGetIndexesListQuery(
     {
