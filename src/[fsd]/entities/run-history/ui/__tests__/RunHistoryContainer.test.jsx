@@ -699,6 +699,16 @@ describe('RunHistoryContainer open run for the parent', () => {
     expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
   });
 
+  it('reports no row for a run opened by link that the list has not loaded, so it gets no decision', () => {
+    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
+    const onSelectedRunChange = vi.fn();
+
+    renderContainer('?history_run_id=99999', { openInPlace: true, onSelectedRunChange });
+
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '99999');
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+  });
+
   it('reports nothing when the run does not open in place', () => {
     const onSelectedRunChange = vi.fn();
     renderContainer('', { openInPlace: false, onSelectedRunChange });
