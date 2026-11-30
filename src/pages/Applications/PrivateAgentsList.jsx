@@ -16,10 +16,11 @@ import {
 import { useLoadApplications } from '@/[fsd]/features/agent/lib/hooks';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
-import { CollectionStatus, ContentType, ViewMode } from '@/common/constants';
+import { CollectionStatus, ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import Categories from '@/components/Categories';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions from '@/routes';
 import { rightInfoPanelStyle } from '@/styles/RightInfoPanelStyle';
 
@@ -48,6 +49,8 @@ const PrivateAgentsList = memo(props => {
   const { renderCard } = useCardList(ViewMode.Owner);
   const navigate = useNavigate();
   const projectId = useSelectedProjectId();
+  const { checkPermission } = useCheckPermission();
+  const canCreate = checkPermission(PERMISSIONS.applications.create);
 
   const { folders } = useEntityFolders(ENTITY_FOLDER_TYPES.agent, { includeCounts: true });
   const { selectedFolderId, selectedFolder, isFolderViewActive, openFolder, closeFolder, onFolderDelete } =
@@ -136,9 +139,9 @@ const PrivateAgentsList = memo(props => {
       title: 'No agents yet',
       description:
         'Create your first agent to get started, or take a quick tour to see how it works. Or take a quick tour to see how it works. ',
-      onCreateClick: () => navigate(RouteDefinitions.CreateApplication),
+      onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreateApplication) : null,
     }),
-    [navigate],
+    [canCreate, navigate],
   );
 
   return (

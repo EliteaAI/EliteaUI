@@ -40,7 +40,13 @@ vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: permission => fixture.permissions.includes(permission) }),
 }));
 
-const ALL = [PERMISSIONS.applications.create, PERMISSIONS.applications.update, PERMISSIONS.toolkits.create];
+const ALL = [
+  PERMISSIONS.applications.create,
+  PERMISSIONS.applications.update,
+  PERMISSIONS.applications.import,
+  PERMISSIONS.skills.create,
+  PERMISSIONS.toolkits.create,
+];
 
 const renderActions = (sectionKey, overrides = {}) => {
   Object.assign(fixture, {
@@ -103,8 +109,34 @@ describe('useSectionAddActions', () => {
     expect(result.current.canBuildWithAi).toBe(false);
   });
 
+  it('creates a skill with the skill create permission, not the agent one (#7792)', () => {
+    expect(
+      renderActions('skills', { permissions: [PERMISSIONS.applications.create] }).current.canCreate,
+    ).toBe(false);
+    expect(renderActions('skills', { permissions: [PERMISSIONS.skills.create] }).current.canCreate).toBe(
+      true,
+    );
+  });
+
   it('offers Import only to a user with a project other than Public', () => {
     expect(renderActions('agents', { projects: [{ id: 1 }] }).current.canImport).toBe(false);
+  });
+
+  it('offers Import only with the import permission in the selected project (#7792)', () => {
+    expect(renderActions('agents', { permissions: [] }).current.canImport).toBe(false);
+    expect(renderActions('pipelines', { permissions: [] }).current.canImport).toBe(false);
+    expect(renderActions('skills', { permissions: [] }).current.canImport).toBe(false);
+    const importOnly = { permissions: [PERMISSIONS.applications.import] };
+    expect(renderActions('agents', importOnly).current.canImport).toBe(true);
+    expect(renderActions('pipelines', importOnly).current.canImport).toBe(true);
+    expect(renderActions('skills', importOnly).current.canImport).toBe(false);
+    expect(renderActions('skills', { permissions: [PERMISSIONS.skills.create] }).current.canImport).toBe(
+      true,
+    );
+  });
+
+  it("keeps Import in Public, where it goes into one of the user's own projects", () => {
+    expect(renderActions('agents', { permissions: [], isPublic: true }).current.canImport).toBe(true);
   });
 
   it('creates nothing in Public for a user without a personal project', () => {
