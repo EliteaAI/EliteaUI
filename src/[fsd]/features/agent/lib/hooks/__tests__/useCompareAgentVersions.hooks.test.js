@@ -34,6 +34,7 @@ vi.mock('@/[fsd]/features/pipelines/lib/helpers/pipelineCanvasSync.helpers', () 
 vi.mock('@/[fsd]/entities/compare-versions', async () => {
   const constants = await import('@/[fsd]/entities/compare-versions/lib/constants/compareVersions.constants');
   const helpers = await import('@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers');
+  const unsavedEdits = await import('@/[fsd]/entities/compare-versions/lib/helpers/unsavedEdits.helpers');
   return {
     COMPARE_ENTITY_TYPES: constants.COMPARE_ENTITY_TYPES,
     extractAgentCompareData: helpers.extractAgentCompareData,
@@ -42,6 +43,7 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
     loadNestedAgents: helpers.loadNestedAgents,
     matchNestedAgents: helpers.matchNestedAgents,
     extractPipelineCompareData: helpers.extractPipelineCompareData,
+    isEditUnsaved: unsavedEdits.isEditUnsaved,
   };
 });
 vi.mock('@/[fsd]/entities/version', () => ({ buildVersionOption: vi.fn(), formatVersionMeta: vi.fn() }));
@@ -121,6 +123,24 @@ describe('useCompareAgentVersions for pipelines', () => {
       tools: LEFT.tools,
     });
     expect(mocks.toastSuccess).toHaveBeenCalledWith('Version "base" has been updated.');
+  });
+
+  it('keeps a field typed into while its save ran, and clears the fields saved as they are', async () => {
+    const { result } = renderPipelineHook();
+    let loaded;
+    await act(async () => {
+      loaded = await result.current.loadVersions(1, 2);
+    });
+    const args = saveArgs(loaded, {
+      fieldPayload: { welcome_message: 'Hello', conversation_starters: ['Go'] },
+    });
+    await act(async () => {
+      await result.current.onSaveLeft(args);
+    });
+    const applyEdits = args.setEdits.mock.calls[0][0];
+    expect(applyEdits({ welcome_message: 'Hello there', conversation_starters: ['Go', ''] })).toEqual({
+      welcome_message: 'Hello there',
+    });
   });
 
   it('keeps a first save when the same version is saved again', async () => {

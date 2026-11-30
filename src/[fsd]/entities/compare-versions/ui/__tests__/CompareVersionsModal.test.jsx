@@ -13,7 +13,6 @@ vi.mock('../steps', () => {
     const StepStub = props => (
       <div
         data-testid={`stub-${name}`}
-        data-left-save-reason={props.leftSaveDisabledReason ?? ''}
         data-empty-text={props.emptyText ?? ''}
         data-always-show-starters={String(Boolean(props.alwaysShowStarters))}
         data-read-only={String(Boolean(props.readOnly))}
@@ -21,6 +20,7 @@ vi.mock('../steps', () => {
         data-nested-rows={props.nestedRows ? String(props.nestedRows.length) : ''}
         data-header-save={props.leftHeaderSave ? String(props.leftHeaderSave.isDirty) : ''}
         data-header-save-reason={props.leftHeaderSave?.disabledReason ?? ''}
+        data-yaml-error={props.leftYamlValidation?.message ?? ''}
       >
         {props.leftHeaderSave && (
           <button
@@ -35,6 +35,12 @@ vi.mock('../steps', () => {
           onClick={() => props.onLeftEdit?.('instructions', '  ')}
         >
           blank-instructions
+        </button>
+        <button
+          type="button"
+          onClick={() => props.onLeftEdit?.('conversation_starters', ['Hi', '  '])}
+        >
+          edit-starters
         </button>
         <button
           type="button"
@@ -269,10 +275,84 @@ describe('CompareVersionsModal', () => {
     });
   });
 
-  it('keeps the Save under each field for agents and pipelines', async () => {
+  it('gives every editable agent step one header Save per side', async () => {
     renderModal({ entityType: 'agent' });
     await openWizard();
-    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', '');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', 'false');
+    fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'false');
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-header-save', '');
+  });
+
+  it('gives every editable pipeline step one header Save per side', async () => {
+    renderModal();
+    await openWizard();
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-header-save', 'false');
+    fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'false');
+    fireEvent.click(screen.getByTestId('compare-step-tools'));
+    expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-header-save', '');
+  });
+
+  it('saves every unsaved edit of an agent version, without empty chat starters', async () => {
+    const onSaveLeft = vi.fn();
+    renderModal({ entityType: 'agent', onSaveLeft });
+    await openWizard();
+    fireEvent.click(screen.getByRole('button', { name: 'edit-instructions' }));
+    fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
+    fireEvent.click(screen.getByRole('button', { name: 'edit-starters' }));
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'header-save-left' }));
+    expect(onSaveLeft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fieldPayload: { instructions: 'edited', conversation_starters: ['Hi'] },
+        versionId: 1,
+      }),
+    );
+  });
+
+  it('lets an agent save blank instructions', async () => {
+    renderModal({ entityType: 'agent' });
+    await openWizard();
+    fireEvent.click(screen.getByRole('button', { name: 'blank-instructions' }));
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save-reason', '');
+  });
+
+  it('blocks the pipeline header Save on every step while the YAML is invalid', async () => {
+    renderModal();
+    await openWizard();
+    fireEvent.click(screen.getByRole('button', { name: 'blank-instructions' }));
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute(
+      'data-header-save-reason',
+      'Fix the errors in the Pipeline YAML to save.',
+    );
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute(
+      'data-yaml-error',
+      'YAML is empty. A pipeline needs at least `nodes`.',
+    );
+    fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute(
+      'data-header-save-reason',
+      'Fix the errors in the Pipeline YAML to save.',
+    );
+  });
+
+  it('does not block the pipeline header Save over a stored invalid YAML that was only reverted', async () => {
+    const onSaveLeft = vi.fn();
+    renderModal({
+      onSaveLeft,
+      onLoadVersions: vi.fn().mockResolvedValue({ ...loaded, leftData: { instructions: '  ' } }),
+    });
+    await openWizard();
+    fireEvent.click(screen.getByRole('button', { name: 'blank-instructions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'edit-starters' }));
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-header-save', 'true');
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-header-save-reason', '');
+    fireEvent.click(screen.getByRole('button', { name: 'header-save-left' }));
+    expect(onSaveLeft).toHaveBeenCalledWith(
+      expect.objectContaining({ fieldPayload: { instructions: '  ', conversation_starters: ['Hi'] } }),
+    );
   });
 
   it('gives the pipeline Tools step its own empty text', async () => {
@@ -292,7 +372,7 @@ describe('CompareVersionsModal', () => {
     );
     await openWizard();
     expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute(
-      'data-left-save-reason',
+      'data-header-save-reason',
       'Save or discard your changes in the editor first.',
     );
   });
@@ -301,7 +381,7 @@ describe('CompareVersionsModal', () => {
     renderModal();
     expect(screen.queryByTestId('compare-editor-dirty-banner')).not.toBeInTheDocument();
     await openWizard();
-    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-left-save-reason', '');
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-header-save-reason', '');
   });
 
   it('keeps the YAML step mounted while another step shows', async () => {
@@ -310,6 +390,8 @@ describe('CompareVersionsModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByTestId('stub-user-interaction')).toBeVisible();
     expect(screen.getByTestId('stub-pipeline-yaml')).not.toBeVisible();
+    expect(screen.getByTestId('stub-pipeline-yaml')).toHaveAttribute('data-header-save', '');
+    expect(screen.getAllByRole('button', { name: 'header-save-left' })).toHaveLength(1);
   });
 
   it('shows the load error and stays on the selection', async () => {
@@ -480,8 +562,10 @@ describe('CompareVersionsModal comparing with a public version', () => {
     renderPublic();
     await openWizard();
     expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-read-only', 'true');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', '');
     fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
     expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-read-only', 'true');
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', '');
   });
 
   it('adds a Sub-agents step to the two version comparison of an agent, only when there are sub-agents', async () => {

@@ -4,10 +4,8 @@ import { Box, Typography } from '@mui/material';
 
 import { EditEntityComparisonLayout, TextDiffHighlight } from '@/[fsd]/entities/edit-entity-with-ai';
 import { CopyIconButton } from '@/[fsd]/shared/ui/button';
-import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
-import { areStartersEqual, filterEmptyStarters } from '../../lib/helpers';
-import CompareSaveButton from '../CompareSaveButton';
+import { areStartersEqual } from '../../lib/helpers';
 import CompareVersionHeader from '../CompareVersionHeader';
 
 const CompareUserInteractionStep = memo(props => {
@@ -20,15 +18,12 @@ const CompareUserInteractionStep = memo(props => {
     rightEdits,
     onLeftEdit,
     onRightEdit,
-    onSaveLeft,
-    onSaveRight,
-    savingLeftKeys,
-    savingRightKeys,
-    leftSaveDisabledReason,
     // Pipelines always show the Chat Starters block; agents hide it when neither version has starters
     alwaysShowStarters = false,
     // Comparing with a public version: both sides are shown to be read and copied from, not edited or saved
     readOnly = false,
+    leftHeaderSave,
+    rightHeaderSave,
   } = props;
 
   const leftWelcome = leftEdits.welcome_message ?? leftData.welcome_message ?? '';
@@ -73,26 +68,22 @@ const CompareUserInteractionStep = memo(props => {
     [rightStarters, onRightEdit],
   );
 
-  // An edit only counts when it differs from what is saved. Both sides are normalized the way the field
-  // displays them (and, for starters, the way they are saved), so a missing value equals an emptied field.
-  const leftWelcomeDirty =
-    leftEdits.welcome_message !== undefined && leftWelcome !== (leftData.welcome_message ?? '');
-  const rightWelcomeDirty =
-    rightEdits.welcome_message !== undefined && rightWelcome !== (rightData.welcome_message ?? '');
-  const leftStartersDirty =
-    leftEdits.conversation_starters !== undefined &&
-    !areStartersEqual(filterEmptyStarters(leftStarters), filterEmptyStarters(leftData.conversation_starters));
-  const rightStartersDirty =
-    rightEdits.conversation_starters !== undefined &&
-    !areStartersEqual(
-      filterEmptyStarters(rightStarters),
-      filterEmptyStarters(rightData.conversation_starters),
-    );
-
   return (
     <EditEntityComparisonLayout
-      currentLabel={<CompareVersionHeader version={leftVersion} />}
-      suggestedLabel={<CompareVersionHeader version={rightVersion} />}
+      currentLabel={
+        <CompareVersionHeader
+          version={leftVersion}
+          save={leftHeaderSave}
+          saveTestId="compare-header-save-left"
+        />
+      }
+      suggestedLabel={
+        <CompareVersionHeader
+          version={rightVersion}
+          save={rightHeaderSave}
+          saveTestId="compare-header-save-right"
+        />
+      }
       currentContent={
         <Box sx={compareUserInteractionStepStyles.fieldsColumn}>
           <Box sx={compareUserInteractionStepStyles.fieldSection}>
@@ -126,16 +117,6 @@ const CompareUserInteractionStep = memo(props => {
                 onChange={handleLeftWelcomeChange}
               />
             </Box>
-            {!readOnly && (
-              <CompareSaveButton
-                label={`Save ${leftVersion?.name}`}
-                isDirty={leftWelcomeDirty}
-                isSaving={Boolean(savingLeftKeys.welcome_message)}
-                disabledReason={leftSaveDisabledReason}
-                onClick={() => onSaveLeft({ welcome_message: leftWelcome })}
-                sx={compareUserInteractionStepStyles.saveBtn}
-              />
-            )}
           </Box>
 
           {maxStarters > 0 && (
@@ -185,16 +166,6 @@ const CompareUserInteractionStep = memo(props => {
                   );
                 })}
               </Box>
-              {!readOnly && (
-                <CompareSaveButton
-                  label={`Save starters — ${leftVersion?.name}`}
-                  isDirty={leftStartersDirty}
-                  isSaving={Boolean(savingLeftKeys.conversation_starters)}
-                  disabledReason={leftSaveDisabledReason}
-                  onClick={() => onSaveLeft({ conversation_starters: filterEmptyStarters(leftStarters) })}
-                  sx={compareUserInteractionStepStyles.saveBtn}
-                />
-              )}
             </Box>
           )}
         </Box>
@@ -232,17 +203,6 @@ const CompareUserInteractionStep = memo(props => {
                 onChange={handleRightWelcomeChange}
               />
             </Box>
-            {!readOnly && (
-              <BaseBtn
-                variant={BUTTON_VARIANTS.elitea}
-                size="small"
-                disabled={!rightWelcomeDirty || savingRightKeys.welcome_message}
-                onClick={() => onSaveRight({ welcome_message: rightWelcome })}
-                sx={compareUserInteractionStepStyles.saveBtn}
-              >
-                {savingRightKeys.welcome_message ? 'Saving...' : `Save ${rightVersion?.name}`}
-              </BaseBtn>
-            )}
           </Box>
 
           {maxStarters > 0 && (
@@ -292,19 +252,6 @@ const CompareUserInteractionStep = memo(props => {
                   );
                 })}
               </Box>
-              {!readOnly && (
-                <BaseBtn
-                  variant={BUTTON_VARIANTS.elitea}
-                  size="small"
-                  disabled={!rightStartersDirty || savingRightKeys.conversation_starters}
-                  onClick={() => onSaveRight({ conversation_starters: filterEmptyStarters(rightStarters) })}
-                  sx={compareUserInteractionStepStyles.saveBtn}
-                >
-                  {savingRightKeys.conversation_starters
-                    ? 'Saving...'
-                    : `Save starters — ${rightVersion?.name}`}
-                </BaseBtn>
-              )}
             </Box>
           )}
         </Box>
@@ -366,10 +313,6 @@ const compareUserInteractionStepStyles = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.25rem',
-  },
-  saveBtn: {
-    alignSelf: 'flex-end',
-    marginTop: '0.25rem',
   },
 };
 

@@ -1,6 +1,6 @@
 import { areStartersEqual, filterEmptyStarters } from './conversationStarters.helpers';
 
-const isEditUnsaved = (value, savedValue) =>
+export const isEditUnsaved = (value, savedValue) =>
   Array.isArray(value)
     ? !areStartersEqual(filterEmptyStarters(value), filterEmptyStarters(savedValue))
     : value !== savedValue;
