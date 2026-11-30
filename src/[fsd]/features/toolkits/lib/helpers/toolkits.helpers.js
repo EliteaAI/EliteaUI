@@ -1,5 +1,6 @@
 import { formatIndexingReportText, normalizeIndexingReport } from '@/[fsd]/entities/indexing-report';
 import { CredentialNameHelpers } from '@/[fsd]/features/credentials';
+import { IndexesToolsEnum } from '@/[fsd]/features/toolkits/indexes/lib/constants';
 import { McpConstants } from '@/[fsd]/features/toolkits/lib/constants';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
 import { resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
@@ -362,6 +363,13 @@ export const getToolkitIcon = (toolkit, theme, toolkitSchemas, isMCP) => {
   return { iconComponent, label };
 };
 
+const INDEX_TOOLS = Object.values(IndexesToolsEnum);
+
+export const isIndexingSupportedBySchema = schema => {
+  const schemaTools = schema?.properties?.selected_tools?.items?.enum;
+  return Array.isArray(schemaTools) && schemaTools.some(tool => INDEX_TOOLS.includes(tool));
+};
+
 export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP) => {
   if (!toolkits) return toolkits;
 
@@ -388,6 +396,7 @@ export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP) => {
           alt: `${label} icon`,
           type: 'component',
         },
+        supportsIndexing: !isMCP && isIndexingSupportedBySchema(toolkitSchemas?.[toolkit.type]),
       };
       typeCache.set(toolkit.type, cachedIconData);
     }
@@ -397,6 +406,8 @@ export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP) => {
       tags: cachedIconData.tags,
       icon_meta: cachedIconData.icon_meta,
       label: cachedIconData.label, // Add label for display
+      // The backend counts indexes only once a PgVector configuration is saved
+      indexes_count: toolkit.indexes_count ?? (cachedIconData.supportsIndexing ? 0 : toolkit.indexes_count),
     };
   });
 
