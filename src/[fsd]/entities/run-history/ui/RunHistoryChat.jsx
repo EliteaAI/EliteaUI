@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Typography } from '@mui/material';
 
@@ -98,7 +98,8 @@ const RunHistoryChat = memo(props => {
   const [decidingKey, setDecidingKey] = useState(null);
   // The run that is open now. The handler of an earlier click must not load a run the user has left.
   const openRunRef = useRef(selectedHistoryItem);
-  useEffect(() => {
+  // Layout effect: the ref is set before paint, so a click never sees the run of the render before
+  useLayoutEffect(() => {
     openRunRef.current = selectedHistoryItem;
   }, [selectedHistoryItem]);
   const handleHitlResume = useCallback(
