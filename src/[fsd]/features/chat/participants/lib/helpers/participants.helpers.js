@@ -191,3 +191,35 @@ export const groupParticipantsByKind = (participants = [], isMcpVisible = true) 
     if (isMcpVisible || !isMcpToolkitType(entity_settings?.toolkit_type)) acc[key].push(participant);
     return acc;
   }, {});
+
+// A project member as a chat participant, for someone with Whole Team access who has not joined yet
+export const toMemberParticipant = member => ({
+  id: `member-${member.id}`,
+  entity_name: ChatParticipantType.Users,
+  entity_meta: { id: member.id },
+  meta: { user_name: member.name || member.email || '', user_avatar: member.avatar },
+});
+
+export const MENTION_EVERYONE_USER = { id: '@everyone', name: 'Everyone', participant: 'All users' };
+
+// The "@" list: the chat's people first, then members who can open it but have not joined; never you
+export const buildMentionableUsers = ({ participants = [], extraUsers = [], userId, isWholeTeamChat }) => {
+  const userParticipants = participants.filter(
+    item => item.entity_name === ChatParticipantType.Users && item.entity_meta?.id != userId,
+  );
+  const seen = new Set(userParticipants.map(item => item.entity_meta?.id));
+  const notJoined = extraUsers.filter(item => {
+    const id = item.entity_meta?.id;
+    if (id == null || id == userId || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const mentionable = [...userParticipants, ...notJoined].map(participant => ({
+    id: participant.id,
+    name: participant.meta?.user_name,
+    participant,
+  }));
+  // A whole-team chat keeps Everyone with no one joined yet, or the input would drop the panel's «@Everyone»
+  if (userParticipants.length > 0 || isWholeTeamChat) mentionable.push(MENTION_EVERYONE_USER);
+  return mentionable;
+};

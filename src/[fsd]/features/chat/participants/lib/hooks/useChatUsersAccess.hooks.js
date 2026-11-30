@@ -9,19 +9,13 @@ import { useDebounceValue, useUserList } from '@/[fsd]/shared/lib/hooks';
 import { ChatParticipantType } from '@/common/constants';
 
 import { USERS_ACCESS_KIND } from '../constants/usersAccess.constants';
+import { toMemberParticipant } from '../helpers/participants.helpers';
 
 const MEMBERS_PAGE_SIZE = 20;
 const MEMBERS_CACHE_KEY = 'chat-mentions';
 const NO_LINKS = [];
 const NO_ROWS = [];
 const SEARCH_DEBOUNCE_MS = 300;
-
-const toMemberParticipant = member => ({
-  id: `member-${member.id}`,
-  entity_name: ChatParticipantType.Users,
-  entity_meta: { id: member.id },
-  meta: { user_name: member.name || member.email || '', user_avatar: member.avatar },
-});
 
 export const useChatUsersAccess = ({ conversation, projectId }) => {
   const userId = useSelector(state => state.user?.id);
