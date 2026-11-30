@@ -13,6 +13,8 @@ import {
   COMPLEXITY_VALUES,
   EXECUTION_TYPE_PARAM,
   FILTER_PARAMS,
+  NOT_RECORDED_HINT,
+  NOT_RECORDED_TITLE,
   NO_QUERY_PARAMS,
   TRIGGER_OPTIONS,
 } from '../constants/runHistoryFilters.constants';
@@ -26,6 +28,10 @@ const statusOptionsOf = statusKeys =>
     color: RUN_STATUS_STYLES[value]?.color,
   }));
 const EVENT_OPTIONS = TRIGGER_OPTIONS.map(({ label, value }) => ({ label, value }));
+// API and MCP stay selectable while recording is off: runs recorded earlier still match them
+const EVENT_OPTIONS_NOT_RECORDED = TRIGGER_OPTIONS.map(({ label, value, apiRun }) =>
+  apiRun ? { label, value, hint: NOT_RECORDED_HINT, hintTitle: NOT_RECORDED_TITLE } : { label, value },
+);
 
 const paramOf = trigger => TRIGGER_OPTIONS.find(option => option.value === trigger)?.param;
 
@@ -47,6 +53,8 @@ export const useRunHistoryFilters = ({
   statusKeys = STATUS_FILTER_KEYS.agent,
   // Off by default: a ?complexity= link only filters where the caller may see complexity (#7784)
   complexityEnabled = false,
+  // Admin > Features > Run History; off marks the API and MCP options as not recorded
+  apiRunsRecorded = true,
 } = {}) => {
   const statusOptions = useMemo(() => statusOptionsOf(statusKeys), [statusKeys]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -163,7 +171,7 @@ export const useRunHistoryFilters = ({
       complexity: complexityValues,
     },
     options: {
-      event: EVENT_OPTIONS,
+      event: apiRunsRecorded ? EVENT_OPTIONS : EVENT_OPTIONS_NOT_RECORDED,
       schedule: scheduleOptions,
       status: statusOptions,
       version: versionOptions,

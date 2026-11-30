@@ -22,7 +22,9 @@ import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
 import { useApplicationDetailsQuery } from '@/api/applications';
 import { SearchParams } from '@/common/constants';
+import { getEnvVar } from '@/utils/env';
 
+import { RECORD_API_RUNS_KEY } from '../lib/constants/runHistoryFilters.constants';
 import { useRunHistoryFilters } from '../lib/hooks/useRunHistoryFilters.hooks';
 import RunHistoryFilters from './RunHistoryFilters';
 
@@ -77,6 +79,8 @@ const RunHistoryPage = memo(props => {
     toolNames,
     // A role without the complexity permission ignores a ?complexity= link filter (#7784)
     complexityEnabled: complexityAllowed,
+    // Read from the page config, so a change in the admin shows after a reload
+    apiRunsRecorded: getEnvVar(RECORD_API_RUNS_KEY, false) === true,
   });
   const [runOpen, setRunOpen] = useState(false);
   const scheduleColumns = useMemo(() => {
