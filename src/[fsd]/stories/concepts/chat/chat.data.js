@@ -231,11 +231,12 @@ const FOLDERS = {
       name: 'today',
       conversations: [
         // different times (0, ~1 h, ~2 h ago): with one time for all, the list order changed from story to story
+        conversation(105, 'Bug triage', 0.02),
         conversation(CHAT_ID, QUESTION, 0),
         conversation(102, 'Release planning', 0.04),
         conversation(103, 'Review the MCP page', 0.08, false),
       ],
-      total: 3,
+      total: 4,
     },
     { name: 'this_week', conversations: [conversation(104, 'Sprint 42 bugs', 1)], total: 1 },
   ],
@@ -347,6 +348,151 @@ const FULL_CHAT_DETAILS = {
   total_message_groups: 2,
 };
 
+// Chat access (stories 4.x): «Bug triage», two questions and two answers, as the Figma frames 31851:28727 / 28611 — a
+// question on the right, the last answer with its actions in view. Who can open it: `access` of frame() — private,
+// people (five teammates, two working external links) or team (the whole project, 26 people)
+export const ACCESS_CHAT_ID = 105;
+export const ACCESS_KINDS = { private: 'private', people: 'people', team: 'team' };
+const TEAMMATES = [
+  ['Olga Koval', 'olga_koval'],
+  ['Pavel Moroz', 'pavel_moroz'],
+  ['Marian Petru', 'marian_petru'],
+  ['Anna Belova', 'anna_belova'],
+  ['Dmitry Sokol', 'dmitry_sokol'],
+  ['Elena Grin', 'elena_grin'],
+  ['Igor Lis', 'igor_lis'],
+  ['Kira Novak', 'kira_novak'],
+  ['Maxim Orlov', 'maxim_orlov'],
+  ['Nina Rudak', 'nina_rudak'],
+  ['Oleg Tarasov', 'oleg_tarasov'],
+  ['Sofia Volk', 'sofia_volk'],
+  ['Andrei Lukin', 'andrei_lukin'],
+  ['Bogdan Hrytsenko', 'bogdan_hrytsenko'],
+  ['Clara Novikova', 'clara_novikova'],
+  ['Denis Zhuk', 'denis_zhuk'],
+  ['Eva Stern', 'eva_stern'],
+  ['Fedor Kim', 'fedor_kim'],
+  ['Galina Ross', 'galina_ross'],
+  ['Hanna Lee', 'hanna_lee'],
+  ['Ivan Petrov', 'ivan_petrov'],
+  ['Julia Marsh', 'julia_marsh'],
+  ['Kirill Volkov', 'kirill_volkov'],
+  ['Lena Ford', 'lena_ford'],
+  ['Mark Zaitsev', 'mark_zaitsev'],
+].map(([name, login], index) => ({ id: 201 + index, name, email: `${login}@example.com` }));
+// the project's people, the owner first (the users list of the window's search and of Whole team)
+export const PROJECT_MEMBERS = [{ id: USER.id, name: USER.name, email: USER.email }, ...TEAMMATES];
+const ACCESS_QUESTIONS = [
+  'Find the bugs from the sprint 42 triage that block the release',
+  'Draft a short note for the release channel about these three',
+];
+const ACCESS_ANSWERS = [
+  'Three bugs block release 0.4.26:\n\n- **BUGS-1412** Export drops the last row — data loss, every export of more ' +
+    'than 100 rows.\n- **BUGS-1413** Date filter ignores the time zone — reports for the US team are off by a day.\n' +
+    '- **BUGS-1414** Empty state flickers on load — cosmetic, but on the first screen.\n\nThe first two need a fix ' +
+    'before the release; the third can go to 0.4.27 if the team agrees.',
+  'Release 0.4.26 waits for two fixes: exports of more than 100 rows drop their last row (BUGS-1412), and the date ' +
+    'filter ignores the time zone (BUGS-1413). Both are in review today. The empty-state flicker (BUGS-1414) moves to ' +
+    '0.4.27. We will post here when the release is out.',
+];
+const memberParticipant = (member, index) => ({
+  id: 301 + index,
+  entity_name: 'user',
+  entity_meta: { id: member.id, email: member.email },
+  meta: { user_name: member.name },
+});
+export const accessChatDetails = (access = ACCESS_KINDS.private) => ({
+  ...conversation(ACCESS_CHAT_ID, 'Bug triage', 0.02, access !== ACCESS_KINDS.team),
+  author_id: USER.id,
+  participants: [
+    USER_PARTICIPANT,
+    MODEL_PARTICIPANT,
+    ...(access === ACCESS_KINDS.people ? TEAMMATES.slice(0, 5).map(memberParticipant) : []),
+  ],
+  instructions: '',
+  meta: { context_strategy: { context_window_mode: 'balanced' } },
+  message_groups: ACCESS_QUESTIONS.flatMap((question, index) => [
+    {
+      id: 1101 + index * 2,
+      uuid: `msg-${1101 + index * 2}`,
+      created_at: minutesAgo(8 - index * 4),
+      author_participant_id: USER_PARTICIPANT.id,
+      sent_to_id: MODEL_PARTICIPANT.id,
+      message_items: [textItem(5201 + index * 2, question)],
+      meta: {},
+    },
+    {
+      id: 1102 + index * 2,
+      uuid: `msg-${1102 + index * 2}`,
+      created_at: minutesAgo(7 - index * 4),
+      author_participant_id: MODEL_PARTICIPANT.id,
+      reply_to_id: 1101 + index * 2,
+      message_items: [textItem(5202 + index * 2, ACCESS_ANSWERS[index])],
+      meta: {},
+    },
+  ]),
+  total_message_groups: 4,
+});
+// the answers' thinking steps, as dev's /message_traces/ lists them (convertChatConversationMessages › traceRowToStep):
+// a thinking step and a tool call each, so dev's ApplicationThinkView shows «Thought for 4 secs» / «… 6 secs»
+const SECONDS = 1000;
+const traceAt = (minutes, seconds) =>
+  new Date(Date.now() - minutes * 60 * 1000 + seconds * SECONDS).toISOString();
+export const accessChatTraces = () => {
+  const rows = [0, 1].flatMap(index => {
+    const groupId = 1102 + index * 2;
+    const minutes = 7 - index * 4;
+    const total = index ? 6 : 4;
+    return [
+      {
+        id: 7001 + index * 2,
+        message_group_id: groupId,
+        kind: 'thinking_step',
+        model_name: 'gpt-5',
+        started_at: traceAt(minutes, -total),
+        finished_at: traceAt(minutes, -total + 1),
+        attrs: {},
+      },
+      {
+        id: 7002 + index * 2,
+        message_group_id: groupId,
+        kind: 'tool',
+        tool_name: index ? 'get_issue' : 'search_issues',
+        started_at: traceAt(minutes, -total + 1),
+        finished_at: traceAt(minutes, 0),
+        attrs: { metadata: { toolkit_name: 'jira', toolkit_type: 'jira' } },
+      },
+    ];
+  });
+  return { rows, total: rows.length };
+};
+const daysFromNow = days =>
+  new Date(Date.now() + days * 24 * 3600 * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+// two working links (dev's shared_chat_links answer: token, scope, expiry, access count)
+export const accessChatLinks = access =>
+  access === ACCESS_KINDS.people
+    ? [
+        {
+          token: 'link-a1',
+          include_messages: true,
+          include_attachments: true,
+          message_group_ids: [1101, 1102],
+          expires_at: daysFromNow(7),
+          access_count: 2,
+          created_at: daysFromNow(-1),
+        },
+        {
+          token: 'link-b2',
+          include_messages: true,
+          include_attachments: true,
+          message_group_ids: null,
+          expires_at: daysFromNow(12),
+          access_count: 5,
+          created_at: daysFromNow(-4),
+        },
+      ]
+    : [];
+
 // Context of that chat: 7 300 of 269 280 input tokens, Balanced (the prototype's numbers after one message); the chat's
 // usage totals grow with it, so a chat near the limit does not show 7 300 tokens used next to 250 000 in context
 export const contextStatus = (current_tokens = 7300) => ({
@@ -429,7 +575,25 @@ const fullChatDetails = whoAnswers =>
           .map(p => (p.id === 12 ? { ...p, entity_settings: {} } : p)),
       };
 
-export const routes = ({ context = contextStatus(), whoAnswers = false } = {}) => [
+export const routes = ({
+  context = contextStatus(),
+  whoAnswers = false,
+  access = ACCESS_KINDS.private,
+} = {}) => [
+  // chat access (stories 4.x): its chat, its links, the project's people (before the shorter paths below)
+  [`/conversation/prompt_lib/${PROJECT_ID}/${ACCESS_CHAT_ID}`, accessChatDetails(access)],
+  [`/context_analytics/prompt_lib/${PROJECT_ID}/${ACCESS_CHAT_ID}`, context],
+  [`/shared_chat_links/prompt_lib/${PROJECT_ID}/${ACCESS_CHAT_ID}`, accessChatLinks(access)],
+  [`/message_traces/prompt_lib/${PROJECT_ID}/${ACCESS_CHAT_ID}`, accessChatTraces],
+  // the window's External links count the chat's messages from this page («All 4 messages»)
+  [
+    `/messages/prompt_lib/${PROJECT_ID}/${ACCESS_CHAT_ID}`,
+    () => {
+      const rows = accessChatDetails(access).message_groups;
+      return { rows, total: rows.length };
+    },
+  ],
+  ['/users/', url => list(byQuery(url, PROJECT_MEMBERS), url)],
   ['/permissions/prompt_lib/', ALL_PERMISSIONS],
   ['/author/', USER],
   [
@@ -500,6 +664,8 @@ export const routes = ({ context = contextStatus(), whoAnswers = false } = {}) =
   // a model picked in the list: the chat keeps the person's participant (the answer of a PATCH is that participant)
   ['/entity_settings/prompt_lib/', USER_PARTICIPANT],
   ['/chat_templates/', []],
+  // the chat's external links: none yet — the header access control and the panel count them
+  ['/shared_chat_links/prompt_lib/', []],
 ];
 
 export const state = {

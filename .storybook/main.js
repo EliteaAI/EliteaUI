@@ -108,6 +108,48 @@ const CONCEPT_PATCHES = [
           'newConversationSelectedManager={newConversationSelectedManager}',
         ].join(' '),
       },
+      // concept «chat access»: a header over the chat column — its name and the access control (ConceptChatHeaderSlot
+      // draws it only in a story with `chatAccess`; every other story gets nothing here)
+      {
+        from: "import { ChatBox } from '@/[fsd]/features/chat/ui';",
+        to: [
+          "import { ChatBox } from '@/[fsd]/features/chat/ui';",
+          "import ConceptChatHeaderSlot from '@/[fsd]/stories/concepts/chat/ConceptChatHeaderSlot';",
+        ].join(' '),
+      },
+      {
+        from: '<Box sx={styles.splitChatWrapper}>',
+        to: [
+          '<Box sx={styles.splitChatWrapper}>',
+          '<ConceptChatHeaderSlot conversation={activeConversation} onAccessSaved={handleRestrictAccessSuccess} />',
+        ].join(' '),
+      },
+    ],
+  },
+  {
+    // concept «chat access»: dev's Share Chat window as the header's control opens it — the title «Chat Access», the tabs
+    // «Teammates» and «External links»; the chats list and the Participants panel keep dev's texts
+    importers: ['src/[fsd]/stories/concepts/chat/ConceptShareChatModal.jsx'],
+    source: 'src/[fsd]/features/chat/conversation-list/ui/share/ShareChatModal',
+    query: 'concept-chat-access',
+    edits: [
+      { from: '        Share Chat\n', to: '        Chat Access\n' },
+      { from: 'label="Team"', to: 'label="Teammates"' },
+      { from: '                  Externally\n', to: '                  External links\n' },
+      // the Teammates tab's copy button: the library's icon + label button (iconLabel, as ChatImportButton), «Copy team
+      // link», in place of dev's round icon-only secondary one; its icon takes the label's colour
+      {
+        from: 'aria-label="Copy link"\n            variant={BUTTON_VARIANTS.secondary}\n            size="small"',
+        to: 'variant={BUTTON_VARIANTS.iconLabel}',
+      },
+      {
+        from: '            onClick={handleCopyChatLink}\n            sx={styles.copyButton}\n          />',
+        to: '            onClick={handleCopyChatLink}\n            sx={styles.copyButton}\n          >\n            Copy team link\n          </Button.BaseBtn>',
+      },
+      {
+        from: "  copyButton: ({ palette }) => ({\n    '& svg path': { fill: palette.icon.secondary },",
+        to: "  copyButton: ({ palette }) => ({\n    '& svg path': { fill: 'currentColor' },",
+      },
     ],
   },
   {
