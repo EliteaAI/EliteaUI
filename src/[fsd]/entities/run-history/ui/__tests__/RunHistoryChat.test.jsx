@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 
 import RunHistoryChat from '../RunHistoryChat';
 
@@ -63,7 +63,7 @@ const renderChat = extra =>
 
 const pausedWith = (hitlInterrupt, extra = {}) => [
   { id: 'msg-1' },
-  { id: 'msg-paused', hitlInterrupt, ...extra },
+  { id: 'msg-paused', role: 'assistant', hitlInterrupt, ...extra },
 ];
 const sensitive = { guardrail_type: 'sensitive_tool', decided: false };
 
@@ -98,12 +98,28 @@ describe('RunHistoryChat', () => {
     expect(received.at(-1).onHitlResume).toBeUndefined();
   });
 
-  it('passes the handler for a pending list of sensitive actions', () => {
+  it('passes no handler for a message with two pending cards, as one action cannot match two tool calls', () => {
     history.messages = pausedWith(undefined, { hitlInterrupts: [sensitive, sensitive] });
 
     renderChat({ onHitlResume: vi.fn() });
 
+    expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
+  it('passes the handler for a list that holds one pending sensitive card', () => {
+    history.messages = pausedWith(undefined, { hitlInterrupts: [sensitive] });
+
+    renderChat({ onHitlResume: vi.fn() });
+
     expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+  });
+
+  it('passes no handler when the last message is not from the assistant', () => {
+    history.messages = [{ id: 'msg-user', role: 'user', hitlInterrupt: sensitive }];
+
+    renderChat({ onHitlResume: vi.fn() });
+
+    expect(received.at(-1).onHitlResume).toBeUndefined();
   });
 
   it.each([
@@ -172,6 +188,88 @@ describe('RunHistoryChat', () => {
     renderChat({ onHitlResume: vi.fn() });
 
     expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
+  describe('while a decision is on its way', () => {
+    afterEach(() => fetchDetails.mockReset());
+
+    const deferred = () => {
+      let resolve;
+      const promise = new Promise(done => (resolve = done));
+      return { promise, resolve };
+    };
+
+    it('holds the buttons until the run detail has loaded again, then gives them back', async () => {
+      const decision = deferred();
+      const reload = deferred();
+      const onHitlResume = vi.fn(() => decision.promise);
+      // The mount effect calls it again on each render, so only a call after the click waits
+      let clicked = false;
+      fetchDetails.mockImplementation(() => (clicked ? reload.promise : undefined));
+      renderChat({ onHitlResume });
+
+      let pending;
+      act(() => {
+        clicked = true;
+        pending = received.at(-1).onHitlResume({ action: 'approve' });
+      });
+      expect(received.at(-1).onHitlResume).toBeUndefined();
+
+      await act(async () => decision.resolve());
+      // The decision is done, the old card is still shown: still held
+      expect(fetchDetails).toHaveBeenLastCalledWith({ projectId: 7, conversationId: 99 });
+      expect(received.at(-1).onHitlResume).toBeUndefined();
+
+      await act(async () => {
+        reload.resolve();
+        await pending;
+      });
+      expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+      expect(onHitlResume).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the buttons back when the decision throws', async () => {
+      const onHitlResume = vi.fn(() => Promise.reject(new Error('boom')));
+      renderChat({ onHitlResume });
+
+      await act(async () => {
+        await received
+          .at(-1)
+          .onHitlResume({ action: 'reject' })
+          .catch(() => {});
+      });
+
+      expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+    });
+
+    it('does not hold the next run: the lock follows the run and the message', async () => {
+      const decision = deferred();
+      const view = renderChat({ onHitlResume: vi.fn(() => decision.promise) });
+      const tree = item => (
+        <RunHistoryChat
+          selectedHistoryItem={item}
+          ChatMessageListComponent={ListStub}
+          onHitlResume={vi.fn()}
+        />
+      );
+
+      act(() => {
+        received.at(-1).onHitlResume({ action: 'approve' });
+      });
+      expect(received.at(-1).onHitlResume).toBeUndefined();
+
+      view.rerender(
+        <RunHistoryChat
+          selectedHistoryItem={100}
+          ChatMessageListComponent={ListStub}
+          onHitlResume={vi.fn(() => decision.promise)}
+        />,
+      );
+      expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+
+      view.rerender(tree(99));
+      expect(received.at(-1).onHitlResume).toBeUndefined();
+    });
   });
 
   it('shows the note above the chat when it is given', () => {

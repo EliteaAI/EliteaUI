@@ -146,16 +146,32 @@ export const TEST_RUN_ONLY_NOTE = 'Only the user who started this Test run can a
 // is the one without a schedule; its trigger is not a safe sign, because a webhook sample run also has `test`.
 const CALLER_EXECUTION_TYPES = ['api', 'mcp'];
 const WAITING_STATUS = 'waiting_for_approval';
+// Run states of the list that end a run, and the two spellings the server may also send. An API or MCP row has
+// only `run_status`; a state that is missing or unknown counts as live, because the server checks the caller again.
+const ENDED_RUN_STATUSES = [
+  'success',
+  'failed',
+  'skipped',
+  'blocked',
+  'partial',
+  'stopped',
+  'completed',
+  'cancelled',
+  'canceled',
+];
 
 /**
  * The user who decides the waiting run of a Run History row, or null. A row with a run record: its `decider_id`
  * (the starter of a Test run, the schedule owner of a schedule run). An API or MCP row has no run record: its
- * caller, `author_id`. Any other row, a chat for one, has no decider, so its buttons stay disabled.
+ * caller, `author_id`, while the run has not ended. Any other row, a chat for one, has no decider, so its buttons
+ * stay disabled.
  */
 export const getRunHistoryDeciderId = row => {
   if (!row) return null;
   if (row.schedule_run) return row.schedule_run.decider_id ?? null;
-  return CALLER_EXECUTION_TYPES.includes(row.execution_type) ? (row.author_id ?? null) : null;
+  if (!CALLER_EXECUTION_TYPES.includes(row.execution_type)) return null;
+  if (ENDED_RUN_STATUSES.includes(row.run_status)) return null;
+  return row.author_id ?? null;
 };
 
 /**

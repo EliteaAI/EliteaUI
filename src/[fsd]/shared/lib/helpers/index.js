@@ -30,6 +30,7 @@ export {
   isRemoteMcpToolkitType,
   resolveToolkitSchemaByType,
 } from './mcp.helpers';
+export * as HitlInterruptHelpers from './hitlInterrupts.helpers.js';
 export * as ModalHelpers from './modal.helpers.js';
 export { getFilenameFromContentDisposition } from './download.helpers';
 export * as ParseYamlToMermaidHelpers from './parseYamlToMermaid.helpers.js';

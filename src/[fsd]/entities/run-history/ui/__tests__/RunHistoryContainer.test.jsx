@@ -729,6 +729,45 @@ describe('RunHistoryContainer open run for the parent', () => {
     expect(onSelectedRunChange).toHaveBeenCalledTimes(calls);
   });
 
+  it('does not report again when a list reload rebuilds the open row with the same fields', () => {
+    const onSelectedRunChange = vi.fn();
+    const onRunOpenChange = vi.fn();
+    const props = { openInPlace: true, onSelectedRunChange, onRunOpenChange };
+    const view = renderContainer('', props);
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const rowCalls = onSelectedRunChange.mock.calls.length;
+    const openCalls = onRunOpenChange.mock.calls.length;
+
+    queryResult.data = { rows: CONVERSATION_ROWS.map(row => ({ ...row })), total: CONVERSATION_ROWS.length };
+    view.rerender(containerTree('', props));
+
+    expect(onSelectedRunChange).toHaveBeenCalledTimes(rowCalls);
+    expect(onRunOpenChange).toHaveBeenCalledTimes(openCalls);
+  });
+
+  it('reports the open row again when its status or its caller changes in a list reload', () => {
+    const onSelectedRunChange = vi.fn();
+    const props = { openInPlace: true, onSelectedRunChange };
+    const view = renderContainer('', props);
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const withFields = fields => ({
+      rows: CONVERSATION_ROWS.map(row => (row.id === CONVERSATION_ID ? { ...row, ...fields } : { ...row })),
+      total: CONVERSATION_ROWS.length,
+    });
+
+    queryResult.data = withFields({ run_status: 'running', author_id: 5 });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'running' }));
+
+    queryResult.data = withFields({ run_status: 'failed', author_id: 5 });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'failed' }));
+
+    queryResult.data = withFields({ run_status: 'failed', author_id: 6, schedule_run: { decider_id: 7 } });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ author_id: 6 }));
+  });
+
   it('gives the chat of the run the note and the decision handler', () => {
     const onHitlResume = vi.fn();
     renderContainer('', {
