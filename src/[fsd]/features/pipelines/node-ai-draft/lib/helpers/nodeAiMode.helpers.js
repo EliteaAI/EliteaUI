@@ -7,6 +7,8 @@ const DISABLED_RULES = [
   [state => state.disabled, "You can't edit this pipeline"],
   [state => state.isVersionLocked, "This version can't be edited"],
   [state => state.isRunningPipeline, 'Wait for the run to finish'],
+  // The draft endpoint needs the saved application and version
+  [state => !state.isSaved, 'Save the pipeline to use AI'],
   [state => !state.llmSettings?.model_name, 'Select a model for this pipeline to use AI'],
 ];
 
