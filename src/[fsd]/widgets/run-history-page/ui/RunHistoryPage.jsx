@@ -69,9 +69,15 @@ const RunHistoryPage = memo(props => {
     () => [...new Set(loadedRows.flatMap(row => row.tool_names ?? []))],
     [loadedRows],
   );
-  const filters = useRunHistoryFilters({ schedules, versions, toolNames });
-  const [runOpen, setRunOpen] = useState(false);
   const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
+  const filters = useRunHistoryFilters({
+    schedules,
+    versions,
+    toolNames,
+    // The column is null for a role without the complexity permission, so its link filter is ignored too
+    complexityEnabled: Boolean(complexityColumn),
+  });
+  const [runOpen, setRunOpen] = useState(false);
   const scheduleColumns = useMemo(() => {
     if (!scheduleEntityType) return [];
     const kindById = new Map(schedules.map(schedule => [schedule.id, schedule.trigger_kind]));

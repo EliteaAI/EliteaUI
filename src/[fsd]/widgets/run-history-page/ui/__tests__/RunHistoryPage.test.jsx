@@ -506,14 +506,25 @@ describe('RunHistoryPage complexity filter (BE-2)', () => {
   });
 
   it('sends a ticked complexity label to the list as complexity, with the five labels as options', () => {
+    complexitySwitch.on = true;
     renderAt('/agents/all/127/history?complexity=L,not_scored', { scheduleEntityType: 'agent' });
 
     expect(containerProps.current.queryParams).toEqual({ complexity: 'L,not_scored' });
   });
 
   it('drops a complexity value the server does not know from a hand-edited link', () => {
+    complexitySwitch.on = true;
     renderAt('/agents/all/127/history?complexity=bogus', { scheduleEntityType: 'agent' });
 
     expect(containerProps.current.queryParams).toEqual({});
+  });
+
+  // #7784: a viewer has no Complexity column, so a ?complexity= link must not filter its runs
+  it('sends no complexity filter from a link, and shows no Clear filters, without the column', () => {
+    complexitySwitch.on = false;
+    renderAt('/agents/all/127/history?complexity=H', { scheduleEntityType: 'agent' });
+
+    expect(containerProps.current.queryParams).toEqual({});
+    expect(screen.queryByTestId('run-history-clear-filters-button')).not.toBeInTheDocument();
   });
 });
