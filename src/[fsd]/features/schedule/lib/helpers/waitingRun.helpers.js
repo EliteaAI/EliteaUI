@@ -159,8 +159,8 @@ export const getRunHistoryDeciderId = row => {
 };
 
 /**
- * Why a waiting run of a Run History row cannot be decided by a viewer who is not its decider: the Test run note or
- * the owner note. Null for a row that is not a waiting run with a run record (an API or MCP row gets no note).
+ * Why a waiting run of a Run History row cannot be decided by a viewer who is not its decider: the Test run text or
+ * the schedule text. Null for a row that is not a waiting run with a run record (an API or MCP row gets no text).
  */
 export const getRunHistoryDecisionNote = row => {
   const run = row?.schedule_run;
