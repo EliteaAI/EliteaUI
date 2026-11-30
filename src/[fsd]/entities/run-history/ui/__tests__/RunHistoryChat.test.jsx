@@ -30,7 +30,7 @@ vi.mock('@/[fsd]/entities/run-history/api', () => ({
   },
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
-  useSelectedProjectId: () => 7,
+  useSelectedProjectId: () => detailsResult.projectId,
   useIsSmallWindow: () => ({ isSmallWindow: false }),
   useCopyChatMessage: () => vi.fn(),
 }));
@@ -72,6 +72,7 @@ beforeEach(() => {
   detailsResult.data = { uuid: 'conv-uuid', message_groups: [] };
   detailsResult.currentData = detailsResult.data;
   detailsResult.originalArgs = { projectId: 7, conversationId: 99 };
+  detailsResult.projectId = 7;
   detailsResult.isFetching = false;
   history.messages = pausedWith(sensitive);
 });
@@ -204,6 +205,23 @@ describe('RunHistoryChat', () => {
     view.rerender(
       <RunHistoryChat
         selectedHistoryItem={100}
+        ChatMessageListComponent={ListStub}
+        onHitlResume={vi.fn()}
+      />,
+    );
+
+    expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
+  it('passes no handler in the first render after the project changes, while the hook still holds the old project', () => {
+    const view = renderChat({ onHitlResume: vi.fn() });
+    expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+
+    // The same run id in another project: the hook still reports the request of project 7
+    detailsResult.projectId = 8;
+    view.rerender(
+      <RunHistoryChat
+        selectedHistoryItem={99}
         ChatMessageListComponent={ListStub}
         onHitlResume={vi.fn()}
       />,
