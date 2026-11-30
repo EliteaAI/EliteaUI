@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, createTheme } from '@mui/material';
 
 import getDesignTokens from '@/MainTheme';
+import { PERMISSIONS } from '@/common/constants';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -18,7 +19,7 @@ const emptySubmenu = vi.hoisted(() => ({
   resetSearch: () => {},
 }));
 
-const mocks = vi.hoisted(() => ({ isMcpVisible: false, tools: [], projectId: 2 }));
+const mocks = vi.hoisted(() => ({ isMcpVisible: false, tools: [], projectId: 2, permissions: null }));
 
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 1 } }) }));
 vi.mock('@/[fsd]/features/chat/lib/hooks', () => ({
@@ -36,6 +37,11 @@ vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => mocks.projectId,
 }));
 vi.mock('@/[fsd]/shared/ui/icon', () => ({ EntityIcon: () => null }));
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({
+    checkPermission: permission => !mocks.permissions || mocks.permissions.includes(permission),
+  }),
+}));
 vi.mock('../AttachmentButton', () => ({ default: () => null }));
 
 const theme = createTheme(getDesignTokens('dark'));
@@ -51,7 +57,10 @@ const openSkillsSubmenu = onCreateSkill => {
 };
 
 describe('PlusChatButton skills submenu', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.permissions = null;
+  });
   afterEach(() => cleanup());
 
   it('offers Create Skill and hands off to the skill creator', () => {
@@ -68,6 +77,13 @@ describe('PlusChatButton skills submenu', () => {
 
   it('hides Create Skill where the chat cannot create one', () => {
     openSkillsSubmenu(undefined);
+
+    expect(screen.queryByTestId('skills-create-new-button')).toBeNull();
+  });
+
+  it('hides Create Skill from a user without the skill create permission', () => {
+    mocks.permissions = [];
+    openSkillsSubmenu(vi.fn());
 
     expect(screen.queryByTestId('skills-create-new-button')).toBeNull();
   });
@@ -105,6 +121,7 @@ describe('PlusChatButton rows', () => {
     mocks.isMcpVisible = true;
     mocks.tools = [];
     mocks.projectId = 2;
+    mocks.permissions = null;
   });
   afterEach(() => cleanup());
 
@@ -166,6 +183,24 @@ describe('PlusChatButton rows', () => {
     renderMenu();
 
     expect(screen.queryByTestId('invite-users-menuitem')).toBeNull();
+  });
+
+  it.each([
+    ['agents', 'onCreateAgent', PERMISSIONS.applications.create],
+    ['pipelines', 'onCreatePipeline', PERMISSIONS.applications.create],
+    ['toolkits', 'onCreateToolkit', PERMISSIONS.toolkits.create],
+    ['mcps', 'onCreateToolkit', PERMISSIONS.toolkits.create],
+  ])('offers Create in %s only with its create permission (#7792)', (kind, handler, permission) => {
+    mocks.permissions = [];
+    renderMenu({ [handler]: vi.fn() });
+    fireEvent.click(screen.getByTestId(`${kind}-menuitem`));
+    expect(screen.queryByTestId(`${kind}-create-new-button`)).toBeNull();
+    cleanup();
+
+    mocks.permissions = [permission];
+    renderMenu({ [handler]: vi.fn() });
+    fireEvent.click(screen.getByTestId(`${kind}-menuitem`));
+    expect(screen.getByTestId(`${kind}-create-new-button`)).toBeInTheDocument();
   });
 });
 

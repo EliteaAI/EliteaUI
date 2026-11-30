@@ -560,6 +560,7 @@ export const PERMISSIONS = {
     create: 'models.applications.applications.create',
     publish: 'models.applications.publish.post',
     export: 'models.applications.export_import.export',
+    import: 'models.applications.export_import.import',
     fork: 'models.applications.fork.post',
     // webhook: 'models.applications.webhook.post', // According to Mikhail's comment, this permission is not used
     delete: 'models.applications.application.delete',
@@ -570,6 +571,7 @@ export const PERMISSIONS = {
     create: 'models.applications.applications.create',
     publish: 'models.applications.publish.post',
     export: 'models.applications.export_import.export',
+    import: 'models.applications.export_import.import',
     fork: 'models.applications.fork.post',
     // webhook: 'models.applications.webhook.post', // According to Mikhail's comment, this permission is not used
     delete: 'models.applications.application.delete',

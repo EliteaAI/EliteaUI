@@ -10,7 +10,7 @@ import IWModaSucceedlContent from '@/[fsd]/entities/import-wizard/ui/import-wiza
 import { useCardNavigate, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Modal } from '@/[fsd]/shared/ui';
 import { useLazyCheckPermissionListQuery } from '@/api';
-import { ContentType, ViewMode } from '@/common/constants';
+import { ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
 
 const ImportWizardModal = memo(props => {
   const { open, onClose, isForking, sourceProjectId } = props;
@@ -39,7 +39,7 @@ const ImportWizardModal = memo(props => {
       if (!permissions || permissions.length === 0) {
         return false;
       }
-      const requiredPermissions = ['models.applications.export_import.import'];
+      const requiredPermissions = [PERMISSIONS.applications.import];
       return requiredPermissions.every(permission => permissions.includes(permission));
     };
 
