@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Box, CircularProgress, ClickAwayListener, Typography, useTheme } from '@mui/material';
 
-import Tooltip from '@/ComponentsLib/Tooltip';
+import StyledTooltip from '@/ComponentsLib/Tooltip';
 import { SHARE_MESSAGES } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import { useCopyChatLink } from '@/[fsd]/features/chat/conversation-list/lib/hooks';
 import {
@@ -13,7 +13,7 @@ import { ChatRightsConstants } from '@/[fsd]/features/chat/lib/constants';
 import { useChatRights, useConversationRunStatus } from '@/[fsd]/features/chat/lib/hooks';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
-import { AppLink, Button, Input } from '@/[fsd]/shared/ui';
+import { AppLink, Button, Input, Tooltip } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import CheckedIcon from '@/assets/checked-icon.svg?react';
 import ShareIcon from '@/assets/share-icon.svg?react';
@@ -70,6 +70,8 @@ const ConversationItem = memo(props => {
     isNew,
     isNamingPending,
   } = conversation;
+
+  const displayName = name || chat_history[0]?.content || '';
 
   const theme = useTheme();
 
@@ -396,14 +398,16 @@ const ConversationItem = memo(props => {
               </Typography>
             </Box>
           ) : (
-            <Typography
+            <Tooltip.TypographyWithConditionalTooltip
+              title={displayName}
+              placement="top"
               sx={styles.nameText}
               component="div"
               variant="bodySmall2"
               color="text.secondary"
             >
-              {name || chat_history[0]?.content || ''}
-            </Typography>
+              {displayName}
+            </Tooltip.TypographyWithConditionalTooltip>
           )}
         </Box>
       </Box>
@@ -435,7 +439,7 @@ const ConversationItem = memo(props => {
         {/* Private without users shows nothing as requested */}
         {/* Pin icon */}
         {isPinned && !isPlayback && (
-          <Tooltip
+          <StyledTooltip
             title="Unpin"
             placement="top"
           >
@@ -447,7 +451,7 @@ const ConversationItem = memo(props => {
               startIcon={<PinIcon sx={styles.pinIcon} />}
               sx={styles.pinButton}
             />
-          </Tooltip>
+          </StyledTooltip>
         )}
       </Box>
       {!isNamingPending && (
@@ -527,7 +531,7 @@ const ConversationItem = memo(props => {
           containerProps={{ display: 'flex', flex: 1 }}
           onKeyDown={onKeyDown}
         />
-        <Tooltip
+        <StyledTooltip
           title={isConversationNameValid ? '' : ConversationNameWarningMessage}
           placement="top"
         >
@@ -537,7 +541,7 @@ const ConversationItem = memo(props => {
           >
             <CheckedIcon fill={isSaveEnabled ? theme.palette.icon.default : theme.palette.icon.disabled} />
           </Box>
-        </Tooltip>
+        </StyledTooltip>
         <Box
           onClick={isNew ? onCancelCreate : onCloseEdit}
           sx={styles.cancelIconWrapper}
