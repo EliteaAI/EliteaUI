@@ -633,6 +633,10 @@ export const PERMISSIONS = {
   projects: {
     edit: 'projects.projects.project.edit',
   },
+  // Admins and editors only; models.monitoring.tracing.view (Analytics) also serves viewers (#7784)
+  complexity: {
+    view: 'models.monitoring.complexity.view',
+  },
   projectContext: {
     view: 'models.project_context.view',
     edit: 'models.project_context.edit',

@@ -8,6 +8,11 @@ import { PUBLIC_PROJECT_ID } from '@/common/constants';
 export default function useCheckPermission() {
   const selectedProjectID = useSelectedProjectId();
   const { permissions = [], publicPermissions = [] } = useSelector(state => state.user);
+  // The list is undefined until it loads (and again after a project switch), which checkPermission reads as denied
+  const permissionsLoaded = useSelector(
+    ({ user }) =>
+      (selectedProjectID != PUBLIC_PROJECT_ID ? user.permissions : user.publicPermissions) !== undefined,
+  );
   const checkPermission = useCallback(
     permission => {
       if (permission) {
@@ -38,5 +43,6 @@ export default function useCheckPermission() {
   return {
     checkPermission,
     checkPermissions,
+    permissionsLoaded,
   };
 }

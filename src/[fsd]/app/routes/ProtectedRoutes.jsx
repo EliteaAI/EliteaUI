@@ -646,11 +646,19 @@ const ProtectedRoutes = memo(() => {
             />
             <Route
               path="complexity"
-              element={<ComplexityContainer />}
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.complexity.view]}>
+                  <ComplexityContainer />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="complexity/:entityProjectId/:entityId"
-              element={<ComplexityDetailContainer />}
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.complexity.view]}>
+                  <ComplexityDetailContainer />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="profile"
