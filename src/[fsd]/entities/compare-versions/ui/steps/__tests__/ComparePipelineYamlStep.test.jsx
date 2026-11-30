@@ -68,10 +68,8 @@ const renderStep = props =>
         rightEdits={{}}
         onLeftEdit={vi.fn()}
         onRightEdit={vi.fn()}
-        onSaveLeft={vi.fn()}
-        onSaveRight={vi.fn()}
-        savingLeftKeys={{}}
-        savingRightKeys={{}}
+        leftYamlValidation={{ valid: true, message: '' }}
+        rightYamlValidation={{ valid: true, message: '' }}
         {...props}
       />
     </ThemeProvider>,
@@ -121,41 +119,45 @@ describe('ComparePipelineYamlStep', () => {
     expect(screen.queryByTestId('compare-yaml-toolbar')).not.toBeInTheDocument();
   });
 
-  it('keeps Save disabled until that side is edited', () => {
-    renderStep();
-    expect(screen.getByTestId('compare-yaml-save-left')).toBeDisabled();
-    expect(screen.getByTestId('compare-yaml-save-right')).toBeDisabled();
+  const headerSave = overrides => ({ isDirty: true, isSaving: false, onSave: vi.fn(), ...overrides });
+
+  it('puts the Save of each version in its header, and none under the editors', () => {
+    renderStep({ leftHeaderSave: headerSave(), rightHeaderSave: headerSave() });
+    expect(screen.getByTestId('compare-header-save-left')).toHaveTextContent('Save');
+    expect(screen.getByTestId('compare-header-save-right')).toHaveTextContent('Save');
+    expect(screen.getAllByRole('button', { name: /^Save/ })).toHaveLength(2);
   });
 
-  it('saves a valid edit of that side only', () => {
-    const onSaveRight = vi.fn();
-    renderStep({ rightEdits: { instructions: 'nodes: []\n' }, onSaveRight });
-    fireEvent.click(screen.getByTestId('compare-yaml-save-right'));
-    expect(onSaveRight).toHaveBeenCalledWith({ instructions: 'nodes: []\n' });
+  it('saves a version from its own header', () => {
+    const left = headerSave();
+    const right = headerSave();
+    renderStep({ leftHeaderSave: left, rightHeaderSave: right });
+    fireEvent.click(screen.getByTestId('compare-header-save-right'));
+    expect(right.onSave).toHaveBeenCalledTimes(1);
+    expect(left.onSave).not.toHaveBeenCalled();
   });
 
-  it('shows the validation message and blocks Save for invalid YAML', () => {
-    renderStep({ leftEdits: { instructions: '- just\n- a list\n' } });
-    act(() => vi.advanceTimersByTime(600));
+  it('keeps the header Save disabled until that version has an edit, and while it saves', () => {
+    renderStep({
+      leftHeaderSave: headerSave({ isDirty: false }),
+      rightHeaderSave: headerSave({ isSaving: true }),
+    });
+    expect(screen.getByTestId('compare-header-save-left')).toBeDisabled();
+    expect(screen.getByTestId('compare-header-save-right')).toBeDisabled();
+    expect(screen.getByTestId('compare-header-save-right')).toHaveTextContent('Saving...');
+  });
+
+  it('shows the validation message of an invalid YAML edit right away', () => {
+    renderStep({
+      leftEdits: { instructions: '- just\n- a list\n' },
+      leftYamlValidation: {
+        valid: false,
+        message: 'YAML is not valid: the pipeline must be a mapping of keys and values.',
+      },
+    });
     expect(screen.getByTestId('compare-yaml-error-left')).toHaveTextContent(
       'YAML is not valid: the pipeline must be a mapping of keys and values.',
     );
-    expect(screen.getByTestId('compare-yaml-save-left')).toBeDisabled();
-  });
-
-  it('blocks saving the open version while the editor has unsaved changes', () => {
-    renderStep({
-      leftEdits: { instructions: 'nodes: []\n' },
-      rightEdits: { instructions: 'nodes: []\n' },
-      leftSaveDisabledReason: 'Save or discard your changes in the editor first.',
-    });
-    expect(screen.getByTestId('compare-yaml-save-left')).toBeDisabled();
-    expect(screen.getByTestId('compare-yaml-save-right')).toBeEnabled();
-  });
-
-  it('reads "Saving..." while a save runs', () => {
-    renderStep({ leftEdits: { instructions: 'nodes: []\n' }, savingLeftKeys: { instructions: true } });
-    expect(screen.getByTestId('compare-yaml-save-left')).toHaveTextContent('Saving...');
   });
 
   it('falls back to plain editors for a YAML over 10,000 lines', () => {
@@ -201,7 +203,7 @@ describe('ComparePipelineYamlStep', () => {
     // Nothing was typed, so nothing counts as an edit
     expect(onLeftEdit).not.toHaveBeenCalled();
     expect(onRightEdit).not.toHaveBeenCalled();
-    expect(screen.getByTestId('compare-yaml-save-left')).toBeDisabled();
+    expect(screen.getByTestId('compare-yaml-error-left')).toHaveTextContent('');
     // The editor shows the text with plain line breaks
     const view = EditorView.findFromDOM(document.querySelector('.cm-editor.cm-merge-a'));
     expect(view.state.doc.toString()).toBe('nodes:\n  - id: keep\n    type: llm\n');

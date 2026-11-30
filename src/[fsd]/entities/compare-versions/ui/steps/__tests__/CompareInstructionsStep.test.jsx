@@ -44,10 +44,6 @@ const renderStep = extraProps =>
         rightEdits={{}}
         onLeftEdit={vi.fn()}
         onRightEdit={vi.fn()}
-        onSaveLeft={vi.fn()}
-        onSaveRight={vi.fn()}
-        savingLeftKeys={{}}
-        savingRightKeys={{}}
         {...extraProps}
       />
     </ThemeProvider>,
@@ -56,58 +52,20 @@ const renderStep = extraProps =>
 describe('CompareInstructionsStep', () => {
   afterEach(() => cleanup());
 
-  it('lets both versions be edited and saved, as before', () => {
+  it('lets both versions be edited', () => {
     renderStep();
     screen
       .getAllByTestId('diff-field')
       .forEach(field => expect(field).toHaveAttribute('data-editable', 'true'));
-    expect(screen.getByRole('button', { name: 'Save mine' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save public' })).toBeInTheDocument();
-  });
-
-  describe('Save under each field', () => {
-    it('stays disabled with no edit, and when an edit is reverted to the saved text', () => {
-      renderStep();
-      expect(screen.getByRole('button', { name: 'Save mine' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Save public' })).toBeDisabled();
-      cleanup();
-
-      renderStep({
-        leftEdits: { instructions: 'my text' },
-        rightEdits: { instructions: 'their text' },
-      });
-      expect(screen.getByRole('button', { name: 'Save mine' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Save public' })).toBeDisabled();
-    });
-
-    it('enables once an edit differs from the saved text', () => {
-      renderStep({
-        leftEdits: { instructions: 'changed' },
-        rightEdits: { instructions: 'changed too' },
-      });
-      expect(screen.getByRole('button', { name: 'Save mine' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: 'Save public' })).toBeEnabled();
-    });
-
-    it('treats a missing saved text as empty, so an emptied field is not an edit', () => {
-      renderStep({
-        leftData: {},
-        rightData: {},
-        leftEdits: { instructions: '' },
-        rightEdits: { instructions: '' },
-      });
-      expect(screen.getByRole('button', { name: 'Save mine' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Save public' })).toBeDisabled();
-    });
   });
 
   describe('with one Save in each version header', () => {
     const headerSave = overrides => ({ isDirty: true, isSaving: false, onSave: vi.fn(), ...overrides });
 
-    it('drops the Save under each field', () => {
+    it('has no Save under the fields', () => {
       renderStep({ leftHeaderSave: headerSave(), rightHeaderSave: headerSave() });
-      expect(screen.queryByRole('button', { name: 'Save mine' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Save public' })).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('left')).queryByRole('button')).not.toBeInTheDocument();
+      expect(within(screen.getByTestId('right')).queryByRole('button')).not.toBeInTheDocument();
     });
 
     it('saves a version from its own header', () => {

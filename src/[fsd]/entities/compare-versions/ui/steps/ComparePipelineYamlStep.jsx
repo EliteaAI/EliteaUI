@@ -8,14 +8,8 @@ import { Banner } from '@/[fsd]/shared/ui';
 import { CopyIconButton } from '@/[fsd]/shared/ui/button';
 
 import { COMPARE_MESSAGES, YAML_DIFF } from '../../lib/constants/compareVersions.constants';
-import {
-  buildNodeSummary,
-  countLines,
-  findNodeIdLine,
-  validatePipelineYaml,
-} from '../../lib/helpers/pipelineYaml.helpers';
+import { buildNodeSummary, countLines, findNodeIdLine } from '../../lib/helpers/pipelineYaml.helpers';
 import { useYamlMergeView } from '../../lib/hooks/useYamlMergeView.hooks';
-import CompareSaveButton from '../CompareSaveButton';
 import CompareVersionHeader from '../CompareVersionHeader';
 import YamlDiffToolbar from '../yaml-diff/YamlDiffToolbar';
 import YamlMergeEditor from '../yaml-diff/YamlMergeEditor';
@@ -36,17 +30,16 @@ const ComparePipelineYamlStep = memo(props => {
     rightEdits,
     onLeftEdit,
     onRightEdit,
-    onSaveLeft,
-    onSaveRight,
-    savingLeftKeys,
-    savingRightKeys,
-    leftSaveDisabledReason,
+    leftHeaderSave,
+    rightHeaderSave,
+    leftYamlValidation,
+    rightYamlValidation,
   } = props;
 
   const leftValue = leftEdits.instructions ?? leftData.instructions ?? '';
   const rightValue = rightEdits.instructions ?? rightData.instructions ?? '';
 
-  // Counters, node summary and validation follow the text after a pause in typing
+  // Counters and node summary follow the text after a pause in typing
   const debouncedLeft = useDebounceValue(leftValue, YAML_DIFF.DEBOUNCE_MS);
   const debouncedRight = useDebounceValue(rightValue, YAML_DIFF.DEBOUNCE_MS);
 
@@ -69,8 +62,6 @@ const ComparePipelineYamlStep = memo(props => {
   });
 
   const isIdentical = debouncedLeft === debouncedRight;
-  const leftValidation = useMemo(() => validatePipelineYaml(debouncedLeft), [debouncedLeft]);
-  const rightValidation = useMemo(() => validatePipelineYaml(debouncedRight), [debouncedRight]);
   const nodeSummary = useMemo(
     () => (isTooLarge || isIdentical ? null : buildNodeSummary(debouncedLeft, debouncedRight)),
     [debouncedLeft, debouncedRight, isIdentical, isTooLarge],
@@ -120,49 +111,41 @@ const ComparePipelineYamlStep = memo(props => {
     [leftValue, rightValue, scrollToLines],
   );
 
-  // The live text decides Save: a save right after typing must not send a text the check hasn't seen
-  const leftLiveValidation = leftValue === debouncedLeft ? leftValidation : validatePipelineYaml(leftValue);
-  const rightLiveValidation =
-    rightValue === debouncedRight ? rightValidation : validatePipelineYaml(rightValue);
   const leftIsDirty =
     leftEdits.instructions !== undefined && leftEdits.instructions !== leftData.instructions;
   const rightIsDirty =
     rightEdits.instructions !== undefined && rightEdits.instructions !== rightData.instructions;
 
-  const handleSaveLeft = useCallback(() => onSaveLeft({ instructions: leftValue }), [leftValue, onSaveLeft]);
-  const handleSaveRight = useCallback(
-    () => onSaveRight({ instructions: rightValue }),
-    [rightValue, onSaveRight],
-  );
-
   const styles = comparePipelineYamlStepStyles();
 
-  const saveSides = [
+  const sides = [
     {
       side: 'left',
       version: leftVersion,
       value: leftValue,
-      validation: leftLiveValidation,
+      validation: leftYamlValidation,
       isDirty: leftIsDirty,
-      isSaving: Boolean(savingLeftKeys.instructions),
-      reason: leftSaveDisabledReason,
-      onSave: handleSaveLeft,
+      save: leftHeaderSave,
     },
     {
       side: 'right',
       version: rightVersion,
       value: rightValue,
-      validation: rightLiveValidation,
+      validation: rightYamlValidation,
       isDirty: rightIsDirty,
-      isSaving: Boolean(savingRightKeys.instructions),
-      reason: undefined,
-      onSave: handleSaveRight,
+      save: rightHeaderSave,
     },
   ];
 
-  const renderHeader = ({ version, value }) => (
+  const renderHeader = ({ side, version, value, save }) => (
     <Box sx={styles.headerCell}>
-      <CompareVersionHeader version={version} />
+      <Box sx={styles.versionHeader}>
+        <CompareVersionHeader
+          version={version}
+          save={save}
+          saveTestId={`compare-header-save-${side}`}
+        />
+      </Box>
       <CopyIconButton
         value={value}
         tooltip={`Copy YAML from version ${version?.name}`}
@@ -170,28 +153,18 @@ const ComparePipelineYamlStep = memo(props => {
     </Box>
   );
 
-  const renderSave = ({ side, version, validation, isDirty, isSaving, reason, onSave }) => {
+  const renderError = ({ side, validation, isDirty }) => {
     const invalidMessage = isDirty && !validation.valid ? validation.message : '';
     return (
-      <Box sx={styles.footerCell}>
-        <Typography
-          role={invalidMessage ? 'alert' : undefined}
-          variant="bodySmall"
-          color="text.error"
-          sx={styles.error}
-          data-testid={`compare-yaml-error-${side}`}
-        >
-          {invalidMessage}
-        </Typography>
-        <CompareSaveButton
-          label={`Save ${version?.name}`}
-          isDirty={isDirty}
-          isSaving={isSaving}
-          disabledReason={reason || invalidMessage}
-          onClick={onSave}
-          testId={`compare-yaml-save-${side}`}
-        />
-      </Box>
+      <Typography
+        role={invalidMessage ? 'alert' : undefined}
+        variant="bodySmall"
+        color="text.error"
+        sx={styles.error}
+        data-testid={`compare-yaml-error-${side}`}
+      >
+        {invalidMessage}
+      </Typography>
     );
   };
 
@@ -203,8 +176,8 @@ const ComparePipelineYamlStep = memo(props => {
     >
       <Box sx={styles.header}>
         <EditEntityComparisonLayout
-          currentLabel={renderHeader(saveSides[0])}
-          suggestedLabel={renderHeader(saveSides[1])}
+          currentLabel={renderHeader(sides[0])}
+          suggestedLabel={renderHeader(sides[1])}
         />
       </Box>
 
@@ -258,12 +231,12 @@ const ComparePipelineYamlStep = memo(props => {
       </Box>
 
       <Box sx={styles.footerRow}>
-        {saveSides.map(saveSide => (
+        {sides.map(side => (
           <Box
-            key={saveSide.side}
+            key={side.side}
             sx={styles.footerSide}
           >
-            {renderSave(saveSide)}
+            {renderError(side)}
           </Box>
         ))}
       </Box>
@@ -275,7 +248,7 @@ ComparePipelineYamlStep.displayName = 'ComparePipelineYamlStep';
 
 /** @type {MuiSx} */
 const comparePipelineYamlStepStyles = () => ({
-  // One line between the two versions, from the headers down to the Save buttons, as in the other
+  // One line between the two versions, from the headers down to the YAML errors, as in the other
   // compare steps. The editor card covers it and draws its own line between the two editors.
   root: ({ palette }) => ({
     display: 'flex',
@@ -313,6 +286,10 @@ const comparePipelineYamlStepStyles = () => ({
     letterSpacing: 'normal',
     textAlign: 'left',
   },
+  versionHeader: {
+    flex: 1,
+    minWidth: 0,
+  },
   banner: {
     margin: '0.75rem 2rem 0',
   },
@@ -342,13 +319,6 @@ const comparePipelineYamlStepStyles = () => ({
   },
   footerSide: {
     flex: 1,
-    minWidth: 0,
-  },
-  footerCell: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '1rem',
     minWidth: 0,
   },
   error: {

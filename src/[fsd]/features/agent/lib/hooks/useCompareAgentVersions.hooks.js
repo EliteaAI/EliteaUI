@@ -7,6 +7,7 @@ import {
   buildLocalNestedFetcher,
   extractAgentCompareData,
   extractPipelineCompareData,
+  isEditUnsaved,
   loadNestedAgents,
   matchNestedAgents,
 } from '@/[fsd]/entities/compare-versions';
@@ -144,7 +145,9 @@ export const useCompareAgentVersions = ({
           };
           setEdits(prev => {
             const next = { ...prev };
-            keys.forEach(k => delete next[k]);
+            keys.forEach(k => {
+              if (!isEditUnsaved(prev[k], fieldPayload[k])) delete next[k];
+            });
             return next;
           });
           setData(prev => ({ ...prev, ...fieldPayload }));

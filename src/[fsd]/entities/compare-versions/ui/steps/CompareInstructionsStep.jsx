@@ -4,9 +4,7 @@ import { Box, Typography } from '@mui/material';
 
 import { EditEntityComparisonLayout, TextDiffHighlight } from '@/[fsd]/entities/edit-entity-with-ai';
 import { CopyIconButton } from '@/[fsd]/shared/ui/button';
-import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
-import CompareSaveButton from '../CompareSaveButton';
 import CompareVersionHeader from '../CompareVersionHeader';
 
 const CompareInstructionsStep = memo(props => {
@@ -19,12 +17,6 @@ const CompareInstructionsStep = memo(props => {
     rightEdits,
     onLeftEdit,
     onRightEdit,
-    onSaveLeft,
-    onSaveRight,
-    savingLeftKeys,
-    savingRightKeys,
-    instructionsRequired = false,
-    leftSaveDisabledReason,
     // Comparing with a public version: both sides are shown to be read and copied from, not edited or saved
     readOnly = false,
     leftHeaderSave,
@@ -34,10 +26,6 @@ const CompareInstructionsStep = memo(props => {
   const leftValue = leftEdits.instructions ?? leftData.instructions ?? '';
   const rightValue = rightEdits.instructions ?? rightData.instructions ?? '';
   const noDiff = leftValue === rightValue;
-
-  // An edit only counts when it differs from what is saved, so reverting it to the saved text clears it
-  const leftDirty = leftEdits.instructions !== undefined && leftValue !== (leftData.instructions ?? '');
-  const rightDirty = rightEdits.instructions !== undefined && rightValue !== (rightData.instructions ?? '');
 
   const handleLeftChange = useCallback(val => onLeftEdit('instructions', val), [onLeftEdit]);
   const handleRightChange = useCallback(val => onRightEdit('instructions', val), [onRightEdit]);
@@ -90,16 +78,6 @@ const CompareInstructionsStep = memo(props => {
               onChange={handleLeftChange}
             />
           </Box>
-          {!readOnly && !leftHeaderSave && (
-            <CompareSaveButton
-              label={`Save ${leftVersion?.name}`}
-              isDirty={leftDirty && !(instructionsRequired && !leftValue?.trim())}
-              isSaving={Boolean(savingLeftKeys.instructions)}
-              disabledReason={leftSaveDisabledReason}
-              onClick={() => onSaveLeft({ instructions: leftValue })}
-              sx={compareInstructionsStepStyles.saveBtn}
-            />
-          )}
         </Box>
       }
       suggestedContent={
@@ -134,19 +112,6 @@ const CompareInstructionsStep = memo(props => {
               onChange={handleRightChange}
             />
           </Box>
-          {!readOnly && !rightHeaderSave && (
-            <BaseBtn
-              variant={BUTTON_VARIANTS.elitea}
-              size="small"
-              disabled={
-                !rightDirty || (instructionsRequired && !rightValue?.trim()) || savingRightKeys.instructions
-              }
-              onClick={() => onSaveRight({ instructions: rightValue })}
-              sx={compareInstructionsStepStyles.saveBtn}
-            >
-              {savingRightKeys.instructions ? 'Saving...' : `Save ${rightVersion?.name}`}
-            </BaseBtn>
-          )}
         </Box>
       }
     />
@@ -185,9 +150,6 @@ const compareInstructionsStepStyles = {
     '&:hover': { borderColor: palette.border.hover },
     '&:focus-within': { borderColor: palette.primary.main },
   }),
-  saveBtn: {
-    alignSelf: 'flex-end',
-  },
 };
 
 export default CompareInstructionsStep;
