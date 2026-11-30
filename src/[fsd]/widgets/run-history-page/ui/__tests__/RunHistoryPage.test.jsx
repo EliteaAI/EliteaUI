@@ -481,6 +481,15 @@ describe('RunHistoryPage schedule filter and links', () => {
     expect(containerProps.current.queryParams).toEqual({ execution_type: 'api' });
   });
 
+  it('explains the not recorded hint in a tooltip', async () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+
+    openFilter('event');
+    fireEvent.mouseOver(screen.getByTestId('run-history-filter-event-option-api-checkbox-hint'));
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Recording of API and MCP runs is off');
+  });
+
   it('shows API and MCP without a hint while the admin switch is on', () => {
     globalThis.elitea_ui_config = { record_api_runs: true };
     try {

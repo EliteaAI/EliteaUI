@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { Box, Typography } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 
 import { StatusDot } from '@/[fsd]/shared/ui';
 
@@ -14,20 +14,22 @@ const StatusOptionLabel = memo(props => {
   }
 
   return (
-    <Box
-      sx={styles.root}
-      title={hintTitle}
-    >
+    <Box sx={styles.root}>
       {color && <StatusDot color={color} />}
       <Typography variant="labelMedium">{label}</Typography>
       {hint && (
-        <Typography
-          variant="bodySmall"
-          color="text.secondary"
-          data-testid={testId ? `${testId}-hint` : undefined}
+        <Tooltip
+          title={hintTitle}
+          placement="top"
         >
-          {hint}
-        </Typography>
+          <Typography
+            variant="bodySmall"
+            sx={styles.hint}
+            data-testid={testId ? `${testId}-hint` : undefined}
+          >
+            {hint}
+          </Typography>
+        </Tooltip>
       )}
     </Box>
   );
@@ -42,6 +44,9 @@ const statusOptionLabelStyles = () => ({
     alignItems: 'center',
     gap: '0.5rem',
   },
+  hint: ({ palette }) => ({
+    color: palette.text.secondary,
+  }),
 });
 
 export default StatusOptionLabel;
