@@ -40,7 +40,8 @@ vi.mock('@/[fsd]/features/chat/lib/hooks', async () => {
   };
 });
 // DotMenu reads useDeleteConfirmationDisabled for its confirmation items
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({
+vi.mock('@/[fsd]/shared/lib/hooks', async () => ({
+  ...(await vi.importActual('@/[fsd]/shared/lib/hooks/useTextOverflow.hooks')),
   useSelectedProjectId: () => access.projectId,
   useDeleteConfirmationDisabled: () => false,
 }));
