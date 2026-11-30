@@ -20,7 +20,7 @@ vi.hoisted(() => {
 const { fetchDetails, getTraces, detailsResult, history } = vi.hoisted(() => ({
   fetchDetails: vi.fn(),
   getTraces: vi.fn(() => Promise.resolve({ data: null })),
-  detailsResult: { data: undefined, currentData: undefined, isFetching: false },
+  detailsResult: { data: undefined, currentData: undefined, originalArgs: undefined, isFetching: false },
   history: { messages: [] },
 }));
 
@@ -71,6 +71,7 @@ beforeEach(() => {
   received.length = 0;
   detailsResult.data = { uuid: 'conv-uuid', message_groups: [] };
   detailsResult.currentData = detailsResult.data;
+  detailsResult.originalArgs = { projectId: 7, conversationId: 99 };
   detailsResult.isFetching = false;
   history.messages = pausedWith(sensitive);
 });
@@ -195,6 +196,22 @@ describe('RunHistoryChat', () => {
     expect(received.at(-1).onHitlResume).toBeUndefined();
   });
 
+  it('passes no handler in the first render after the selection changes, while the hook still holds the old run', () => {
+    // The fetch of run 100 starts in an effect, so the hook still reports run 99 with its loaded detail
+    const view = renderChat({ onHitlResume: vi.fn() });
+    expect(received.at(-1).onHitlResume).toBeTypeOf('function');
+
+    view.rerender(
+      <RunHistoryChat
+        selectedHistoryItem={100}
+        ChatMessageListComponent={ListStub}
+        onHitlResume={vi.fn()}
+      />,
+    );
+
+    expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
   it('passes no handler when the conversation has no uuid', () => {
     detailsResult.data = { message_groups: [] };
     detailsResult.currentData = detailsResult.data;
@@ -272,6 +289,8 @@ describe('RunHistoryChat', () => {
       });
       expect(received.at(-1).onHitlResume).toBeUndefined();
 
+      // Run 100 has loaded
+      detailsResult.originalArgs = { projectId: 7, conversationId: 100 };
       view.rerender(
         <RunHistoryChat
           selectedHistoryItem={100}
@@ -281,6 +300,7 @@ describe('RunHistoryChat', () => {
       );
       expect(received.at(-1).onHitlResume).toBeTypeOf('function');
 
+      detailsResult.originalArgs = { projectId: 7, conversationId: 99 };
       view.rerender(tree(99));
       expect(received.at(-1).onHitlResume).toBeUndefined();
     });
