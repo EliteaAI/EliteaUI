@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { Box, Divider, Skeleton } from '@mui/material';
+import { Box, Skeleton } from '@mui/material';
 
 import { getCardGradientStyles } from '@/utils/cardStyles';
 
@@ -76,22 +76,15 @@ const CatalogBody = memo(props => {
     <Box sx={styles.container}>
       <Box sx={styles.leftColumn}>{renderSections()}</Box>
       {showRail && (
-        <>
-          <Divider
-            orientation="vertical"
-            flexItem
-            sx={styles.railDivider}
+        <Box sx={styles.railWrapper}>
+          <CategoryRail
+            featuredCategories={featuredCategories}
+            categories={categories}
+            selectedCategories={selectedCategories}
+            onSelectCategory={onSelectCategory}
+            chipTestIdPrefix={chipTestIdPrefix}
           />
-          <Box sx={styles.railWrapper}>
-            <CategoryRail
-              featuredCategories={featuredCategories}
-              categories={categories}
-              selectedCategories={selectedCategories}
-              onSelectCategory={onSelectCategory}
-              chipTestIdPrefix={chipTestIdPrefix}
-            />
-          </Box>
-        </>
+        </Box>
       )}
     </Box>
   );
@@ -101,13 +94,13 @@ CatalogBody.displayName = 'CatalogBody';
 
 /** @type {MuiSx} */
 const catalogBodyStyles = () => ({
-  container: ({ palette }) => ({
+  // On the page background, as the filter panel of the Yours/Team tab
+  container: {
     display: 'flex',
     width: '100%',
     height: '100%',
     boxSizing: 'border-box',
-    background: palette.background.default.primary,
-  }),
+  },
   leftColumn: {
     flex: 1,
     minWidth: 0,
@@ -118,14 +111,10 @@ const catalogBodyStyles = () => ({
     overflowX: 'hidden',
     padding: '1.5rem',
   },
-  railDivider: ({ palette }) => ({
-    borderColor: palette.border.default,
-  }),
-  railWrapper: ({ palette }) => ({
+  railWrapper: {
     padding: '1.5rem',
     overflowY: 'auto',
-    background: palette.background.default.tertiary,
-  }),
+  },
   // The catalog cards' grid (AgentCategorySection, SkillCategorySection) with the list pages' card skeleton
   loadingContainer: ({ breakpoints }) => ({
     display: 'grid',
