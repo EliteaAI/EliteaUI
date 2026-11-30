@@ -132,7 +132,7 @@ describe('SectionPageToolbar', () => {
     expect(screen.getByTestId('discover-search')).toHaveTextContent('Search applications');
     expect(screen.queryByTestId('view-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('applications-filters-button')).not.toBeInTheDocument();
-    expect(screen.getByTestId('add-menu')).toBeInTheDocument();
+    expect(screen.queryByTestId('add-menu')).not.toBeInTheDocument();
   });
 
   it('shows the Public "Filter by" with Admin only for admins and the period on Trending', () => {
@@ -151,13 +151,18 @@ describe('SectionPageToolbar', () => {
     renderToolbar({ showModeTabs: true });
     expect(screen.getByTestId('project-search')).toHaveTextContent('Search agents');
     expect(screen.getByTestId('view-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('add-menu')).toBeInTheDocument();
   });
 
-  it('uses the catalog search without the view switch in Discover', () => {
-    renderToolbar({ showModeTabs: true, tab: 'discover', isDiscover: true, sectionKey: 'skills' });
-    expect(screen.getByTestId('discover-search')).toHaveTextContent('Search skills');
-    expect(screen.queryByTestId('view-toggle')).not.toBeInTheDocument();
-  });
+  it.each(['agents', 'skills'])(
+    'uses the catalog search without the view switch and «+ Add» in %s Discover',
+    sectionKey => {
+      renderToolbar({ showModeTabs: true, tab: 'discover', isDiscover: true, sectionKey });
+      expect(screen.getByTestId('discover-search')).toHaveTextContent(`Search ${sectionKey}`);
+      expect(screen.queryByTestId('view-toggle')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('add-menu')).not.toBeInTheDocument();
+    },
+  );
 
   it('toggles the filters from the search field and shows how many are on', () => {
     const onToggleFilters = vi.fn();
