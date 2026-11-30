@@ -35,6 +35,20 @@ const runListErrorText = error => {
   return 'Failed to load the run history.';
 };
 
+// The fields of a row that name its decider and say whether its run still waits
+const getDecisionRowKey = row =>
+  row
+    ? JSON.stringify([
+        row.id,
+        row.execution_type,
+        row.author_id,
+        row.run_status,
+        row.schedule_run?.status,
+        row.schedule_run?.decider_id,
+        row.schedule_run?.schedule_id,
+      ])
+    : '';
+
 const RunHistoryContainer = memo(props => {
   const {
     entityId,
@@ -250,10 +264,19 @@ const RunHistoryContainer = memo(props => {
   }, [setSearchParams]);
 
   useEffect(() => {
-    if (!openInPlace) return;
-    onRunOpenChange?.(selectedHistoryItem !== null);
-    onSelectedRunChange?.(selectedRow);
-  }, [openInPlace, selectedHistoryItem, selectedRow, onRunOpenChange, onSelectedRunChange]);
+    if (openInPlace) onRunOpenChange?.(selectedHistoryItem !== null);
+  }, [openInPlace, selectedHistoryItem, onRunOpenChange]);
+
+  // A list reload rebuilds the row object. The parent hears of the row again only when a field that decides who
+  // may approve it changes, so a reload of the same row sets no state in the parent.
+  const selectedRowRef = useRef(null);
+  useEffect(() => {
+    selectedRowRef.current = selectedRow;
+  });
+  const selectedRowKey = getDecisionRowKey(selectedRow);
+  useEffect(() => {
+    if (openInPlace) onSelectedRunChange?.(selectedRowRef.current);
+  }, [openInPlace, selectedRowKey, onSelectedRunChange]);
 
   useEffect(() => {
     if (!openInPlace || selectedHistoryItem === null) return undefined;

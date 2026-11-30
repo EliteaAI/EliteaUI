@@ -142,16 +142,7 @@ describe('useRunHistoryDecision', () => {
     expect(onDecided).toHaveBeenCalledTimes(1);
   });
 
-  it('clears the lock after a decision that went through', async () => {
-    mocks.decide.mockReturnValue(ok());
-    const { result } = setup(testRunRow);
-
-    await act(() => result.current.onHitlResume(request));
-
-    expect(result.current.onHitlResume).toBeTypeOf('function');
-  });
-
-  it('clears the lock after a request that failed', async () => {
+  it('keeps the handler after a decision, a failed request included: the chat holds the buttons', async () => {
     mocks.decide.mockReturnValue(fail({ status: 500, data: {} }));
     const { result } = setup(testRunRow);
 
@@ -161,39 +152,16 @@ describe('useRunHistoryDecision', () => {
     expect(result.current.onHitlResume).toBeTypeOf('function');
   });
 
-  it('clears the lock after a throw outside the request', async () => {
-    mocks.decide.mockImplementation(() => {
-      throw new Error('boom');
-    });
-    const { result } = setup(testRunRow);
+  it('gives the caller of an API run whose run has ended no handler', () => {
+    const { result } = setup({ ...apiRow, run_status: 'failed' });
 
-    await act(async () => {
-      await result.current.onHitlResume(request).catch(() => {});
-    });
-
-    expect(result.current.onHitlResume).toBeTypeOf('function');
+    expect(result.current).toEqual({ onHitlResume: undefined, hitlNote: null });
   });
 
-  it('gives no handler while a decision is on its way, so a second click sends nothing', async () => {
-    let finish;
-    mocks.decide.mockReturnValue({ unwrap: () => new Promise(resolve => (finish = resolve)) });
-    const { result } = setup(testRunRow);
-
-    let pending;
-    act(() => {
-      pending = result.current.onHitlResume(request);
-    });
-
-    expect(result.current.onHitlResume).toBeUndefined();
-    expect(result.current.hitlNote).toBeNull();
-
-    await act(async () => {
-      finish({});
-      await pending;
-    });
+  it('gives the caller of an API run that still waits a handler', () => {
+    const { result } = setup({ ...apiRow, run_status: 'waiting_for_approval' });
 
     expect(result.current.onHitlResume).toBeTypeOf('function');
-    expect(mocks.decide).toHaveBeenCalledTimes(1);
   });
 
   it('keeps one handler when the list reloads and rebuilds the row', () => {
