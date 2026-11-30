@@ -18,10 +18,11 @@ import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
 import skillsDarkImage from '@/assets/images/Skills_Dark_1.png';
 import skillsLightImage from '@/assets/images/Skills_Light_1.png';
-import { ContentType, ViewMode } from '@/common/constants';
+import { ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import RightInfoPanel from '@/components/RightInfoPanel';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions from '@/routes';
 
 import PrivateSkillsListEmptyState from './PrivateSkillsListEmptyState';
@@ -37,6 +38,8 @@ const PrivateSkillsList = memo(props => {
   const { query } = useSelector(state => state.search);
   const { renderCard } = useCardList(ViewMode.Owner);
   const navigate = useNavigate();
+  const { checkPermission } = useCheckPermission();
+  const canCreate = checkPermission(PERMISSIONS.skills.create);
   const projectId = useSelectedProjectId();
 
   const { folders } = useEntityFolders(ENTITY_FOLDER_TYPES.skill, { includeCounts: true });
@@ -120,9 +123,9 @@ const PrivateSkillsList = memo(props => {
         'Create your first skill to get started. Skills are reusable, markdown-based instructions you can attach to your agents.',
       imageDark: skillsDarkImage,
       imageLight: skillsLightImage,
-      onCreateClick: () => navigate(RouteDefinitions.CreateSkill),
+      onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreateSkill) : null,
     }),
-    [navigate],
+    [canCreate, navigate],
   );
 
   return (

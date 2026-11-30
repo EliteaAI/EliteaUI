@@ -14,17 +14,13 @@ const EmptyStatePage = memo(props => {
     icon: Icon = null,
     imageDark = applicationsDarkImage,
     imageLight = applicationsLightImage,
-    onCreateClick,
+    onCreateClick = null,
     onGuidedTourClick = null,
   } = props;
 
   const theme = useTheme();
   const styles = emptyStateStyles();
   const isDarkMode = theme.palette.mode === 'dark';
-
-  const handleCreateClick = useCallback(() => {
-    onCreateClick();
-  }, [onCreateClick]);
 
   const handleGuidedTourClick = useCallback(() => {
     // TODO: Implement guided tour logic
@@ -54,12 +50,15 @@ const EmptyStatePage = memo(props => {
       <Typography sx={styles.description}>{description}</Typography>
 
       <Box sx={styles.actions}>
-        <BaseBtn
-          variant={BUTTON_VARIANTS.special}
-          onClick={handleCreateClick}
-        >
-          <PlusIcon /> Create
-        </BaseBtn>
+        {onCreateClick && (
+          <BaseBtn
+            variant={BUTTON_VARIANTS.special}
+            onClick={onCreateClick}
+            data-testid="empty-state-create-button"
+          >
+            <PlusIcon /> Create
+          </BaseBtn>
+        )}
         {onGuidedTourClick && (
           <BaseBtn
             variant={BUTTON_VARIANTS.secondary}

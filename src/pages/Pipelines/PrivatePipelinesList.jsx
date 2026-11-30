@@ -16,11 +16,12 @@ import {
 import { useLoadApplications } from '@/[fsd]/features/agent/lib/hooks';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
-import { ContentType, ViewMode } from '@/common/constants';
+import { ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import Categories from '@/components/Categories';
 import RightInfoPanel from '@/components/RightInfoPanel';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions from '@/routes';
 import { rightInfoPanelStyle } from '@/styles/RightInfoPanelStyle';
 
@@ -60,6 +61,8 @@ const PrivatePipelinesList = memo(props => {
   const { query } = useSelector(state => state.search);
   const { renderCard } = useCardList(ViewMode.Owner);
   const navigate = useNavigate();
+  const { checkPermission } = useCheckPermission();
+  const canCreate = checkPermission(PERMISSIONS.applications.create);
   const projectId = useSelectedProjectId();
 
   // Folder view state
@@ -146,9 +149,9 @@ const PrivatePipelinesList = memo(props => {
       title: 'No pipelines yet',
       description:
         'Create your first pipeline to start automating tasks and workflows. Or take a quick tour to see how it works.',
-      onCreateClick: () => navigate(RouteDefinitions.CreatePipeline),
+      onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreatePipeline) : null,
     }),
-    [navigate],
+    [canCreate, navigate],
   );
 
   return (

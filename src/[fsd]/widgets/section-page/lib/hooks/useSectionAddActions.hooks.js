@@ -27,8 +27,16 @@ export const useSectionAddActions = sectionKey => {
   const { openFileDialog: openSkillFileDialog } = skillImport;
   const [isBuildWithAiOpen, setIsBuildWithAiOpen] = useState(false);
 
-  const { title, listRoute, createRoute, createPermission, entityLabel, importKind, buildWithAi } =
-    SECTION_PAGE_CONFIG[sectionKey];
+  const {
+    title,
+    listRoute,
+    createRoute,
+    createPermission,
+    entityLabel,
+    importKind,
+    importPermission,
+    buildWithAi,
+  } = SECTION_PAGE_CONFIG[sectionKey];
 
   // As the old create button: nothing to create into for a user without a personal project in Public
   const isCreationBlocked = isPublic && !personalProjectId;
@@ -38,7 +46,7 @@ export const useSectionAddActions = sectionKey => {
   );
 
   const canCreate = !isCreationBlocked && (!createPermission || checkPermission(createPermission));
-  const canImport = Boolean(importKind) && hasOwnProject;
+  const canImport = Boolean(importKind) && hasOwnProject && (isPublic || checkPermission(importPermission));
   const canBuildWithAi =
     Boolean(buildWithAi) && !isCreationBlocked && checkPermission(PERMISSIONS.applications.update);
 
