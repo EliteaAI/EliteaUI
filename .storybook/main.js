@@ -37,6 +37,12 @@ const CONCEPT_SWAPS = [
     source: 'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantWarning',
     to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantWarning.swap.jsx',
   },
+  // catalog, Discover: the Agents page's Discover tab becomes one list of rows, a filter column and a side card
+  {
+    importers: ['src/[fsd]/pages/agent/AgentsPage.jsx'],
+    source: 'src/[fsd]/features/agent-hub/ui',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/AgentsTab.swap.jsx',
+  },
 ];
 
 // A one-line change to a team file, seen only by the listed importer: the import gets its own patched copy of the
@@ -155,6 +161,32 @@ const CONCEPT_PATCHES = [
       'mcps: mcpsData?.total || 0,',
       '}, // Agents (combined regular + public)',
     ].join(' '),
+  },
+  {
+    // concept: «Clear all» of the Discover list also empties the search, so the page hands its search setter to the
+    // Discover tab (a prop the team's AgentsTab ignores)
+    importers: ['src/[fsd]/widgets/section-page/ui/index.js'],
+    source: 'src/[fsd]/widgets/section-page/ui/SectionPage',
+    query: 'concept-discover-query',
+    from: 'onFilterCountChange: setDiscoverFilterCount,',
+    to: 'onFilterCountChange: setDiscoverFilterCount, onQueryChange: setDiscoverQuery /* concept */,',
+  },
+  {
+    // concept: … and AgentsPage passes it on to the tab
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/pages/agent/AgentsPage',
+    // its own query: load() finds a patch by it, and a shared one would apply SectionPage's edit here
+    query: 'concept-discover-query-page',
+    edits: [
+      {
+        from: '({ query, showFilters, onFilterCountChange }) => (',
+        to: '({ query, showFilters, onFilterCountChange, onQueryChange }) => (',
+      },
+      {
+        from: 'onSelectedCategoriesChange={onFilterCountChange}',
+        to: 'onSelectedCategoriesChange={onFilterCountChange}\n        onQueryChange={onQueryChange} /* concept */',
+      },
+    ],
   },
 ];
 
