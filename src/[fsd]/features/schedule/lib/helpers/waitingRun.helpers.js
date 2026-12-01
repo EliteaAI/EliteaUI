@@ -147,6 +147,9 @@ export const TEST_RUN_ONLY_NOTE = 'Only the user who started this Test run can a
 const CALLER_EXECUTION_TYPES = ['api', 'mcp'];
 const WAITING_STATUS = 'waiting_for_approval';
 
+/** A Run History row of a Test run: it has a run record, and the record has no schedule. */
+export const isTestRunRow = row => Boolean(row?.schedule_run) && row.schedule_run.schedule_id == null;
+
 /**
  * The user who decides the waiting run of a Run History row, or null. A row with a run record: its `decider_id`
  * (the starter of a Test run, the schedule owner of a schedule run). An API or MCP row has no run record: its
@@ -168,7 +171,7 @@ export const getRunHistoryDeciderId = row => {
 export const getRunHistoryDecisionNote = row => {
   const run = row?.schedule_run;
   if (!run || run.status !== WAITING_STATUS) return null;
-  return run.schedule_id == null ? TEST_RUN_ONLY_NOTE : OWNER_ONLY_NOTE;
+  return isTestRunRow(row) ? TEST_RUN_ONLY_NOTE : OWNER_ONLY_NOTE;
 };
 
 // What a viewer who may not decide can do instead, in the order of the note. The server's `allowed_actions`

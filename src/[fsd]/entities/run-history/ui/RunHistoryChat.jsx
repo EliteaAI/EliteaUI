@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Typography } from '@mui/material';
 
 import { RunHistoryApi } from '@/[fsd]/entities/run-history/api';
+import { HitlGuardrailConstants } from '@/[fsd]/shared/lib/constants';
 import { HitlInterruptHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useCopyChatMessage, useIsSmallWindow, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useLazyMessageTracesQuery } from '@/api';
@@ -12,10 +13,6 @@ import {
 } from '@/common/convertChatConversationMessages';
 import { ChatBodyContainer } from '@/components/Chat/StyledComponents';
 import { ContentContainer } from '@/pages/Common';
-
-// The decision of Run History resumes one sensitive-action card (Authorize, Block, Block with Comment). It sends
-// no tool ids and no per-tool decisions, so an answer, an edit, a credential form or a parallel card stays off.
-const SENSITIVE_TOOL = 'sensitive_tool';
 
 const RunHistoryChat = memo(props => {
   const {
@@ -93,10 +90,8 @@ const RunHistoryChat = memo(props => {
   const onCopyToClipboard = useCopyChatMessage(chatHistory);
 
   // The run detail has no active chat, so the handler gets the conversation and the paused message.
-  // After the selection changes, `data` and `currentData` still hold the run that was open before, in the first
-  // render (the fetch starts in an effect) and while the new run loads. The detail belongs to the open run only
-  // when the last request was for this run in this project and its result is there; only then are `data` and `currentData` the
-  // same and the paused card is of this run.
+  // `data` and `currentData` can still hold the run opened before. Trust the detail only when the last request
+  // was for the open run and project.
   const isOpenRunLoaded =
     Boolean(selectedHistoryItem) &&
     detailsArgs?.conversationId === selectedHistoryItem &&
@@ -141,14 +136,16 @@ const RunHistoryChat = memo(props => {
     ],
   );
   const pendingInterrupts = HitlInterruptHelpers.getPendingInterrupts(pausedMessage);
-  // The one pending card must be a sensitive action: a message with several cards needs a decision for each
-  // tool call, which one action cannot give. The run also needs its chat to resume.
+  // The decision of Run History resumes one sensitive-action card (Authorize, Block, Block with Comment). It sends
+  // no tool ids and no per-tool decisions, so an answer, an edit, a credential form or a parallel card stays off.
+  // A message with several cards needs a decision for each tool call, which one action cannot give. The run also
+  // needs its chat to resume.
   const canResume =
     Boolean(onHitlResume) &&
     Boolean(conversationUuid) &&
     (decidingKey === null || decidingKey !== pauseKey) &&
     pendingInterrupts.length === 1 &&
-    pendingInterrupts[0]?.guardrail_type === SENSITIVE_TOOL;
+    pendingInterrupts[0]?.guardrail_type === HitlGuardrailConstants.HITL_GUARDRAIL_TYPES.SENSITIVE_TOOL;
 
   return (
     <ContentContainer sx={styles.wrapper}>

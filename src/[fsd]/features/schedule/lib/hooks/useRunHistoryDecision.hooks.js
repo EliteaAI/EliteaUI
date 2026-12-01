@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { getRunHistoryDeciderId, getRunHistoryDecisionNote } from '../helpers/waitingRun.helpers';
+import { getRunHistoryDeciderId, getRunHistoryDecisionNote, isTestRunRow } from '../helpers/waitingRun.helpers';
 import { useWaitingRunDecision } from './useWaitingRunDecision.hooks';
 
 /**
@@ -11,9 +11,11 @@ import { useWaitingRunDecision } from './useWaitingRunDecision.hooks';
  */
 export const useRunHistoryDecision = ({ row, onDecided }) => {
   const deciderId = getRunHistoryDeciderId(row);
-  // A Test run has a run record without a schedule
-  const isDraftRun = Boolean(row?.schedule_run) && row.schedule_run.schedule_id == null;
-  // Primitives only, so a reloaded list that rebuilds the row keeps one handler
+  const isDraftRun = isTestRunRow(row);
+  // Primitives only, so a reloaded list that rebuilds the row keeps one handler. No `schedule` is passed on
+  // purpose: the no-chat branch of `useWaitingRunDecision` needs `schedule` and `runId`, and `handleHitlResume`
+  // sends neither. Run History gives the handler only when the open run has a conversation id, so that branch
+  // never runs here.
   const run = useMemo(() => ({ decider_id: deciderId, isDraftRun }), [deciderId, isDraftRun]);
   const onHitlResume = useWaitingRunDecision({ run, onDecided });
 
