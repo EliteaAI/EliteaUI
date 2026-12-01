@@ -246,7 +246,7 @@ describe('run history cache tags', () => {
     expect(invalidatedBy(store, 3)).toEqual([]);
   });
 
-  it('a decision reloads the list and the open run detail', async () => {
+  it('a decision reloads the list only', async () => {
     const store = makeStore();
     await loadList(store);
     await store.dispatch(
@@ -262,11 +262,10 @@ describe('run history cache tags', () => {
         action: 'approve',
       }),
     );
-    await vi.waitFor(() => expect(requests()).toHaveLength(3));
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
 
-    expect(requests()[0]).toBe('POST /elitea_core/continue_predict/prompt_lib/7/conv-uuid-1');
-    expect(requests().slice(1).sort()).toEqual([
-      'GET /elitea_core/conversation/prompt_lib/7/9',
+    expect(requests()).toEqual([
+      'POST /elitea_core/continue_predict/prompt_lib/7/conv-uuid-1',
       'GET /elitea_core/conversations/prompt_lib/7',
     ]);
   });
