@@ -10,6 +10,8 @@ import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
+import { PERMISSIONS } from '@/common/constants';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 import ComplexityLabelChip from '../components/ComplexityLabelChip';
 
@@ -34,11 +36,25 @@ const chunkIds = ids => {
   return chunks;
 };
 
+// Viewers hold no complexity permission: the API denies them, so complexity is not offered to them (#7784).
+// isKnown tells "still loading" from "denied": settings and permissions load asynchronously, and a list that
+// reads the first as the second would fetch once without the complexity filter and again with it.
+export const useComplexityAccess = () => {
+  const { data: platformSettings, isLoading: settingsLoading } = useGetPlatformSettingsQuery();
+  const { checkPermission, permissionsLoaded } = useCheckPermission();
+  const switchedOn = Boolean(platformSettings?.complexity_enabled);
+
+  return {
+    // A failed settings call counts as known (complexity off); permissions only matter once it is switched on
+    isKnown: !settingsLoading && (!switchedOn || Boolean(permissionsLoaded)),
+    isAllowed: switchedOn && checkPermission(PERMISSIONS.complexity.view),
+  };
+};
+
 export const useRunComplexityColumn = ({ entityId, rows }) => {
   const projectId = useSelectedProjectId();
   const dispatch = useDispatch();
-  const { data: platformSettings } = useGetPlatformSettingsQuery();
-  const enabled = Boolean(platformSettings?.complexity_enabled);
+  const { isAllowed: enabled } = useComplexityAccess();
 
   const chunks = useMemo(
     () => chunkIds([...new Set((rows ?? []).map(row => row.uuid).filter(Boolean))]),

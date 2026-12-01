@@ -15,7 +15,7 @@ import {
 import { ChatMessageList } from '@/[fsd]/features/chat';
 import { useRunHistoryDecision } from '@/[fsd]/features/schedule';
 import { DrawerPageHeader } from '@/[fsd]/features/settings';
-import { useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
+import { useComplexityAccess, useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits';
 import { NavigationConstants } from '@/[fsd]/shared/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
@@ -70,12 +70,19 @@ const RunHistoryPage = memo(props => {
     () => [...new Set(loadedRows.flatMap(row => row.tool_names ?? []))],
     [loadedRows],
   );
-  const filters = useRunHistoryFilters({ schedules, versions, toolNames });
+  const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
+  const { isKnown: complexityAccessKnown, isAllowed: complexityAllowed } = useComplexityAccess();
+  const filters = useRunHistoryFilters({
+    schedules,
+    versions,
+    toolNames,
+    // A role without the complexity permission ignores a ?complexity= link filter (#7784)
+    complexityEnabled: complexityAllowed,
+  });
   const [runOpen, setRunOpen] = useState(false);
   // The open row decides who may approve its waiting run: the container reports it
   const [openRow, setOpenRow] = useState(null);
   const { onHitlResume, hitlNote } = useRunHistoryDecision({ row: openRow });
-  const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
   const scheduleColumns = useMemo(() => {
     if (!scheduleEntityType) return [];
     const kindById = new Map(schedules.map(schedule => [schedule.id, schedule.trigger_kind]));
@@ -184,28 +191,32 @@ const RunHistoryPage = memo(props => {
             keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
           />
         )}
-        <RunHistoryContainer
-          // A new filter restarts paging at page 1
-          key={JSON.stringify(filters.queryParams)}
-          entityId={agentId}
-          source={source}
-          versions={versions}
-          handleRestoreConversation={handleRestoreConversation}
-          handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
-          ChatMessageListComponent={ChatMessageList}
-          prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
-          eventColumnLabel={eventColumnLabel}
-          decorateRow={decorateRow}
-          extraColumns={extraColumns}
-          onRowsChange={setLoadedRows}
-          queryParams={filters.queryParams}
-          shareOpensHistoryTab
-          openInPlace
-          onRunOpenChange={setRunOpen}
-          onSelectedRunChange={setOpenRow}
-          onHitlResume={onHitlResume}
-          hitlNote={hitlNote}
-        />
+        {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
+            the ?complexity= filter and again with it */}
+        {complexityAccessKnown && (
+          <RunHistoryContainer
+            // A new filter restarts paging at page 1
+            key={JSON.stringify(filters.queryParams)}
+            entityId={agentId}
+            source={source}
+            versions={versions}
+            handleRestoreConversation={handleRestoreConversation}
+            handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
+            ChatMessageListComponent={ChatMessageList}
+            prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
+            eventColumnLabel={eventColumnLabel}
+            decorateRow={decorateRow}
+            extraColumns={extraColumns}
+            onRowsChange={setLoadedRows}
+            queryParams={filters.queryParams}
+            shareOpensHistoryTab
+            openInPlace
+            onRunOpenChange={setRunOpen}
+            onSelectedRunChange={setOpenRow}
+            onHitlResume={onHitlResume}
+            hitlNote={hitlNote}
+          />
+        )}
       </Box>
     </Box>
   );

@@ -13,6 +13,8 @@ const labelOf = vi.hoisted(() => ({ byId: {} }));
 const stable = vi.hoisted(() => ({
   dispatch: thunk => thunk,
   settings: { data: { complexity_enabled: true } },
+  // Held by admins and editors, not by viewers (#7784)
+  canView: { current: true },
 }));
 
 vi.mock('react-redux', () => ({
@@ -41,6 +43,9 @@ vi.mock('@/[fsd]/features/settings/api/analyticsApi', () => ({
   },
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 3 }));
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({ checkPermission: () => stable.canView.current }),
+}));
 vi.mock('@/api/platformSettings', () => ({
   useGetPlatformSettingsQuery: () => stable.settings,
 }));
@@ -64,6 +69,24 @@ describe('useRunComplexityColumn (EL-7556)', () => {
     expect(requests.map(request => request.conversationIds.length)).toEqual([20, 20, 20, 20, 20, 20, 10]);
     expect(requests.every(request => request.limit === request.conversationIds.length)).toBe(true);
     expect(requests.at(-1).conversationIds.at(-1)).toBe('c129');
+  });
+});
+
+// #7784: a viewer is denied by the API, so no column and no request
+describe('useRunComplexityColumn without the complexity permission (EL-7784)', () => {
+  afterEach(() => {
+    stable.canView.current = true;
+    cleanup();
+  });
+
+  it('offers no column and sends no request', () => {
+    stable.canView.current = false;
+    requests.length = 0;
+    const loaded = rows(5);
+    const { result } = renderHook(() => useRunComplexityColumn({ entityId: 7, rows: loaded }));
+
+    expect(result.current).toBeNull();
+    expect(requests).toHaveLength(0);
   });
 });
 

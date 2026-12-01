@@ -29,8 +29,12 @@ vi.mock('@/[fsd]/features/settings', async () => ({
   SettingsRedirect: () => null,
 }));
 
-const renderSettings = platformSettings => {
-  fixture.permissions = [PERMISSIONS.governance.bindingsView, PERMISSIONS.governance.credentialsView];
+const renderSettings = (platformSettings, extraPermissions = [PERMISSIONS.complexity.view]) => {
+  fixture.permissions = [
+    PERMISSIONS.governance.bindingsView,
+    PERMISSIONS.governance.credentialsView,
+    ...extraPermissions,
+  ];
   fixture.platformSettings = platformSettings;
   render(
     <ThemeProvider theme={createTheme({ palette: lightPalette })}>
@@ -52,5 +56,11 @@ describe('Complexity in Settings (EL-7556)', () => {
   it('shows next to Usage when Complexity is on', () => {
     renderSettings({ cost_budgets_enabled: true, complexity_enabled: true });
     expect(screen.getByText('Complexity')).toBeInTheDocument();
+  });
+
+  // #7784: the viewer role lacks the permission (it still sees Analytics)
+  it('is hidden from a role without the complexity permission', () => {
+    renderSettings({ cost_budgets_enabled: true, complexity_enabled: true }, []);
+    expect(screen.queryByText('Complexity')).toBeNull();
   });
 });
