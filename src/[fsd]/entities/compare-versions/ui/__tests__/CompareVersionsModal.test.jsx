@@ -15,7 +15,8 @@ vi.mock('../steps', () => {
         data-testid={`stub-${name}`}
         data-empty-text={props.emptyText ?? ''}
         data-always-show-starters={String(Boolean(props.alwaysShowStarters))}
-        data-read-only={String(Boolean(props.readOnly))}
+        data-left-read-only={String(Boolean(props.leftReadOnly))}
+        data-right-read-only={String(Boolean(props.rightReadOnly))}
         data-right-note={props.rightNote ?? ''}
         data-nested-rows={props.nestedRows ? String(props.nestedRows.length) : ''}
         data-header-save={props.leftHeaderSave ? String(props.leftHeaderSave.isDirty) : ''}
@@ -558,14 +559,44 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByTestId('stub-sub-agents')).toHaveAttribute('data-nested-rows', '1');
   });
 
-  it('makes both sides read only, so nothing can be saved', async () => {
+  it('makes your version editable and the public one read only', async () => {
     renderPublic();
     await openWizard();
-    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-read-only', 'true');
-    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', '');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-left-read-only', 'false');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-right-read-only', 'true');
+    // Your own version has a header Save; the public one never does
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', 'false');
     fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
-    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-read-only', 'true');
-    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', '');
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-left-read-only', 'false');
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-right-read-only', 'true');
+    expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'false');
+  });
+
+  it('makes both sides read only, without a Save, for a user who cannot edit the agent', async () => {
+    renderPublic({ canEditLeft: false });
+    await openWizard();
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-left-read-only', 'true');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-right-read-only', 'true');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', '');
+  });
+
+  it('blocks the header Save while the editor has unsaved changes', async () => {
+    renderPublic({ isEditorDirty: true });
+    await openWizard();
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute(
+      'data-header-save-reason',
+      'Save or discard your changes in the editor first.',
+    );
+  });
+
+  it('asks before closing with an unsaved edit', async () => {
+    const onClose = vi.fn();
+    renderPublic({ onClose });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument();
   });
 
   it('adds a Sub-agents step to the two version comparison of an agent, only when there are sub-agents', async () => {
@@ -596,7 +627,8 @@ describe('CompareVersionsModal comparing with a public version', () => {
   it('keeps the two version comparison editable', async () => {
     renderModal({ entityType: 'agent' });
     await openWizard();
-    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-read-only', 'false');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-left-read-only', 'false');
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-right-read-only', 'false');
   });
 
   it('says on the Tools step that skills are not compared', async () => {
@@ -616,7 +648,7 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-right-note', '');
   });
 
-  it('closes without asking, as there is nothing to discard', async () => {
+  it('closes without asking when nothing was edited', async () => {
     const onClose = vi.fn();
     renderPublic({ onClose });
     await openWizard();

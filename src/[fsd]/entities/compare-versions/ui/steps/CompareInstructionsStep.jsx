@@ -17,8 +17,10 @@ const CompareInstructionsStep = memo(props => {
     rightEdits,
     onLeftEdit,
     onRightEdit,
-    // Comparing with a public version: both sides are shown to be read and copied from, not edited or saved
-    readOnly = false,
+    // Each side can be shown to be read and copied from only: the public version never changes, and a viewer
+    // cannot change their own version either
+    leftReadOnly = false,
+    rightReadOnly = false,
     leftHeaderSave,
     rightHeaderSave,
   } = props;
@@ -74,7 +76,7 @@ const CompareInstructionsStep = memo(props => {
               original={rightValue}
               modified={leftValue}
               mode="modified"
-              editable={!readOnly}
+              editable={!leftReadOnly}
               onChange={handleLeftChange}
             />
           </Box>
@@ -108,7 +110,7 @@ const CompareInstructionsStep = memo(props => {
               original={leftValue}
               modified={rightValue}
               mode="modified"
-              editable={!readOnly}
+              editable={!rightReadOnly}
               onChange={handleRightChange}
             />
           </Box>

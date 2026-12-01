@@ -88,9 +88,11 @@ const ApplicationControls = memo(props => {
     onSaveRight,
     resetSavingState,
     flushLeftSaves,
+    registerLeftVersionDetail,
   } = useCompareAgentVersions({ projectId, applicationId: id, entityType: compareEntityType });
 
-  // "Compare to public version": only for an agent forked from a public agent. Read only: nothing is saved.
+  // "Compare to public version": only for an agent forked from a public agent. The public side is read only;
+  // the user's own version can be edited and saved, as in Compare versions
   const {
     publicApplicationId,
     publicVersions,
@@ -103,18 +105,32 @@ const ApplicationControls = memo(props => {
     versionMeta: formik?.values?.version_details?.meta,
     versions: formik?.values?.versions ?? [],
     open: comparePublicOpen,
+    onLeftVersionLoaded: registerLeftVersionDetail,
   });
   const canComparePublic =
     !isFromPipeline && viewMode !== ViewMode.Public && Boolean(id) && Boolean(publicApplicationId);
+  const canEditOwnVersion = isPrivate || checkPermission(PERMISSIONS.applications.update);
 
-  const handleCompareVersionsClose = useCallback(() => {
-    // A pipeline rebuilds its YAML and flow from the patched cache; the agent instructions field keeps its own value
-    const savedFields = flushLeftSaves();
+  const openVersionId = formik?.values?.version_details?.id;
+
+  // Puts what was saved to the open version into the editor. A pipeline rebuilds its YAML and flow from the patched
+  // cache; the agent instructions field keeps its own value.
+  const flushSavedFieldsToEditor = useCallback(() => {
+    const savedFields = flushLeftSaves(openVersionId);
     if (!isFromPipeline && savedFields?.instructions !== undefined) {
       instructionsInputRef.current?.restoreValue(savedFields.instructions);
     }
+  }, [flushLeftSaves, instructionsInputRef, isFromPipeline, openVersionId]);
+
+  const handleCompareVersionsClose = useCallback(() => {
+    flushSavedFieldsToEditor();
     setCompareVersionsOpen(false);
-  }, [flushLeftSaves, instructionsInputRef, isFromPipeline]);
+  }, [flushSavedFieldsToEditor]);
+
+  const handleComparePublicClose = useCallback(() => {
+    flushSavedFieldsToEditor();
+    setComparePublicOpen(false);
+  }, [flushSavedFieldsToEditor]);
 
   // Opens the schedule as the editor's Schedules section does: owner view mode kept, back to this editor
   const openScheduleNested = useOpenScheduleNested();
@@ -379,16 +395,22 @@ const ApplicationControls = memo(props => {
       {comparePublicOpen && (
         <CompareVersionsModal
           open={comparePublicOpen}
-          onClose={() => setComparePublicOpen(false)}
+          onClose={handleComparePublicClose}
           entityType={COMPARE_ENTITY_TYPES.agent}
           mode={COMPARE_MODES.public}
           entityId={id}
-          leftVersionId={formik?.values?.version_details?.id}
+          isEditorDirty={isFormDirty}
+          canEditLeft={canEditOwnVersion}
+          leftVersionId={openVersionId}
           versions={formik?.values?.versions ?? []}
           publicVersions={publicVersions}
           isLoadingPublicVersions={isLoadingPublicVersions}
           publicLoadError={publicLoadError}
           onLoadVersions={loadPublicComparison}
+          savingLeftKeys={savingLeftKeys}
+          savingRightKeys={savingRightKeys}
+          onSaveLeft={onSaveLeft}
+          resetSavingState={resetSavingState}
         />
       )}
       {compareVersionsOpen && (

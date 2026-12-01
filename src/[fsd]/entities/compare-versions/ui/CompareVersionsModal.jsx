@@ -82,6 +82,8 @@ const CompareVersionsModal = memo(props => {
     // "public": the right side is a published version of the public agent this agent was forked from (read only),
     // and the user picks which version of this agent to compare it with
     mode = COMPARE_MODES.versions,
+    // The user may change their own version (the left side); without it, both sides are read only
+    canEditLeft = true,
     publicVersions = [],
     isLoadingPublicVersions = false,
     publicLoadError = '',
@@ -119,6 +121,8 @@ const CompareVersionsModal = memo(props => {
     );
   }, [isPublic, entityType, nestedRows.length, hasFiles]);
   const isPipeline = entityType === COMPARE_ENTITY_TYPES.pipeline;
+  // Comparing with a public version, a user without edit rights can only read their own version too
+  const isLeftReadOnly = isPublic && !canEditLeft;
   const isLastStep = activeStepIndex === steps.length - 1;
   const leftSaveDisabledReason = isEditorDirty ? COMPARE_MESSAGES.editorDirtySave : undefined;
   // In public mode the user chooses the version of this agent; otherwise it is the open one
@@ -313,9 +317,10 @@ const CompareVersionsModal = memo(props => {
     rightYamlValidation,
   );
 
+  // Your own version has a header Save unless it is read only; a public version never has one
   const leftHeaderSave = useMemo(
     () =>
-      isPublic
+      isLeftReadOnly
         ? undefined
         : {
             isDirty: isLeftDirty,
@@ -324,7 +329,7 @@ const CompareVersionsModal = memo(props => {
             onSave: () => handleSaveLeftField(toSavePayload(leftEdits)),
           },
     [
-      isPublic,
+      isLeftReadOnly,
       isLeftDirty,
       leftEdits,
       savingLeftKeys,
@@ -361,8 +366,9 @@ const CompareVersionsModal = memo(props => {
       rightEdits,
       onLeftEdit,
       onRightEdit,
-      // A public version can be read and copied from, but not changed
-      readOnly: isPublic,
+      // A public version can be read and copied from, but not changed. Your own version can be, with edit rights.
+      leftReadOnly: isLeftReadOnly,
+      rightReadOnly: isPublic,
     };
     const headerSaveProps = { leftHeaderSave, rightHeaderSave };
 

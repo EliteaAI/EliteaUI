@@ -174,6 +174,13 @@ describe('useComparePublicAgentVersions', () => {
       expect(mocks.fetchPublic).toHaveBeenCalledWith({ applicationId: 12, versionName: 'v2' }, true);
     });
 
+    it('hands the stored version of the agent to the save hook, so it can be saved', async () => {
+      const onLeftVersionLoaded = vi.fn();
+      const { result } = setup({ onLeftVersionLoaded });
+      await result.current.loadVersions(20, 502);
+      expect(onLeftVersionLoaded).toHaveBeenCalledWith(MINE);
+    });
+
     it('compares another public version when asked to', async () => {
       const { result } = setup();
       await result.current.loadVersions(20, 501);

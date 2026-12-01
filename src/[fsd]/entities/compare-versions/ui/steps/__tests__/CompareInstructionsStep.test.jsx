@@ -90,20 +90,29 @@ describe('CompareInstructionsStep', () => {
   });
 
   describe('when comparing with a public version', () => {
-    it('lets neither side be edited', () => {
-      renderStep({ readOnly: true });
+    it('keeps your version editable, with its header Save, and the public one read only', () => {
+      renderStep({
+        leftReadOnly: false,
+        rightReadOnly: true,
+        leftHeaderSave: { isDirty: true, isSaving: false, onSave: vi.fn() },
+      });
+      const [leftField, rightField] = screen.getAllByTestId('diff-field');
+      expect(leftField).toHaveAttribute('data-editable', 'true');
+      expect(rightField).toHaveAttribute('data-editable', 'false');
+      expect(within(screen.getByTestId('left-header')).getByRole('button', { name: 'Save' })).toBeEnabled();
+      expect(within(screen.getByTestId('right-header')).queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it('lets neither side be edited or saved for a user without edit rights', () => {
+      renderStep({ leftReadOnly: true, rightReadOnly: true });
       const fields = screen.getAllByTestId('diff-field');
       expect(fields).toHaveLength(2);
       fields.forEach(field => expect(field).toHaveAttribute('data-editable', 'false'));
-    });
-
-    it('offers no save button on either side', () => {
-      renderStep({ readOnly: true });
       expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     });
 
     it('still shows the instructions of both sides', () => {
-      renderStep({ readOnly: true });
+      renderStep({ leftReadOnly: true, rightReadOnly: true });
       expect(screen.getByTestId('left')).toHaveTextContent('my text');
       expect(screen.getByTestId('right')).toHaveTextContent('their text');
     });

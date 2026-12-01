@@ -113,20 +113,34 @@ describe('CompareUserInteractionStep', () => {
     const left = { welcome_message: 'mine', conversation_starters: ['a'] };
     const right = { welcome_message: 'theirs', conversation_starters: ['b'] };
 
-    it('shows both sides and lets neither be edited', () => {
-      renderStep(left, right, { readOnly: true });
+    it('keeps your version editable, with its header Save, and the public one read only', () => {
+      renderStep(left, right, {
+        leftReadOnly: false,
+        rightReadOnly: true,
+        leftHeaderSave: { isDirty: true, isSaving: false, onSave: vi.fn() },
+      });
+      const leftPane = within(screen.getByTestId('left'));
+      const rightPane = within(screen.getByTestId('right'));
+      leftPane
+        .getAllByTestId('diff-field')
+        .forEach(field => expect(field).toHaveAttribute('data-editable', 'true'));
+      rightPane
+        .getAllByTestId('diff-field')
+        .forEach(field => expect(field).toHaveAttribute('data-editable', 'false'));
+      expect(within(screen.getByTestId('left-header')).getByRole('button', { name: 'Save' })).toBeEnabled();
+      expect(within(screen.getByTestId('right-header')).queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it('shows both sides and lets neither be edited or saved without edit rights', () => {
+      renderStep(left, right, { leftReadOnly: true, rightReadOnly: true });
       const fields = screen.getAllByTestId('diff-field');
       expect(fields.length).toBeGreaterThan(0);
       fields.forEach(field => expect(field).toHaveAttribute('data-editable', 'false'));
-    });
-
-    it('offers no save button on either side', () => {
-      renderStep(left, right, { readOnly: true });
       expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument();
     });
 
     it('still shows the text to copy from either side', () => {
-      renderStep(left, right, { readOnly: true });
+      renderStep(left, right, { leftReadOnly: true, rightReadOnly: true });
       expect(screen.getByTestId('left')).toHaveTextContent('mine');
       expect(screen.getByTestId('right')).toHaveTextContent('theirs');
     });
