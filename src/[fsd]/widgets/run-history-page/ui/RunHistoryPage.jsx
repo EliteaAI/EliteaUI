@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { Box, Link, Typography } from '@mui/material';
+import { Box, Link, Tooltip, Typography } from '@mui/material';
 
 import { RunHistoryContainer, RunStatusCell, SCHEDULE_RUN_COLUMNS } from '@/[fsd]/entities/run-history';
 import { RUN_HISTORY_LAYOUTS } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
@@ -27,6 +27,8 @@ import { getEnvVar } from '@/utils/env';
 
 import {
   API_RUNS_RETENTION_KEY,
+  API_RUNS_RETENTION_TITLE,
+  EXECUTION_TYPE_PARAM,
   RECORD_API_RUNS_KEY,
   apiRunsRetentionHint,
 } from '../lib/constants/runHistoryFilters.constants';
@@ -34,6 +36,14 @@ import { useRunHistoryFilters } from '../lib/hooks/useRunHistoryFilters.hooks';
 import RunHistoryFilters from './RunHistoryFilters';
 
 const DEFAULT_TAB = 'all';
+const API_RUN_TYPES = ['api', 'mcp'];
+
+// The list can hold API or MCP runs: no run-record filter, and no execution type, or one that names api or mcp
+const showsApiRuns = queryParams =>
+  !queryParams.schedule_id &&
+  !queryParams.trigger &&
+  (!queryParams[EXECUTION_TYPE_PARAM] ||
+    queryParams[EXECUTION_TYPE_PARAM].split(',').some(type => API_RUN_TYPES.includes(type)));
 const SCHEDULE_ALWAYS_SHOWN = ['schedule'];
 const NO_VALUE = '-';
 
@@ -201,14 +211,21 @@ const RunHistoryPage = memo(props => {
             keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
           />
         )}
-        {!runOpen && apiRunsRecorded && retentionDays > 0 && (
-          <Typography
-            variant="bodySmall"
-            sx={styles.retentionHint}
-            data-testid="run-history-retention-hint"
+        {/* Retention deletes runs recorded earlier even while recording is off, so the line doesn't depend on it;
+            a filter that can't list API or MCP runs (a schedule, or Chat only) has nothing it applies to */}
+        {!runOpen && retentionDays > 0 && showsApiRuns(filters.queryParams) && (
+          <Tooltip
+            title={API_RUNS_RETENTION_TITLE}
+            placement="bottom-start"
           >
-            {apiRunsRetentionHint(retentionDays)}
-          </Typography>
+            <Typography
+              variant="bodySmall"
+              sx={styles.retentionHint}
+              data-testid="run-history-retention-hint"
+            >
+              {apiRunsRetentionHint(retentionDays)}
+            </Typography>
+          </Tooltip>
         )}
         {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
             the ?complexity= filter and again with it */}
