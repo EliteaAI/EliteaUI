@@ -44,7 +44,15 @@ vi.mock('@/[fsd]/features/pipelines/node-ai-draft/ui/NodeAiDraftModal', () => ({
 
 const { PipelineNodeTypes } = FlowEditorConstants;
 
-const MODEL_VALUES = { version_details: { tools: [], llm_settings: { model_name: 'gpt-5-mini' } } };
+// A saved pipeline has an application id and a version id; the AI button stays disabled without them (EL-7820)
+const SAVED = { id: 1 };
+const SAVED_VERSION = { id: 2, tools: [] };
+const MODEL_VALUES = {
+  ...SAVED,
+  version_details: { ...SAVED_VERSION, llm_settings: { model_name: 'gpt-5-mini' } },
+};
+const SAVED_WITHOUT_MODEL = { ...SAVED, version_details: SAVED_VERSION };
+const UNSAVED_WITH_MODEL = { version_details: { tools: [], llm_settings: { model_name: 'gpt-5-mini' } } };
 
 const theme = createTheme({ palette: darkPalette });
 
@@ -253,7 +261,7 @@ describe('NodeConfigPanel', () => {
   });
 
   it('disables the AI button without a model', async () => {
-    renderPanel();
+    renderPanel({ formikValues: SAVED_WITHOUT_MODEL });
     const button = screen.getByTestId('pipeline-node-panel-build-with-ai');
 
     expect(button).toBeDisabled();
@@ -261,6 +269,15 @@ describe('NodeConfigPanel', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Select a model for this pipeline to use AI',
     );
+  });
+
+  it('disables the AI button until the pipeline is saved, even with a model', async () => {
+    renderPanel({ formikValues: UNSAVED_WITH_MODEL });
+    const button = screen.getByTestId('pipeline-node-panel-build-with-ai');
+
+    expect(button).toBeDisabled();
+    fireEvent.mouseOver(button.parentElement);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Save the pipeline to use AI');
   });
 
   it('hides the AI button for deprecated node types', () => {
@@ -298,7 +315,12 @@ describe('NodeConfigPanel', () => {
     ['a running pipeline', { context: { isRunningPipeline: true } }, 'Wait for the run to finish'],
     [
       'a published version',
-      { formikValues: { version_details: { ...MODEL_VALUES.version_details, status: 'published' } } },
+      {
+        formikValues: {
+          ...MODEL_VALUES,
+          version_details: { ...MODEL_VALUES.version_details, status: 'published' },
+        },
+      },
       "This version can't be edited",
     ],
   ])('keeps only a disabled AI button in %s', async (_label, options, tooltip) => {
