@@ -2,6 +2,7 @@ import { memo, useCallback } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
+import { HitlGuardrailConstants } from '@/[fsd]/shared/lib/constants';
 import BaseBtn from '@/[fsd]/shared/ui/button/BaseBtn';
 import Markdown from '@/[fsd]/shared/ui/markdown';
 import CheckedIcon from '@/assets/checked-icon.svg?react';
@@ -22,7 +23,8 @@ const ChatHitlActions = memo(props => {
     props;
   const { available_actions = [], guardrail_type, message, questions } = hitlInterrupt || {};
   const isSensitiveTool =
-    guardrail_type === 'sensitive_tool' || guardrail_type === 'parallel_sensitive_tools';
+    guardrail_type === HitlGuardrailConstants.HITL_GUARDRAIL_TYPES.SENSITIVE_TOOL ||
+    guardrail_type === HitlGuardrailConstants.HITL_GUARDRAIL_TYPES.PARALLEL_SENSITIVE_TOOLS;
   const isClarifyingQuestion = guardrail_type === 'clarifying_question';
   const isCredentialForm = guardrail_type === 'credential_form';
   const isBuilderChangeset = guardrail_type === 'builder_changeset';

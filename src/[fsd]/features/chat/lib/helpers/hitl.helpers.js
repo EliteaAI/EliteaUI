@@ -1,3 +1,5 @@
+import { HitlInterruptHelpers } from '@/[fsd]/shared/lib/helpers';
+
 import { normalizeExecutionHierarchy } from './executionHierarchy.helpers';
 
 const nonEmpty = value => (typeof value === 'string' && value.trim() ? value : '');
@@ -125,14 +127,7 @@ export const getPendingHitlMessage = history => {
   const lastAssistant = messages[messages.length - 1];
   // Historical pauses are display-only. Only the current tail assistant turn
   // may own actionable controls or disable the composer.
-  if (lastAssistant?.role !== 'assistant') return undefined;
-  if (!lastAssistant) return undefined;
-  const interrupts = Array.isArray(lastAssistant.hitlInterrupts)
-    ? lastAssistant.hitlInterrupts
-    : lastAssistant.hitlInterrupt
-      ? [lastAssistant.hitlInterrupt]
-      : [];
-  return interrupts.some(interrupt => !interrupt?.decided) ? lastAssistant : undefined;
+  return HitlInterruptHelpers.getPendingInterrupts(lastAssistant).length ? lastAssistant : undefined;
 };
 
 const ASK_USER_TOOL_NAME = 'ask_user';

@@ -1,6 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+import { Typography } from '@mui/material';
 
 import { RunHistoryApi } from '@/[fsd]/entities/run-history/api';
+import { HitlGuardrailConstants } from '@/[fsd]/shared/lib/constants';
+import { HitlInterruptHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useCopyChatMessage, useIsSmallWindow, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useLazyMessageTracesQuery } from '@/api';
 import {
@@ -11,15 +15,27 @@ import { ChatBodyContainer } from '@/components/Chat/StyledComponents';
 import { ContentContainer } from '@/pages/Common';
 
 const RunHistoryChat = memo(props => {
-  const { selectedHistoryItem, prettifyChat, ChatMessageListComponent, prettifyConversation, onHitlResume } =
-    props;
+  const {
+    selectedHistoryItem,
+    prettifyChat,
+    ChatMessageListComponent,
+    prettifyConversation,
+    onHitlResume,
+    hitlNote,
+  } = props;
   const { isSmallWindow } = useIsSmallWindow();
 
   const projectId = useSelectedProjectId();
 
   const [
     fetchConversationDetails,
-    { data: conversationDetails, isFetching: isConversationDetailsFetching, reset },
+    {
+      data: conversationDetails,
+      currentData: currentConversation,
+      originalArgs: detailsArgs,
+      isFetching: isConversationDetailsFetching,
+      reset,
+    },
   ] = RunHistoryApi.useLazyGetRunHistoryDetailsQuery();
   const [getMessageTraces] = useLazyMessageTracesQuery();
   const [traceSteps, setTraceSteps] = useState(null);
@@ -74,15 +90,75 @@ const RunHistoryChat = memo(props => {
   const onCopyToClipboard = useCopyChatMessage(chatHistory);
 
   // The run detail has no active chat, so the handler gets the conversation and the paused message.
-  const conversationUuid = conversationData?.uuid;
-  const pausedMessageId = chatHistory.at(-1)?.id;
+  // `data` and `currentData` can still hold the run opened before. Trust the detail only when the last request
+  // was for the open run and project.
+  const isOpenRunLoaded =
+    Boolean(selectedHistoryItem) &&
+    detailsArgs?.conversationId === selectedHistoryItem &&
+    detailsArgs?.projectId === projectId &&
+    Boolean(currentConversation);
+  const conversationUuid = isOpenRunLoaded ? currentConversation.uuid : undefined;
+  const pausedMessage = chatHistory.at(-1);
+  const pausedMessageId = pausedMessage?.id;
+  // The pause the buttons belong to: the run, and the message that waits in it
+  const pauseKey =
+    selectedHistoryItem && pausedMessageId ? `${selectedHistoryItem}:${pausedMessageId}` : null;
+  // The pause that has a decision on its way. It stays set until the run detail has loaded again, so the old card
+  // cannot send a second decision; another run or message has another key and is not held.
+  const [decidingKey, setDecidingKey] = useState(null);
+  // The run that is open now. The handler of an earlier click must not load a run the user has left.
+  const openRunRef = useRef(selectedHistoryItem);
+  // Layout effect: the ref is set before paint, so a click never sees the run of the render before
+  useLayoutEffect(() => {
+    openRunRef.current = selectedHistoryItem;
+  }, [selectedHistoryItem]);
   const handleHitlResume = useCallback(
-    request => onHitlResume({ ...request, conversationUuid, messageId: pausedMessageId }),
-    [onHitlResume, conversationUuid, pausedMessageId],
+    async request => {
+      setDecidingKey(pauseKey);
+      try {
+        await onHitlResume({ ...request, conversationUuid, messageId: pausedMessageId });
+        // Loads the detail again, also after a refused decision, so the card shows what the server has
+        if (openRunRef.current === selectedHistoryItem) {
+          await fetchConversationDetails({ projectId, conversationId: selectedHistoryItem });
+        }
+      } finally {
+        setDecidingKey(current => (current === pauseKey ? null : current));
+      }
+    },
+    [
+      onHitlResume,
+      conversationUuid,
+      pausedMessageId,
+      pauseKey,
+      fetchConversationDetails,
+      projectId,
+      selectedHistoryItem,
+    ],
   );
+  const pendingInterrupts = HitlInterruptHelpers.getPendingInterrupts(pausedMessage);
+  // The decision of Run History resumes one sensitive-action card (Authorize, Block, Block with Comment). It sends
+  // no tool ids and no per-tool decisions, so an answer, an edit, a credential form or a parallel card stays off.
+  // A message with several cards needs a decision for each tool call, which one action cannot give. The run also
+  // needs its chat to resume.
+  const canResume =
+    Boolean(onHitlResume) &&
+    Boolean(conversationUuid) &&
+    (decidingKey === null || decidingKey !== pauseKey) &&
+    pendingInterrupts.length === 1 &&
+    pendingInterrupts[0]?.guardrail_type === HitlGuardrailConstants.HITL_GUARDRAIL_TYPES.SENSITIVE_TOOL;
 
   return (
     <ContentContainer sx={styles.wrapper}>
+      {hitlNote && (
+        <Typography
+          data-testid="run-history-hitl-note"
+          variant="bodySmall"
+          color="text.secondary"
+          sx={styles.note}
+        >
+          {hitlNote}
+        </Typography>
+      )}
       <ChatBodyContainer sx={styles.chatContainer}>
         <ChatMessageListComponent
           chat_history={chatHistory}
@@ -95,7 +171,7 @@ const RunHistoryChat = memo(props => {
           questionItemRef={useRef()}
           onRegenerateAnswer={() => null}
           onCopyToClipboard={onCopyToClipboard}
-          onHitlResume={onHitlResume ? handleHitlResume : undefined}
+          onHitlResume={canResume ? handleHitlResume : undefined}
         />
       </ChatBodyContainer>
     </ContentContainer>
@@ -114,6 +190,9 @@ const runHistoryChatStyles = isSmallWindow => ({
     gap: '.75rem',
 
     ...(isSmallWindow ? { paddingLeft: '1.5rem', minHeight: '40rem', paddingBottom: '1.5rem' } : {}),
+  },
+  note: {
+    flexShrink: 0,
   },
 });
 
