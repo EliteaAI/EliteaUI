@@ -86,6 +86,42 @@ describe('run history decideWaitingRun', () => {
   });
 });
 
+describe('run history decideWaitingRun with a comment', () => {
+  let fetchSpy;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+  });
+
+  it('block_with_comment posts the comment as hitl_value', async () => {
+    const { body } = await decide('block_with_comment', fetchSpy, { value: 'Not on production' });
+
+    expect(body).toEqual({
+      message_id: 42,
+      hitl_resume: true,
+      hitl_action: 'block_with_comment',
+      hitl_value: 'Not on production',
+      await_task_timeout: -1,
+    });
+  });
+
+  it('block_with_comment without a comment posts an empty hitl_value', async () => {
+    const { body } = await decide('block_with_comment', fetchSpy);
+
+    expect(body.hitl_value).toBe('');
+  });
+
+  it('approve and reject send no hitl_value, also when a value is given', async () => {
+    const approve = await decide('approve', fetchSpy, { value: 'x' });
+    fetchSpy.mockClear();
+    const reject = await decide('reject', fetchSpy, { value: 'x' });
+
+    expect(approve.body).not.toHaveProperty('hitl_value');
+    expect(reject.body).not.toHaveProperty('hitl_value');
+  });
+});
+
 describe('run history decideWaitingRun with approve all', () => {
   let fetchSpy;
 
@@ -208,6 +244,30 @@ describe('run history cache tags', () => {
     expect(invalidatedBy(store, 1)).toEqual(['getRunHistoryList']);
     expect(invalidatedBy(store, 2)).toEqual(['getRunHistoryList']);
     expect(invalidatedBy(store, 3)).toEqual([]);
+  });
+
+  it('a decision reloads the list only', async () => {
+    const store = makeStore();
+    await loadList(store);
+    await store.dispatch(
+      runHistoryApi.endpoints.getRunHistoryDetails.initiate({ projectId: 7, conversationId: 9 }),
+    );
+    fetchSpy.mockClear();
+
+    await store.dispatch(
+      runHistoryApi.endpoints.decideWaitingRun.initiate({
+        projectId: 7,
+        conversationUuid: 'conv-uuid-1',
+        messageId: 42,
+        action: 'approve',
+      }),
+    );
+    await vi.waitFor(() => expect(requests()).toHaveLength(2));
+
+    expect(requests()).toEqual([
+      'POST /elitea_core/continue_predict/prompt_lib/7/conv-uuid-1',
+      'GET /elitea_core/conversations/prompt_lib/7',
+    ]);
   });
 
   it('delete hides the item and refetches the list', async () => {

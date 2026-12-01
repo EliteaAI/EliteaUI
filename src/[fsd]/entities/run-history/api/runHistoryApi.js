@@ -19,7 +19,7 @@ const getHistoryEntityName = source => {
 
 export const runHistoryApi = eliteaApi
   .enhanceEndpoints({
-    addTagTypes: [HISTORY_ITEMS_TAG],
+    addTagTypes: [HISTORY_ITEMS_TAG, CONVERSATION_INFO_TAG],
   })
   .injectEndpoints({
     endpoints: build => ({
@@ -75,10 +75,11 @@ export const runHistoryApi = eliteaApi
           LIST_TAG,
         ],
       }),
-      // action is 'approve' or 'reject'; await_task_timeout -1 returns without waiting for the run.
-      // A sign-in pause (`mcpAuth` set) resumes with the mcp_auth fields; a sensitive-tool pause with hitl_*.
+      // action is 'approve', 'reject' or 'block_with_comment'; await_task_timeout -1 returns without waiting
+      // for the run. A sign-in pause (`mcpAuth` set) resumes with the mcp_auth fields; a sensitive-tool pause
+      // with hitl_*. `value` is the comment of block_with_comment, which the server refuses without it.
       decideWaitingRun: build.mutation({
-        query: ({ projectId, conversationUuid, messageId, action, mcpAuth, approveAll }) => ({
+        query: ({ projectId, conversationUuid, messageId, action, mcpAuth, approveAll, value }) => ({
           url: `/elitea_core/continue_predict/prompt_lib/${projectId}/${conversationUuid}`,
           method: 'POST',
           body: mcpAuth
@@ -106,9 +107,12 @@ export const runHistoryApi = eliteaApi
                 hitl_action: action,
                 // Only an approve may carry it; the server refuses any other mix
                 ...(action === 'approve' && approveAll && { approve_all: true }),
+                ...(action === 'block_with_comment' && { hitl_value: value ?? '' }),
                 await_task_timeout: -1,
               },
         }),
+        // Not the detail tag: the decision lock of Run History waits for its own explicit detail reload, and the
+        // tag would load the detail a second time
         invalidatesTags: [LIST_TAG],
       }),
     }),

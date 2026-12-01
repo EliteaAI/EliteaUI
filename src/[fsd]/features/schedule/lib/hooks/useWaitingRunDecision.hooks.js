@@ -15,8 +15,8 @@ import { getRunDeciderId } from '../helpers/waitingRun.helpers';
 
 // Approve or reject of a waiting run by the user the server names in `decider_id`: the schedule owner at the
 // start of a schedule or webhook run (also when an admin started it), the starter of a Test run. Any other user,
-// an admin included, gets undefined, so the run detail shows the buttons disabled. The server still checks the caller. This hook sends only approve, reject and the sign-in answers,
-// never text.
+// an admin included, gets undefined, so the run detail shows the buttons disabled. The server still checks the caller.
+// This hook sends approve, reject and the sign-in answers; only Block with Comment adds `value`, the comment.
 // A run without a chat (`conversationUuid` empty) is decided through the schedule route with `runId`.
 // `authRequest` (from the sign-in pause) switches the call to the mcp_auth resume. It sends every stored token,
 // as the chat resume does, because the resumed run may call other signed-in servers.
@@ -47,7 +47,7 @@ export const useWaitingRunDecision = ({ schedule, run, onDecided }) => {
   const isTestRun = Boolean(run?.isDraftRun);
 
   const onHitlResume = useCallback(
-    async ({ action, conversationUuid, messageId, authRequest, runId, approveAll }) => {
+    async ({ action, conversationUuid, messageId, authRequest, runId, approveAll, value }) => {
       try {
         if (!conversationUuid) {
           // A run that waits for credentials has no chat; a route without a chat decides it
@@ -69,6 +69,7 @@ export const useWaitingRunDecision = ({ schedule, run, onDecided }) => {
           action,
           ...(approveAll && !mcpAuth && { approveAll }),
           ...(mcpAuth && { mcpAuth }),
+          ...(value !== undefined && { value }),
         }).unwrap();
         onDecided?.();
       } catch (error) {

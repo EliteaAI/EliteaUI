@@ -35,6 +35,20 @@ const runListErrorText = error => {
   return 'Failed to load the run history.';
 };
 
+// The fields of a row that name its decider and say whether its run still waits
+const getDecisionRowKey = row =>
+  row
+    ? JSON.stringify([
+        row.id,
+        row.execution_type,
+        row.author_id,
+        row.run_status,
+        row.schedule_run?.status,
+        row.schedule_run?.decider_id,
+        row.schedule_run?.schedule_id,
+      ])
+    : '';
+
 const RunHistoryContainer = memo(props => {
   const {
     entityId,
@@ -52,6 +66,8 @@ const RunHistoryContainer = memo(props => {
     eventColumnLabel,
     DetailComponent = null,
     onHitlResume,
+    // Why the buttons of a waiting run are off for this viewer; the chat shows it above the messages
+    hitlNote,
     shareOpensHistoryTab = false,
     queryParams = NO_QUERY_PARAMS,
     extraColumns,
@@ -62,6 +78,8 @@ const RunHistoryContainer = memo(props => {
     // true: an opened run replaces the list, with prev/next and close
     openInPlace = false,
     onRunOpenChange,
+    // Reports the open row (null when none), so a parent can decide the run it shows
+    onSelectedRunChange,
     // true: only the additional rows show and no conversation is fetched
     skipConversations = false,
   } = props;
@@ -249,6 +267,17 @@ const RunHistoryContainer = memo(props => {
     if (openInPlace) onRunOpenChange?.(selectedHistoryItem !== null);
   }, [openInPlace, selectedHistoryItem, onRunOpenChange]);
 
+  // A list reload rebuilds the row object. The parent hears of the row again only when a field that decides who
+  // may approve it changes, so a reload of the same row sets no state in the parent.
+  const selectedRowRef = useRef(null);
+  useEffect(() => {
+    selectedRowRef.current = selectedRow;
+  });
+  const selectedRowKey = getDecisionRowKey(selectedRow);
+  useEffect(() => {
+    if (openInPlace) onSelectedRunChange?.(selectedRowRef.current);
+  }, [openInPlace, selectedRowKey, onSelectedRunChange]);
+
   useEffect(() => {
     if (!openInPlace || selectedHistoryItem === null) return undefined;
     const handleKeyDown = event => {
@@ -274,6 +303,7 @@ const RunHistoryContainer = memo(props => {
         ChatMessageListComponent={ChatMessageListComponent}
         prettifyConversation={prettifyConversation}
         onHitlResume={onHitlResume}
+        hitlNote={hitlNote}
       />
     );
 

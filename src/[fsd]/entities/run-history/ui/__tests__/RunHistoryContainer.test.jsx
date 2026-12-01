@@ -64,6 +64,7 @@ const CONVERSATION_ROWS = [
 beforeEach(() => {
   vi.clearAllMocks();
   receivedRowSets.length = 0;
+  receivedChatProps.length = 0;
   queryResult.data = { rows: CONVERSATION_ROWS, total: CONVERSATION_ROWS.length };
   queryResult.isUninitialized = false;
   queryResult.isLoading = false;
@@ -73,6 +74,7 @@ beforeEach(() => {
 });
 
 const receivedRowSets = [];
+const receivedChatProps = [];
 
 vi.mock('@/[fsd]/entities/run-history/ui', () => ({
   RunHistoryList: props => {
@@ -94,7 +96,11 @@ vi.mock('@/[fsd]/entities/run-history/ui', () => ({
       </Box>
     );
   },
-  RunHistoryChat: () => null,
+  RunHistoryChat: props => {
+    receivedChatProps.push(props);
+
+    return null;
+  },
 }));
 
 const DetailComponent = props => <Box data-testid="detail">{String(props.row.id)}</Box>;
@@ -673,6 +679,119 @@ describe('RunHistoryContainer in-place run view (AC-13 to AC-15, AC-17)', () => 
 
     expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('detail')).toBeInTheDocument();
+  });
+});
+
+describe('RunHistoryContainer open run for the parent', () => {
+  it('reports the open row, and null when no run is open', () => {
+    const onSelectedRunChange = vi.fn();
+    renderContainer('', { openInPlace: true, onSelectedRunChange });
+
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: CONVERSATION_ID }));
+
+    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5678 }));
+
+    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('reports no row for a run opened by link that the list has not loaded, so it gets no decision', () => {
+    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
+    const onSelectedRunChange = vi.fn();
+
+    renderContainer('?history_run_id=99999', { openInPlace: true, onSelectedRunChange });
+
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '99999');
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('reports nothing when the run does not open in place', () => {
+    const onSelectedRunChange = vi.fn();
+    renderContainer('', { openInPlace: false, onSelectedRunChange });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(onSelectedRunChange).not.toHaveBeenCalled();
+  });
+
+  it('reports the row again only when the row changes, not on each render', () => {
+    const onSelectedRunChange = vi.fn();
+    const view = renderContainer('', { openInPlace: true, onSelectedRunChange });
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const calls = onSelectedRunChange.mock.calls.length;
+
+    view.rerender(containerTree('', { openInPlace: true, onSelectedRunChange }));
+
+    expect(onSelectedRunChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it('does not report again when a list reload rebuilds the open row with the same fields', () => {
+    const onSelectedRunChange = vi.fn();
+    const onRunOpenChange = vi.fn();
+    const props = { openInPlace: true, onSelectedRunChange, onRunOpenChange };
+    const view = renderContainer('', props);
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const rowCalls = onSelectedRunChange.mock.calls.length;
+    const openCalls = onRunOpenChange.mock.calls.length;
+
+    queryResult.data = { rows: CONVERSATION_ROWS.map(row => ({ ...row })), total: CONVERSATION_ROWS.length };
+    view.rerender(containerTree('', props));
+
+    expect(onSelectedRunChange).toHaveBeenCalledTimes(rowCalls);
+    expect(onRunOpenChange).toHaveBeenCalledTimes(openCalls);
+  });
+
+  it('reports the open row again when its status or its caller changes in a list reload', () => {
+    const onSelectedRunChange = vi.fn();
+    const props = { openInPlace: true, onSelectedRunChange };
+    const view = renderContainer('', props);
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    const withFields = fields => ({
+      rows: CONVERSATION_ROWS.map(row => (row.id === CONVERSATION_ID ? { ...row, ...fields } : { ...row })),
+      total: CONVERSATION_ROWS.length,
+    });
+
+    queryResult.data = withFields({ run_status: 'running', author_id: 5 });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'running' }));
+
+    queryResult.data = withFields({ run_status: 'failed', author_id: 5 });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'failed' }));
+
+    queryResult.data = withFields({ run_status: 'failed', author_id: 6, schedule_run: { decider_id: 7 } });
+    view.rerender(containerTree('', props));
+    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ author_id: 6 }));
+  });
+
+  it('gives the chat of the run the note and the decision handler', () => {
+    const onHitlResume = vi.fn();
+    renderContainer('', {
+      openInPlace: true,
+      DetailComponent: undefined,
+      hitlNote: 'Only the owner can decide',
+      onHitlResume,
+    });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(receivedChatProps.at(-1)).toMatchObject({
+      hitlNote: 'Only the owner can decide',
+      onHitlResume,
+      selectedHistoryItem: CONVERSATION_ID,
+    });
+  });
+
+  it('gives the chat no note when the parent has none', () => {
+    renderContainer('', { openInPlace: true, DetailComponent: undefined });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(receivedChatProps.at(-1).hitlNote).toBeUndefined();
   });
 });
 
