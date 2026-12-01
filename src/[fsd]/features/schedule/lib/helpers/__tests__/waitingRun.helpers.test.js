@@ -17,7 +17,30 @@ import {
   hasMissingCredential,
   isSignInUnanswerable,
   isStartedByUser,
+  isTestRunRow,
 } from '../waitingRun.helpers';
+
+describe('isTestRunRow', () => {
+  it('is false for no row', () => {
+    expect(isTestRunRow(null)).toBe(false);
+    expect(isTestRunRow(undefined)).toBe(false);
+  });
+
+  it('is false for a row without a run record', () => {
+    expect(isTestRunRow({ execution_type: 'api', schedule_run: null })).toBe(false);
+    expect(isTestRunRow({})).toBe(false);
+  });
+
+  it('is true for a run record without a schedule', () => {
+    expect(isTestRunRow({ schedule_run: { schedule_id: null } })).toBe(true);
+    expect(isTestRunRow({ schedule_run: {} })).toBe(true);
+  });
+
+  it('is false for a run record of a schedule, a webhook sample run included', () => {
+    expect(isTestRunRow({ schedule_run: { schedule_id: 3 } })).toBe(false);
+    expect(isTestRunRow({ schedule_run: { schedule_id: 3, trigger: 'test' } })).toBe(false);
+  });
+});
 
 describe('getWaitingRunNeed', () => {
   it('reads the structured fields of the paused event', () => {
