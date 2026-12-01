@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { Box, Link } from '@mui/material';
+import { Box, Link, Tooltip, Typography } from '@mui/material';
 
 import { RunHistoryContainer, RunStatusCell, SCHEDULE_RUN_COLUMNS } from '@/[fsd]/entities/run-history';
 import { RUN_HISTORY_LAYOUTS } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
@@ -25,7 +25,12 @@ import { useApplicationDetailsQuery } from '@/api/applications';
 import { SearchParams } from '@/common/constants';
 import { getEnvVar } from '@/utils/env';
 
-import { RECORD_API_RUNS_KEY } from '../lib/constants/runHistoryFilters.constants';
+import {
+  API_RUNS_RETENTION_KEY,
+  API_RUNS_RETENTION_TITLE,
+  RECORD_API_RUNS_KEY,
+} from '../lib/constants/runHistoryFilters.constants';
+import { apiRunsRetentionHint, showsApiRuns } from '../lib/helpers';
 import { useRunHistoryFilters } from '../lib/hooks/useRunHistoryFilters.hooks';
 import RunHistoryFilters from './RunHistoryFilters';
 
@@ -77,14 +82,16 @@ const RunHistoryPage = memo(props => {
   const { onHitlResume, hitlNote } = useRunHistoryDecision({ row: openRow });
   const complexityColumn = useRunComplexityColumn({ entityId: agentId, rows: loadedRows });
   const { isKnown: complexityAccessKnown, isAllowed: complexityAllowed } = useComplexityAccess();
+  // Read from the page config, so a change in the admin shows after a reload
+  const apiRunsRecorded = getEnvVar(RECORD_API_RUNS_KEY, false) === true;
+  const retentionDays = Number(getEnvVar(API_RUNS_RETENTION_KEY, 0)) || 0;
   const filters = useRunHistoryFilters({
     schedules,
     versions,
     toolNames,
     // A role without the complexity permission ignores a ?complexity= link filter (#7784)
     complexityEnabled: complexityAllowed,
-    // Read from the page config, so a change in the admin shows after a reload
-    apiRunsRecorded: getEnvVar(RECORD_API_RUNS_KEY, false) === true,
+    apiRunsRecorded,
   });
   const [runOpen, setRunOpen] = useState(false);
   const scheduleColumns = useMemo(() => {
@@ -195,6 +202,22 @@ const RunHistoryPage = memo(props => {
             keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
           />
         )}
+        {/* Retention deletes runs recorded earlier even while recording is off, so the line doesn't depend on it;
+            a filter that can't list API or MCP runs (a schedule, or Chat only) has nothing it applies to */}
+        {!runOpen && retentionDays > 0 && showsApiRuns(filters.queryParams) && (
+          <Tooltip
+            title={API_RUNS_RETENTION_TITLE}
+            placement="bottom-start"
+          >
+            <Typography
+              variant="bodySmall"
+              sx={styles.retentionHint}
+              data-testid="run-history-retention-hint"
+            >
+              {apiRunsRetentionHint(retentionDays)}
+            </Typography>
+          </Tooltip>
+        )}
         {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
             the ?complexity= filter and again with it */}
         {complexityAccessKnown && (
@@ -245,6 +268,10 @@ const runHistoryPageStyles = () => ({
     gap: '1rem',
     overflow: 'hidden',
   },
+  retentionHint: ({ palette }) => ({
+    color: palette.text.secondary,
+    padding: '0 0.5rem',
+  }),
 });
 
 export default RunHistoryPage;

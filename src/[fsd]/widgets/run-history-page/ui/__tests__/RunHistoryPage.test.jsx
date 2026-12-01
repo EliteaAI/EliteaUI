@@ -551,6 +551,51 @@ describe('RunHistoryPage schedule filter and links', () => {
     );
   });
 
+  const renderWithConfig = (config, url = '/agents/all/127/history') => {
+    globalThis.elitea_ui_config = config;
+    try {
+      renderAt(url, { scheduleEntityType: 'agent' });
+    } finally {
+      delete globalThis.elitea_ui_config;
+    }
+  };
+
+  it.each([
+    [30, 'API and MCP runs older than 30 days are deleted every night.'],
+    [1, 'API and MCP runs older than 1 day are deleted every night.'],
+  ])('says how long API and MCP runs are kept (%i days)', async (days, text) => {
+    renderWithConfig({ record_api_runs: true, record_api_runs_retention_days: days });
+
+    const hint = screen.getByTestId('run-history-retention-hint');
+    expect(hint).toHaveTextContent(text);
+    fireEvent.mouseOver(hint);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('working share link');
+  });
+
+  it('keeps the line while recording is off: runs recorded earlier are still deleted', () => {
+    renderWithConfig({ record_api_runs: false, record_api_runs_retention_days: 30 });
+
+    expect(screen.getByTestId('run-history-retention-hint')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['retention off', { record_api_runs: true, record_api_runs_retention_days: 0 }, undefined],
+    ['retention missing', { record_api_runs: true }, undefined],
+    ['a schedule filter', { record_api_runs_retention_days: 30 }, '/agents/all/127/history?schedule_id=4'],
+    ['Chat only', { record_api_runs_retention_days: 30 }, '/agents/all/127/history?trigger=chat'],
+    ['Scheduled only', { record_api_runs_retention_days: 30 }, '/agents/all/127/history?trigger=cron'],
+  ])('shows no retention line with %s', (_name, config, url) => {
+    renderWithConfig(config, url);
+
+    expect(screen.queryByTestId('run-history-retention-hint')).toBeNull();
+  });
+
+  it('shows the line when the filter names API', () => {
+    renderWithConfig({ record_api_runs_retention_days: 30 }, '/agents/all/127/history?trigger=api,chat');
+
+    expect(screen.getByTestId('run-history-retention-hint')).toBeInTheDocument();
+  });
+
   it('a link with execution_type alone sends no filter', () => {
     renderAt('/agents/all/127/history?execution_type=chat', { scheduleEntityType: 'agent' });
 
