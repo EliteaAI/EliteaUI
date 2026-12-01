@@ -28,22 +28,13 @@ import { getEnvVar } from '@/utils/env';
 import {
   API_RUNS_RETENTION_KEY,
   API_RUNS_RETENTION_TITLE,
-  EXECUTION_TYPE_PARAM,
   RECORD_API_RUNS_KEY,
-  apiRunsRetentionHint,
 } from '../lib/constants/runHistoryFilters.constants';
+import { apiRunsRetentionHint, showsApiRuns } from '../lib/helpers';
 import { useRunHistoryFilters } from '../lib/hooks/useRunHistoryFilters.hooks';
 import RunHistoryFilters from './RunHistoryFilters';
 
 const DEFAULT_TAB = 'all';
-const API_RUN_TYPES = ['api', 'mcp'];
-
-// The list can hold API or MCP runs: no run-record filter, and no execution type, or one that names api or mcp
-const showsApiRuns = queryParams =>
-  !queryParams.schedule_id &&
-  !queryParams.trigger &&
-  (!queryParams[EXECUTION_TYPE_PARAM] ||
-    queryParams[EXECUTION_TYPE_PARAM].split(',').some(type => API_RUN_TYPES.includes(type)));
 const SCHEDULE_ALWAYS_SHOWN = ['schedule'];
 const NO_VALUE = '-';
 

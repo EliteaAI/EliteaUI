@@ -27,9 +27,6 @@ export const EXECUTION_TYPE_PARAM = 'execution_type';
 export const RECORD_API_RUNS_KEY = 'record_api_runs';
 // Admin > Features > Run History > Keep API and MCP Runs (days); 0 keeps them forever
 export const API_RUNS_RETENTION_KEY = 'record_api_runs_retention_days';
-// Runs in progress, shared runs and runs a history evaluation reads are kept longer, so the line says "older than"
-export const apiRunsRetentionHint = days =>
-  `API and MCP runs older than ${days} ${days === 1 ? 'day' : 'days'} are deleted every night.`;
 export const API_RUNS_RETENTION_TITLE =
   'Runs still in progress, runs with a working share link and runs a history evaluation still reads are kept.';
 // Shown on an option whose runs this environment does not record; earlier runs still match
