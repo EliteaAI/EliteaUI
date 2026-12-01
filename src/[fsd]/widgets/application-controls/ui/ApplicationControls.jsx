@@ -122,13 +122,10 @@ const ApplicationControls = memo(props => {
     }
   }, [flushLeftSaves, instructionsInputRef, isFromPipeline, openVersionId]);
 
-  const handleCompareVersionsClose = useCallback(() => {
+  // Both compare dialogs close the same way: only one of them is open at a time
+  const handleCompareClose = useCallback(() => {
     flushSavedFieldsToEditor();
     setCompareVersionsOpen(false);
-  }, [flushSavedFieldsToEditor]);
-
-  const handleComparePublicClose = useCallback(() => {
-    flushSavedFieldsToEditor();
     setComparePublicOpen(false);
   }, [flushSavedFieldsToEditor]);
 
@@ -253,8 +250,7 @@ const ApplicationControls = memo(props => {
           ]),
       { ...exportApplicationMenuItem, disabled: !checkPermission(PERMISSIONS.applications.export) },
       shareVersionMenuItem,
-      ...((formik?.values?.versions?.length ?? 0) >= 2 &&
-      (isPrivate || checkPermission(PERMISSIONS.applications.update))
+      ...((formik?.values?.versions?.length ?? 0) >= 2 && canEditOwnVersion
         ? [
             {
               key: 'compare-versions',
@@ -346,6 +342,7 @@ const ApplicationControls = memo(props => {
     exportApplicationMenuItem,
     checkPermission,
     canComparePublic,
+    canEditOwnVersion,
     forkEntityMenuItem,
     publishApplicationMenuItem,
     unpublishVersionMenuItem,
@@ -361,7 +358,6 @@ const ApplicationControls = memo(props => {
     canDeleteVersion,
     canDeleteApplication,
     formik?.values?.versions,
-    isPrivate,
     location.search,
     tab,
     agentId,
@@ -395,7 +391,7 @@ const ApplicationControls = memo(props => {
       {comparePublicOpen && (
         <CompareVersionsModal
           open={comparePublicOpen}
-          onClose={handleComparePublicClose}
+          onClose={handleCompareClose}
           entityType={COMPARE_ENTITY_TYPES.agent}
           mode={COMPARE_MODES.public}
           entityId={id}
@@ -416,7 +412,7 @@ const ApplicationControls = memo(props => {
       {compareVersionsOpen && (
         <CompareVersionsModal
           open={compareVersionsOpen}
-          onClose={handleCompareVersionsClose}
+          onClose={handleCompareClose}
           entityType={compareEntityType}
           entityId={id}
           isEditorDirty={isEditorDirty}

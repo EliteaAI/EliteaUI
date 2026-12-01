@@ -33,10 +33,10 @@ const getPublicVersionDetail = response => response?.version_details ?? response
 /**
  * Compare a version of a forked agent with a published version of the public agent it was forked from.
  *
- * The public side is only read, never saved; the version of the forked agent is saved by the caller's save hook
- * (`onLeftVersionLoaded` hands it the version just read). The public side is read from the catalog endpoint, which also serves the
- * copies of its sub-agents (they live in the public project and are not listed in the catalog) and keeps its toolkits
- * as definitions in the version meta.
+ * Nothing is saved here: the public side is only read, and the version of the forked agent is saved by the caller's
+ * save hook (`onLeftVersionLoaded` hands it the version just read). The public side is read from the catalog endpoint,
+ * which also serves the copies of its sub-agents (they live in the public project and are not listed in the catalog)
+ * and keeps its toolkits as definitions in the version meta.
  *
  * @param {object} options
  * @param {number|string} options.projectId the project of the forked agent
