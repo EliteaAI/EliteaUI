@@ -44,6 +44,8 @@ const LLMSettingsDialog = memo(props => {
     setLocalSettings(llmSettings);
   }, [llmSettings, open]);
 
+  const styles = llmSettingsDialogStyles();
+
   return (
     <Modal.BaseModal
       open={open}
@@ -51,6 +53,7 @@ const LLMSettingsDialog = memo(props => {
       title="Model settings"
       titleVariant="headingMedium"
       onClose={onCancel}
+      dialogSx={styles.content}
       content={
         <LLMSettings
           llmSettings={localSettings}
@@ -97,5 +100,14 @@ const LLMSettingsDialog = memo(props => {
 });
 
 LLMSettingsDialog.displayName = 'LLMSettingsDialog';
+
+/** @type {MuiSx} */
+const llmSettingsDialogStyles = () => ({
+  // Dialog margins (4rem) + header and footer (7.5rem) + content borders
+  content: {
+    maxHeight: 'calc(100vh - 11.75rem)',
+    overflowY: 'auto',
+  },
+});
 
 export default LLMSettingsDialog;
