@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 
-import { getRunHistoryDeciderId, getRunHistoryDecisionNote, isTestRunRow } from '../helpers/waitingRun.helpers';
+import {
+  getRunHistoryDeciderId,
+  getRunHistoryDecisionNote,
+  isTestRunRow,
+} from '../helpers/waitingRun.helpers';
 import { useWaitingRunDecision } from './useWaitingRunDecision.hooks';
 
 /**
