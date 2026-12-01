@@ -111,8 +111,9 @@ export const runHistoryApi = eliteaApi
                 await_task_timeout: -1,
               },
         }),
-        // The open run detail reloads too, so it shows the decided card
-        invalidatesTags: [LIST_TAG, CONVERSATION_INFO_TAG],
+        // Not the detail tag: the decision lock of Run History waits for its own explicit detail reload, and the
+        // tag would load the detail a second time
+        invalidatesTags: [LIST_TAG],
       }),
     }),
   });
