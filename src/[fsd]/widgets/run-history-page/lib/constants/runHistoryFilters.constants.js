@@ -25,6 +25,10 @@ export const EXECUTION_TYPE_PARAM = 'execution_type';
 
 // The UI config key of Admin > Features > Run History > Record API and MCP Runs
 export const RECORD_API_RUNS_KEY = 'record_api_runs';
+// Admin > Features > Run History > Keep API and MCP Runs (days); 0 keeps them forever
+export const API_RUNS_RETENTION_KEY = 'record_api_runs_retention_days';
+export const apiRunsRetentionHint = days =>
+  `API and MCP runs are kept for ${days} ${days === 1 ? 'day' : 'days'}, then deleted.`;
 // Shown on an option whose runs this environment does not record; earlier runs still match
 export const NOT_RECORDED_HINT = 'Not recorded';
 // The switch is read when the page loads, so the tooltip says a reload picks up a change

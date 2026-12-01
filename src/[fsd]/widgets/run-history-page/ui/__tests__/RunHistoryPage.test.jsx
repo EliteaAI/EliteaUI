@@ -551,6 +551,41 @@ describe('RunHistoryPage schedule filter and links', () => {
     );
   });
 
+  it.each([
+    [
+      { record_api_runs: true, record_api_runs_retention_days: 30 },
+      'API and MCP runs are kept for 30 days, then deleted.',
+    ],
+    [
+      { record_api_runs: true, record_api_runs_retention_days: 1 },
+      'API and MCP runs are kept for 1 day, then deleted.',
+    ],
+  ])('says how long API and MCP runs are kept (%o)', (config, text) => {
+    globalThis.elitea_ui_config = config;
+    try {
+      renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+    } finally {
+      delete globalThis.elitea_ui_config;
+    }
+
+    expect(screen.getByTestId('run-history-retention-hint')).toHaveTextContent(text);
+  });
+
+  it.each([
+    [{ record_api_runs: false, record_api_runs_retention_days: 30 }],
+    [{ record_api_runs: true, record_api_runs_retention_days: 0 }],
+    [{ record_api_runs: true }],
+  ])('shows no retention line when nothing is recorded or nothing is deleted (%o)', config => {
+    globalThis.elitea_ui_config = config;
+    try {
+      renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+    } finally {
+      delete globalThis.elitea_ui_config;
+    }
+
+    expect(screen.queryByTestId('run-history-retention-hint')).toBeNull();
+  });
+
   it('a link with execution_type alone sends no filter', () => {
     renderAt('/agents/all/127/history?execution_type=chat', { scheduleEntityType: 'agent' });
 
