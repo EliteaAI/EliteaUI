@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, cleanup, renderHook } from '@testing-library/react';
 
-const { calls, failPaths, toast } = vi.hoisted(() => ({
+const { calls, failPaths, toast, fetchBlob } = vi.hoisted(() => ({
+  fetchBlob: vi.fn(() => ({ unwrap: () => Promise.resolve('blob') })),
   calls: { upload: [], rename: [], remove: [] },
   failPaths: new Set(),
   toast: { toastError: vi.fn(), toastInfo: vi.fn(), toastSuccess: vi.fn() },
@@ -22,7 +23,7 @@ vi.mock('@/[fsd]/features/skill/api', () => ({
   useUploadSkillVersionFileMutation: mutation(calls.upload),
   useRenameSkillVersionFileMutation: mutation(calls.rename),
   useDeleteSkillVersionFileMutation: mutation(calls.remove),
-  useLazySkillVersionFileBlobQuery: () => [vi.fn()],
+  useLazySkillVersionFileBlobQuery: () => [fetchBlob],
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => toast }));
 vi.mock('@/common/utils', () => ({
@@ -52,6 +53,14 @@ describe('useSkillFileActions', () => {
   afterEach(() => cleanup());
 
   const render = extra => renderHook(() => useSkillFileActions({ ...SCOPE, files: FILES, ...extra })).result;
+
+  it('downloads a catalog file through the catalog', async () => {
+    const result = render({ isPublic: true });
+
+    await act(() => result.current.downloadPath('d.md'));
+
+    expect(fetchBlob).toHaveBeenCalledWith({ ...SCOPE, isPublic: true, path: 'd.md' });
+  });
 
   it('renames a folder by moving every file under it, and no file of a folder that only shares its prefix', async () => {
     const onPathMoved = vi.fn();

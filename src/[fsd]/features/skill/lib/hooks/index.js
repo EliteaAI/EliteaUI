@@ -21,5 +21,6 @@ export { useSkillFrontmatterEditor } from './useSkillFrontmatterEditor.hooks';
 export { useSkillInstructionsMaxLength } from './useSkillInstructionsMaxLength.hooks';
 export { useSkillValidationSchema } from './useSkillValidationSchema.hooks';
 export { useSkillFileActions } from './useSkillFileActions.hooks';
+export { useSkillFileTreeActions } from './useSkillFileTreeActions.hooks';
 export { useSkillEditorSearchParams } from './useSkillEditorSearchParams.hooks';
 export { useOpenRunVersion } from './useOpenRunVersion.hooks';

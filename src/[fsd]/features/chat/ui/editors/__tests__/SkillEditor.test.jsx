@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, render } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 
 import SkillEditor from '../SkillEditor';
 
@@ -19,15 +20,26 @@ const captured = vi.hoisted(() => ({
 const DEFAULT_MODEL = vi.hoisted(() => ({ name: 'haiku', project_id: 1 }));
 const models = vi.hoisted(() => ({ isLoadingModels: false }));
 const details = vi.hoisted(() => ({ data: undefined, error: undefined, isPublic: false }));
+const skillFiles = vi.hoisted(() => ({
+  files: [],
+  scope: {},
+  readOnly: true,
+  error: undefined,
+  isLoading: false,
+  calls: [],
+}));
+const formLifecycle = vi.hoisted(() => ({ mounts: 0, unmounts: 0 }));
 
 vi.mock('@/[fsd]/features/chat/ui/editors/BaseEditor', () => ({
-  default: ({ saveButton, children, initialValues, title, isPublic, error }) => {
+  default: ({ saveButton, children, initialValues, title, isPublic, error, formContent, contentSX }) => {
+    captured.contentSX = contentSX;
     captured.initialValues = initialValues;
     captured.title = title;
     captured.isPublic = isPublic;
     captured.error = error;
     return (
       <>
+        {formContent}
         {!isPublic && saveButton}
         {children}
       </>
@@ -56,16 +68,66 @@ vi.mock('@/[fsd]/features/chat/ui/editors/SkillCanvasModelSelector', () => ({
 vi.mock('@/[fsd]/features/chat/lib/hooks/useSkillEditorDetails.hooks', () => ({
   useSkillEditorDetails: () => ({ data: details.data, error: details.error, isPublic: details.isPublic }),
 }));
+vi.mock('@/[fsd]/features/chat/lib/hooks/useSkillEditorFiles.hooks', () => ({
+  useSkillEditorFiles: props => {
+    skillFiles.calls.push(props);
+    return {
+      files: skillFiles.files,
+      scope: skillFiles.scope,
+      readOnly: skillFiles.readOnly,
+      error: skillFiles.error,
+      isLoading: skillFiles.isLoading,
+    };
+  },
+}));
+vi.mock('@/[fsd]/features/chat/ui/editors/EditorTabBar', () => ({
+  default: ({ tabs, value, onChange }) => (
+    <div data-testid="editor-tabs">
+      {tabs.map((tab, index) => (
+        <button
+          key={tab.testId}
+          type="button"
+          data-testid={tab.testId}
+          data-selected={String(index === value)}
+          onClick={event => onChange(event, index)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  ),
+}));
 vi.mock('@/[fsd]/features/skill/lib/hooks', () => ({
   useSkillModels: () => ({ defaultModel: DEFAULT_MODEL, isLoadingModels: models.isLoadingModels }),
   useSkillValidationSchema: () => undefined,
 }));
-vi.mock('@/[fsd]/features/skill/ui', () => ({
-  CreateSkillForm: ({ disabled }) => {
-    captured.formDisabled = disabled;
-    return <div data-testid="skill-form" />;
-  },
-}));
+vi.mock('@/[fsd]/features/skill/ui', async () => {
+  const { useEffect } = await vi.importActual('react');
+  return {
+    CreateSkillForm: ({ disabled, onOpenFile }) => {
+      captured.formDisabled = disabled;
+      captured.onOpenFile = onOpenFile;
+      useEffect(() => {
+        formLifecycle.mounts += 1;
+        return () => {
+          formLifecycle.unmounts += 1;
+        };
+      }, []);
+      return <div data-testid="skill-form" />;
+    },
+    SkillFilesPane: ({ files, scope, readOnly, error, isLoading, selectedPath }) => (
+      <div
+        data-testid="skill-files-pane"
+        data-count={files.length}
+        data-version={scope.versionId}
+        data-read-only={String(readOnly)}
+        data-error={error ? error.status : ''}
+        data-loading={String(isLoading)}
+        data-selected-path={selectedPath ?? ''}
+      />
+    ),
+  };
+});
 
 const skill = llmSettings => ({
   id: 4,
@@ -339,5 +401,207 @@ describe('SkillEditor for a catalog skill', () => {
 
     expect(captured.isPublic).toBe(false);
     expect(captured.formDisabled).toBe(false);
+  });
+});
+
+describe('SkillEditor files tab', () => {
+  const FILES = [{ path: 'FORMS.md' }, { path: 'scripts/fill.py' }];
+
+  afterEach(() => {
+    cleanup();
+    details.data = undefined;
+    details.isPublic = false;
+    skillFiles.files = [];
+    skillFiles.scope = {};
+    skillFiles.readOnly = true;
+    skillFiles.error = undefined;
+    skillFiles.isLoading = false;
+    skillFiles.calls = [];
+    formLifecycle.mounts = 0;
+    formLifecycle.unmounts = 0;
+  });
+
+  it('opens a file linked from the instructions on Files', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    skillFiles.files = FILES;
+    const { getByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    act(() => captured.onOpenFile('scripts/fill.py'));
+
+    expect(getByTestId('skill-canvas-tab-files')).toHaveAttribute('data-selected', 'true');
+    expect(getByTestId('skill-files-pane')).toHaveAttribute('data-selected-path', 'scripts/fill.py');
+  });
+
+  it('opens on Settings with Files and their count beside it', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    skillFiles.files = FILES;
+    const { getByTestId, queryByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(getByTestId('skill-canvas-tab-configuration')).toHaveAttribute('data-selected', 'true');
+    expect(getByTestId('skill-canvas-tab-configuration')).toHaveTextContent(/^Settings$/);
+    expect(getByTestId('skill-canvas-tab-files')).toHaveTextContent('Files – 2');
+    expect(getByTestId('skill-form')).toBeTruthy();
+    expect(queryByTestId('skill-files-pane')).toBeNull();
+  });
+
+  it('shows the files of the participant version on Files, with the form hidden', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    skillFiles.files = FILES;
+    skillFiles.scope = { projectId: 2, skillId: 174, versionId: 8 };
+    skillFiles.readOnly = false;
+    const { getByTestId, queryByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    fireEvent.click(getByTestId('skill-canvas-tab-files'));
+
+    const pane = getByTestId('skill-files-pane');
+    expect(pane).toHaveAttribute('data-count', '2');
+    expect(pane).toHaveAttribute('data-version', '8');
+    expect(pane).toHaveAttribute('data-read-only', 'false');
+    expect(getByTestId('skill-canvas-configuration')).not.toBeVisible();
+    expect(queryByTestId('skill-files-pane')).toBeVisible();
+    expect(captured.contentSX).toMatchObject({ padding: 0 });
+  });
+
+  it('keeps the form and its unsaved editor text mounted across a visit to Files', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    const { getByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    fireEvent.click(getByTestId('skill-canvas-tab-files'));
+    fireEvent.click(getByTestId('skill-canvas-tab-configuration'));
+
+    expect(formLifecycle).toEqual({ mounts: 1, unmounts: 0 });
+    expect(getByTestId('skill-canvas-configuration')).toBeVisible();
+  });
+
+  it('claims no file count while the files load', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    skillFiles.isLoading = true;
+    const { getByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(getByTestId('skill-canvas-tab-files')).toHaveTextContent(/^Files$/);
+    fireEvent.click(getByTestId('skill-canvas-tab-files'));
+    expect(getByTestId('skill-files-pane')).toHaveAttribute('data-loading', 'true');
+  });
+
+  it('claims no file count when the files could not be read', () => {
+    details.data = { id: 188, version_details: { id: 215 } };
+    skillFiles.error = { status: 403 };
+    const { getByTestId } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(getByTestId('skill-canvas-tab-files')).toHaveTextContent(/^Files$/);
+    fireEvent.click(getByTestId('skill-canvas-tab-files'));
+    expect(getByTestId('skill-files-pane')).toHaveAttribute('data-error', '403');
+  });
+
+  it('tells the files hook why the skill details failed', () => {
+    details.data = undefined;
+    details.error = { status: 403 };
+    render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(skillFiles.calls.at(-1).detailsError).toEqual({ status: 403 });
+    details.error = undefined;
+  });
+
+  it('asks for files of the pinned version only, never of the version it replaces', () => {
+    details.data = { id: 174, version_details: { id: 7 } };
+    render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(skillFiles.calls.at(-1).details).toBeUndefined();
+  });
+
+  it('asks for files once the details of the pinned version arrive', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(skillFiles.calls.at(-1).details).toBe(details.data);
+  });
+
+  it('asks for files of the loaded skill only, never of the one it replaces', () => {
+    details.data = { id: 99, version_details: { id: 3 } };
+    render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+
+    expect(skillFiles.calls.at(-1).details).toBeUndefined();
+  });
+
+  it('returns to Configuration when another skill opens', () => {
+    details.data = { id: 174, version_details: { id: 8 } };
+    const { getByTestId, rerender } = render(
+      <SkillEditor
+        skill={skill()}
+        isVisible
+      />,
+    );
+    fireEvent.click(getByTestId('skill-canvas-tab-files'));
+
+    details.data = { id: 175, version_details: { id: 9 } };
+    rerender(
+      <SkillEditor
+        skill={{ ...skill(), entity_meta: { id: 175 } }}
+        isVisible
+      />,
+    );
+
+    expect(getByTestId('skill-canvas-tab-configuration')).toHaveAttribute('data-selected', 'true');
+  });
+
+  it('has no tabs while creating a skill', () => {
+    const { queryByTestId } = render(
+      <SkillEditor
+        isVisible
+        isCreateMode
+      />,
+    );
+
+    expect(queryByTestId('editor-tabs')).toBeNull();
   });
 });

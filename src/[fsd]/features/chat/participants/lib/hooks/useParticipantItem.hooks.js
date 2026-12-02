@@ -10,7 +10,7 @@ import {
 } from '@/[fsd]/features/chat/participants/lib/helpers';
 import { useParticipantEntityIcon } from '@/[fsd]/features/chat/participants/lib/hooks';
 import { useEliteaAssistantRef } from '@/[fsd]/widgets/support-assistant';
-import { ChatParticipantType, PUBLIC_PROJECT_ID, SearchParams } from '@/common/constants';
+import { ChatParticipantType, SearchParams } from '@/common/constants';
 import useNavBlocker from '@/hooks/useNavBlocker';
 
 export const useParticipantItem = ({
@@ -91,12 +91,13 @@ export const useParticipantItem = ({
 
   const showEditButton = useMemo(
     () =>
-      participant.entity_name === ChatParticipantType.Toolkits ||
-      participant.entity_name === ChatParticipantType.Pipelines ||
-      participant.entity_name === ChatParticipantType.Applications ||
-      (participant.entity_name === ChatParticipantType.Skills &&
-        Number(entity_meta?.project_id) !== PUBLIC_PROJECT_ID),
-    [participant.entity_name, entity_meta?.project_id],
+      [
+        ChatParticipantType.Toolkits,
+        ChatParticipantType.Pipelines,
+        ChatParticipantType.Applications,
+        ChatParticipantType.Skills,
+      ].includes(participant.entity_name),
+    [participant.entity_name],
   );
 
   const maxWidth = useMemo(() => {

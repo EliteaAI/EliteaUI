@@ -20,9 +20,12 @@ const describeFailures = (verb, failures) =>
  * page do not touch files. Folders are path prefixes, so a folder action runs once per file in it.
  */
 export const useSkillFileActions = props => {
-  const { projectId, skillId, versionId, files = [], onPathMoved, onPathRemoved } = props;
+  const { projectId, skillId, versionId, isPublic, files = [], onPathMoved, onPathRemoved } = props;
   const { toastError, toastInfo, toastSuccess } = useToast();
-  const scope = useMemo(() => ({ projectId, skillId, versionId }), [projectId, skillId, versionId]);
+  const scope = useMemo(
+    () => ({ projectId, skillId, versionId, isPublic }),
+    [projectId, skillId, versionId, isPublic],
+  );
   const [isBusy, setIsBusy] = useState(false);
 
   const [uploadFile] = useUploadSkillVersionFileMutation();
