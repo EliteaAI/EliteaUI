@@ -20,7 +20,13 @@ vi.hoisted(() => {
 const { fetchDetails, getTraces, detailsResult, history } = vi.hoisted(() => ({
   fetchDetails: vi.fn(),
   getTraces: vi.fn(() => Promise.resolve({ data: null })),
-  detailsResult: { data: undefined, currentData: undefined, originalArgs: undefined, isFetching: false },
+  detailsResult: {
+    data: undefined,
+    currentData: undefined,
+    originalArgs: undefined,
+    isFetching: false,
+    isError: false,
+  },
   history: { messages: [] },
 }));
 
@@ -49,7 +55,7 @@ const received = [];
 const ListStub = props => {
   received.push(props);
 
-  return null;
+  return <div data-testid="chat-list" />;
 };
 
 const renderChat = extra =>
@@ -74,6 +80,7 @@ beforeEach(() => {
   detailsResult.originalArgs = { projectId: 7, conversationId: 99 };
   detailsResult.projectId = 7;
   detailsResult.isFetching = false;
+  detailsResult.isError = false;
   history.messages = pausedWith(sensitive);
 });
 
@@ -178,26 +185,26 @@ describe('RunHistoryChat', () => {
     }
   });
 
-  it('passes no handler while the conversation is not loaded, so no decision goes without its chat', () => {
+  it('shows no chat while the conversation is not loaded, so no decision goes without its chat', () => {
     detailsResult.data = undefined;
     detailsResult.currentData = undefined;
 
     renderChat({ onHitlResume: vi.fn() });
 
-    expect(received.at(-1).onHitlResume).toBeUndefined();
+    expect(screen.queryByTestId('chat-list')).not.toBeInTheDocument();
   });
 
-  it('passes no handler while a newly selected run loads and the old run is still in data', () => {
-    // The paused card of the old run is still shown from `data`; `currentData` is empty for the new run
+  it('shows no chat while a newly selected run loads and the old run is still in data', () => {
+    // The paused card of the old run is still in `data`; `currentData` is empty for the new run
     detailsResult.currentData = undefined;
     detailsResult.isFetching = true;
 
     renderChat({ onHitlResume: vi.fn() });
 
-    expect(received.at(-1).onHitlResume).toBeUndefined();
+    expect(screen.queryByTestId('chat-list')).not.toBeInTheDocument();
   });
 
-  it('passes no handler in the first render after the selection changes, while the hook still holds the old run', () => {
+  it('shows no chat in the first render after the selection changes, while the hook still holds the old run', () => {
     // The fetch of run 100 starts in an effect, so the hook still reports run 99 with its loaded detail
     const view = renderChat({ onHitlResume: vi.fn() });
     expect(received.at(-1).onHitlResume).toBeTypeOf('function');
@@ -210,10 +217,10 @@ describe('RunHistoryChat', () => {
       />,
     );
 
-    expect(received.at(-1).onHitlResume).toBeUndefined();
+    expect(screen.queryByTestId('chat-list')).not.toBeInTheDocument();
   });
 
-  it('passes no handler in the first render after the project changes, while the hook still holds the old project', () => {
+  it('shows no chat in the first render after the project changes, while the hook still holds the old project', () => {
     const view = renderChat({ onHitlResume: vi.fn() });
     expect(received.at(-1).onHitlResume).toBeTypeOf('function');
 
@@ -227,7 +234,7 @@ describe('RunHistoryChat', () => {
       />,
     );
 
-    expect(received.at(-1).onHitlResume).toBeUndefined();
+    expect(screen.queryByTestId('chat-list')).not.toBeInTheDocument();
   });
 
   it('passes no handler when the conversation has no uuid', () => {
@@ -237,6 +244,83 @@ describe('RunHistoryChat', () => {
     renderChat({ onHitlResume: vi.fn() });
 
     expect(received.at(-1).onHitlResume).toBeUndefined();
+  });
+
+  describe('loading indicator', () => {
+    it('shows a spinner instead of an empty chat while the conversation loads', () => {
+      detailsResult.data = undefined;
+      detailsResult.currentData = undefined;
+      detailsResult.isFetching = true;
+
+      renderChat();
+
+      expect(screen.getByTestId('run-history-chat-loading')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar', { name: 'Loading the run' })).toBeInTheDocument();
+      expect(screen.queryByTestId('chat-list')).not.toBeInTheDocument();
+    });
+
+    it('shows the spinner before the request has started, so there is no blank first frame', () => {
+      detailsResult.data = undefined;
+      detailsResult.currentData = undefined;
+      detailsResult.originalArgs = undefined;
+
+      renderChat();
+
+      expect(screen.getByTestId('run-history-chat-loading')).toBeInTheDocument();
+    });
+
+    it('shows the chat and no spinner once the conversation has loaded', () => {
+      renderChat();
+
+      expect(screen.queryByTestId('run-history-chat-loading')).not.toBeInTheDocument();
+      expect(screen.getByTestId('chat-list')).toBeInTheDocument();
+    });
+
+    it('keeps the chat on screen while the same run loads again, as after a decision', () => {
+      detailsResult.isFetching = true;
+
+      renderChat();
+
+      expect(screen.queryByTestId('run-history-chat-loading')).not.toBeInTheDocument();
+      expect(received.at(-1).isLoading).toBe(true);
+    });
+
+    it('shows the empty chat, not a spinner that never ends, when the run fails to load', () => {
+      detailsResult.data = undefined;
+      detailsResult.currentData = undefined;
+      detailsResult.isError = true;
+
+      renderChat();
+
+      expect(screen.queryByTestId('run-history-chat-loading')).not.toBeInTheDocument();
+      expect(screen.getByTestId('chat-list')).toBeInTheDocument();
+    });
+
+    it('keeps the spinner when the failure belongs to the run opened before', () => {
+      detailsResult.data = undefined;
+      detailsResult.currentData = undefined;
+      detailsResult.isError = true;
+      detailsResult.originalArgs = { projectId: 7, conversationId: 12 };
+
+      renderChat();
+
+      expect(screen.getByTestId('run-history-chat-loading')).toBeInTheDocument();
+    });
+
+    it('shows no spinner when no run is selected', () => {
+      renderChat({ selectedHistoryItem: null });
+
+      expect(screen.queryByTestId('run-history-chat-loading')).not.toBeInTheDocument();
+    });
+
+    it('still shows the note of a waiting run while the conversation loads', () => {
+      detailsResult.data = undefined;
+      detailsResult.currentData = undefined;
+
+      renderChat({ hitlNote: 'Only the owner can decide' });
+
+      expect(screen.getByTestId('run-history-hitl-note')).toHaveTextContent('Only the owner can decide');
+    });
   });
 
   describe('while a decision is on its way', () => {

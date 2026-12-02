@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Provider } from 'react-redux';
-import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Box, ThemeProvider, createTheme } from '@mui/material';
@@ -27,9 +27,8 @@ const CONVERSATION_ID = 1234;
 
 // One mutable result object with a stable identity: RTK Query hands back stable references, and a
 // fresh literal per render would loop the effect that mirrors `data` into state.
-const { fetchRunList, queryResult, toastInfo } = vi.hoisted(() => ({
+const { fetchRunList, queryResult } = vi.hoisted(() => ({
   fetchRunList: vi.fn(),
-  toastInfo: vi.fn(),
   queryResult: {
     data: undefined,
     isUninitialized: false,
@@ -38,10 +37,6 @@ const { fetchRunList, queryResult, toastInfo } = vi.hoisted(() => ({
     isError: false,
     error: undefined,
   },
-}));
-
-vi.mock('@/[fsd]/shared/lib/hooks/useToast.hooks', () => ({
-  useToast: () => ({ toastSuccess: vi.fn(), toastError: vi.fn(), toastInfo }),
 }));
 
 vi.mock('@/[fsd]/entities/run-history/api', () => {
@@ -64,7 +59,6 @@ const CONVERSATION_ROWS = [
 beforeEach(() => {
   vi.clearAllMocks();
   receivedRowSets.length = 0;
-  receivedChatProps.length = 0;
   queryResult.data = { rows: CONVERSATION_ROWS, total: CONVERSATION_ROWS.length };
   queryResult.isUninitialized = false;
   queryResult.isLoading = false;
@@ -74,18 +68,12 @@ beforeEach(() => {
 });
 
 const receivedRowSets = [];
-const receivedChatProps = [];
-
 vi.mock('@/[fsd]/entities/run-history/ui', () => ({
   RunHistoryList: props => {
     receivedRowSets.push(props.conversations);
 
     return (
-      <Box
-        data-testid="selection"
-        data-value={String(props.selectedHistoryItem)}
-        data-type={typeof props.selectedHistoryItem}
-      >
+      <Box data-testid="list">
         {props.conversations.map(row => (
           <button
             key={row.id}
@@ -94,26 +82,14 @@ vi.mock('@/[fsd]/entities/run-history/ui', () => ({
             onClick={() => props.handleHistoryItemSelect(row.id)}
           />
         ))}
+        <button
+          data-testid="delete-selected"
+          onClick={() => props.handleHistoryItemSelect(null)}
+        />
       </Box>
     );
   },
-  RunHistoryChat: props => {
-    receivedChatProps.push(props);
-
-    return null;
-  },
 }));
-
-const DetailComponent = props => <Box data-testid="detail">{String(props.row.id)}</Box>;
-
-const INDEX_RUN_ROW = {
-  id: 'index-run:docs:1787028832.4885912',
-  created_at: '2026-06-01T10:00:00',
-  duration: 2,
-  hasConversation: false,
-  canShare: true,
-  entry: {},
-};
 
 vi.mock('@/[fsd]/shared/lib/hooks/useSelectedProject.hooks', () => ({ useSelectedProjectId: () => 7 }));
 
@@ -125,34 +101,14 @@ afterEach(() => cleanup());
 
 const theme = createTheme(getDesignTokens('light'));
 
-const LocationProbe = () => <Box data-testid="search">{useLocation().search}</Box>;
-
-const ReshareControl = () => {
-  const [, setSearchParams] = useSearchParams();
+const LocationProbe = () => {
+  const { pathname, search, state } = useLocation();
 
   return (
     <>
-      <button
-        data-testid="reshare"
-        onClick={() => setSearchParams({ history_run_id: String(CONVERSATION_ID) })}
-      />
-      <button
-        data-testid="open-gone-link"
-        onClick={() => setSearchParams({ history_run_id: '404' })}
-      />
-      {/* What the browser Back button does to the address bar: the open run's id is gone */}
-      <button
-        data-testid="back"
-        onClick={() =>
-          setSearchParams(
-            params => {
-              params.delete('history_run_id');
-              return params;
-            },
-            { replace: true },
-          )
-        }
-      />
+      <Box data-testid="pathname">{pathname}</Box>
+      <Box data-testid="search">{search}</Box>
+      <Box data-testid="state">{JSON.stringify(state)}</Box>
     </>
   );
 };
@@ -165,260 +121,15 @@ const containerTree = (search, containerProps = {}) => (
           entityId={1}
           source="agent"
           versions={[]}
-          DetailComponent={DetailComponent}
           {...containerProps}
         />
         <LocationProbe />
-        <ReshareControl />
       </ThemeProvider>
     </MemoryRouter>
   </Provider>
 );
 
 const renderContainer = (search, containerProps = {}) => render(containerTree(search, containerProps));
-
-describe('RunHistoryContainer shared-link restore', () => {
-  it('restores a shared run as a number so it matches a conversation id', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}`);
-
-    const selection = screen.getByTestId('selection');
-
-    expect(selection).toHaveAttribute('data-value', '1234');
-    expect(selection).toHaveAttribute('data-type', 'number');
-    expect(screen.getByTestId('detail')).toHaveTextContent('1234');
-  });
-
-  it('opens no run when none is named', () => {
-    renderContainer('');
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-  });
-
-  it('lets the reader pick another run once the shared one is open', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}`);
-
-    fireEvent.click(screen.getByTestId('select-5678'));
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '5678');
-  });
-
-  it('drops the consumed run id so a reload does not re-pin the selection', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}&destTab=History`);
-
-    expect(screen.getByTestId('search')).toHaveTextContent('destTab=History');
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('restores an index run whose id is not a number', () => {
-    renderContainer(`?history_run_id=${encodeURIComponent(INDEX_RUN_ROW.id)}`, {
-      additionalRows: [INDEX_RUN_ROW],
-    });
-
-    const selection = screen.getByTestId('selection');
-
-    expect(selection).toHaveAttribute('data-value', INDEX_RUN_ROW.id);
-    expect(selection).toHaveAttribute('data-type', 'string');
-    expect(screen.getByTestId('detail')).toHaveTextContent(INDEX_RUN_ROW.id);
-  });
-
-  it('waits for the index runs before giving up on a shared run', () => {
-    renderContainer(`?history_run_id=${encodeURIComponent(INDEX_RUN_ROW.id)}`, {
-      additionalRows: [],
-      additionalRowsLoading: true,
-    });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(screen.getByTestId('search').textContent).toContain('history_run_id');
-  });
-
-  it('waits for the conversations query to start before giving up on a shared run', () => {
-    queryResult.data = undefined;
-    queryResult.isUninitialized = true;
-
-    renderContainer(`?history_run_id=${CONVERSATION_ID}`, { additionalRows: [INDEX_RUN_ROW] });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(screen.getByTestId('search').textContent).toContain('history_run_id');
-  });
-
-  it('opens a conversation the list has not paged to yet', () => {
-    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
-
-    renderContainer('?history_run_id=99999');
-
-    const selection = screen.getByTestId('selection');
-
-    expect(selection).toHaveAttribute('data-value', '99999');
-    expect(selection).toHaveAttribute('data-type', 'number');
-    expect(toastInfo).not.toHaveBeenCalled();
-  });
-
-  it('says so rather than silently opening another run once the list is complete', () => {
-    renderContainer('?history_run_id=99999');
-
-    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-  });
-
-  it('does not treat an index run as a run on an unfetched page', () => {
-    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
-
-    renderContainer(`?history_run_id=${encodeURIComponent('index-run:docs:404')}`);
-
-    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-  });
-
-  it('does not walk the pagination looking for a run it cannot see', () => {
-    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
-
-    renderContainer('?history_run_id=99999');
-
-    expect(fetchRunList).toHaveBeenCalledTimes(1);
-    expect(fetchRunList).toHaveBeenCalledWith(expect.objectContaining({ page: 0 }));
-  });
-
-  it('reports a missing run once, not on every render', () => {
-    renderContainer('?history_run_id=99999');
-
-    fireEvent.click(screen.getByTestId('select-5678'));
-    fireEvent.click(screen.getByTestId('select-1234'));
-
-    expect(toastInfo).toHaveBeenCalledTimes(1);
-  });
-
-  it('honours the same link again when it is re-opened without a remount', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}`);
-
-    fireEvent.click(screen.getByTestId('select-5678'));
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '5678');
-
-    fireEvent.click(screen.getByTestId('reshare'));
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '1234');
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('resolves a shared run when a refetch returns the rows it already had', () => {
-    const { rerender } = renderContainer('?history_run_id=99999', { additionalRowsLoading: true });
-
-    expect(screen.getByTestId('search').textContent).toContain('history_run_id');
-
-    queryResult.data = { rows: CONVERSATION_ROWS, total: CONVERSATION_ROWS.length };
-    rerender(containerTree('?history_run_id=99999', { additionalRowsLoading: false }));
-
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('consumes the run id when the query settles without data', () => {
-    queryResult.data = undefined;
-
-    renderContainer('?history_run_id=99999');
-
-    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('consumes the run id even when the entity has no runs at all', () => {
-    queryResult.data = { rows: [], total: 0 };
-
-    renderContainer('?history_run_id=99999');
-
-    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('opens no run when the shared run is gone, so the table shows', () => {
-    renderContainer('?history_run_id=404', { openInPlace: true });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('reports a gone run once per link', () => {
-    renderContainer('?history_run_id=404', { openInPlace: true });
-
-    expect(toastInfo).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByTestId('open-gone-link'));
-
-    expect(toastInfo).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-  });
-
-  it('opens nothing for a run on an unloaded page, so no id stays in the address', () => {
-    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
-    const onRunOpenChange = vi.fn();
-
-    renderContainer('?history_run_id=99999', { openInPlace: true, onRunOpenChange });
-
-    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
-    expect(onRunOpenChange).not.toHaveBeenCalledWith(true);
-  });
-
-  it('keeps history_run_id in the address while a shared run is open in place', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}&viewMode=owner`, { openInPlace: true });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '1234');
-    expect(screen.getByTestId('search').textContent).toContain(`history_run_id=${CONVERSATION_ID}`);
-    expect(screen.getByTestId('search').textContent).toContain('viewMode=owner');
-  });
-
-  it('closes a shared run opened in place with Back, as it does a run opened by a click', () => {
-    renderContainer(`?history_run_id=${CONVERSATION_ID}`, { openInPlace: true });
-
-    fireEvent.click(screen.getByTestId('back'));
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-  });
-});
-
-describe('RunHistoryContainer initial selection', () => {
-  const NEWER_INDEX_RUN_ROW = { ...INDEX_RUN_ROW, id: 'index-run:docs:1', created_at: '2026-08-20T10:00:00' };
-
-  it('keeps no run open while the index runs load, and opens none when they arrive', () => {
-    const { rerender } = renderContainer('', { additionalRows: [], additionalRowsLoading: true });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-
-    rerender(containerTree('', { additionalRows: [NEWER_INDEX_RUN_ROW], additionalRowsLoading: false }));
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-  });
-
-  it('orders the rows newest first even when there are no index runs', () => {
-    queryResult.data = { rows: [...CONVERSATION_ROWS].reverse(), total: CONVERSATION_ROWS.length };
-
-    renderContainer('');
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    // the list still shows the newest run first, though nothing opens
-    expect(receivedRowSets[receivedRowSets.length - 1][0].id).toBe(1234);
-  });
-
-  it('hands the list the same rows when nothing about them changed', () => {
-    const { rerender } = renderContainer('');
-
-    const rowsBeforeRerender = receivedRowSets[receivedRowSets.length - 1];
-    rerender(containerTree(''));
-
-    expect(receivedRowSets[receivedRowSets.length - 1]).toBe(rowsBeforeRerender);
-  });
-
-  it('leaves a run the reader picked alone when later rows arrive', () => {
-    const { rerender } = renderContainer('', { additionalRows: [], additionalRowsLoading: true });
-
-    rerender(containerTree('', { additionalRows: [], additionalRowsLoading: false }));
-    fireEvent.click(screen.getByTestId('select-5678'));
-
-    rerender(containerTree('', { additionalRows: [NEWER_INDEX_RUN_ROW], additionalRowsLoading: false }));
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '5678');
-  });
-});
 
 describe('RunHistoryContainer owner project', () => {
   it('asks for the runs of the owner project it is given', () => {
@@ -457,37 +168,6 @@ describe('RunHistoryContainer query params', () => {
     rerender(containerTree('', { queryParams: { schedule_id: 2 } }));
 
     expect(fetchRunList).toHaveBeenLastCalledWith(expect.objectContaining({ schedule_id: 2 }));
-  });
-});
-
-describe('RunHistoryContainer stacked layout', () => {
-  it('puts the run detail below the list with the full width and its own height', () => {
-    renderContainer('', { layout: 'stacked' });
-
-    const wrapper = screen.getByTestId('run-history-layout');
-    const panel = screen.getByTestId('run-history-detail-panel');
-
-    expect(wrapper).toHaveStyle({ flexDirection: 'column' });
-    expect(panel).toHaveStyle({ width: '100%', height: '32rem' });
-    // no run is open until the reader picks one, so the panel is there but empty
-    expect(panel).toBeEmptyDOMElement();
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(screen.getByTestId('selection').compareDocumentPosition(panel)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  });
-
-  it('keeps the list and the detail side by side by default', () => {
-    renderContainer('');
-
-    expect(screen.getByTestId('run-history-layout')).toHaveStyle({ flexDirection: 'row' });
-    expect(screen.queryByTestId('run-history-detail-panel')).not.toBeInTheDocument();
-  });
-
-  it('keeps its own height in the stacked layout', () => {
-    renderContainer('', { layout: 'stacked' });
-
-    expect(screen.getByTestId('run-history-layout')).toHaveStyle({ height: 'auto' });
   });
 });
 
@@ -620,311 +300,71 @@ describe('RunHistoryContainer list error', () => {
   });
 });
 
-describe('RunHistoryContainer in-place run view (AC-13 to AC-15, AC-17)', () => {
-  it('opens no run until a row is clicked, and shows the table, not the run view', () => {
-    renderContainer('', { openInPlace: true });
-
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-    expect(screen.getByTestId('selection').dataset.value).toBe('null');
-  });
-
-  it('clicking a row opens it in place of the table and writes history_run_id into the URL', () => {
-    renderContainer('', { openInPlace: true });
+describe('RunHistoryContainer opening a run', () => {
+  it('opens the run on its own page, not in the list', () => {
+    renderContainer('?destTab=History');
 
     fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
 
-    expect(screen.getByTestId('run-history-run-view')).toBeInTheDocument();
-    expect(screen.getByTestId('run-history-run-header')).toBeInTheDocument();
-    expect(screen.getByTestId('search').textContent).toContain(`history_run_id=${CONVERSATION_ID}`);
+    expect(screen.getByTestId('pathname')).toHaveTextContent(`/agents/1/${CONVERSATION_ID}`);
+    // the list's own search (its filters) travels with the reader
+    expect(screen.getByTestId('search')).toHaveTextContent('destTab=History');
   });
 
-  it('names the run\'s version in the header, "—" when that version is gone', () => {
-    queryResult.data = {
-      rows: [
-        { ...CONVERSATION_ROWS[0], version_id: 7, version_name: null },
-        { ...CONVERSATION_ROWS[1], version_id: 8, version_name: null },
-      ],
-      total: 2,
-    };
-    renderContainer('', { openInPlace: true, versions: [{ id: 7, name: 'base' }] });
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    expect(screen.getByTestId('run-history-run-meta')).toHaveTextContent('Versionbase');
-
-    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
-    expect(screen.getByTestId('run-history-run-meta')).toHaveTextContent('Version—');
-  });
-
-  it('shows no Version in the header when the entity has no versions', () => {
-    renderContainer('', { openInPlace: true, versions: null });
+  it('hands the run page the rows in the list order, so previous and next follow it', () => {
+    renderContainer('');
 
     fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
 
-    expect(screen.getByTestId('run-history-run-meta')).not.toHaveTextContent('Version');
+    const { runs, fromList } = JSON.parse(screen.getByTestId('state').textContent);
+
+    expect(runs.map(row => row.id)).toEqual([1234, 5678]);
+    expect(fromList).toBe(true);
   });
 
-  it('the open run is a named region with the run date', () => {
-    renderContainer('', { openInPlace: true });
+  it('keeps an index run entry out of the navigation state', () => {
+    renderContainer('');
 
     fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
 
-    const region = screen.getByTestId('run-history-run-view');
-    expect(region).toHaveAttribute('role', 'region');
-    expect(region.getAttribute('aria-label')).toMatch(/^Run /);
+    const { runs } = JSON.parse(screen.getByTestId('state').textContent);
+
+    expect(runs.every(row => row.entry === undefined)).toBe(true);
   });
 
-  it('browser Back removes the open run id, and the run closes so the table returns', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    expect(screen.getByTestId('search').textContent).toContain(`history_run_id=${CONVERSATION_ID}`);
+  it('opens nothing when the list reports no run, as after a deletion', () => {
+    renderContainer('');
 
-    fireEvent.click(screen.getByTestId('back'));
+    fireEvent.click(screen.getByTestId('delete-selected'));
 
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-    expect(screen.getByTestId('selection').dataset.value).toBe('null');
+    expect(screen.getByTestId('pathname').textContent).toBe('/agents/1');
   });
+});
 
-  it('the close button closes the run and removes history_run_id, so the table returns', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+describe('RunHistoryContainer links made before runs had their own page', () => {
+  it('sends history_run_id to the run page, replacing the list entry so Back skips it', () => {
+    renderContainer(`?history_run_id=${CONVERSATION_ID}&destTab=History`);
 
-    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
-
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-    expect(screen.getByTestId('selection').dataset.value).toBe('null');
+    expect(screen.getByTestId('pathname')).toHaveTextContent(`/agents/1/${CONVERSATION_ID}`);
     expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
+    expect(screen.getByTestId('search')).toHaveTextContent('destTab=History');
   });
 
-  it('closing the run returns focus to the row of that run', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+  it('marks the run as not opened from the list, so its close button opens the list', () => {
+    renderContainer(`?history_run_id=${CONVERSATION_ID}`);
 
-    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
-
-    expect(screen.getByTestId(`select-${CONVERSATION_ID}`)).toHaveFocus();
+    expect(JSON.parse(screen.getByTestId('state').textContent).fromList).toBe(false);
   });
 
-  it('closing the run returns focus to the row of the run last viewed with next and previous', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
+  it('keeps an index run id intact', () => {
+    renderContainer(`?history_run_id=${encodeURIComponent('index-run:docs:404')}`);
 
-    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
-
-    expect(screen.getByTestId('select-5678')).toHaveFocus();
+    expect(decodeURIComponent(screen.getByTestId('pathname').textContent)).toContain('index-run:docs:404');
   });
 
-  it('does not move focus on first render, before any run was opened', () => {
-    renderContainer('', { openInPlace: true });
+  it('leaves the list alone when there is no run id', () => {
+    renderContainer('');
 
-    expect(screen.getByTestId(`select-${CONVERSATION_ID}`)).not.toHaveFocus();
-  });
-
-  it('Escape closes an open run', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-  });
-
-  it('Escape does not close the run while a menu or dialog is open', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    const menu = document.createElement('div');
-    menu.setAttribute('role', 'menu');
-    document.body.appendChild(menu);
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-
-    expect(screen.getByTestId('run-history-run-view')).toBeInTheDocument();
-    menu.remove();
-  });
-
-  it('the next and previous buttons move between loaded runs and show the position', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
-    expect(screen.getByTestId('run-history-run-prev-button')).toBeDisabled();
-
-    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
-
-    expect(screen.getByText('2 of 2')).toBeInTheDocument();
-    expect(screen.getByTestId('run-history-run-next-button')).toBeDisabled();
-    expect(screen.getByTestId('search').textContent).toContain('history_run_id=5678');
-  });
-
-  it('the list stays mounted while a run is open, so its rows and state survive closing', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    // The list is hidden behind the run view, not unmounted: the row buttons are still in the tree
-    expect(screen.getByTestId(`select-${CONVERSATION_ID}`)).toBeInTheDocument();
-  });
-
-  it('without openInPlace a row click keeps the old side-by-side detail (skill, toolkit and index pages)', () => {
-    renderContainer('', { openInPlace: false });
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
-    expect(screen.getByTestId('detail')).toBeInTheDocument();
-  });
-});
-
-describe('RunHistoryContainer open run for the parent', () => {
-  it('reports the open row, and null when no run is open', () => {
-    const onSelectedRunChange = vi.fn();
-    renderContainer('', { openInPlace: true, onSelectedRunChange });
-
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: CONVERSATION_ID }));
-
-    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5678 }));
-
-    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
-  });
-
-  it('reports no row for a link to a run the list has not loaded, so it gets no decision', () => {
-    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
-    const onSelectedRunChange = vi.fn();
-
-    renderContainer('?history_run_id=99999', { openInPlace: true, onSelectedRunChange });
-
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
-  });
-
-  it('reports nothing when the run does not open in place', () => {
-    const onSelectedRunChange = vi.fn();
-    renderContainer('', { openInPlace: false, onSelectedRunChange });
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    expect(onSelectedRunChange).not.toHaveBeenCalled();
-  });
-
-  it('reports the row again only when the row changes, not on each render', () => {
-    const onSelectedRunChange = vi.fn();
-    const view = renderContainer('', { openInPlace: true, onSelectedRunChange });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    const calls = onSelectedRunChange.mock.calls.length;
-
-    view.rerender(containerTree('', { openInPlace: true, onSelectedRunChange }));
-
-    expect(onSelectedRunChange).toHaveBeenCalledTimes(calls);
-  });
-
-  it('does not report again when a list reload rebuilds the open row with the same fields', () => {
-    const onSelectedRunChange = vi.fn();
-    const onRunOpenChange = vi.fn();
-    const props = { openInPlace: true, onSelectedRunChange, onRunOpenChange };
-    const view = renderContainer('', props);
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    const rowCalls = onSelectedRunChange.mock.calls.length;
-    const openCalls = onRunOpenChange.mock.calls.length;
-
-    queryResult.data = { rows: CONVERSATION_ROWS.map(row => ({ ...row })), total: CONVERSATION_ROWS.length };
-    view.rerender(containerTree('', props));
-
-    expect(onSelectedRunChange).toHaveBeenCalledTimes(rowCalls);
-    expect(onRunOpenChange).toHaveBeenCalledTimes(openCalls);
-  });
-
-  it('reports the open row again when its status or its caller changes in a list reload', () => {
-    const onSelectedRunChange = vi.fn();
-    const props = { openInPlace: true, onSelectedRunChange };
-    const view = renderContainer('', props);
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-    const withFields = fields => ({
-      rows: CONVERSATION_ROWS.map(row => (row.id === CONVERSATION_ID ? { ...row, ...fields } : { ...row })),
-      total: CONVERSATION_ROWS.length,
-    });
-
-    queryResult.data = withFields({ run_status: 'running', author_id: 5 });
-    view.rerender(containerTree('', props));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'running' }));
-
-    queryResult.data = withFields({ run_status: 'failed', author_id: 5 });
-    view.rerender(containerTree('', props));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ run_status: 'failed' }));
-
-    queryResult.data = withFields({ run_status: 'failed', author_id: 6, schedule_run: { decider_id: 7 } });
-    view.rerender(containerTree('', props));
-    expect(onSelectedRunChange).toHaveBeenLastCalledWith(expect.objectContaining({ author_id: 6 }));
-  });
-
-  it('gives the chat of the run the note and the decision handler', () => {
-    const onHitlResume = vi.fn();
-    renderContainer('', {
-      openInPlace: true,
-      DetailComponent: undefined,
-      hitlNote: 'Only the owner can decide',
-      onHitlResume,
-    });
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    expect(receivedChatProps.at(-1)).toMatchObject({
-      hitlNote: 'Only the owner can decide',
-      onHitlResume,
-      selectedHistoryItem: CONVERSATION_ID,
-    });
-  });
-
-  it('gives the chat no note when the parent has none', () => {
-    renderContainer('', { openInPlace: true, DetailComponent: undefined });
-
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    expect(receivedChatProps.at(-1).hitlNote).toBeUndefined();
-  });
-});
-
-describe('RunHistoryContainer run header menu', () => {
-  it('shows the ⋯ menu in the run header, with the same items as the row menu, without a row hover', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    const header = screen.getByTestId('run-history-run-header');
-    const trigger = header.querySelector('[data-testid="run-view-menu-menu-button"]');
-    expect(trigger).not.toBeNull();
-    expect(trigger).toBeVisible();
-
-    fireEvent.click(trigger);
-
-    expect(screen.getByRole('menuitem', { name: /Share link/ })).toBeInTheDocument();
-  });
-
-  it('lists Analytics once in the run header: the button, not the menu', () => {
-    renderContainer('', { openInPlace: true });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    fireEvent.click(screen.getByTestId('run-view-menu-menu-button'));
-
-    expect(screen.queryByRole('menuitem', { name: /Analytics/ })).toBeNull();
-  });
-});
-
-describe('RunHistoryContainer run header Analytics (same as the table)', () => {
-  it('the header Analytics button calls the table Analytics handler with the run id', () => {
-    const handleOpenAnalytics = vi.fn();
-    // Analytics only covers runs from the cutoff on, so this run is dated after it
-    queryResult.data = {
-      rows: [{ id: CONVERSATION_ID, created_at: '2026-10-01T10:00:00', duration: 5, entry: {} }],
-      total: 1,
-    };
-    renderContainer('', { openInPlace: true, handleOpenAnalytics });
-    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
-
-    fireEvent.click(screen.getByTestId('run-history-run-analytics-button'));
-
-    expect(handleOpenAnalytics).toHaveBeenCalledWith(CONVERSATION_ID);
+    expect(screen.getByTestId('pathname')).toHaveTextContent('/agents/1');
   });
 });

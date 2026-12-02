@@ -1,4 +1,4 @@
-const serializeRunHistory = conversation => {
+export const serializeRunHistory = conversation => {
   if (!conversation) return null;
 
   return {

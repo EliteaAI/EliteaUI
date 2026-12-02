@@ -2,27 +2,20 @@ import { memo, useCallback, useEffect, useMemo } from 'react';
 
 import { Navigate, Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { Box, Link } from '@mui/material';
+import { Link } from '@mui/material';
 
 import {
   NO_VALUE,
   RUN_HISTORY_LAYOUTS,
 } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
 import { RunHistoryContainer, RunStatusCell } from '@/[fsd]/entities/run-history/ui';
-import { ChatMessageList } from '@/[fsd]/features/chat';
-import { DrawerPageHeader } from '@/[fsd]/features/settings';
-import { ToolkitsHelpers } from '@/[fsd]/features/toolkits';
-import { buildRunHistoryRowDecorator } from '@/[fsd]/features/toolkits/indexes/lib/helpers';
-import { decorateMcpRow } from '@/[fsd]/features/toolkits/indexes/lib/helpers/mcpRunRow.helpers';
-import { useToolkitIndexRuns } from '@/[fsd]/features/toolkits/indexes/lib/hooks';
+import { useToolkitIndexRuns, useToolkitRunDecorator } from '@/[fsd]/features/toolkits/indexes/lib/hooks';
 import { useToolkitRunFilters } from '@/[fsd]/features/toolkits/indexes/lib/hooks/useToolkitRunFilters.hooks';
-import { IndexRunDetail } from '@/[fsd]/features/toolkits/indexes/ui';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
-import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
 import { UntrustedMarkdownBoundary } from '@/[fsd]/shared/ui/markdown';
-import { RunHistoryFilters, useMcpRunFilters } from '@/[fsd]/widgets/run-history-page';
+import { RunHistoryFilters, RunHistoryPageLayout, useMcpRunFilters } from '@/[fsd]/widgets/run-history-page';
 import { useToolkitsDetailsQuery } from '@/api/toolkits.js';
 import { buildErrorMessage, isNotFoundError } from '@/common/utils.jsx';
 import RouteDefinitions from '@/routes';
@@ -63,7 +56,6 @@ const ToolkitRunHistory = memo(() => {
   const navigate = useNavigate();
   const projectId = useSelectedProjectId();
   const { toastError } = useToast();
-  const styles = getStyles();
 
   const goToList = useCallback(() => {
     const listRoute = isMCP ? RouteDefinitions.MCPsWithTab : RouteDefinitions.ToolkitsWithTab;
@@ -113,10 +105,7 @@ const ToolkitRunHistory = memo(() => {
     [isMCP, tab, toolkitId],
   );
 
-  const decorateRow = useMemo(
-    () => buildRunHistoryRowDecorator({ lookup: indexRunLookup, isLookupReady: !isIndexRunsLoading }),
-    [indexRunLookup, isIndexRunsLoading],
-  );
+  const decorateRow = useToolkitRunDecorator({ isMCP, indexRunLookup, isIndexRunsLoading });
 
   const shouldShowNotFoundPage = isError && isNotFoundError(error);
 
@@ -147,94 +136,37 @@ const ToolkitRunHistory = memo(() => {
   if (shouldShowNotFoundPage) return null;
 
   return (
-    <Box sx={styles.wrapper}>
-      <DrawerPageHeader
-        showBorder
-        title={<Breadcrumbs />}
+    <RunHistoryPageLayout>
+      <RunHistoryFilters
+        filterKeys={isMCP ? RUN_HISTORY_LAYOUTS.mcp.filters : RUN_HISTORY_LAYOUTS.toolkit.filters}
+        values={activeFilters.values}
+        options={activeFilters.options}
+        handlers={activeFilters.handlers}
+        hasFilters={activeFilters.hasFilters}
+        onClear={activeFilters.onClear}
+        // MCP tools come from loaded runs, so Event stays drawn while empty
+        keepEmptyKeys={isMCP ? MCP_ALWAYS_SHOWN_FILTERS : NO_KEEP_KEYS}
       />
-      <Box sx={styles.content}>
-        <RunHistoryFilters
-          filterKeys={isMCP ? RUN_HISTORY_LAYOUTS.mcp.filters : RUN_HISTORY_LAYOUTS.toolkit.filters}
-          values={activeFilters.values}
-          options={activeFilters.options}
-          handlers={activeFilters.handlers}
-          hasFilters={activeFilters.hasFilters}
-          onClear={activeFilters.onClear}
-          // MCP tools come from loaded runs, so Event stays drawn while empty
-          keepEmptyKeys={isMCP ? MCP_ALWAYS_SHOWN_FILTERS : NO_KEEP_KEYS}
+      <UntrustedMarkdownBoundary>
+        <RunHistoryContainer
+          // A new filter restarts paging at page 1
+          key={JSON.stringify(activeFilters.queryParams)}
+          entityId={entityId}
+          source={isMCP ? ParticipantEntityTypes.MCP : ParticipantEntityTypes.Toolkit}
+          versions={null}
+          additionalRows={isMCP ? NO_ADDITIONAL_ROWS : filteredIndexRows}
+          additionalRowsLoading={isIndexRunsLoading}
+          decorateRow={decorateRow}
+          extraColumns={extraColumns}
+          queryParams={activeFilters.queryParams}
+          skipConversations={!isMCP && !filters.showConversations}
+          onRowsChange={isMCP ? mcpFilters.handleRowsChange : undefined}
         />
-        <UntrustedMarkdownBoundary>
-          <RunHistoryContainer
-            // A new filter restarts paging at page 1
-            key={JSON.stringify(activeFilters.queryParams)}
-            entityId={entityId}
-            source={isMCP ? ParticipantEntityTypes.MCP : ParticipantEntityTypes.Toolkit}
-            versions={null}
-            ChatMessageListComponent={ChatMessageList}
-            prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
-            additionalRows={isMCP ? NO_ADDITIONAL_ROWS : filteredIndexRows}
-            additionalRowsLoading={isIndexRunsLoading}
-            decorateRow={isMCP ? decorateMcpRow : decorateRow}
-            DetailComponent={IndexRunDetail}
-            extraColumns={extraColumns}
-            queryParams={activeFilters.queryParams}
-            skipConversations={!isMCP && !filters.showConversations}
-            onRowsChange={isMCP ? mcpFilters.handleRowsChange : undefined}
-          />
-        </UntrustedMarkdownBoundary>
-      </Box>
-    </Box>
+      </UntrustedMarkdownBoundary>
+    </RunHistoryPageLayout>
   );
 });
 
 ToolkitRunHistory.displayName = 'ToolkitRunHistory';
-
-/** @type {MuiSx} */
-const getStyles = () => ({
-  wrapper: {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    overflow: 'hidden',
-  },
-  content: {
-    display: 'flex',
-    flexDirection: 'column',
-    flex: 1,
-    minHeight: 0,
-    padding: '1rem 1.5rem',
-    gap: '1rem',
-    overflow: 'hidden',
-  },
-  loading: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: '2rem 0',
-  },
-  body: {
-    flex: 1,
-    minHeight: 0,
-    display: 'flex',
-    gap: '1.5rem',
-    overflow: 'hidden',
-  },
-  historyColumn: {
-    flex: '0 0 24rem',
-    minWidth: '20rem',
-    maxWidth: '28rem',
-    overflow: 'hidden',
-  },
-  chatColumn: {
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-  },
-  chatContainer: {
-    height: '100%',
-  },
-});
 
 export default ToolkitRunHistory;
