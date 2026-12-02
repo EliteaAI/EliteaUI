@@ -25,6 +25,7 @@ export const useRunHistoryRowMenu = ({
   handleRestoreConversation,
   handleOpenAnalytics,
   shareOpensHistoryTab = false,
+  shareCurrentUrl = false,
 }) => {
   const projectId = useSelectedProjectId();
   const { toastSuccess, toastError, toastInfo } = useToast();
@@ -60,8 +61,11 @@ export const useRunHistoryRowMenu = ({
     const url = new URL(window.location.href);
 
     url.searchParams.delete(SearchParams.UsageRunId);
-    url.searchParams.set(SearchParams.HistoryRunId, item.id);
-    if (shareOpensHistoryTab) url.searchParams.set(SearchParams.DestTab, 'History');
+    // A run page's own address already names the run; the list needs the id to open it
+    if (!shareCurrentUrl) {
+      url.searchParams.set(SearchParams.HistoryRunId, item.id);
+      if (shareOpensHistoryTab) url.searchParams.set(SearchParams.DestTab, 'History');
+    }
 
     const appPath = `${url.pathname.replace(getBasename(), '')}${url.search}`;
 
@@ -78,7 +82,7 @@ export const useRunHistoryRowMenu = ({
     setTimeout(() => {
       setLinkCopied(false);
     }, COPIED_FEEDBACK_MS);
-  }, [item?.id, projectId, shareOpensHistoryTab, toastError, toastInfo]);
+  }, [item?.id, projectId, shareCurrentUrl, shareOpensHistoryTab, toastError, toastInfo]);
 
   const confirmHistoryItemRemoval = useCallback(async () => {
     if (isDeleting) return;

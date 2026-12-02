@@ -24,13 +24,14 @@ const RunHistoryRunView = memo(props => {
     onNext,
     onCloseRun,
     handleRestoreConversation,
-    shareOpensHistoryTab,
     handleOpenAnalytics,
     versions,
   } = props;
   const styles = runHistoryRunViewStyles();
   // The list API gives only version_id, so the name comes from the versions list, as in the table
   const versionName = selectedRow ? getRunVersionName(versions, selectedRow.version_id) : null;
+  // A direct link has no list order, so there is no previous or next run to walk to
+  const hasRunNavigation = totalRuns > 0 && openRunIndex >= 0;
 
   return (
     <Box sx={styles.root}>
@@ -51,23 +52,27 @@ const RunHistoryRunView = memo(props => {
             >
               {runDate}
             </Typography>
-            <BaseBtn
-              data-testid="run-history-run-prev-button"
-              variant={BUTTON_VARIANTS.secondary}
-              aria-label="previous run"
-              disabled={openRunIndex <= 0}
-              onClick={onPrevious}
-              startIcon={<ArrowLeftIcon sx={styles.iconClose} />}
-            />
-            <Typography variant="bodySmall">{`${openRunIndex + 1} of ${totalRuns}`}</Typography>
-            <BaseBtn
-              data-testid="run-history-run-next-button"
-              variant={BUTTON_VARIANTS.secondary}
-              aria-label="next run"
-              disabled={openRunIndex >= totalRuns - 1}
-              onClick={onNext}
-              startIcon={<ArrowRightIcon sx={styles.iconClose} />}
-            />
+            {hasRunNavigation && (
+              <>
+                <BaseBtn
+                  data-testid="run-history-run-prev-button"
+                  variant={BUTTON_VARIANTS.secondary}
+                  aria-label="previous run"
+                  disabled={openRunIndex <= 0}
+                  onClick={onPrevious}
+                  startIcon={<ArrowLeftIcon sx={styles.iconClose} />}
+                />
+                <Typography variant="bodySmall">{`${openRunIndex + 1} of ${totalRuns}`}</Typography>
+                <BaseBtn
+                  data-testid="run-history-run-next-button"
+                  variant={BUTTON_VARIANTS.secondary}
+                  aria-label="next run"
+                  disabled={openRunIndex >= totalRuns - 1}
+                  onClick={onNext}
+                  startIcon={<ArrowRightIcon sx={styles.iconClose} />}
+                />
+              </>
+            )}
           </Box>
           <Box sx={styles.runActions}>
             {selectedRow && handleOpenAnalytics && hasRunAnalytics(selectedRow) && (
@@ -86,7 +91,7 @@ const RunHistoryRunView = memo(props => {
                 source={source}
                 onItemSelect={onCloseRun}
                 handleRestoreConversation={handleRestoreConversation}
-                shareOpensHistoryTab={shareOpensHistoryTab}
+                shareCurrentUrl
               />
             )}
             <Divider
@@ -96,7 +101,7 @@ const RunHistoryRunView = memo(props => {
             <BaseBtn
               data-testid="run-history-run-close-button"
               variant={BUTTON_VARIANTS.secondary}
-              aria-label="close run"
+              aria-label="back to run history"
               onClick={onCloseRun}
               startIcon={<CloseIcon sx={styles.iconClose} />}
             />

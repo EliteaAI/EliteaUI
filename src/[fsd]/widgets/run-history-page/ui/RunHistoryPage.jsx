@@ -1,33 +1,27 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
-import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useParams } from 'react-router-dom';
 
-import { Box, Link } from '@mui/material';
+import { Link } from '@mui/material';
 
 import { RunHistoryContainer, RunStatusCell, SCHEDULE_RUN_COLUMNS } from '@/[fsd]/entities/run-history';
 import { RUN_HISTORY_LAYOUTS } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
+import { useRunAnalyticsLink } from '@/[fsd]/entities/run-history/lib/hooks';
 import {
   TRIGGER_KIND,
   buildOwnerViewModeParams,
   buildScheduleFormLink,
   useAllEntitySchedules,
 } from '@/[fsd]/entities/schedule';
-import { ChatMessageList } from '@/[fsd]/features/chat';
-import { useRunHistoryDecision } from '@/[fsd]/features/schedule';
-import { DrawerPageHeader } from '@/[fsd]/features/settings';
 import { useComplexityAccess, useRunComplexityColumn } from '@/[fsd]/features/settings/ui/complexity';
-import { ToolkitsHelpers } from '@/[fsd]/features/toolkits';
-import { NavigationConstants } from '@/[fsd]/shared/lib/constants';
-import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
-import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
 import { useApplicationDetailsQuery } from '@/api/applications';
-import { SearchParams } from '@/common/constants';
 
 import { useRunHistoryFilters } from '../lib/hooks/useRunHistoryFilters.hooks';
+import { useRunRestore } from '../lib/hooks/useRunRestore.hooks';
 import RunHistoryFilters from './RunHistoryFilters';
+import RunHistoryPageLayout from './RunHistoryPageLayout';
 
-const DEFAULT_TAB = 'all';
 const SCHEDULE_ALWAYS_SHOWN = ['schedule'];
 
 // The mockup draws the schedule name in the bright text tone, underlined, not in the link blue
@@ -39,10 +33,7 @@ const scheduleLinkSx = ({ palette }) => ({
 const RunHistoryPage = memo(props => {
   const { source, detailRoute, analyticsRoute, eventColumnLabel, decorateRow, scheduleEntityType } = props;
   const { tab, agentId } = useParams();
-  const navigate = useNavigate();
-  const { search } = useLocation();
   const projectId = useSelectedProjectId();
-  const styles = runHistoryPageStyles();
 
   const { data } = useApplicationDetailsQuery(
     { projectId, applicationId: agentId },
@@ -78,10 +69,6 @@ const RunHistoryPage = memo(props => {
     // A role without the complexity permission ignores a ?complexity= link filter (#7784)
     complexityEnabled: complexityAllowed,
   });
-  const [runOpen, setRunOpen] = useState(false);
-  // The open row decides who may approve its waiting run: the container reports it
-  const [openRow, setOpenRow] = useState(null);
-  const { onHitlResume, hitlNote } = useRunHistoryDecision({ row: openRow });
   const scheduleColumns = useMemo(() => {
     if (!scheduleEntityType) return [];
     const kindById = new Map(schedules.map(schedule => [schedule.id, schedule.trigger_kind]));
@@ -127,113 +114,46 @@ const RunHistoryPage = memo(props => {
     return columns.length ? columns : undefined;
   }, [scheduleColumns, complexityColumn]);
 
-  const handleRestoreConversation = useCallback(
-    id => {
-      const { VERSION_SEARCH_PARAM } = NavigationConstants;
-      const params = new URLSearchParams(search);
-      const version = params.get(VERSION_SEARCH_PARAM);
-      params.delete(VERSION_SEARCH_PARAM);
-
-      const query = params.toString();
-
-      navigate(
-        NavigationHelpers.buildRoute(version ? `${detailRoute}/:version` : detailRoute, {
-          tab: tab ?? DEFAULT_TAB,
-          agentId,
-          version,
-        }) + (query ? `?${query}` : ''),
-        { state: { restoredConversationID: id } },
-      );
-    },
-    [navigate, tab, agentId, detailRoute, search],
-  );
-
-  // The run travels as `history_run_id`, so the Run History breadcrumb (which forwards the search)
-  // brings the user back with the same record selected
-  const handleOpenAnalytics = useCallback(
-    id => {
-      const params = new URLSearchParams(search);
-      params.delete(SearchParams.UsageRunId);
-      params.set(SearchParams.HistoryRunId, String(id));
-
-      navigate(
-        `${NavigationHelpers.buildRoute(analyticsRoute, { tab: tab ?? DEFAULT_TAB, agentId })}?${params.toString()}`,
-      );
-    },
-    [navigate, tab, agentId, analyticsRoute, search],
-  );
+  const handleRestoreConversation = useRunRestore({ detailRoute });
+  const handleOpenAnalytics = useRunAnalyticsLink({ analyticsRoute });
 
   return (
-    <Box sx={styles.wrapper}>
-      <DrawerPageHeader
-        showBorder
-        title={<Breadcrumbs />}
+    <RunHistoryPageLayout>
+      <RunHistoryFilters
+        // Complexity filter only while its column is on
+        filterKeys={(RUN_HISTORY_LAYOUTS[scheduleEntityType]?.filters ?? []).filter(
+          key => key !== 'complexity' || Boolean(complexityColumn),
+        )}
+        values={filters.values}
+        options={filters.options}
+        handlers={filters.handlers}
+        hasFilters={filters.hasFilters}
+        onClear={filters.onClear}
+        keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
       />
-      <Box sx={styles.content}>
-        {!runOpen && (
-          <RunHistoryFilters
-            // Complexity filter only while its column is on
-            filterKeys={(RUN_HISTORY_LAYOUTS[scheduleEntityType]?.filters ?? []).filter(
-              key => key !== 'complexity' || Boolean(complexityColumn),
-            )}
-            values={filters.values}
-            options={filters.options}
-            handlers={filters.handlers}
-            hasFilters={filters.hasFilters}
-            onClear={filters.onClear}
-            keepEmptyKeys={SCHEDULE_ALWAYS_SHOWN}
-          />
-        )}
-        {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
+      {/* Mounted once settings and permissions are known: a list that mounts earlier would fetch without
             the ?complexity= filter and again with it */}
-        {complexityAccessKnown && (
-          <RunHistoryContainer
-            // A new filter restarts paging at page 1
-            key={JSON.stringify(filters.queryParams)}
-            entityId={agentId}
-            source={source}
-            versions={versions}
-            handleRestoreConversation={handleRestoreConversation}
-            handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
-            ChatMessageListComponent={ChatMessageList}
-            prettifyConversation={ToolkitsHelpers.prettifyToolkitConversation}
-            eventColumnLabel={eventColumnLabel}
-            decorateRow={decorateRow}
-            extraColumns={extraColumns}
-            onRowsChange={setLoadedRows}
-            queryParams={filters.queryParams}
-            shareOpensHistoryTab
-            openInPlace
-            onRunOpenChange={setRunOpen}
-            onSelectedRunChange={setOpenRow}
-            onHitlResume={onHitlResume}
-            hitlNote={hitlNote}
-          />
-        )}
-      </Box>
-    </Box>
+      {complexityAccessKnown && (
+        <RunHistoryContainer
+          // A new filter restarts paging at page 1
+          key={JSON.stringify(filters.queryParams)}
+          entityId={agentId}
+          source={source}
+          versions={versions}
+          handleRestoreConversation={handleRestoreConversation}
+          handleOpenAnalytics={analyticsRoute ? handleOpenAnalytics : undefined}
+          eventColumnLabel={eventColumnLabel}
+          decorateRow={decorateRow}
+          extraColumns={extraColumns}
+          onRowsChange={setLoadedRows}
+          queryParams={filters.queryParams}
+          shareOpensHistoryTab
+        />
+      )}
+    </RunHistoryPageLayout>
   );
 });
 
 RunHistoryPage.displayName = 'RunHistoryPage';
-
-/** @type {MuiSx} */
-const runHistoryPageStyles = () => ({
-  wrapper: {
-    display: 'flex',
-    flexDirection: 'column',
-    height: '100%',
-    overflow: 'hidden',
-  },
-  content: {
-    display: 'flex',
-    flexDirection: 'column',
-    flex: 1,
-    minHeight: 0,
-    padding: '1rem 1.5rem',
-    gap: '1rem',
-    overflow: 'hidden',
-  },
-});
 
 export default RunHistoryPage;

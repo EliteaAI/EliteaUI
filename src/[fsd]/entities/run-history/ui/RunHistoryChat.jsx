@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { Typography } from '@mui/material';
+import { Box, CircularProgress, Typography } from '@mui/material';
 
 import { RunHistoryApi } from '@/[fsd]/entities/run-history/api';
 import { HitlGuardrailConstants } from '@/[fsd]/shared/lib/constants';
@@ -34,11 +34,13 @@ const RunHistoryChat = memo(props => {
       currentData: currentConversation,
       originalArgs: detailsArgs,
       isFetching: isConversationDetailsFetching,
+      isError: isDetailsError,
       reset,
     },
   ] = RunHistoryApi.useLazyGetRunHistoryDetailsQuery();
   const [getMessageTraces] = useLazyMessageTracesQuery();
   const [traceSteps, setTraceSteps] = useState(null);
+  const questionItemRef = useRef();
 
   useEffect(() => {
     if (selectedHistoryItem) {
@@ -98,6 +100,13 @@ const RunHistoryChat = memo(props => {
     detailsArgs?.projectId === projectId &&
     Boolean(currentConversation);
   const conversationUuid = isOpenRunLoaded ? currentConversation.uuid : undefined;
+  // Nothing of the open run is there to show yet. Loading the same run again keeps the chat on screen. A run
+  // that failed to load shows the empty chat, not a spinner that never ends.
+  const isOpenRunFailed =
+    isDetailsError &&
+    detailsArgs?.conversationId === selectedHistoryItem &&
+    detailsArgs?.projectId === projectId;
+  const isRunLoading = Boolean(selectedHistoryItem) && !isOpenRunLoaded && !isOpenRunFailed;
   const pausedMessage = chatHistory.at(-1);
   const pausedMessageId = pausedMessage?.id;
   // The pause the buttons belong to: the run, and the message that waits in it
@@ -159,21 +168,33 @@ const RunHistoryChat = memo(props => {
           {hitlNote}
         </Typography>
       )}
-      <ChatBodyContainer sx={styles.chatContainer}>
-        <ChatMessageListComponent
-          chat_history={chatHistory}
-          activeConversation={conversationData}
-          isLoading={isLoadingData}
-          isStreaming={false}
-          isLoadingMore={false}
-          askingQuestionId=""
-          lastResponseMinHeight={0}
-          questionItemRef={useRef()}
-          onRegenerateAnswer={() => null}
-          onCopyToClipboard={onCopyToClipboard}
-          onHitlResume={canResume ? handleHitlResume : undefined}
-        />
-      </ChatBodyContainer>
+      {isRunLoading ? (
+        <Box
+          data-testid="run-history-chat-loading"
+          sx={styles.loading}
+        >
+          <CircularProgress
+            size={24}
+            aria-label="Loading the run"
+          />
+        </Box>
+      ) : (
+        <ChatBodyContainer sx={styles.chatContainer}>
+          <ChatMessageListComponent
+            chat_history={chatHistory}
+            activeConversation={conversationData}
+            isLoading={isLoadingData}
+            isStreaming={false}
+            isLoadingMore={false}
+            askingQuestionId=""
+            lastResponseMinHeight={0}
+            questionItemRef={questionItemRef}
+            onRegenerateAnswer={() => null}
+            onCopyToClipboard={onCopyToClipboard}
+            onHitlResume={canResume ? handleHitlResume : undefined}
+          />
+        </ChatBodyContainer>
+      )}
     </ContentContainer>
   );
 });
@@ -193,6 +214,13 @@ const runHistoryChatStyles = isSmallWindow => ({
   },
   note: {
     flexShrink: 0,
+  },
+  loading: {
+    flex: 1,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: '2rem 0',
   },
 });
 

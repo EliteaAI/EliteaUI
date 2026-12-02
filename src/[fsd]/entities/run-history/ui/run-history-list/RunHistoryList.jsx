@@ -11,7 +11,7 @@ import {
 import { useRunHistorySorting } from '@/[fsd]/entities/run-history/lib/hooks';
 import { RunHistoryListItem, RunHistorySortableHeader } from '@/[fsd]/entities/run-history/ui';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
-import { useGetWindowWidth, useIsSmallWindow } from '@/[fsd]/shared/lib/hooks';
+import { useGetWindowWidth } from '@/[fsd]/shared/lib/hooks';
 import { ContentContainer } from '@/pages/Common';
 
 const { ParticipantEntityTypes } = ParticipantEntityConstants;
@@ -38,7 +38,6 @@ const RunHistoryList = memo(props => {
     onLoadMore,
     resetPageDependencies,
     handleHistoryItemSelect,
-    selectedHistoryItem,
     source,
     handleRestoreConversation,
     handleOpenAnalytics,
@@ -46,13 +45,11 @@ const RunHistoryList = memo(props => {
     eventColumnLabel = 'Event',
     shareOpensHistoryTab = false,
     extraColumns = NO_EXTRA_COLUMNS,
-    fillWidth = false,
     onSortedRowsChange,
   } = props;
-  const { isSmallWindow } = useIsSmallWindow();
   const { windowWidth } = useGetWindowWidth();
 
-  const styles = runHistoryListStyles(isSmallWindow, fillWidth ? '100%' : null);
+  const styles = runHistoryListStyles();
 
   const { sortConfig, handleSortItems, getSortedData } = useRunHistorySorting(SORT_TYPES.DATE);
 
@@ -150,7 +147,6 @@ const RunHistoryList = memo(props => {
                 <RunHistoryListItem
                   key={conversationItem.id}
                   item={conversationItem}
-                  selectedItem={selectedHistoryItem}
                   onItemSelect={handleHistoryItemSelect}
                   versions={versions}
                   tooltipTrigger={windowWidth}
@@ -183,15 +179,13 @@ RunHistoryList.displayName = 'RunHistoryList';
 
 /** @type {MuiSx} */
 // The list grows with its extra columns (48 rem with Schedule and Status); without them it keeps 32 rem
-const runHistoryListStyles = (isSmallWindow, listWidth) => {
-  const wrapperWidth = isSmallWindow ? '100%' : listWidth;
-
+const runHistoryListStyles = () => {
   return {
     wrapper: {
-      flex: listWidth ? 1 : 2,
-      width: wrapperWidth ?? undefined,
+      flex: 1,
+      width: '100%',
       minWidth: 0,
-      maxWidth: wrapperWidth ?? undefined,
+      maxWidth: '100%',
       display: 'flex',
       flexDirection: 'column',
       boxSizing: 'border-box',

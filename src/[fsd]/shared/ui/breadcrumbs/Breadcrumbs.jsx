@@ -10,8 +10,8 @@ import BreadcrumbItem from './BreadcrumbItem';
 import BreadcrumbMenuTrigger from './BreadcrumbMenuTrigger';
 
 const Breadcrumbs = memo(props => {
-  const { menus = {}, entityName } = props;
-  const trail = useBreadcrumbTrail({ entityName });
+  const { menus = {}, entityName, currentLabel } = props;
+  const trail = useBreadcrumbTrail({ entityName, currentLabel });
   const { search } = useLocation();
   const styles = breadcrumbsStyles();
 
