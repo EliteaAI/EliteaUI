@@ -40,9 +40,16 @@ const VALID_YAML = { valid: true, message: '' };
 const validateEditedYaml = (isPipeline, instructions) =>
   isPipeline && instructions !== undefined ? validatePipelineYaml(instructions) : VALID_YAML;
 
-const invalidInstructionsReason = (entityType, instructions, storedInstructions, yamlValidation) => {
+const invalidInstructionsReason = (
+  entityType,
+  instructions,
+  storedInstructions,
+  yamlValidation,
+  isPublic = false,
+) => {
   if (instructions === undefined || instructions === storedInstructions) return undefined;
-  if (entityType === COMPARE_ENTITY_TYPES.skill) {
+  // Skills, and the agent compared with a public version, cannot be saved without instructions
+  if (entityType === COMPARE_ENTITY_TYPES.skill || isPublic) {
     return instructions.trim() ? undefined : COMPARE_MESSAGES.blankInstructions;
   }
   return yamlValidation.valid ? undefined : COMPARE_MESSAGES.invalidPipelineYaml;
@@ -309,12 +316,14 @@ const CompareVersionsModal = memo(props => {
     leftEdits.instructions,
     leftData?.instructions,
     leftYamlValidation,
+    isPublic,
   );
   const rightInvalidReason = invalidInstructionsReason(
     entityType,
     rightEdits.instructions,
     rightData?.instructions,
     rightYamlValidation,
+    isPublic,
   );
 
   // Your own version has a header Save unless it is read only; a public version never has one

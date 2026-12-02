@@ -15,6 +15,7 @@ vi.mock('../steps', () => {
         data-testid={`stub-${name}`}
         data-empty-text={props.emptyText ?? ''}
         data-always-show-starters={String(Boolean(props.alwaysShowStarters))}
+        data-instructions-required={String(Boolean(props.instructionsRequired))}
         data-left-read-only={String(Boolean(props.leftReadOnly))}
         data-right-read-only={String(Boolean(props.rightReadOnly))}
         data-right-note={props.rightNote ?? ''}
@@ -570,6 +571,17 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-left-read-only', 'false');
     expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-right-read-only', 'true');
     expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'false');
+  });
+
+  it('blocks saving your version with empty instructions', async () => {
+    renderPublic();
+    await openWizard();
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save-reason', '');
+    fireEvent.click(screen.getByRole('button', { name: 'blank-instructions' }));
+    expect(screen.getByTestId('stub-instructions')).toHaveAttribute(
+      'data-header-save-reason',
+      'Instructions cannot be empty.',
+    );
   });
 
   it('makes both sides read only, without a Save, for a user who cannot edit the agent', async () => {
