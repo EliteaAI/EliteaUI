@@ -33,9 +33,10 @@ const getPublicVersionDetail = response => response?.version_details ?? response
 /**
  * Compare a version of a forked agent with a published version of the public agent it was forked from.
  *
- * Everything is read, nothing is saved. The public side is read from the catalog endpoint, which also serves the
- * copies of its sub-agents (they live in the public project and are not listed in the catalog) and keeps its toolkits
- * as definitions in the version meta.
+ * Nothing is saved here: the public side is only read, and the version of the forked agent is saved by the caller's
+ * save hook (`onLeftVersionLoaded` hands it the version just read). The public side is read from the catalog endpoint,
+ * which also serves the copies of its sub-agents (they live in the public project and are not listed in the catalog)
+ * and keeps its toolkits as definitions in the version meta.
  *
  * @param {object} options
  * @param {number|string} options.projectId the project of the forked agent
@@ -43,8 +44,16 @@ const getPublicVersionDetail = response => response?.version_details ?? response
  * @param {object} options.versionMeta the meta of the open version: it says which public agent it was forked from
  * @param {object[]} options.versions the versions of the forked agent
  * @param {boolean} options.open the dialog is open: the public versions are only requested then
+ * @param {Function} [options.onLeftVersionLoaded] called with the stored detail of the forked agent's version
  */
-export const useComparePublicAgentVersions = ({ projectId, applicationId, versionMeta, versions, open }) => {
+export const useComparePublicAgentVersions = ({
+  projectId,
+  applicationId,
+  versionMeta,
+  versions,
+  open,
+  onLeftVersionLoaded,
+}) => {
   const publicApplicationId = useMemo(
     () => findPublicParentApplicationId({ versionMeta, versions, publicProjectId: PUBLIC_PROJECT_ID }),
     [versionMeta, versions],
@@ -82,6 +91,7 @@ export const useComparePublicAgentVersions = ({ projectId, applicationId, versio
         ).unwrap(),
       ]);
       const rightDetail = getPublicVersionDetail(publicResponse);
+      onLeftVersionLoaded?.(leftDetail);
 
       const fetchLocalChild = buildLocalNestedFetcher(fetchLocalVersion, projectId);
 
@@ -126,6 +136,7 @@ export const useComparePublicAgentVersions = ({ projectId, applicationId, versio
       applicationId,
       fetchLocalVersion,
       fetchPublicApplication,
+      onLeftVersionLoaded,
       projectId,
       publicApplicationId,
       publicVersions,

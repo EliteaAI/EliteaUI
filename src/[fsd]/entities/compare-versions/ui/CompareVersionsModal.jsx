@@ -40,9 +40,16 @@ const VALID_YAML = { valid: true, message: '' };
 const validateEditedYaml = (isPipeline, instructions) =>
   isPipeline && instructions !== undefined ? validatePipelineYaml(instructions) : VALID_YAML;
 
-const invalidInstructionsReason = (entityType, instructions, storedInstructions, yamlValidation) => {
+const invalidInstructionsReason = (
+  entityType,
+  instructions,
+  storedInstructions,
+  yamlValidation,
+  isPublic = false,
+) => {
   if (instructions === undefined || instructions === storedInstructions) return undefined;
-  if (entityType === COMPARE_ENTITY_TYPES.skill) {
+  // Skills, and the agent compared with a public version, cannot be saved without instructions
+  if (entityType === COMPARE_ENTITY_TYPES.skill || isPublic) {
     return instructions.trim() ? undefined : COMPARE_MESSAGES.blankInstructions;
   }
   return yamlValidation.valid ? undefined : COMPARE_MESSAGES.invalidPipelineYaml;
@@ -82,6 +89,8 @@ const CompareVersionsModal = memo(props => {
     // "public": the right side is a published version of the public agent this agent was forked from (read only),
     // and the user picks which version of this agent to compare it with
     mode = COMPARE_MODES.versions,
+    // The user may change their own version (the left side); without it, both sides are read only
+    canEditLeft = true,
     publicVersions = [],
     isLoadingPublicVersions = false,
     publicLoadError = '',
@@ -119,6 +128,8 @@ const CompareVersionsModal = memo(props => {
     );
   }, [isPublic, entityType, nestedRows.length, hasFiles]);
   const isPipeline = entityType === COMPARE_ENTITY_TYPES.pipeline;
+  // Comparing with a public version, a user without edit rights can only read their own version too
+  const isLeftReadOnly = isPublic && !canEditLeft;
   const isLastStep = activeStepIndex === steps.length - 1;
   const leftSaveDisabledReason = isEditorDirty ? COMPARE_MESSAGES.editorDirtySave : undefined;
   // In public mode the user chooses the version of this agent; otherwise it is the open one
@@ -305,17 +316,20 @@ const CompareVersionsModal = memo(props => {
     leftEdits.instructions,
     leftData?.instructions,
     leftYamlValidation,
+    isPublic,
   );
   const rightInvalidReason = invalidInstructionsReason(
     entityType,
     rightEdits.instructions,
     rightData?.instructions,
     rightYamlValidation,
+    isPublic,
   );
 
+  // Your own version has a header Save unless it is read only; a public version never has one
   const leftHeaderSave = useMemo(
     () =>
-      isPublic
+      isLeftReadOnly
         ? undefined
         : {
             isDirty: isLeftDirty,
@@ -324,7 +338,7 @@ const CompareVersionsModal = memo(props => {
             onSave: () => handleSaveLeftField(toSavePayload(leftEdits)),
           },
     [
-      isPublic,
+      isLeftReadOnly,
       isLeftDirty,
       leftEdits,
       savingLeftKeys,
@@ -361,8 +375,9 @@ const CompareVersionsModal = memo(props => {
       rightEdits,
       onLeftEdit,
       onRightEdit,
-      // A public version can be read and copied from, but not changed
-      readOnly: isPublic,
+      // A public version can be read and copied from, but not changed. Your own version can be, with edit rights.
+      leftReadOnly: isLeftReadOnly,
+      rightReadOnly: isPublic,
     };
     const headerSaveProps = { leftHeaderSave, rightHeaderSave };
 

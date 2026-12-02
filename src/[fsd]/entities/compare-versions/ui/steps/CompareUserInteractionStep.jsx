@@ -20,8 +20,10 @@ const CompareUserInteractionStep = memo(props => {
     onRightEdit,
     // Pipelines always show the Chat Starters block; agents hide it when neither version has starters
     alwaysShowStarters = false,
-    // Comparing with a public version: both sides are shown to be read and copied from, not edited or saved
-    readOnly = false,
+    // Each side can be shown to be read and copied from only: the public version never changes, and a viewer
+    // cannot change their own version either
+    leftReadOnly = false,
+    rightReadOnly = false,
     leftHeaderSave,
     rightHeaderSave,
   } = props;
@@ -113,7 +115,7 @@ const CompareUserInteractionStep = memo(props => {
                 original={rightWelcome}
                 modified={leftWelcome}
                 mode="modified"
-                editable={!readOnly}
+                editable={!leftReadOnly}
                 onChange={handleLeftWelcomeChange}
               />
             </Box>
@@ -153,7 +155,7 @@ const CompareUserInteractionStep = memo(props => {
                           original={rVal ?? ''}
                           modified={lVal ?? ''}
                           mode="modified"
-                          editable={!readOnly}
+                          editable={!leftReadOnly}
                           onChange={val => handleLeftStarterChange(i, val)}
                         />
                       </Box>
@@ -199,7 +201,7 @@ const CompareUserInteractionStep = memo(props => {
                 original={leftWelcome}
                 modified={rightWelcome}
                 mode="modified"
-                editable={!readOnly}
+                editable={!rightReadOnly}
                 onChange={handleRightWelcomeChange}
               />
             </Box>
@@ -239,7 +241,7 @@ const CompareUserInteractionStep = memo(props => {
                           original={lVal ?? ''}
                           modified={rVal ?? ''}
                           mode="modified"
-                          editable={!readOnly}
+                          editable={!rightReadOnly}
                           onChange={val => handleRightStarterChange(i, val)}
                         />
                       </Box>

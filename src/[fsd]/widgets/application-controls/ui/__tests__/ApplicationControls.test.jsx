@@ -17,6 +17,7 @@ const { state, runHistoryArgs } = vi.hoisted(() => ({
     canUpdate: true,
     publicApplicationId: null,
     publicArgs: { current: null },
+    publicModalProps: { current: null },
   },
   runHistoryArgs: { current: null },
 }));
@@ -39,8 +40,11 @@ vi.mock('react-router-dom', () => ({
 vi.mock('@/[fsd]/entities/compare-versions', () => ({
   COMPARE_ENTITY_TYPES: { agent: 'agent', pipeline: 'pipeline' },
   COMPARE_MODES: { versions: 'versions', public: 'public' },
-  CompareVersionsModal: props =>
-    props.mode === 'public' ? <div data-testid="compare-public-modal" /> : null,
+  CompareVersionsModal: props => {
+    if (props.mode !== 'public') return null;
+    state.publicModalProps.current = props;
+    return <div data-testid="compare-public-modal" />;
+  },
 }));
 vi.mock('@/[fsd]/entities/schedule', () => ({
   buildScheduleFormLink: vi.fn(),
@@ -242,6 +246,7 @@ describe('ApplicationControls Compare to public version', () => {
     state.isPrivate = true;
     state.publicApplicationId = 12;
     state.publicArgs.current = null;
+    state.publicModalProps.current = null;
   });
   afterEach(() => {
     state.publicApplicationId = null;
@@ -282,6 +287,27 @@ describe('ApplicationControls Compare to public version', () => {
     fireEvent.click(screen.getByText('Compare to public version'));
     expect(state.publicArgs.current.open).toBe(true);
     expect(screen.getByTestId('compare-public-modal')).toBeInTheDocument();
+  });
+
+  it('lets the user save their own version, with the same guards as Compare versions', () => {
+    renderControls();
+    fireEvent.click(screen.getByText('Compare to public version'));
+    expect(state.publicModalProps.current).toMatchObject({
+      canEditLeft: true,
+      isEditorDirty: false,
+      leftVersionId: 3,
+    });
+    expect(state.publicModalProps.current).toHaveProperty('onSaveLeft');
+    expect(state.publicModalProps.current.onSaveRight).toBeUndefined();
+  });
+
+  it('keeps both sides read only for a user without edit rights', () => {
+    state.isPrivate = false;
+    state.canUpdate = false;
+    renderControls();
+    fireEvent.click(screen.getByText('Compare to public version'));
+    expect(state.publicModalProps.current.canEditLeft).toBe(false);
+    state.canUpdate = true;
   });
 
   it('tells the hook which agent and which version it is looking at', () => {

@@ -153,7 +153,10 @@ export const useCompareAgentVersions = ({
           setData(prev => ({ ...prev, ...fieldPayload }));
           toastSuccess(`Version "${versionName}" has been updated.`);
           if (side === 'left') {
-            savedLeftFieldsRef.current = { ...savedLeftFieldsRef.current, ...fieldPayload };
+            savedLeftFieldsRef.current = {
+              ...savedLeftFieldsRef.current,
+              [versionId]: { ...savedLeftFieldsRef.current[versionId], ...fieldPayload },
+            };
           }
         } catch {
           toastError('Failed to save. Please try again.');
@@ -171,43 +174,61 @@ export const useCompareAgentVersions = ({
     [updateAgentVersion, isPipeline, projectId, applicationId, toastSuccess, toastError],
   );
 
-  // Puts the fields saved to the open (left) version into the editor cache when the dialog closes
-  const flushLeftSaves = useCallback(() => {
-    const fields = savedLeftFieldsRef.current;
-    savedLeftFieldsRef.current = {};
-    if (Object.keys(fields).length === 0) return null;
-    // A new pipeline YAML brings its canvas: kept positions, new nodes placed, removed ones dropped
-    const withCanvas = (target, cached) => {
-      Object.entries(fields).forEach(([key, value]) => {
-        target[key] = value;
-      });
-      if (!isPipeline || fields.instructions === undefined) return;
-      const pipelineSettings = rebuildPipelineSettingsFromYaml(
-        fields.instructions,
-        cached?.pipeline_settings,
-      );
-      if (pipelineSettings) target.pipeline_settings = pipelineSettings;
-    };
-    const patchVersionDetails = draft => {
-      draft.version_details = draft.version_details ?? {};
-      withCanvas(draft.version_details, draft.version_details);
-    };
-    dispatch(
-      eliteaApi.util.updateQueryData('applicationDetails', { projectId, applicationId }, patchVersionDetails),
-    );
-    const leftVersionId = versionDetailsRef.current.left?.id;
-    if (isPipeline && leftVersionId) {
-      // The pipeline editors that read a single version build their YAML and flow from this entry
+  // For a comparison loaded elsewhere (a public version): the stored version of the agent that can be saved
+  const registerLeftVersionDetail = useCallback(detail => {
+    versionDetailsRef.current = { ...versionDetailsRef.current, left: detail };
+  }, []);
+
+  // Puts the fields saved to the open (left) version into the editor cache when the dialog closes.
+  // When the user can pick the version of this agent (public comparison), openVersionId says which one the editor
+  // shows: the fields saved to any other version are not put there.
+  const flushLeftSaves = useCallback(
+    openVersionId => {
+      const savedByVersion = savedLeftFieldsRef.current;
+      savedLeftFieldsRef.current = {};
+      const fields =
+        openVersionId === undefined
+          ? Object.assign({}, ...Object.values(savedByVersion))
+          : (savedByVersion[openVersionId] ?? {});
+      if (Object.keys(fields).length === 0) return null;
+      // A new pipeline YAML brings its canvas: kept positions, new nodes placed, removed ones dropped
+      const withCanvas = (target, cached) => {
+        Object.entries(fields).forEach(([key, value]) => {
+          target[key] = value;
+        });
+        if (!isPipeline || fields.instructions === undefined) return;
+        const pipelineSettings = rebuildPipelineSettingsFromYaml(
+          fields.instructions,
+          cached?.pipeline_settings,
+        );
+        if (pipelineSettings) target.pipeline_settings = pipelineSettings;
+      };
+      const patchVersionDetails = draft => {
+        draft.version_details = draft.version_details ?? {};
+        withCanvas(draft.version_details, draft.version_details);
+      };
       dispatch(
         eliteaApi.util.updateQueryData(
-          'getApplicationVersionDetail',
-          { projectId, applicationId, versionId: leftVersionId },
-          draft => withCanvas(draft, draft),
+          'applicationDetails',
+          { projectId, applicationId },
+          patchVersionDetails,
         ),
       );
-    }
-    return fields;
-  }, [dispatch, isPipeline, projectId, applicationId]);
+      const leftVersionId = openVersionId ?? versionDetailsRef.current.left?.id;
+      if (isPipeline && leftVersionId) {
+        // The pipeline editors that read a single version build their YAML and flow from this entry
+        dispatch(
+          eliteaApi.util.updateQueryData(
+            'getApplicationVersionDetail',
+            { projectId, applicationId, versionId: leftVersionId },
+            draft => withCanvas(draft, draft),
+          ),
+        );
+      }
+      return fields;
+    },
+    [dispatch, isPipeline, projectId, applicationId],
+  );
 
   const onSaveLeft = useCallback(
     args => saveVersion({ ...args, setSavingKeys: setSavingLeftKeys }),
@@ -227,5 +248,6 @@ export const useCompareAgentVersions = ({
     onSaveRight,
     resetSavingState,
     flushLeftSaves,
+    registerLeftVersionDetail,
   };
 };

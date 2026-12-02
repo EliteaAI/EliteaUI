@@ -348,3 +348,59 @@ describe('useCompareAgentVersions for agents with sub-agents', () => {
     expect(loaded.nestedRows).toBeUndefined();
   });
 });
+
+describe('useCompareAgentVersions with a version loaded by the public comparison', () => {
+  const MINE_OPEN = { ...LEFT, id: 1, name: 'base', instructions: 'open text' };
+  const MINE_OTHER = { ...LEFT, id: 3, name: 'v3', instructions: 'other text' };
+  const renderAgentHook = () => renderHook(() => useCompareAgentVersions({ projectId: 3, applicationId: 4 }));
+  const saveTo = (result, detail, fieldPayload) => {
+    act(() => result.current.registerLeftVersionDetail(detail));
+    return result.current.onSaveLeft({
+      versionId: detail.id,
+      versionName: detail.name,
+      data: { instructions: detail.instructions },
+      edits: {},
+      setEdits: vi.fn(),
+      setData: vi.fn(),
+      fieldPayload,
+    });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.updateVersion.mockImplementation(() => unwrapping({}));
+  });
+  afterEach(() => cleanup());
+
+  it('saves into the registered version, as the left side', async () => {
+    const { result } = renderAgentHook();
+    await act(async () => {
+      await saveTo(result, MINE_OPEN, { instructions: 'new text' });
+    });
+    expect(mocks.updateVersion.mock.calls[0][0]).toMatchObject({
+      projectId: 3,
+      applicationId: 4,
+      versionId: 1,
+      instructions: 'new text',
+    });
+    expect(result.current.flushLeftSaves(1)).toEqual({ instructions: 'new text' });
+  });
+
+  it('puts only what was saved to the open version into the editor', async () => {
+    const { result } = renderAgentHook();
+    await act(async () => {
+      await saveTo(result, MINE_OPEN, { instructions: 'for the open one' });
+      await saveTo(result, MINE_OTHER, { welcome_message: 'for another one' });
+    });
+    expect(result.current.flushLeftSaves(1)).toEqual({ instructions: 'for the open one' });
+  });
+
+  it('leaves the editor alone when only another version was saved', async () => {
+    const { result } = renderAgentHook();
+    await act(async () => {
+      await saveTo(result, MINE_OTHER, { welcome_message: 'for another one' });
+    });
+    expect(result.current.flushLeftSaves(1)).toBeNull();
+    expect(mocks.dispatch).not.toHaveBeenCalled();
+  });
+});
