@@ -40,9 +40,11 @@ const CREATED = {
   data: { oauth_app_id: 'app-1', oauth_discovery_endpoint: AUTHORITY, scopes: ['x'] },
 };
 
-const run = async (created, settings = SETTINGS) => {
+const SIGNED_IN = JSON.stringify([AUTHORITY, '', '', []]);
+
+const run = async (created, settings = SETTINGS, preSaveLogin = SIGNED_IN) => {
   const { result } = renderHook(() => useSaveLoginAfterCreate());
-  await act(() => result.current(created, settings));
+  await act(() => result.current(created, settings, preSaveLogin));
 };
 
 describe('useSaveLoginAfterCreate', () => {
@@ -68,6 +70,19 @@ describe('useSaveLoginAfterCreate', () => {
     mocks.getRefreshToken.mockReturnValue(null);
     await run(CREATED);
     expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+  });
+
+  it('ignores a browser token when nobody signed in on this form', async () => {
+    await run(CREATED, SETTINGS, null);
+    expect(mocks.getRefreshToken).not.toHaveBeenCalled();
+    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+    expect(mocks.moveToken).not.toHaveBeenCalled();
+  });
+
+  it('skips the login when the sign-in settings changed before Save', async () => {
+    await run(CREATED, { ...SETTINGS, client_id: 'another-app' });
+    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalled();
   });
 
   it('ignores types without a stored login', async () => {

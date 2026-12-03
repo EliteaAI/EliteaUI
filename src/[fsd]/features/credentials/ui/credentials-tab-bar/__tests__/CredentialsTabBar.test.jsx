@@ -58,10 +58,10 @@ const setShowValidation = vi.fn();
 const setValidationErrorMessages = vi.fn();
 const setApiError = vi.fn();
 
-const renderTabBar = ({ type, hasErrors = false }) =>
+const renderTabBar = ({ type, hasErrors = false, preSaveLogin }) =>
   render(
     <CredentialsTabBar
-      credentialDetails={{ type, settings: {} }}
+      credentialDetails={{ type, settings: {}, preSaveLogin }}
       onClearCredentialDetails={vi.fn()}
       configurationsAsSchema={[]}
       hasErrors={hasErrors}
@@ -149,10 +149,10 @@ describe('CredentialsTabBar save button', () => {
     routeParams = { credentialType: 'teams' };
     const created = { id: 42, uuid: 'uuid-42', project_id: 3, type: 'teams', data: {} };
     create.mockResolvedValue({ data: created });
-    renderTabBar({ type: 'teams' });
+    renderTabBar({ type: 'teams', preSaveLogin: 'signed-in' });
 
     await userEvent.click(saveButton());
 
-    await waitFor(() => expect(saveLoginAfterCreate).toHaveBeenCalledWith(created, {}));
+    await waitFor(() => expect(saveLoginAfterCreate).toHaveBeenCalledWith(created, {}, 'signed-in'));
   });
 });

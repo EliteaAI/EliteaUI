@@ -166,7 +166,11 @@ const CredentialTabBar = memo(props => {
             [GA_EVENT_PARAMS.CREDENTIALS_TYPE]: projectType === 'private' ? 'private' : 'project',
             [GA_EVENT_PARAMS.TOOLKIT_TYPE]: toolType || 'unknown',
           });
-          await saveLoginAfterCreate(result.data, credentialDetails?.settings);
+          await saveLoginAfterCreate(
+            result.data,
+            credentialDetails?.settings,
+            credentialDetails?.preSaveLogin,
+          );
         }
 
         formik.resetForm();
@@ -211,6 +215,7 @@ const CredentialTabBar = memo(props => {
     onEnableEditTitle,
     schemaProperties,
     credentialDetails?.settings,
+    credentialDetails?.preSaveLogin,
     setApiError,
     setValidationErrorMessages,
     setShowValidation,
