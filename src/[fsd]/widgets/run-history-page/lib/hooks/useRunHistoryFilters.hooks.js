@@ -13,6 +13,7 @@ import {
   COMPLEXITY_VALUES,
   EXECUTION_TYPE_PARAM,
   FILTER_PARAMS,
+  MAX_FILTER_VALUES,
   NOT_RECORDED_HINT,
   NOT_RECORDED_TITLE,
   NO_QUERY_PARAMS,
@@ -67,8 +68,12 @@ export const useRunHistoryFilters = ({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const eventValues = readList(searchParams, FILTER_PARAMS.trigger, isEvent);
-  // The list API takes a comma list of schedule_id, so schedules and webhooks can be combined
-  const scheduleIds = readList(searchParams, FILTER_PARAMS.schedule, isWholeNumber);
+  // The list API takes a comma list of schedule_id, so schedules and webhooks can be combined; it refuses more than
+  // MAX_FILTER_VALUES, so a longer link keeps its first ones
+  const scheduleIds = readList(searchParams, FILTER_PARAMS.schedule, isWholeNumber).slice(
+    0,
+    MAX_FILTER_VALUES,
+  );
   const versionIds = readList(searchParams, FILTER_PARAMS.version, isWholeNumber);
   const outcomes = readList(searchParams, FILTER_PARAMS.run_outcome, value => statusKeys.includes(value));
   // A linked tool is kept before its runs load
@@ -148,7 +153,10 @@ export const useRunHistoryFilters = ({
     [setSearchParams],
   );
 
-  const onScheduleChange = useCallback(values => setList(FILTER_PARAMS.schedule, values), [setList]);
+  const onScheduleChange = useCallback(
+    values => setList(FILTER_PARAMS.schedule, values.slice(0, MAX_FILTER_VALUES)),
+    [setList],
+  );
   const onOutcomeChange = useCallback(values => setList(FILTER_PARAMS.run_outcome, values), [setList]);
   const onVersionChange = useCallback(values => setList(FILTER_PARAMS.version, values), [setList]);
   const onToolChange = useCallback(values => setList(FILTER_PARAMS.tool, values), [setList]);
