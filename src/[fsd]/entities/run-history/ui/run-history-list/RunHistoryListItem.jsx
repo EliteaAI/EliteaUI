@@ -186,7 +186,9 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
       whiteSpace: 'nowrap',
       overflow: 'hidden',
 
-      '&:first-of-type': {
+      // Only the date cell, which is the first child. first-of-type also hit the second column once the date
+      // moved into the open button, and cut its left padding.
+      '&:first-child': {
         padding: 0,
       },
     },
@@ -239,6 +241,8 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
   }),
   openButton: {
     display: 'block',
+    // The button makes its text inline, which turns off the ellipsis and the overflow tooltip's measuring
+    '& .MuiTypography-root': { display: 'block' },
     width: '100%',
     minWidth: 0,
     overflow: 'hidden',
