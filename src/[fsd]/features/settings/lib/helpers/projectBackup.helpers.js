@@ -101,6 +101,19 @@ export const getRestoreWarningText = summary => {
   return parts.length ? `Restore completed. ${parts.join(' and ')} could not be restored.` : '';
 };
 
+export const getSkillFilesBackupSummaryText = summary => {
+  const missing = summary.missing_skill_files ? `, ${summary.missing_skill_files} cannot be read` : '';
+  return `${formatCount(summary.skill_files_count, 'attached file')}${missing} · ~${formatSize(summary.skill_files_size)}`;
+};
+
+export const getBackupWarningText = ({ missingAttachments, missingSkillFiles }) => {
+  const parts = [
+    missingAttachments ? `${missingAttachments} attachment file(s)` : '',
+    missingSkillFiles ? `${missingSkillFiles} skill attachment(s)` : '',
+  ].filter(Boolean);
+  return parts.length ? `Backup created. ${parts.join(' and ')} could not be included.` : '';
+};
+
 // A restore rewrites the project's chat templates and, with chats, everything the chat pages show
 export const getRestoreInvalidatedTags = (error, args, chatTemplatesTag) => {
   const { projectId, dryRun, inspect, restoreChats } = args || {};

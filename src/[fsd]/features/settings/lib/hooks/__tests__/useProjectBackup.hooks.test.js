@@ -42,4 +42,41 @@ describe('useProjectBackup', () => {
       includeSkillFiles: undefined,
     });
   });
+
+  it('warns after the backup about skill attachments it could not include', async () => {
+    const { result } = renderHook(() => useProjectBackup());
+
+    await act(() => result.current.doDownload({ chats: 'none', skillFiles: 'all', missingSkillFiles: 5 }));
+
+    expect(toast.toastWarning).toHaveBeenCalledWith(
+      'Backup created. 5 skill attachment(s) could not be included.',
+    );
+    expect(toast.toastInfo).not.toHaveBeenCalled();
+  });
+
+  it('names chat and skill attachments in one warning', async () => {
+    const { result } = renderHook(() => useProjectBackup());
+
+    await act(() =>
+      result.current.doDownload({
+        chats: 'with_attachments',
+        skillFiles: 'all',
+        missingAttachments: 2,
+        missingSkillFiles: 5,
+      }),
+    );
+
+    expect(toast.toastWarning).toHaveBeenCalledWith(
+      'Backup created. 2 attachment file(s) and 5 skill attachment(s) could not be included.',
+    );
+  });
+
+  it('does not warn about unreadable skill attachments the backup leaves out anyway', async () => {
+    const { result } = renderHook(() => useProjectBackup());
+
+    await act(() => result.current.doDownload({ chats: 'none', skillFiles: 'none', missingSkillFiles: 5 }));
+
+    expect(toast.toastWarning).not.toHaveBeenCalled();
+    expect(toast.toastInfo).toHaveBeenCalledWith('Backup downloaded.');
+  });
 });
