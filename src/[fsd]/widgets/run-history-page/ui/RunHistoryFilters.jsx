@@ -20,7 +20,8 @@ const FILTER_LABELS = {
   version: 'Version',
 };
 
-const ALL_ROW = { label: 'All', value: ALL_OPTION_VALUE };
+// The divider sets All apart from the options
+const ALL_ROW = { label: 'All', value: ALL_OPTION_VALUE, dividerAfter: true };
 
 const summaryOf = (values, options) => {
   if (!values.length) return 'All';

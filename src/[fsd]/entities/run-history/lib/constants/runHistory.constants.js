@@ -1,5 +1,8 @@
 import { RUN_STATUS_META } from '@/[fsd]/entities/schedule/lib/helpers/scheduleRuns.helpers';
 
+// Shown for "no value" on every Run History page
+export const NO_VALUE = '—';
+
 // Shared run statuses plus the index-only Partial and Stopped
 const SHARED_STATUS_KEYS = ['running', 'waiting_for_approval', 'success', 'failed', 'skipped', 'blocked'];
 const INDEX_ONLY_STATUS_STYLES = {

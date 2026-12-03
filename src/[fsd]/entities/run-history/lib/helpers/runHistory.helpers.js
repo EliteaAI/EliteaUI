@@ -1,5 +1,6 @@
 import { format, fromUnixTime } from 'date-fns';
 
+import { NO_VALUE } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
 import { toRunStatusLabel } from '@/[fsd]/entities/schedule/lib/helpers';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
 
@@ -9,22 +10,15 @@ export const RUN_FULL_TIMESTAMP_FORMAT = 'dd-MM-yyyy, hh:mm:ss a';
 // Usage is tagged with `run_id` / `eval_run_id` only from this date; older runs have nothing to show
 const RUN_ANALYTICS_AVAILABLE_FROM = Date.UTC(2026, 8, 30);
 
-// Date, Event, Version and Duration tracks; Event takes the leftover width
+// The §6 widths are minimums: spare width is shared by every column, and Event takes a slightly larger share
 const FIXED_TRACKS = {
   date: 'minmax(10rem, 1fr)',
-  event: 'minmax(7rem, 0.75fr)',
+  event: 'minmax(9rem, 1.5fr)',
   version: 'minmax(7rem, 1fr)',
-  duration: 'minmax(6rem, 1fr)',
+  duration: 'minmax(5.5rem, 1fr)',
 };
 
-// Minimum widths that fit each header label with its sort arrow
-const LABEL_MIN_WIDTH = {
-  schedule: '11rem',
-  status: '8.5rem',
-  complexity: '8rem',
-};
-
-const flexTrack = column => `minmax(${LABEL_MIN_WIDTH[column.id] ?? column.width}, 1fr)`;
+const flexTrack = column => `minmax(${column.width}, 1fr)`;
 
 // The list keeps 48 rem with the schedule and status columns; any further column adds exactly its own width
 const SCHEDULE_LIST_WIDTH_REM = 48;
@@ -174,24 +168,24 @@ const EXECUTION_TYPE_LABELS = new Map([
   ['webhook', 'Webhook'],
 ]);
 
-// A missing or unknown type (older runs) renders "-" and the row stays selectable. Older test runs were stored
+// A missing or unknown type (older runs) renders "—" and the row stays selectable. Older test runs were stored
 // as schedule_manual, so the run record's trigger still tells a test apart; a webhook test is its sample-body run
 const toEventLabel = row => {
   // Early webhook runs were stored as scheduled; their run record still says webhook
   if (row.schedule_run?.trigger === 'webhook') return EXECUTION_TYPE_LABELS.get('webhook');
-  if (row.schedule_run?.trigger !== 'test') return EXECUTION_TYPE_LABELS.get(row.execution_type) ?? '-';
+  if (row.schedule_run?.trigger !== 'test') return EXECUTION_TYPE_LABELS.get(row.execution_type) ?? NO_VALUE;
   return row.execution_type === 'webhook' ? 'Webhook (sample)' : 'Test';
 };
 
 export const toExecutionTypeRow = row => ({ ...row, event_label: toEventLabel(row) });
 
-// The Schedule and Status columns of Agent and Pipeline Run History; '-' when the row has no run record
+// The Schedule and Status columns of Agent and Pipeline Run History; "—" when the row has no run record
 export const SCHEDULE_RUN_COLUMNS = [
   {
     id: 'schedule',
     label: 'Schedule/Webhook',
     width: '10rem',
-    render: row => row.schedule_run?.schedule_name ?? '-',
+    render: row => row.schedule_run?.schedule_name ?? NO_VALUE,
   },
   {
     id: 'status',
@@ -200,7 +194,14 @@ export const SCHEDULE_RUN_COLUMNS = [
     // A schedule run keeps its own status; other rows use the server's run_status
     render: row => {
       const status = row.schedule_run?.status ?? row.run_status;
-      return status ? toRunStatusLabel(status) : '-';
+      return status ? toRunStatusLabel(status) : NO_VALUE;
     },
   },
 ];
+
+// The version name of a run; null when the entity has no versions, "—" when the run's version is gone
+export const getRunVersionName = (versions, versionId) => {
+  if (versions === null) return null;
+
+  return versions?.find(version => version.id === versionId)?.name ?? NO_VALUE;
+};

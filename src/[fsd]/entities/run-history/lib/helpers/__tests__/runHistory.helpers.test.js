@@ -221,10 +221,10 @@ describe('toExecutionTypeRow', () => {
     expect(toExecutionTypeRow({ execution_type: 'scheduled' }).event_label).toBe('Scheduled');
   });
 
-  it('shows "-" for a missing or unknown execution_type and keeps the row fields', () => {
-    expect(toExecutionTypeRow({ id: 2 })).toEqual({ id: 2, event_label: '-' });
-    expect(toExecutionTypeRow({ execution_type: 'bogus' }).event_label).toBe('-');
-    expect(toExecutionTypeRow({ execution_type: null }).event_label).toBe('-');
+  it('shows "—" for a missing or unknown execution_type and keeps the row fields', () => {
+    expect(toExecutionTypeRow({ id: 2 })).toEqual({ id: 2, event_label: '—' });
+    expect(toExecutionTypeRow({ execution_type: 'bogus' }).event_label).toBe('—');
+    expect(toExecutionTypeRow({ execution_type: null }).event_label).toBe('—');
   });
 });
 
@@ -235,23 +235,21 @@ describe('schedule runs in Agent and Pipeline Run History', () => {
     expect(toExecutionTypeRow({ ...row, schedule_run: { trigger: 'manual' } }).event_label).toBe('Manual');
   });
 
-  it('the Schedule and Status cells read the run record, or "-" without one', () => {
+  it('the Schedule and Status cells read the run record, or "—" without one', () => {
     const [schedule, status] = SCHEDULE_RUN_COLUMNS;
     const run = { schedule_run: { schedule_name: 'Daily digest', status: 'waiting_for_approval' } };
     expect([schedule.label, status.label]).toEqual(['Schedule/Webhook', 'Status']);
     expect([schedule.render(run), status.render(run)]).toEqual(['Daily digest', 'Awaiting approval']);
-    expect([schedule.render({ schedule_run: null }), status.render({})]).toEqual(['-', '-']);
+    expect([schedule.render({ schedule_run: null }), status.render({})]).toEqual(['—', '—']);
   });
 
-  it('extra columns are flexible, each with the minimum its label needs; without them the tracks stay fractional', () => {
-    // Each column grows to share the free width and keeps its label minimum (Schedule/Webhook is the widest)
-    const template = resolveRunHistoryColumns(false, true, SCHEDULE_RUN_COLUMNS);
-    expect(template).toBe(
-      'minmax(10rem, 1fr) minmax(7rem, 0.75fr) minmax(11rem, 1fr) minmax(8.5rem, 1fr) ' +
-        'minmax(7rem, 1fr) minmax(6rem, 1fr)',
+  it('every column keeps its §6 width as a minimum and shares spare width, Event taking a larger share', () => {
+    expect(resolveRunHistoryColumns(false, true, SCHEDULE_RUN_COLUMNS)).toBe(
+      'minmax(10rem, 1fr) minmax(9rem, 1.5fr) minmax(10rem, 1fr) minmax(9.5rem, 1fr) ' +
+        'minmax(7rem, 1fr) minmax(5.5rem, 1fr)',
     );
     expect(resolveRunHistoryColumns(true, true, SCHEDULE_RUN_COLUMNS)).toBe(
-      'minmax(10rem, 1fr) minmax(7rem, 0.75fr) minmax(11rem, 1fr) minmax(8.5rem, 1fr) ' + 'minmax(6rem, 1fr)',
+      'minmax(10rem, 1fr) minmax(9rem, 1.5fr) minmax(10rem, 1fr) minmax(9.5rem, 1fr) minmax(5.5rem, 1fr)',
     );
     expect(resolveRunHistoryColumns(false, true)).toBe('1.5fr 1.5fr 1.5fr 1fr');
   });

@@ -638,6 +638,31 @@ describe('RunHistoryContainer in-place run view (AC-13 to AC-15, AC-17)', () => 
     expect(screen.getByTestId('search').textContent).toContain(`history_run_id=${CONVERSATION_ID}`);
   });
 
+  it('names the run\'s version in the header, "—" when that version is gone', () => {
+    queryResult.data = {
+      rows: [
+        { ...CONVERSATION_ROWS[0], version_id: 7, version_name: null },
+        { ...CONVERSATION_ROWS[1], version_id: 8, version_name: null },
+      ],
+      total: 2,
+    };
+    renderContainer('', { openInPlace: true, versions: [{ id: 7, name: 'base' }] });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    expect(screen.getByTestId('run-history-run-meta')).toHaveTextContent('Versionbase');
+
+    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
+    expect(screen.getByTestId('run-history-run-meta')).toHaveTextContent('Version—');
+  });
+
+  it('shows no Version in the header when the entity has no versions', () => {
+    renderContainer('', { openInPlace: true, versions: null });
+
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    expect(screen.getByTestId('run-history-run-meta')).not.toHaveTextContent('Version');
+  });
+
   it('the open run is a named region with the run date', () => {
     renderContainer('', { openInPlace: true });
 
