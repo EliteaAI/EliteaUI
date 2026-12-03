@@ -1,27 +1,13 @@
-import { memo, useCallback } from 'react';
+import { memo } from 'react';
 
-import { Box, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
 
-import { Text } from '@/[fsd]/shared/ui';
-import SortArrows from '@/assets/sort_arrows.svg?react';
-
-const SORT_ARIA_SUFFIX = { asc: ', sorted ascending', desc: ', sorted descending' };
-const SORTED_HEADER_TOOLTIP = 'Sorted among loaded runs';
+import RunHistorySortableHeaderCell from './RunHistorySortableHeaderCell';
 
 const RunHistorySortableHeader = memo(props => {
   const { headerItems, sortConfig, onSort, gridTemplateColumns } = props;
 
   const styles = runHistorySortableHeaderStyles(gridTemplateColumns);
-
-  const handleKeyDown = useCallback(
-    (event, type) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-
-      event.preventDefault();
-      onSort(type);
-    },
-    [onSort],
-  );
 
   return (
     <Box
@@ -30,37 +16,16 @@ const RunHistorySortableHeader = memo(props => {
     >
       {headerItems.map((headerItem, index) => {
         const isSortable = headerItem.sortable !== false;
-        const isActive = sortConfig.type === headerItem.type;
 
         return (
-          <Tooltip
+          <RunHistorySortableHeaderCell
             key={`header-${index}`}
-            title={isSortable && isActive ? SORTED_HEADER_TOOLTIP : ''}
-            placement="top"
-          >
-            <Box
-              {...(isSortable && {
-                role: 'button',
-                tabIndex: 0,
-                'aria-label': `Sort by ${headerItem.label}${isActive ? (SORT_ARIA_SUFFIX[sortConfig.direction] ?? '') : ''}`,
-                onKeyDown: event => handleKeyDown(event, headerItem.type),
-              })}
-              onClick={isSortable ? () => onSort(headerItem.type) : undefined}
-              sx={[
-                styles.sortableHeader(isActive, sortConfig.direction === 'desc'),
-                !isSortable && styles.plainHeader,
-              ]}
-            >
-              {isSortable && <SortArrows />}
-              <Text.EllipsisTypography
-                variant="labelMedium"
-                color="text.secondary"
-                sx={styles.label}
-              >
-                {headerItem.label}
-              </Text.EllipsisTypography>
-            </Box>
-          </Tooltip>
+            label={headerItem.label}
+            isSortable={isSortable}
+            isSorted={isSortable && sortConfig.type === headerItem.type}
+            direction={sortConfig.direction}
+            onSort={() => onSort(headerItem.type)}
+          />
         );
       })}
     </Box>
@@ -115,29 +80,6 @@ const runHistorySortableHeaderStyles = gridTemplateColumns => ({
       ':last-of-type': { borderRight: 'none' },
     },
   }),
-  label: {
-    minWidth: 0,
-    flex: '1 1 auto',
-  },
-  sortableHeader: (isActive, isDescending) => ({
-    opacity: isActive ? 1 : 0.7,
-
-    '&:focus-visible': ({ palette }) => ({
-      outline: `0.125rem solid ${palette.primary.main}`,
-      outlineOffset: '-0.125rem',
-      borderRadius: '0.25rem',
-    }),
-
-    '& svg': {
-      transform: isActive && isDescending ? 'rotate(180deg)' : 'rotate(0deg)',
-      transition: 'transform 0.2s ease',
-    },
-  }),
-  // No sort, so no pointer cursor
-  plainHeader: {
-    // '&&' beats the header's `div` rule, which sets the pointer on every cell
-    '&&': { cursor: 'default' },
-  },
 });
 
 export default RunHistorySortableHeader;

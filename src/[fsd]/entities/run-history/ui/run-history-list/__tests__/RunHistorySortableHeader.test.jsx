@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, createTheme } from '@mui/material';
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import RunHistorySortableHeader from '../RunHistorySortableHeader';
 
@@ -42,7 +42,7 @@ describe('RunHistorySortableHeader', () => {
     });
   });
 
-  it('says "Sorted among loaded runs" on the sorted header only', () => {
+  const renderSortedHeader = () =>
     render(
       <ThemeProvider theme={theme}>
         <RunHistorySortableHeader
@@ -58,10 +58,29 @@ describe('RunHistorySortableHeader', () => {
       </ThemeProvider>,
     );
 
-    const tipped = screen.getAllByLabelText('Sorted among loaded runs');
+  it('says "Sorted among loaded runs" in one tooltip on the sorted header only', async () => {
+    renderSortedHeader();
 
-    expect(tipped).toHaveLength(1);
-    expect(tipped[0]).toHaveTextContent('Duration');
+    fireEvent.mouseOver(screen.getByText('Duration'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Sorted among loaded runs');
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+
+    fireEvent.mouseLeave(screen.getByText('Duration'));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+    fireEvent.mouseOver(screen.getByText('Date'));
+    await new Promise(resolve => setTimeout(resolve, 150));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the column name as the cell name, and gives the sort note as its description', async () => {
+    renderSortedHeader();
+
+    fireEvent.mouseOver(screen.getByText('Duration'));
+    await screen.findByRole('tooltip');
+
+    const cell = screen.getByRole('button', { name: 'Sort by Duration, sorted descending' });
+    expect(cell).toHaveAccessibleDescription('Sorted among loaded runs');
   });
 });
 
