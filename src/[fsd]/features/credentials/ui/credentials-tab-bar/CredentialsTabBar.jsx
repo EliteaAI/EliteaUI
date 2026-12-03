@@ -13,6 +13,7 @@ import {
   CredentialHelpers,
   LlmModelFormHelpers,
 } from '@/[fsd]/features/credentials/lib/helpers';
+import { useSaveLoginAfterCreate } from '@/[fsd]/features/credentials/lib/hooks';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
 import { useFormDirtyExcluding, useProjectType, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
@@ -125,6 +126,7 @@ const CredentialTabBar = memo(props => {
   );
 
   const isFormDirtyExcluding = useFormDirtyExcluding();
+  const saveLoginAfterCreate = useSaveLoginAfterCreate();
 
   const isLoading = useMemo(() => isCreateLoading || isUpdateLoading, [isCreateLoading, isUpdateLoading]);
   const isNewLlmModel = isLlmModel && !isEditing;
@@ -164,6 +166,7 @@ const CredentialTabBar = memo(props => {
             [GA_EVENT_PARAMS.CREDENTIALS_TYPE]: projectType === 'private' ? 'private' : 'project',
             [GA_EVENT_PARAMS.TOOLKIT_TYPE]: toolType || 'unknown',
           });
+          await saveLoginAfterCreate(result.data, credentialDetails?.settings);
         }
 
         formik.resetForm();
@@ -204,6 +207,7 @@ const CredentialTabBar = memo(props => {
     projectType,
     toolType,
     navigateBack,
+    saveLoginAfterCreate,
     onEnableEditTitle,
     schemaProperties,
     credentialDetails?.settings,

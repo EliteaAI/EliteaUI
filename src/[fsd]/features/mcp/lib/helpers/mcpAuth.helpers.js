@@ -601,6 +601,20 @@ export const logout = (serverUrl, toolkitType) => {
   saveTokens(tokens);
 };
 
+// A sign-in made before the credential existed is keyed by authority only; re-key it to the saved credential
+export const moveToken = (fromKey, toKey) => {
+  const tokens = loadTokens();
+  const from = getStorageKey({ serverUrl: fromKey });
+  const to = getStorageKey({ serverUrl: toKey });
+  if (!from || !to || from === to || !tokens[from]) return false;
+  tokens[to] = tokens[from];
+  delete tokens[from];
+  saveTokens(tokens);
+  notifyTokenRemoval(from);
+  notifyTokenUpsert(to, tokens[to]);
+  return true;
+};
+
 // =============================================================================
 // Refresh Queue Management
 // =============================================================================
