@@ -42,6 +42,7 @@ const BaseEditor = memo(props => {
     setIsDirty,
     onClose,
     title,
+    titleField,
     subtitle,
     onDiscard,
     saveButton,
@@ -127,6 +128,7 @@ const BaseEditor = memo(props => {
           />
           <EditorHeader
             title={title}
+            titleField={titleField}
             subtitle={subtitle}
             onCancel={handleCancel}
             onDiscard={handleDiscard}

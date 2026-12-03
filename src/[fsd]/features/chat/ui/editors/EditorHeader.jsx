@@ -28,6 +28,7 @@ import useIsPipelineYamlCodeDirty from '@/pages/Pipelines/useIsPipelineYamlCodeD
 const EditorHeader = memo(props => {
   const {
     title,
+    titleField,
     subtitle,
     onCancel,
     onDiscard,
@@ -42,7 +43,7 @@ const EditorHeader = memo(props => {
 
   const theme = useTheme();
   const { discardApplicationChanges } = useDiscardApplicationChanges(onDiscard);
-  const { dirty: isFormDirty } = useFormikContext();
+  const { dirty: isFormDirty, values } = useFormikContext();
   const isYamlCodeDirty = useIsPipelineYamlCodeDirty();
 
   return (
@@ -68,7 +69,7 @@ const EditorHeader = memo(props => {
             sx={styles.title}
             data-testid={titleTestId}
           >
-            {title}
+            {titleField ? values[titleField] : title}
           </Typography>
           {subtitle && (
             <Typography
