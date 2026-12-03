@@ -47,6 +47,7 @@ export * as CustomThemeCacheHelpers from './customThemeCache.helpers';
 export * as DurationHelpers from './duration.helpers';
 export * from './isNewItem.helpers';
 export * as PipelineLayoutHelpers from './pipelineLayout.helpers';
+export * as PipelineNodeIdHelpers from './pipelineNodeIds.helpers';
 export * from './catalogCard.helpers';
 export * from './scrollbar.helpers';
 export * from './contextStrategy.helpers';

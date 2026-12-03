@@ -2,6 +2,7 @@
 import YAML from 'js-yaml';
 import { describe, expect, it, vi } from 'vitest';
 
+import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import { renderHook } from '@testing-library/react';
 
 import useSavePipeline from '../useSavePipeline';
@@ -32,7 +33,7 @@ const saveYamlCodeFor = yamlCode => {
     pipelineEditor: { nodes: [], edges: [] },
     active: { yamlCode, yamlJsonObject: baseline, initState: {} },
   };
-  return renderHook(() => useSavePipeline()).result.current.yamlCode;
+  return renderHook(() => useSavePipeline()).result.current;
 };
 
 describe('useSavePipeline', () => {
@@ -42,7 +43,7 @@ describe('useSavePipeline', () => {
       nodes: [{ ...baseline.nodes[0], id: 'Node A renamed' }, baseline.nodes[1]],
     });
 
-    const saved = YAML.load(saveYamlCodeFor(renamed));
+    const saved = YAML.load(saveYamlCodeFor(renamed).yamlCode);
 
     expect(saved.entry_point).toBe('Node A renamed');
     expect(saved.nodes[1].routes).toEqual({
@@ -55,6 +56,20 @@ describe('useSavePipeline', () => {
   it('saves the YAML text as it is when no node was renamed', () => {
     const code = `# keep this comment\n${YAML.dump(baseline)}`;
 
-    expect(saveYamlCodeFor(code)).toBe(code);
+    expect(saveYamlCodeFor(code).yamlCode).toBe(code);
+    expect(saveYamlCodeFor(code).duplicateNodeError).toBe('');
+  });
+
+  // #7877: renaming Summarize to Classify in the YAML view keeps both nodes named Classify
+  it('reports a node renamed to the name of another node, which is not treated as a rename', () => {
+    const duplicated = YAML.dump({
+      ...baseline,
+      nodes: [{ ...baseline.nodes[0], id: 'Review' }, baseline.nodes[1]],
+    });
+
+    const { yamlCode, duplicateNodeError } = saveYamlCodeFor(duplicated);
+
+    expect(yamlCode).toBe(duplicated);
+    expect(duplicateNodeError).toBe(PipelineNodeIdHelpers.getDuplicateNodeIdMessage('Review'));
   });
 });
