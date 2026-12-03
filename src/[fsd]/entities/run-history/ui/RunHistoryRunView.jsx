@@ -7,7 +7,7 @@ import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
 import AnalyticsIcon from '@/assets/analytics-icon.svg?react';
 import ArrowLeftIcon from '@/assets/arrow-left-icon.svg?react';
 import ArrowRightIcon from '@/assets/arrow-right-icon.svg?react';
-import CloseIcon from '@/components/Icons/CloseIcon';
+import CloseIcon from '@/assets/close-icon.svg?react';
 
 import RunMenu from './RunMenu';
 import RunStatusCell from './run-history-list/RunStatusCell';
@@ -103,7 +103,12 @@ const RunHistoryRunView = memo(props => {
               variant={BUTTON_VARIANTS.secondary}
               aria-label="back to run history"
               onClick={onCloseRun}
-              startIcon={<CloseIcon sx={styles.iconClose} />}
+              startIcon={
+                <Box
+                  component={CloseIcon}
+                  sx={styles.closeIcon}
+                />
+              }
             />
           </Box>
         </Box>
@@ -222,6 +227,10 @@ const runHistoryRunViewStyles = () => ({
     fontSize: '1.25rem',
     width: '1.25rem',
     height: '1.25rem',
+  },
+  closeIcon: {
+    width: '0.75rem',
+    height: '0.75rem',
   },
 });
 
