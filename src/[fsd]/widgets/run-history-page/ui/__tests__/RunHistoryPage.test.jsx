@@ -438,7 +438,7 @@ describe('RunHistoryPage schedule filter and links', () => {
     expect(scheduleColumn.render({ schedule_run: { schedule_id: 9, schedule_name: 'Hidden' } })).toBe(
       'Hidden',
     );
-    expect(scheduleColumn.render({ schedule_run: null })).toBe('-');
+    expect(scheduleColumn.render({ schedule_run: null })).toBe('—');
     render(
       <ThemeProvider theme={LIGHT_THEME}>
         <MemoryRouter>
@@ -450,8 +450,10 @@ describe('RunHistoryPage schedule filter and links', () => {
       'href',
       '/agents/all/127/schedules/4?viewMode=owner',
     );
-    // a cut name shows in full on hover
-    expect(screen.getByRole('link', { name: 'Daily digest' })).toHaveAttribute('title', 'Daily digest');
+    // a cut name shows in full in the cell's tooltip, so the link carries no browser title as well
+    expect(scheduleColumn.tooltip({ schedule_run: { schedule_name: 'Daily digest' } })).toBe('Daily digest');
+    expect(scheduleColumn.tooltip({ schedule_run: null })).toBe('');
+    expect(screen.getByRole('link', { name: 'Daily digest' })).not.toHaveAttribute('title');
     // the theme link (MUI Link), not the browser default blue
     expect(screen.getByRole('link', { name: 'Daily digest' })).toHaveClass('MuiLink-root');
     // the app link colour, not the brand colour (4.5:1 for small text)
@@ -697,7 +699,7 @@ describe('RunHistoryPage schedule filter and links', () => {
     // The Schedule/Webhook column is always drawn for an agent; a row without a schedule shows a hyphen
     const scheduleColumn = containerProps.current.extraColumns.find(column => column.id === 'schedule');
     expect(scheduleColumn).toBeDefined();
-    expect(scheduleColumn.render({ schedule_run: null })).toBe('-');
+    expect(scheduleColumn.render({ schedule_run: null })).toBe('—');
     // The page still asks for the agent's schedules, so a run that has one can link its name
     expect(scheduleList.args).toMatchObject({ entityType: 'agent', skip: false });
   });
@@ -716,14 +718,14 @@ describe('RunHistoryPage status column', () => {
     expect(screen.getByTestId('run-status-cell')).toHaveTextContent('Failed');
   });
 
-  it('shows a hyphen when the row has neither a schedule run nor a run_status', () => {
+  it('shows a dash when the row has neither a schedule run nor a run_status', () => {
     renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
 
     const statusColumn = containerProps.current.extraColumns.find(column => column.id === 'status');
     render(<>{statusColumn.render({ schedule_run: null, run_status: null })}</>);
 
     expect(screen.queryByTestId('run-status-cell')).not.toBeInTheDocument();
-    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 });
 

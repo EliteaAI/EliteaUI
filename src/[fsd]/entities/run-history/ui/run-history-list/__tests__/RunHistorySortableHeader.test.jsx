@@ -41,6 +41,28 @@ describe('RunHistorySortableHeader', () => {
       borderWidth: '0.0625rem',
     });
   });
+
+  it('says "Sorted among loaded runs" on the sorted header only', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <RunHistorySortableHeader
+          headerItems={[
+            { label: 'Date', type: 'date' },
+            { label: 'Duration', type: 'duration' },
+            { label: 'Schedule', type: 'schedule', sortable: false },
+          ]}
+          sortConfig={{ type: 'duration', direction: 'desc' }}
+          onSort={vi.fn()}
+          gridTemplateColumns="1fr 1fr 1fr"
+        />
+      </ThemeProvider>,
+    );
+
+    const tipped = screen.getAllByLabelText('Sorted among loaded runs');
+
+    expect(tipped).toHaveLength(1);
+    expect(tipped[0]).toHaveTextContent('Duration');
+  });
 });
 
 describe('RunHistorySortableHeader keyboard access', () => {

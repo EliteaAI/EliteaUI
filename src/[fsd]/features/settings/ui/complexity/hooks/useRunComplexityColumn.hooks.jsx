@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 
 import { Box, Tooltip, Typography } from '@mui/material';
 
+import { NO_VALUE } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
 import { parseRunTimestamp } from '@/[fsd]/entities/run-history/lib/helpers';
 import { analyticsApi } from '@/[fsd]/features/settings/api/analyticsApi';
 import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
@@ -97,7 +98,7 @@ export const useRunComplexityColumn = ({ entityId, rows }) => {
       // Short header so the chip column stays narrow; the full name shows on hover
       label: 'Complexity',
       title: 'Complexity',
-      width: '5.5rem',
+      width: '7.5rem',
       // Unscored runs sort last
       sortValue: row => {
         const run = byConversation.get(row.uuid);
@@ -123,7 +124,7 @@ export const useRunComplexityColumn = ({ entityId, rows }) => {
                 sx={unscoredSx}
                 data-testid={pending ? 'run-complexity-pending' : 'run-complexity-not-scored'}
               >
-                {pending ? 'Pending' : '-'}
+                {pending ? 'Scoring…' : NO_VALUE}
               </Typography>
             </Tooltip>
           );

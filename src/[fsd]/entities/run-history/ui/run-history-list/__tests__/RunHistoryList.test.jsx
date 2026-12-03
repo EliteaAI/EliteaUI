@@ -94,7 +94,7 @@ describe('RunHistoryList event column rows', () => {
     expect(rowTexts()).toEqual(['Schedule', 'Chat']);
   });
 
-  it('shows "-" and keeps a row without an event selectable', () => {
+  it('shows "—" and keeps a row without an event selectable', () => {
     const onSelect = vi.fn();
 
     renderList({
@@ -104,7 +104,7 @@ describe('RunHistoryList event column rows', () => {
 
     const row = screen.getByTestId('run-history-list-item');
 
-    expect(rowTexts()).toEqual(['-']);
+    expect(rowTexts()).toEqual(['—']);
 
     fireEvent.click(row);
 

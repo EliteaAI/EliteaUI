@@ -1,11 +1,12 @@
 import { memo, useCallback } from 'react';
 
-import { Box } from '@mui/material';
+import { Box, Tooltip } from '@mui/material';
 
 import { Text } from '@/[fsd]/shared/ui';
 import SortArrows from '@/assets/sort_arrows.svg?react';
 
 const SORT_ARIA_SUFFIX = { asc: ', sorted ascending', desc: ', sorted descending' };
+const SORTED_HEADER_TOOLTIP = 'Sorted among loaded runs';
 
 const RunHistorySortableHeader = memo(props => {
   const { headerItems, sortConfig, onSort, gridTemplateColumns } = props;
@@ -32,29 +33,34 @@ const RunHistorySortableHeader = memo(props => {
         const isActive = sortConfig.type === headerItem.type;
 
         return (
-          <Box
+          <Tooltip
             key={`header-${index}`}
-            {...(isSortable && {
-              role: 'button',
-              tabIndex: 0,
-              'aria-label': `Sort by ${headerItem.label}${isActive ? (SORT_ARIA_SUFFIX[sortConfig.direction] ?? '') : ''}`,
-              onKeyDown: event => handleKeyDown(event, headerItem.type),
-            })}
-            onClick={isSortable ? () => onSort(headerItem.type) : undefined}
-            sx={[
-              styles.sortableHeader(isActive, sortConfig.direction === 'desc'),
-              !isSortable && styles.plainHeader,
-            ]}
+            title={isSortable && isActive ? SORTED_HEADER_TOOLTIP : ''}
+            placement="top"
           >
-            {isSortable && <SortArrows />}
-            <Text.EllipsisTypography
-              variant="labelMedium"
-              color="text.secondary"
-              sx={styles.label}
+            <Box
+              {...(isSortable && {
+                role: 'button',
+                tabIndex: 0,
+                'aria-label': `Sort by ${headerItem.label}${isActive ? (SORT_ARIA_SUFFIX[sortConfig.direction] ?? '') : ''}`,
+                onKeyDown: event => handleKeyDown(event, headerItem.type),
+              })}
+              onClick={isSortable ? () => onSort(headerItem.type) : undefined}
+              sx={[
+                styles.sortableHeader(isActive, sortConfig.direction === 'desc'),
+                !isSortable && styles.plainHeader,
+              ]}
             >
-              {headerItem.label}
-            </Text.EllipsisTypography>
-          </Box>
+              {isSortable && <SortArrows />}
+              <Text.EllipsisTypography
+                variant="labelMedium"
+                color="text.secondary"
+                sx={styles.label}
+              >
+                {headerItem.label}
+              </Text.EllipsisTypography>
+            </Box>
+          </Tooltip>
         );
       })}
     </Box>
