@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { act, renderHook } from '@testing-library/react';
+
+import { useSaveLoginAfterCreate } from '../useSaveLoginAfterCreate.hooks';
+
+// #7869: Login before the first Save left the token in the browser only. These tests pin that the
+// first create follows up with a PUT carrying refresh_token, then re-keys the browser token.
+const mocks = vi.hoisted(() => ({
+  getRefreshToken: vi.fn(),
+  moveToken: vi.fn(),
+  logout: vi.fn(),
+  updateConfiguration: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock('@/api/configurations', () => ({
+  useUpdateConfigurationMutation: () => [mocks.updateConfiguration],
+}));
+vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
+  StoredLoginHelpers: await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers'),
+}));
+vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
+  McpAuthHelpers: {
+    getRefreshToken: mocks.getRefreshToken,
+    moveToken: mocks.moveToken,
+    logout: mocks.logout,
+  },
+}));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
+
+const AUTHORITY = 'https://login.microsoftonline.com/tenant-1';
+const SETTINGS = { oauth_discovery_endpoint: AUTHORITY };
+const CREATED = {
+  id: 42,
+  uuid: 'uuid-42',
+  project_id: 3,
+  type: 'teams',
+  data: { oauth_app_id: 'app-1', oauth_discovery_endpoint: AUTHORITY, scopes: ['x'] },
+};
+
+const run = async (created, settings = SETTINGS) => {
+  const { result } = renderHook(() => useSaveLoginAfterCreate());
+  await act(() => result.current(created, settings));
+};
+
+describe('useSaveLoginAfterCreate', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getRefreshToken.mockReturnValue('rt-browser');
+    mocks.updateConfiguration.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+  });
+
+  it('stores the pre-save login on the new credential and re-keys the browser token', async () => {
+    await run(CREATED);
+
+    expect(mocks.getRefreshToken).toHaveBeenCalledWith(AUTHORITY);
+    expect(mocks.updateConfiguration).toHaveBeenCalledWith({
+      projectId: 3,
+      configId: 42,
+      body: { data: { ...CREATED.data, refresh_token: 'rt-browser' } },
+    });
+    expect(mocks.moveToken).toHaveBeenCalledWith(AUTHORITY, `uuid-42:${AUTHORITY}`);
+  });
+
+  it('does nothing when there was no sign-in before Save', async () => {
+    mocks.getRefreshToken.mockReturnValue(null);
+    await run(CREATED);
+    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+  });
+
+  it('ignores types without a stored login', async () => {
+    await run({ ...CREATED, type: 'github' });
+    expect(mocks.getRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('drops the orphan browser token and warns when the login save fails', async () => {
+    mocks.updateConfiguration.mockReturnValue({
+      unwrap: () =>
+        Promise.reject({ data: { error: 'Only project admins can log in or out on a team credential' } }),
+    });
+    await run(CREATED);
+
+    expect(mocks.moveToken).not.toHaveBeenCalled();
+    expect(mocks.logout).toHaveBeenCalledWith(AUTHORITY);
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'Only project admins can log in or out on a team credential',
+    );
+  });
+});
