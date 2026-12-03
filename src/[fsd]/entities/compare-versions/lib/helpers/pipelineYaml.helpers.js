@@ -1,5 +1,7 @@
 import YAML from 'js-yaml';
 
+import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
+
 export const YAML_ERRORS = {
   empty: 'YAML is empty. A pipeline needs at least `nodes`.',
   notMapping: 'YAML is not valid: the pipeline must be a mapping of keys and values.',
@@ -12,8 +14,8 @@ const isPlainObject = value => value !== null && typeof value === 'object' && !A
 const syntaxError = error => YAML_ERRORS.syntax((error?.mark?.line ?? 0) + 1);
 
 /**
- * The client mirror of the backend rule (`validate_yaml_from_str`): one YAML document that parses to a
- * mapping. Missing `nodes` or duplicate node ids are accepted, as the backend accepts them.
+ * One YAML document that parses to a mapping (the backend rule, `validate_yaml_from_str`), with no two
+ * nodes sharing an id, since the canvas can't show them apart. Missing `nodes` is accepted.
  * @returns {{ valid: boolean, message: string }}
  */
 export const validatePipelineYaml = text => {
@@ -32,6 +34,9 @@ export const validatePipelineYaml = text => {
     return { valid: false, message: YAML_ERRORS.empty };
   }
   if (!isPlainObject(documents[0])) return { valid: false, message: YAML_ERRORS.notMapping };
+
+  const duplicateNodeError = PipelineNodeIdHelpers.getDuplicateNodeIdError(documents[0].nodes);
+  if (duplicateNodeError) return { valid: false, message: duplicateNodeError };
 
   return { valid: true, message: '' };
 };
