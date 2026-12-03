@@ -1,6 +1,7 @@
 import { deepClone } from '@mui/x-data-grid/internals';
 
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { isNullOrUndefined } from '@/common/utils';
 import { ToolTypes } from '@/pages/Applications/Components/Tools/consts';
 
@@ -241,6 +242,7 @@ export const getDefaultInputMappingOfTool = (
   selectedToolkit,
   dynamicArgsSchemas = {},
   isSchemaResolved = false,
+  mcpSchemas = {},
 ) => {
   if (selectedToolkit?.type === ToolTypes.application.value) {
     const { mapping, mappingInfo, defaultValues } = createApplicationMapping(
@@ -253,7 +255,9 @@ export const getDefaultInputMappingOfTool = (
   // For Remote MCP tools, extract args_schema from available_mcp_tools
   let schemaForTool =
     dynamicArgsSchemas?.[selectedTool] ||
-    toolkitSchemas?.[selectedToolkit?.type]?.properties?.selected_tools?.args_schemas?.[selectedTool];
+    getToolkitSchema(selectedToolkit, toolkitSchemas, mcpSchemas)?.properties?.selected_tools?.args_schemas?.[
+      selectedTool
+    ];
 
   // Check if this is a Remote MCP tool with available_mcp_tools
   if (
@@ -338,6 +342,7 @@ export const getRequiredInputsAndTooltips = (
   selectedTool,
   selectedToolkit,
   dynamicArgsSchemas = {},
+  mcpSchemas = {},
 ) => {
   if (selectedToolkit?.type === ToolTypes.application.value) {
     const tooltips = createApplicationTooltips(selectedToolkit);
@@ -346,7 +351,9 @@ export const getRequiredInputsAndTooltips = (
 
   let schemaForTool =
     dynamicArgsSchemas?.[selectedTool] ||
-    toolkitTypes?.[selectedToolkit?.type]?.properties?.selected_tools?.args_schemas?.[selectedTool] ||
+    getToolkitSchema(selectedToolkit, toolkitTypes, mcpSchemas)?.properties?.selected_tools?.args_schemas?.[
+      selectedTool
+    ] ||
     {};
 
   // For Remote MCP tools, extract args_schema from available_mcp_tools

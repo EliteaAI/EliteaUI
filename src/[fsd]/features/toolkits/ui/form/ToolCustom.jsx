@@ -1,11 +1,14 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 
+import { useSelector } from 'react-redux';
+
 import { Box, FormControl, FormHelperText, IconButton, Typography } from '@mui/material';
 
 import StyledTooltip from '@/ComponentsLib/Tooltip';
 import { ConfigurationTitlesConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { ToolCustomHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useToolkitNameProp } from '@/[fsd]/features/toolkits/lib/hooks';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useLanguageLinter, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Field } from '@/[fsd]/shared/ui';
 import { handleCopy, isNullOrUndefined } from '@/common/utils';
@@ -27,7 +30,11 @@ const ToolCustom = memo(props => {
   } = props;
 
   const styles = toolCustomStyles();
-  const { toolkitNameProp, schemaOfTools, nameIsRequired } = useToolkitNameProp(editToolDetail?.type);
+  const { toolkitNameProp, schemaOfTools, nameIsRequired } = useToolkitNameProp(
+    editToolDetail?.type,
+    editToolDetail?.meta,
+  );
+  const mcpSchemas = useSelector(state => state.applications.mcpSchemas);
   const [originalJsonString] = useState(
     toolkitNameProp
       ? JSON.stringify(
@@ -77,12 +84,14 @@ const ToolCustom = memo(props => {
             name,
             description,
             type,
+            meta: editToolDetail.meta,
             ...JSON.parse(jsonString),
           }
         : {
             index: editToolDetail.index,
             id: editToolDetail.id,
             type,
+            meta: editToolDetail.meta,
             ...JSON.parse(jsonString),
           };
       if (!obj.settings) {
@@ -91,7 +100,7 @@ const ToolCustom = memo(props => {
         if (nameIsRequired && !obj.name?.trim()) {
           setError('name is required');
         } else {
-          const realSchema = schemaOfTools[obj.type];
+          const realSchema = getToolkitSchema(obj, schemaOfTools, mcpSchemas);
           if (realSchema) {
             const { isValid, errorMessage } = ToolCustomHelpers.validationSettings(
               obj.settings,

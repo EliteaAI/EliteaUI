@@ -25,6 +25,8 @@ export {
 };
 
 export {
+  getToolkitSchema,
+  isLocalMcpToolkit,
   isMcpToolkitType,
   isMcpToolkit,
   isRemoteMcpToolkitType,

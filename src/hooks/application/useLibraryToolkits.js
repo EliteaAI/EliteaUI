@@ -5,7 +5,7 @@ import { useTheme } from '@mui/material';
 import { useSetRefetchDetails } from '@/[fsd]/entities/application-tab-bar/lib/hooks';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentMCPSchemas, useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
-import { resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isLocalMcpToolkit, resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId, useSortQueryParamsFromUrl, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useApplicationDetailsQuery } from '@/api/applications';
 import { useToolkitAssociateMutation, useToolkitsListQuery } from '@/api/toolkits.js';
@@ -61,6 +61,7 @@ export const useAssociateToolkit = ({ applicationId, versionId, onSelectToolkit,
                 online: toolkit.online,
                 meta: {
                   mcp,
+                  ...(isLocalMcpToolkit(toolkit) ? { local_mcp: true } : {}),
                 },
                 author: toolkit.author || {},
                 author_id: toolkit.author?.id,
@@ -91,6 +92,7 @@ export const useAssociateToolkit = ({ applicationId, versionId, onSelectToolkit,
                       online: toolkit.online,
                       meta: {
                         mcp,
+                        ...(isLocalMcpToolkit(toolkit) ? { local_mcp: true } : {}),
                       },
                       author: toolkit.author || {},
                       author_id: toolkit.author?.id,
@@ -267,7 +269,7 @@ export const useLibraryToolkits = (
 
 export const useGetToolkitIconMeta = () => {
   const theme = useTheme();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
 
   const getToolkitIconMeta = useCallback(
     (toolkit, isMCP) => {
@@ -282,12 +284,12 @@ export const useGetToolkitIconMeta = () => {
       // Get icon component based on toolkit type
       return {
         component: getToolIconByType(toolkitType, theme, {
-          toolSchema: resolveToolkitSchemaByType(toolkitType, toolkitSchemas),
+          toolSchema: getToolkitSchema({ type: toolkitType, meta: toolkit.meta }, toolkitSchemas, mcpSchemas),
           isMCP: isMCP && toolkitType === 'mcp',
         }),
       };
     },
-    [theme, toolkitSchemas],
+    [theme, toolkitSchemas, mcpSchemas],
   );
 
   return getToolkitIconMeta;

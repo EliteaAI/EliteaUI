@@ -13,6 +13,7 @@ import { ToolkitForm as ToolkitFormUI } from '@/[fsd]/features/toolkits';
 import { LegacyOpenApiMigration } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useToolkitsDetailsQuery } from '@/api/toolkits';
 import { PUBLIC_PROJECT_ID } from '@/common/constants';
@@ -135,7 +136,9 @@ const ToolkitEditor = memo(props => {
   const isPublic = toolkit?.entity_meta?.project_id === PUBLIC_PROJECT_ID;
   const hasPublicProjectAccess = usePublicProjectAccessCheck();
   // Ensure toolkit schemas are loaded
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas({
+    isMCP: isMCP && editToolDetail?.type !== 'mcp',
+  });
 
   // Only fetch details when the editor is visible and we have required IDs (and not in creation mode)
   const { data: toolkitDetails, error } = useToolkitsDetailsQuery(
@@ -196,7 +199,11 @@ const ToolkitEditor = memo(props => {
       }
       const toolType = editToolDetail?.type;
       if (toolType) {
-        const schema = toolkitSchemas?.[toolType];
+        const schema = getToolkitSchema(
+          { type: toolType, meta: editToolDetail?.meta },
+          toolkitSchemas,
+          mcpSchemas,
+        );
         const label = schema?.metadata?.label || schema?.title || formatTitleFromSnakeCase(toolType);
         return getToolkitNameFromType(label, isMCP);
       }
@@ -209,17 +216,23 @@ const ToolkitEditor = memo(props => {
     toolkit?.name,
     isCreating,
     editToolDetail?.type,
+    editToolDetail?.meta,
     toolkitSchemas,
+    mcpSchemas,
     isMCP,
   ]);
 
   // Get the tool schema from the toolkit schemas
   const toolSchema = useMemo(() => {
     if (editToolDetail?.type && toolkitSchemas) {
-      return toolkitSchemas[editToolDetail.type];
+      return getToolkitSchema(
+        { type: editToolDetail.type, meta: editToolDetail.meta },
+        toolkitSchemas,
+        mcpSchemas,
+      );
     }
     return null;
-  }, [editToolDetail?.type, toolkitSchemas]);
+  }, [editToolDetail?.type, editToolDetail?.meta, toolkitSchemas, mcpSchemas]);
 
   // Custom callback that updates local state (like EditToolkit)
   const handleChangeToolDetail = useCallback(newDetail => {

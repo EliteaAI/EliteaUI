@@ -5,7 +5,7 @@ import { useFormikContext } from 'formik';
 import * as FlowEditorHelpers from '@/[fsd]/features/pipelines/flow-editor/lib/helpers/flowEditor.helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits';
 import { FlowEditorContext } from '@/[fsd]/shared/lib/context';
-import { isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useToolkitAvailableToolsQuery } from '@/api/toolkits.js';
 
@@ -14,7 +14,7 @@ import { useGetToolkitNameFromSchema } from './useGetToolkitNameFromSchema.hooks
 
 export const useFunctionInputMapping = ({ id, isMCP }) => {
   const { setYamlJsonObject, yamlJsonObject } = useContext(FlowEditorContext);
-  const { toolkitSchemas: toolkitTypes } = useGetCurrentToolkitSchemas({ isMCP });
+  const { toolkitSchemas: toolkitTypes, mcpSchemas } = useGetCurrentToolkitSchemas({ isMCP });
   const projectId = useSelectedProjectId();
   const yamlNode = useMemo(
     () => yamlJsonObject.nodes?.find(node => node.id === id),
@@ -69,9 +69,11 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
   }, [selectedToolkit?.settings?.available_mcp_tools]);
 
   const staticArgsSchemasKeys = useMemo(() => {
-    const argsSchemas = toolkitTypes?.[selectedToolkit?.type]?.properties?.selected_tools?.args_schemas || {};
+    const argsSchemas =
+      getToolkitSchema(selectedToolkit, toolkitTypes, mcpSchemas)?.properties?.selected_tools?.args_schemas ||
+      {};
     return Object.keys(argsSchemas);
-  }, [selectedToolkit?.type, toolkitTypes]);
+  }, [selectedToolkit, toolkitTypes, mcpSchemas]);
 
   const shouldFetchDynamicSchemas = useMemo(() => {
     if (!projectId) return false;
@@ -120,6 +122,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
       selectedToolkit,
       selectedToolkit?.type !== 'mcp' ? dynamicArgsSchemas : mcpArgsSchemas,
       isSchemaResolved,
+      mcpSchemas,
     );
 
     setInputMappings(mapping);
@@ -159,6 +162,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
     dynamicArgsSchemas,
     mcpArgsSchemas,
     toolkitTypes,
+    mcpSchemas,
     selectedTool,
     selectedToolkit,
     requiredInputs,
@@ -171,9 +175,10 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
       selectedTool,
       selectedToolkit,
       dynamicArgsSchemas,
+      mcpSchemas,
     );
     setRequiredInputs(required);
-  }, [dynamicArgsSchemas, selectedTool, selectedToolkit, toolkitTypes]);
+  }, [dynamicArgsSchemas, selectedTool, selectedToolkit, toolkitTypes, mcpSchemas]);
 
   const onChangeTool = useCallback(
     newValue => {
@@ -186,6 +191,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
           selectedToolkit,
           argsSchemas,
           isSchemaResolved,
+          mcpSchemas,
         );
         FlowEditorHelpers.batchUpdateYamlNode(
           id,
@@ -214,6 +220,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
       selectedToolkit,
       setYamlJsonObject,
       toolkitTypes,
+      mcpSchemas,
       yamlJsonObject,
       yamlNode?.input_mapping,
       isSchemaResolved,
@@ -265,6 +272,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
 
   return {
     toolkitTypes,
+    mcpSchemas,
     onChangeTool,
     onChangeMapping,
     requiredInputs,

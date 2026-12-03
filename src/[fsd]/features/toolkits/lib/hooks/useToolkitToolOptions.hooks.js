@@ -3,14 +3,16 @@ import { useMemo } from 'react';
 import { useFormikContext } from 'formik';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks/useGetCurrentToolkitSchemas.hooks';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useToolkitAvailableToolsQuery } from '@/api/toolkits.js';
 
 export const useToolkitToolOptions = ({ toolkitId }) => {
   const { values } = useFormikContext();
   const projectId = useSelectedProjectId();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
-  const selectedToolsSchema = toolkitSchemas?.[values?.type]?.properties?.selected_tools;
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
+  const selectedToolsSchema = getToolkitSchema(values, toolkitSchemas, mcpSchemas)?.properties
+    ?.selected_tools;
 
   const schemaToolNames = useMemo(() => {
     const argsSchemasKeys = Object.keys(selectedToolsSchema?.args_schemas || {});

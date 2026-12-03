@@ -5,7 +5,7 @@ import { useTheme } from '@mui/material';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { DropdownConstants } from '@/[fsd]/shared/lib/constants';
-import { isMcpToolkit, resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { EntityIcon } from '@/[fsd]/shared/ui/icon';
 import { useToolkitsListQuery } from '@/api/toolkits';
@@ -24,7 +24,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
   const projectId = useSelectedProjectId();
   const theme = useTheme();
   const isMcpVisible = useIsMcpVisible();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
   const [isLoadingMoreToolkit, setIsLoadingMoreToolkit] = useState(false);
   const [isLoadingMoreMCP, setIsLoadingMoreMCP] = useState(false);
 
@@ -267,7 +267,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
             imageStyle={entityImageStyle}
             icon={{
               component: getToolIconByType(toolkit.type, theme, {
-                toolSchema: resolveToolkitSchemaByType(toolkit.type, toolkitSchemas),
+                toolSchema: getToolkitSchema(toolkit, toolkitSchemas, mcpSchemas),
               }),
             }}
             editable={false}
@@ -276,7 +276,16 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
         ),
       };
     });
-  }, [toolkitsData?.rows, projectId, theme, entityIconSx, entityImageStyle, isMcpVisible, toolkitSchemas]);
+  }, [
+    toolkitsData?.rows,
+    projectId,
+    theme,
+    entityIconSx,
+    entityImageStyle,
+    isMcpVisible,
+    toolkitSchemas,
+    mcpSchemas,
+  ]);
 
   // Transform MCPs data for dropdown display (combine regular + public)
   const mcpMenuItems = useMemo(() => {
@@ -301,7 +310,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
             imageStyle={entityImageStyle}
             icon={{
               component: getToolIconByType(mcp.type, theme, {
-                toolSchema: resolveToolkitSchemaByType(mcp.type, toolkitSchemas),
+                toolSchema: getToolkitSchema(mcp, toolkitSchemas, mcpSchemas),
                 isMCP: mcp.type === 'mcp',
               }),
             }}
@@ -311,7 +320,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
         ),
       };
     });
-  }, [mcpsData?.rows, projectId, theme, entityIconSx, entityImageStyle, toolkitSchemas]);
+  }, [mcpsData?.rows, projectId, theme, entityIconSx, entityImageStyle, toolkitSchemas, mcpSchemas]);
 
   // Refresh callback functions - wrapped in useCallback with query state guards
   const refreshAgents = useCallback(async () => {

@@ -33,3 +33,17 @@ export const resolveToolkitSchemaByType = (type, toolkitSchemas = {}) => {
   );
   return key ? toolkitSchemas[key] : undefined;
 };
+
+const isLegacyLocalMcpMeta = meta =>
+  meta?.mcp === true &&
+  Array.isArray(meta.categories) &&
+  meta.categories.length === 1 &&
+  meta.categories[0] === 'MCP';
+
+export const isLocalMcpToolkit = toolkit =>
+  toolkit?.meta?.local_mcp === true || isLegacyLocalMcpMeta(toolkit?.meta);
+
+export const getToolkitSchema = (toolkit, toolkitSchemas, mcpSchemas) =>
+  isLocalMcpToolkit(toolkit)
+    ? mcpSchemas?.[toolkit.type]
+    : resolveToolkitSchemaByType(toolkit?.type, toolkitSchemas || {});

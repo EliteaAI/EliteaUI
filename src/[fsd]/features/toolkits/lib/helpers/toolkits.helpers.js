@@ -3,7 +3,7 @@ import { CredentialNameHelpers } from '@/[fsd]/features/credentials';
 import { IndexesToolsEnum } from '@/[fsd]/features/toolkits/indexes/lib/constants';
 import { McpConstants } from '@/[fsd]/features/toolkits/lib/constants';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
-import { resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isLocalMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { BLOCKED_TOOLKITS } from '@/common/constants';
 import { getToolIconByType } from '@/common/toolkitUtils';
 import { ToolTypes } from '@/pages/Applications/Components/Tools/consts';
@@ -304,9 +304,9 @@ export const getToolkitDisplayName = toolkit => {
   );
 };
 
-export const genToolkitName = (toolkit, schemaOfTools) => {
+export const genToolkitName = (toolkit, schemaOfTools, mcpSchemas) => {
   // console.warn('If this function ever runs - ask why and fix it.', toolkit)
-  const schema = schemaOfTools[toolkit.type] || {};
+  const schema = getToolkitSchema(toolkit, schemaOfTools, mcpSchemas) || {};
   const [key] = Object.entries(schema.properties || {}).find(([, value]) => value.toolkit_name) || [];
 
   if (key)
@@ -336,8 +336,8 @@ export const prettifyToolkitConversation = messages =>
     }),
   }));
 
-export const getToolkitIcon = (toolkit, theme, toolkitSchemas, isMCP) => {
-  const typeInfo = resolveToolkitSchemaByType(toolkit.type, toolkitSchemas);
+export const getToolkitIcon = (toolkit, theme, toolkitSchemas, isMCP, mcpSchemas) => {
+  const typeInfo = getToolkitSchema(toolkit, toolkitSchemas, mcpSchemas);
   // Toolkits from an AppAll context carry meta.application === true.
   // When the type has no dedicated icon, fall back to ApplicationToolkitIcon instead of BuildIcon.
   const isAppAll = toolkit.meta?.application === true;
@@ -370,17 +370,18 @@ export const isIndexingSupportedBySchema = schema => {
   return Array.isArray(schemaTools) && schemaTools.some(tool => INDEX_TOOLS.includes(tool));
 };
 
-export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP) => {
+export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP, mcpSchemas) => {
   if (!toolkits) return toolkits;
 
   // Use a Map for better performance with large datasets
   const typeCache = new Map();
 
   const enhancedToolkits = toolkits.map(toolkit => {
-    let cachedIconData = typeCache.get(toolkit.type);
+    const cacheKey = `${toolkit.type}:${isLocalMcpToolkit(toolkit)}`;
+    let cachedIconData = typeCache.get(cacheKey);
 
     if (!cachedIconData) {
-      const { iconComponent, label } = getToolkitIcon(toolkit, theme, toolkitSchemas, isMCP);
+      const { iconComponent, label } = getToolkitIcon(toolkit, theme, toolkitSchemas, isMCP, mcpSchemas);
       cachedIconData = {
         iconComponent,
         label,
@@ -396,9 +397,10 @@ export const enhanceToolkitData = (toolkits, toolkitSchemas, theme, isMCP) => {
           alt: `${label} icon`,
           type: 'component',
         },
-        supportsIndexing: !isMCP && isIndexingSupportedBySchema(toolkitSchemas?.[toolkit.type]),
+        supportsIndexing:
+          !isMCP && isIndexingSupportedBySchema(getToolkitSchema(toolkit, toolkitSchemas, mcpSchemas)),
       };
-      typeCache.set(toolkit.type, cachedIconData);
+      typeCache.set(cacheKey, cachedIconData);
     }
 
     return {

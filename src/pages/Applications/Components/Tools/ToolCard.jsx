@@ -169,8 +169,8 @@ const ToolCard = memo(props => {
     if (tool?.type === 'application') {
       return [];
     }
-    return getSelectedTools(tool?.type);
-  }, [getSelectedTools, tool?.type]);
+    return getSelectedTools(tool?.type, tool?.meta);
+  }, [getSelectedTools, tool?.type, tool?.meta]);
 
   const someToolsAreUnavailable = useMemo(
     () =>
