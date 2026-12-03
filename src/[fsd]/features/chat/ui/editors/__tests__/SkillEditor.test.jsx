@@ -194,9 +194,10 @@ describe('SkillEditor save', () => {
 
     await act(async () => captured.onSaved(savedVersion({}), true));
 
-    const [saved, hasBeenChanged] = onChangeSkillSettings.mock.calls[0];
+    const [saved, hasBeenChanged, options] = onChangeSkillSettings.mock.calls[0];
     expect(hasBeenChanged).toBe(true);
     expect(saved.entity_settings).toEqual({ version_id: 8, llm_settings: undefined });
+    expect(options).toEqual({ persist: true });
   });
 
   it('keeps the chat model when the saved version model did not change', async () => {
@@ -226,10 +227,11 @@ describe('SkillEditor save', () => {
 
     await act(async () => captured.onSaved(savedVersion({}), false));
 
-    const [saved, hasBeenChanged] = onChangeSkillSettings.mock.calls[0];
+    const [saved, hasBeenChanged, options] = onChangeSkillSettings.mock.calls[0];
     expect(hasBeenChanged).toBe(true);
     expect(saved.meta).toEqual({ name: 'style-demo' });
     expect(saved.entity_settings).toEqual({ version_id: 8 });
+    expect(options).toEqual({ persist: false });
   });
 
   it('hides the skill from the ~ menu once user-invocable: false is saved', async () => {
@@ -281,9 +283,10 @@ describe('SkillEditor save', () => {
     await act(async () => captured.onSaved(savedVersion({ 'user-invocable': false }), true));
 
     expect(onChangeSkillSettings).toHaveBeenCalledTimes(1);
-    const [saved] = onChangeSkillSettings.mock.calls[0];
+    const [saved, , options] = onChangeSkillSettings.mock.calls[0];
     expect(saved.entity_settings).toEqual({ version_id: 8, llm_settings: undefined });
     expect(saved.meta).toEqual({ name: 'style-demo', user_invocable: false });
+    expect(options).toEqual({ persist: true });
   });
 
   it('keeps the flags of the version the chat runs when another version was saved', async () => {

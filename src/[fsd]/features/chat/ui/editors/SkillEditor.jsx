@@ -130,6 +130,7 @@ const SkillEditor = memo(props => {
           ? { ...participant, meta: withSkillVersionMeta(skill.meta, savedVersion) }
           : participant,
         true,
+        { persist: dropsChatModel },
       );
     },
     [onChangeSkillSettings, skill],
