@@ -1751,7 +1751,13 @@ export const useChatSocket = ({
         case SocketMessageType.AgentEntityCreated: {
           const entityPayload = response_metadata || {};
           if (entityPayload.entity_type && entityPayload.entity_name) {
-            msg.created_entities = [...(msg.created_entities || []), entityPayload];
+            // (#7815) a repeat for the same entity replaces its chip; the callback still reloads its open editor
+            const isSameEntity = e =>
+              e.entity_type === entityPayload.entity_type && e.entity_id === entityPayload.entity_id;
+            const existing = msg.created_entities || [];
+            msg.created_entities = existing.some(isSameEntity)
+              ? existing.map(e => (isSameEntity(e) ? entityPayload : e))
+              : [...existing, entityPayload];
             onEntityCreatedRef.current?.(entityPayload);
           }
           break;
