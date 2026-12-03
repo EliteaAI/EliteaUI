@@ -99,6 +99,9 @@ const RunHistoryContainer = memo(props => {
   const openedRunId = useRef(null);
   // Set once the open run's id is in the URL; a later URL without it means Back
   const openedRunWritten = useRef(false);
+  const listColumnRef = useRef(null);
+  const lastOpenRunId = useRef(null);
+  const wasRunOpen = useRef(false);
   const [mergedData, setMergedData] = useState();
 
   const [fetchRunList, { data, isLoading, isFetching, isUninitialized, isError, error }] =
@@ -312,6 +315,22 @@ const RunHistoryContainer = memo(props => {
   const openRunIndex = navigableRows.findIndex(historyRow => historyRow.id === selectedHistoryItem);
   const showInPlaceRun = openInPlace && selectedHistoryItem !== null && openRunIndex >= 0;
 
+  // Closing the run puts focus back on the row of that run, so a keyboard user continues where they were
+  useEffect(() => {
+    if (showInPlaceRun) {
+      lastOpenRunId.current = selectedHistoryItem;
+      wasRunOpen.current = true;
+      return;
+    }
+    if (!wasRunOpen.current) return;
+
+    wasRunOpen.current = false;
+    const rows = listColumnRef.current?.querySelectorAll('[data-run-id]') ?? [];
+    Array.from(rows)
+      .find(row => row.dataset.runId === String(lastOpenRunId.current))
+      ?.focus();
+  }, [showInPlaceRun, selectedHistoryItem]);
+
   const handlePrevious = () => handleHistoryItemSelect(navigableRows[openRunIndex - 1].id, { replace: true });
   const handleNext = () => handleHistoryItemSelect(navigableRows[openRunIndex + 1].id, { replace: true });
 
@@ -362,6 +381,7 @@ const RunHistoryContainer = memo(props => {
         ]}
       >
         <Box
+          ref={listColumnRef}
           data-testid="run-history-list-column"
           sx={styles.historyList}
         >
