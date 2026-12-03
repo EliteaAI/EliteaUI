@@ -97,8 +97,6 @@ const RunHistoryContainer = memo(props => {
   const [page, setPage] = useState(0);
   const [selectedHistoryItem, setSelectedHistoryItem] = useState(null);
   const handledSharedRunId = useRef(null);
-  // The id of a missing run the reader was told about, so one link gives one toast
-  const toastedMissingRunId = useRef(null);
   const openedRunId = useRef(null);
   // Set once the open run's id is in the URL; a later URL without it means Back
   const openedRunWritten = useRef(false);
@@ -135,11 +133,12 @@ const RunHistoryContainer = memo(props => {
       const isConversationId = /^\d+$/.test(historyRunId);
       const listIsComplete = allConversations.length >= (data?.total ?? 0);
 
-      if (isConversationId && !listIsComplete) return { selection: Number(historyRunId) };
+      // The side panel fetches a conversation of an unloaded page by id; a run opened in place needs its row
+      if (!openInPlace && isConversationId && !listIsComplete) return { selection: Number(historyRunId) };
 
       return { selection: null, unavailableMessage: RUN_NOT_IN_LIST_TEXT };
     },
-    [allConversations, data],
+    [allConversations, data, openInPlace],
   );
 
   useEffect(() => {
@@ -157,7 +156,6 @@ const RunHistoryContainer = memo(props => {
     }
 
     // An id written by opening a run in place is not a shared link
-    if (!historyRunId) toastedMissingRunId.current = null;
     if (!historyRunId && openedRunId.current === null) handledSharedRunId.current = null;
 
     // No run opens on its own; only a shared link selects one
@@ -171,10 +169,7 @@ const RunHistoryContainer = memo(props => {
     const { selection, unavailableMessage } = resolveSharedRun(sharedRow, historyRunId);
 
     handledSharedRunId.current = historyRunId;
-    if (unavailableMessage && toastedMissingRunId.current !== historyRunId) {
-      toastedMissingRunId.current = historyRunId;
-      toastInfo(unavailableMessage);
-    }
+    if (unavailableMessage) toastInfo(unavailableMessage);
 
     setSelectedHistoryItem(selection);
 
