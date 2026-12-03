@@ -21,6 +21,7 @@ const { ParticipantEntityTypes } = ParticipantEntityConstants;
 const NO_ADDITIONAL_ROWS = [];
 const NO_QUERY_PARAMS = {};
 
+const RUN_NOT_IN_LIST_TEXT = 'That run is not in this list.';
 const COMPLEXITY_UNAVAILABLE_TEXT =
   'Complexity labels are not available right now, so this filter cannot be applied.';
 const COMPLEXITY_TRUNCATED_TEXT =
@@ -127,6 +128,7 @@ const RunHistoryContainer = memo(props => {
   const runsStillArriving =
     isUninitialized || isLoading || isFetching || additionalRowsLoading || !conversationsSettled;
 
+  // A run the list does not hold opens nothing: the table shows and the reader is told
   const resolveSharedRun = useCallback(
     (sharedRow, historyRunId) => {
       if (sharedRow) return { selection: sharedRow.id };
@@ -134,16 +136,12 @@ const RunHistoryContainer = memo(props => {
       const isConversationId = /^\d+$/.test(historyRunId);
       const listIsComplete = allConversations.length >= (data?.total ?? 0);
 
-      if (isConversationId && !listIsComplete) return { selection: Number(historyRunId) };
+      // The side panel fetches a conversation of an unloaded page by id; a run opened in place needs its row
+      if (!openInPlace && isConversationId && !listIsComplete) return { selection: Number(historyRunId) };
 
-      return {
-        selection: historyRows[0]?.id ?? null,
-        unavailableMessage: historyRows.length
-          ? 'That run is not in this list. Showing the most recent run instead.'
-          : 'That run is no longer available.',
-      };
+      return { selection: null, unavailableMessage: RUN_NOT_IN_LIST_TEXT };
     },
-    [allConversations, data, historyRows],
+    [allConversations, data, openInPlace],
   );
 
   useEffect(() => {
@@ -177,10 +175,19 @@ const RunHistoryContainer = memo(props => {
     if (unavailableMessage) toastInfo(unavailableMessage);
 
     setSelectedHistoryItem(selection);
+
+    // A run opened in place keeps its id, so the address can be shared again
+    if (openInPlace && selection !== null) {
+      openedRunId.current = String(selection);
+      openedRunWritten.current = true;
+      return;
+    }
+
     setSearchParams(
       params => {
-        params.delete(SearchParams.HistoryRunId);
-        return params;
+        const next = new URLSearchParams(params);
+        next.delete(SearchParams.HistoryRunId);
+        return next;
       },
       { replace: true },
     );
@@ -192,6 +199,7 @@ const RunHistoryContainer = memo(props => {
     runsStillArriving,
     resolveSharedRun,
     toastInfo,
+    openInPlace,
   ]);
 
   const loadRunList = useCallback(() => {
