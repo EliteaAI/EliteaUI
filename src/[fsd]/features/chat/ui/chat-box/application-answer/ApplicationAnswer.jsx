@@ -7,7 +7,7 @@ import { useApplicationAnswerState } from '@/[fsd]/features/chat/lib/hooks/useAp
 import { ChatContinue, GeneratedEntityChip } from '@/[fsd]/features/chat/ui';
 import { BasicAccordion } from '@/[fsd]/shared/ui/accordion';
 import Markdown, { UntrustedMarkdownBoundary } from '@/[fsd]/shared/ui/markdown';
-import { ChatParticipantType, TOOL_ACTION_TYPES } from '@/common/constants.js';
+import { ChatParticipantType } from '@/common/constants.js';
 import ApplicationThinkView from '@/components/Chat/ApplicationThinkView';
 import EditingPlaceholder from '@/components/Chat/EditingPlaceholder';
 import { Answer, UserMessageContainer } from '@/components/Chat/StyledComponents';
@@ -89,6 +89,7 @@ const ApplicationAnswer = memo(
       filteredToolActions,
       swarmChildActions,
       nonSwarmChildActions,
+      thoughtDurationActions,
       isEditing,
       isProcessing,
       visibleHitlInterrupts,
@@ -183,7 +184,7 @@ const ApplicationAnswer = memo(
             {nonSwarmChildActions?.length > 0 && (
               <ApplicationThinkView
                 actions={[...nonSwarmChildActions]}
-                originalActions={toolActions.filter(a => a.type !== TOOL_ACTION_TYPES.SwarmChild)}
+                originalActions={thoughtDurationActions}
                 isStreaming={isProcessing}
                 tools={tools}
                 subAgentTypeByName={subAgentTypeByName}
