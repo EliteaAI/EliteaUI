@@ -144,6 +144,7 @@ vi.mock('@/[fsd]/shared/ui', async () => ({
       value,
       onValueChange,
       customRenderValue,
+      customRenderOption,
       withSearch,
       label,
       'data-testid': testId,
@@ -168,13 +169,14 @@ vi.mock('@/[fsd]/shared/ui', async () => ({
                       type="checkbox"
                       data-testid={option.testId}
                       checked={checked}
+                      disabled={option.disabled}
                       onChange={() =>
                         onValueChange(
                           checked ? value.filter(v => v !== option.value) : [...value, option.value],
                         )
                       }
                     />
-                    {option.label}
+                    {customRenderOption ? customRenderOption(option) : option.label}
                   </label>
                 );
               })}
@@ -319,6 +321,83 @@ describe('RunHistoryPage schedule filter and links', () => {
     openFilter('schedule');
     tickFilterOption('schedule', '4');
     expect(containerProps.current.queryParams).toEqual({});
+  });
+
+  it('ticking a second schedule or webhook keeps the first, and both go to the list as a comma list', () => {
+    renderAt('/agents/all/127/history?schedule_id=4', { scheduleEntityType: 'agent' });
+
+    openFilter('schedule');
+    tickFilterOption('schedule', '8');
+
+    expect(containerProps.current.queryParams).toEqual({ schedule_id: '4,8' });
+    expect(filterSummary('schedule')).toContain('2 selected');
+    expect(screen.getByTestId('run-history-filter-schedule-option-4-checkbox')).toBeChecked();
+    expect(screen.getByTestId('run-history-filter-schedule-option-8-checkbox')).toBeChecked();
+  });
+
+  it('keeps every id of a shared ?schedule_id=4,8 link', () => {
+    renderAt('/agents/all/127/history?schedule_id=4,8', { scheduleEntityType: 'agent' });
+
+    expect(containerProps.current.queryParams).toEqual({ schedule_id: '4,8' });
+  });
+
+  it('tags each option as a Schedule or a Webhook', () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+    openFilter('schedule');
+
+    expect(screen.getByTestId('run-history-filter-schedule-option-4-checkbox-tag')).toHaveTextContent(
+      'Schedule',
+    );
+    expect(screen.getByTestId('run-history-filter-schedule-option-8-checkbox-tag')).toHaveTextContent(
+      'Webhook',
+    );
+    expect(screen.queryByTestId('run-history-filter-schedule-option-all-checkbox-tag')).toBeNull();
+  });
+
+  describe('the 20 values the list API takes', () => {
+    const manySchedules = count =>
+      Array.from({ length: count }, (_, index) => ({ id: 100 + index, name: `S${index}` }));
+    const ids = (from, to) => Array.from({ length: to - from }, (_, index) => String(100 + from + index));
+    let saved;
+
+    beforeEach(() => {
+      saved = { rows: scheduleList.rows, webhookRows: scheduleList.webhookRows };
+      scheduleList.rows = manySchedules(25);
+      scheduleList.webhookRows = [];
+    });
+    afterEach(() => Object.assign(scheduleList, saved));
+
+    it('keeps the first 20 ids of a longer ?schedule_id= link, so the API never answers 400', () => {
+      renderAt(`/agents/all/127/history?schedule_id=${ids(0, 25).join(',')}`, {
+        scheduleEntityType: 'agent',
+      });
+
+      expect(containerProps.current.queryParams).toEqual({ schedule_id: ids(0, 20).join(',') });
+    });
+
+    it('turns the unticked options off once 20 are ticked, and a tick can still be removed', () => {
+      renderAt(`/agents/all/127/history?schedule_id=${ids(0, 20).join(',')}`, {
+        scheduleEntityType: 'agent',
+      });
+      openFilter('schedule');
+
+      expect(screen.getByTestId('run-history-filter-schedule-option-120-checkbox')).toBeDisabled();
+      expect(screen.getByTestId('run-history-filter-schedule-option-100-checkbox')).toBeEnabled();
+      // The All row is never turned off: it clears the ticks
+      expect(screen.getByTestId('run-history-filter-schedule-option-all-checkbox')).toBeEnabled();
+
+      tickFilterOption('schedule', '100');
+      expect(containerProps.current.queryParams).toEqual({ schedule_id: ids(1, 20).join(',') });
+    });
+
+    it('keeps every option on below 20 ticks', () => {
+      renderAt(`/agents/all/127/history?schedule_id=${ids(0, 19).join(',')}`, {
+        scheduleEntityType: 'agent',
+      });
+      openFilter('schedule');
+
+      expect(screen.getByTestId('run-history-filter-schedule-option-120-checkbox')).toBeEnabled();
+    });
   });
 
   it('loads every page of the entity schedules so every name can link', () => {
