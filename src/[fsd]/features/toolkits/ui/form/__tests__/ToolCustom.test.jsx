@@ -13,17 +13,17 @@ import ToolCustom from '../ToolCustom';
 
 const shared = vi.hoisted(() => ({ toolkitSchemas: {}, mcpSchemas: {}, toolkitNameProp: undefined }));
 
-vi.mock('react-redux', () => ({
-  useSelector: selector => selector({ applications: { mcpSchemas: shared.mcpSchemas } }),
-}));
-
-vi.mock('@/[fsd]/features/toolkits/lib/hooks', () => ({
-  useToolkitNameProp: () => ({
-    toolkitNameProp: shared.toolkitNameProp,
-    schemaOfTools: shared.toolkitSchemas,
-    nameIsRequired: false,
-  }),
-}));
+vi.mock('@/[fsd]/features/toolkits/lib/hooks', async () => {
+  const { getToolkitSchema } = await vi.importActual('@/[fsd]/shared/lib/helpers/mcp.helpers.js');
+  return {
+    useToolkitNameProp: () => ({
+      toolkitNameProp: shared.toolkitNameProp,
+      getSchema: (type, meta) =>
+        getToolkitSchema({ type, meta }, shared.toolkitSchemas, shared.mcpSchemas) || {},
+      nameIsRequired: false,
+    }),
+  };
+});
 
 vi.mock('@/[fsd]/features/toolkits/lib/helpers', async () => ({
   ToolCustomHelpers: await vi.importActual('@/[fsd]/features/toolkits/lib/helpers/toolCustom.helpers.js'),

@@ -113,7 +113,7 @@ export const ToolkitForm = memo(props => {
     isMCP: isMCP && toolType !== 'mcp',
   });
 
-  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP);
+  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP, editToolDetail?.meta);
 
   const typeSchema = useMemo(
     () => getToolkitSchema({ type: toolType, meta: editToolDetail?.meta }, toolkitSchemas, mcpSchemas),

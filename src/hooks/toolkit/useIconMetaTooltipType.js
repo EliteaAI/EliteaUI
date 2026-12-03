@@ -3,15 +3,17 @@ import { useMemo } from 'react';
 import { useTheme } from '@mui/material';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { getToolIconByType } from '@/common/toolkitUtils.jsx';
 
-export const useIconMetaTooltipType = (type, isMCP) => {
+export const useIconMetaTooltipType = (type, isMCP, meta) => {
   const theme = useTheme();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
 
-  const typeInfo = useMemo(() => {
-    return toolkitSchemas?.[type];
-  }, [toolkitSchemas, type]);
+  const typeInfo = useMemo(
+    () => getToolkitSchema({ type, meta }, toolkitSchemas, mcpSchemas),
+    [toolkitSchemas, mcpSchemas, type, meta],
+  );
   // const iconComponent = getToolIconByType(type, theme, typeInfo);
 
   const iconComponent = useMemo(() => {

@@ -55,6 +55,7 @@ export const useGetToolkitNameFromSchema = () => {
     getToolkitNameFromSchema,
     getToolkitNamePropFromSchema,
     getRequiredProperties,
+    getSchema,
     schemaOfTools,
     isNameRequired,
     getSelectedTools,

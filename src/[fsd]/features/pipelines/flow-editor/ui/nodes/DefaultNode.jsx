@@ -108,9 +108,7 @@ const DefaultNode = memo(props => {
         selectedTool,
         yamlNode?.input_mapping,
         newToolkit,
-        undefined,
-        undefined,
-        mcpSchemas,
+        { mcpSchemas },
       );
       FlowEditorHelpers.batchUpdateYamlNode(
         id,

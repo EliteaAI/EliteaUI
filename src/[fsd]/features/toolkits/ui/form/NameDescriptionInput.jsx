@@ -40,7 +40,7 @@ const NameDescriptionInput = memo(props => {
     },
     [editField],
   );
-  const iconMeta = useIconMetaTooltipType(type, isMCP);
+  const iconMeta = useIconMetaTooltipType(type, isMCP, meta);
 
   //@todo: need to consider the condition to show and not to show for credentials
   if (showOnlyConfigurationFields) {

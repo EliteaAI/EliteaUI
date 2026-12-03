@@ -240,9 +240,7 @@ export const getDefaultInputMappingOfTool = (
   selectedTool,
   existingMapping,
   selectedToolkit,
-  dynamicArgsSchemas = {},
-  isSchemaResolved = false,
-  mcpSchemas = {},
+  { dynamicArgsSchemas = {}, isSchemaResolved = false, mcpSchemas = {} } = {},
 ) => {
   if (selectedToolkit?.type === ToolTypes.application.value) {
     const { mapping, mappingInfo, defaultValues } = createApplicationMapping(

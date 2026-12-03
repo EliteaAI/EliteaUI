@@ -146,9 +146,7 @@ const BaseToolNode = memo(props => {
         undefined,
         yamlJsonObjectRef.current.nodes?.find(node => node.id === id)?.input_mapping,
         newToolkit,
-        undefined,
-        undefined,
-        mcpSchemas,
+        { mcpSchemas },
       );
 
       FlowEditorHelpers.batchUpdateYamlNode(

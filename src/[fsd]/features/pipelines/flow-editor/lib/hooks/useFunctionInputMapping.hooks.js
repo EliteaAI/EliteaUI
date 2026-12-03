@@ -120,9 +120,11 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
       selectedTool,
       yamlNode?.input_mapping,
       selectedToolkit,
-      selectedToolkit?.type !== 'mcp' ? dynamicArgsSchemas : mcpArgsSchemas,
-      isSchemaResolved,
-      mcpSchemas,
+      {
+        dynamicArgsSchemas: selectedToolkit?.type !== 'mcp' ? dynamicArgsSchemas : mcpArgsSchemas,
+        isSchemaResolved,
+        mcpSchemas,
+      },
     );
 
     setInputMappings(mapping);
@@ -189,9 +191,7 @@ export const useFunctionInputMapping = ({ id, isMCP }) => {
           newValue,
           yamlNode?.input_mapping,
           selectedToolkit,
-          argsSchemas,
-          isSchemaResolved,
-          mcpSchemas,
+          { dynamicArgsSchemas: argsSchemas, isSchemaResolved, mcpSchemas },
         );
         FlowEditorHelpers.batchUpdateYamlNode(
           id,

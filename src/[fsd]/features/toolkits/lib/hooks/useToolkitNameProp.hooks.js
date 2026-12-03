@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useGetToolkitNameFromSchema } from '@/[fsd]/features/pipelines';
 
 export const useToolkitNameProp = (type, meta) => {
-  const { getToolkitNamePropFromSchema, isNameRequired, getRequiredProperties, schemaOfTools } =
+  const { getToolkitNamePropFromSchema, isNameRequired, getRequiredProperties, getSchema, schemaOfTools } =
     useGetToolkitNameFromSchema();
 
   const toolkitNameProp = useMemo(
@@ -21,5 +21,6 @@ export const useToolkitNameProp = (type, meta) => {
     nameIsRequired: requiredName,
     descriptionIsRequired: requiredDescription,
     schemaOfTools,
+    getSchema,
   };
 };
