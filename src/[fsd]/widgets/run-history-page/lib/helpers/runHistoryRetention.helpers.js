@@ -11,9 +11,11 @@ const API_RUN_TYPES = TRIGGER_OPTIONS.filter(option => option.apiRun).map(option
 export const apiRunsRetentionHint = days =>
   `API and MCP runs older than ${days} ${days === 1 ? 'day' : 'days'} are deleted every night.`;
 
-// The list can hold API or MCP runs: no run-record filter, and no execution type, or one that names api or mcp
-export const showsApiRuns = queryParams =>
-  !queryParams[FILTER_PARAMS.schedule] &&
-  !queryParams[FILTER_PARAMS.trigger] &&
-  (!queryParams[EXECUTION_TYPE_PARAM] ||
-    queryParams[EXECUTION_TYPE_PARAM].split(',').some(type => API_RUN_TYPES.includes(type)));
+// The list can hold API or MCP runs: no schedule filter (it keeps run records only), and either no Event option
+// at all or one that names api or mcp. Event options are OR-ed, so a run-record trigger next to API still lists them
+export const showsApiRuns = queryParams => {
+  if (queryParams[FILTER_PARAMS.schedule]) return false;
+  const executionTypes = queryParams[EXECUTION_TYPE_PARAM];
+  if (!executionTypes) return !queryParams[FILTER_PARAMS.trigger];
+  return executionTypes.split(',').some(type => API_RUN_TYPES.includes(type));
+};

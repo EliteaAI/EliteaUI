@@ -18,6 +18,9 @@ describe('showsApiRuns', () => {
     ['MCP and Chat', { execution_type: 'chat,mcp' }, true],
     ['Chat only', { execution_type: 'chat' }, false],
     ['a run-record trigger', { trigger: 'cron' }, false],
+    ['a run-record trigger with API', { trigger: 'cron', execution_type: 'api' }, true],
+    ['a run-record trigger with Chat', { trigger: 'cron', execution_type: 'chat' }, false],
+    ['a schedule with API', { schedule_id: '4', execution_type: 'api' }, false],
     ['a schedule', { schedule_id: '4' }, false],
     ['a version alone', { version_id: '9' }, true],
   ])('%s', (_name, params, expected) => {
