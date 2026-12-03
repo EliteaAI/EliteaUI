@@ -12,7 +12,9 @@ import SkillEditorCreateButton from '@/[fsd]/features/chat/ui/editors/SkillEdito
 import SkillEditorSaveButton from '@/[fsd]/features/chat/ui/editors/SkillEditorSaveButton';
 import {
   hasSkillChatModelOverride,
+  hasSkillVersionMetaChanged,
   withDefaultSkillModel,
+  withSkillVersionMeta,
   withoutSkillChatModel,
 } from '@/[fsd]/features/skill/lib/helpers';
 import { useSkillModels, useSkillValidationSchema } from '@/[fsd]/features/skill/lib/hooks';
@@ -113,10 +115,26 @@ const SkillEditor = memo(props => {
 
   useEffect(() => () => onDirtyStateChangeRef.current?.(false), []);
 
-  const onVersionModelSaved = useCallback(() => {
-    if (!onChangeSkillSettings || !hasSkillChatModelOverride(skill?.entity_settings)) return;
-    onChangeSkillSettings(withoutSkillChatModel(skill), true);
-  }, [onChangeSkillSettings, skill]);
+  const onSkillSaved = useCallback(
+    (savedValues, isModelChanged) => {
+      if (!onChangeSkillSettings || !skill) return;
+      const dropsChatModel = isModelChanged && hasSkillChatModelOverride(skill.entity_settings);
+      const savedVersion = savedValues?.version_details;
+      const changesVersionMeta =
+        savedVersion?.id === skill.entity_settings?.version_id &&
+        hasSkillVersionMetaChanged(skill.meta, savedVersion);
+      if (!dropsChatModel && !changesVersionMeta) return;
+      const participant = dropsChatModel ? withoutSkillChatModel(skill) : skill;
+      onChangeSkillSettings(
+        changesVersionMeta
+          ? { ...participant, meta: withSkillVersionMeta(skill.meta, savedVersion) }
+          : participant,
+        true,
+        { persist: dropsChatModel },
+      );
+    },
+    [onChangeSkillSettings, skill],
+  );
 
   return (
     <BaseEditor
@@ -152,7 +170,7 @@ const SkillEditor = memo(props => {
         ) : (
           <SkillEditorSaveButton
             isDirty={isDirty}
-            onModelSaved={onVersionModelSaved}
+            onSaved={onSkillSaved}
           />
         )
       }
