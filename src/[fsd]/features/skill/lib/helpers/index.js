@@ -2,6 +2,7 @@ export { filterAttachedSkills } from './attachedSkills.helpers';
 export {
   argumentHintMeta,
   argumentHintText,
+  hasSkillVersionMetaChanged,
   isUserInvocable,
   skillComposerPlaceholder,
   skillVersionMeta,

@@ -9,14 +9,14 @@ import { useSaveSkill } from '@/[fsd]/features/skill/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 
 const SkillEditorSaveButton = memo(props => {
-  const { isDirty, onModelSaved } = props;
+  const { isDirty, onSaved } = props;
   const { values, initialValues } = useFormikContext();
   const { onSave, isSaving } = useSaveSkill();
 
   const handleSave = useCallback(async () => {
     const isModelChanged = hasVersionModelChanged(values, initialValues);
-    if ((await onSave()) && isModelChanged) onModelSaved?.();
-  }, [values, initialValues, onSave, onModelSaved]);
+    if (await onSave()) onSaved?.(values, isModelChanged);
+  }, [values, initialValues, onSave, onSaved]);
 
   return (
     <Button.BaseBtn

@@ -30,7 +30,7 @@ const formValues = llmSettings => ({
 
 const clickSave = async ({ isSaved = true, initialModel = 'haiku', savedModel = 'haiku' } = {}) => {
   saveResult.current = isSaved;
-  const onModelSaved = vi.fn();
+  const onSaved = vi.fn();
   render(
     <Formik
       initialValues={formValues({ model_name: initialModel })}
@@ -48,7 +48,7 @@ const clickSave = async ({ isSaved = true, initialModel = 'haiku', savedModel = 
           </button>
           <SkillEditorSaveButton
             isDirty
-            onModelSaved={onModelSaved}
+            onSaved={onSaved}
           />
         </>
       )}
@@ -57,18 +57,26 @@ const clickSave = async ({ isSaved = true, initialModel = 'haiku', savedModel = 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Edit' })));
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Pick' })));
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
-  return onModelSaved;
+  return onSaved;
 };
 
 describe('SkillEditorSaveButton', () => {
   afterEach(() => cleanup());
 
-  it('reports a saved change of the version model', async () => {
-    expect(await clickSave({ savedModel: 'sonnet' })).toHaveBeenCalledTimes(1);
+  it('reports the saved values and a changed version model', async () => {
+    const onSaved = await clickSave({ savedModel: 'sonnet' });
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    const [savedValues, isModelChanged] = onSaved.mock.calls[0];
+    expect(savedValues.version_details.instructions).toBe('Answer in detail');
+    expect(isModelChanged).toBe(true);
   });
 
-  it('stays silent when only other fields changed', async () => {
-    expect(await clickSave()).not.toHaveBeenCalled();
+  it('reports a save that kept the version model', async () => {
+    const onSaved = await clickSave();
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onSaved.mock.calls[0][1]).toBe(false);
   });
 
   it('stays silent when the save fails', async () => {
