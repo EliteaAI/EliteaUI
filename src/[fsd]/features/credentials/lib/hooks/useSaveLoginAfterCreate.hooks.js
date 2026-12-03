@@ -14,8 +14,12 @@ export const useSaveLoginAfterCreate = () => {
   return useCallback(
     async (created, settings, preSaveLogin) => {
       if (!preSaveLogin || !created?.id || !created?.uuid) return;
-      if (!StoredLoginHelpers.getStoredLoginConfig(created.type)) return;
+      const config = StoredLoginHelpers.getStoredLoginConfig(created.type);
+      if (!config) return;
       if (preSaveLogin !== StoredLoginHelpers.getLoginFingerprint(created.type, settings)) {
+        // The orphan sits under the authority it was signed in with, the fingerprint's first entry
+        const [signInAuthority] = JSON.parse(preSaveLogin);
+        if (signInAuthority) McpAuthHelpers.removeToken(signInAuthority);
         toastError(
           'The credential was saved, but the login was not: its settings changed after you logged in.',
         );
@@ -30,9 +34,10 @@ export const useSaveLoginAfterCreate = () => {
           configId: created.id,
           body: StoredLoginHelpers.buildStoredLoginBody(created.data, refreshToken),
         }).unwrap();
-        McpAuthHelpers.moveToken(authority, `${created.uuid}:${authority}`);
+        if (config.keepBrowserToken) McpAuthHelpers.moveToken(authority, `${created.uuid}:${authority}`);
+        else McpAuthHelpers.removeToken(authority);
       } catch (error) {
-        McpAuthHelpers.logout(authority);
+        McpAuthHelpers.removeToken(authority);
         toastError(
           error?.data?.error || 'The credential was saved, but the login was not: open it and log in again.',
         );

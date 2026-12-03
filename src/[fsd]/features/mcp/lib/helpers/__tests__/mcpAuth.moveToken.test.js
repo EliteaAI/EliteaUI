@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getRefreshToken, moveToken, setAccessToken } from '../mcpAuth.helpers';
+import { getRefreshToken, moveToken, removeToken, setAccessToken } from '../mcpAuth.helpers';
 
 vi.hoisted(() => {
   const buildStorage = () => {
@@ -41,5 +41,26 @@ describe('moveToken (#7869)', () => {
   it('does nothing when there is no token to move', () => {
     expect(moveToken(AUTHORITY, SCOPED)).toBe(false);
     expect(getRefreshToken(SCOPED)).toBeNull();
+  });
+});
+
+describe('removeToken (#7869)', () => {
+  // logout() sweeps every token of the same auth family; an orphan pre-save token must not do that
+  it('removes only the given key, leaving family members signed in', () => {
+    const family = { authorization_server: 'https://login.microsoftonline.com/tenant-1/v2.0' };
+    setAccessToken(AUTHORITY, 'access', 3600, null, null, 'rt-orphan', family);
+    setAccessToken(
+      'uuid-other:https://login.microsoftonline.com/tenant-1',
+      'a2',
+      3600,
+      null,
+      null,
+      'rt-other',
+      family,
+    );
+
+    expect(removeToken(AUTHORITY)).toBe(true);
+    expect(getRefreshToken(AUTHORITY)).toBeNull();
+    expect(getRefreshToken('uuid-other:https://login.microsoftonline.com/tenant-1')).toBe('rt-other');
   });
 });

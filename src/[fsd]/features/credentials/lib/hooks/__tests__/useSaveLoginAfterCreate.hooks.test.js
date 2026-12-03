@@ -10,7 +10,7 @@ import { useSaveLoginAfterCreate } from '../useSaveLoginAfterCreate.hooks';
 const mocks = vi.hoisted(() => ({
   getRefreshToken: vi.fn(),
   moveToken: vi.fn(),
-  logout: vi.fn(),
+  removeToken: vi.fn(),
   updateConfiguration: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -25,7 +25,7 @@ vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
   McpAuthHelpers: {
     getRefreshToken: mocks.getRefreshToken,
     moveToken: mocks.moveToken,
-    logout: mocks.logout,
+    removeToken: mocks.removeToken,
   },
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
@@ -64,6 +64,17 @@ describe('useSaveLoginAfterCreate', () => {
       body: { data: { ...CREATED.data, refresh_token: 'rt-browser' } },
     });
     expect(mocks.moveToken).toHaveBeenCalledWith(AUTHORITY, `uuid-42:${AUTHORITY}`);
+    expect(mocks.removeToken).not.toHaveBeenCalled();
+  });
+
+  // Dataverse keeps no browser token once its login is saved (keepBrowserToken: false)
+  it('drops the browser token instead of re-keying it for Dataverse', async () => {
+    const tenantAuthority = 'https://login.microsoftonline.com/tenant-1';
+    await run({ ...CREATED, type: 'dataverse' }, { tenant_id: 'tenant-1' });
+
+    expect(mocks.updateConfiguration).toHaveBeenCalled();
+    expect(mocks.moveToken).not.toHaveBeenCalled();
+    expect(mocks.removeToken).toHaveBeenCalledWith(tenantAuthority);
   });
 
   it('does nothing when there was no sign-in before Save', async () => {
@@ -83,6 +94,14 @@ describe('useSaveLoginAfterCreate', () => {
     await run(CREATED, { ...SETTINGS, client_id: 'another-app' });
     expect(mocks.updateConfiguration).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalled();
+    // The unused sign-in is removed from the authority it was made with, so no orphan is left behind
+    expect(mocks.removeToken).toHaveBeenCalledWith(AUTHORITY);
+  });
+
+  it('removes the orphan from the sign-in authority when the endpoint changed before Save', async () => {
+    await run(CREATED, { oauth_discovery_endpoint: 'https://login.microsoftonline.com/tenant-2' });
+    expect(mocks.removeToken).toHaveBeenCalledWith(AUTHORITY);
+    expect(mocks.removeToken).not.toHaveBeenCalledWith('https://login.microsoftonline.com/tenant-2');
   });
 
   it('ignores types without a stored login', async () => {
@@ -98,7 +117,7 @@ describe('useSaveLoginAfterCreate', () => {
     await run(CREATED);
 
     expect(mocks.moveToken).not.toHaveBeenCalled();
-    expect(mocks.logout).toHaveBeenCalledWith(AUTHORITY);
+    expect(mocks.removeToken).toHaveBeenCalledWith(AUTHORITY);
     expect(mocks.toastError).toHaveBeenCalledWith(
       'Only project admins can log in or out on a team credential',
     );
