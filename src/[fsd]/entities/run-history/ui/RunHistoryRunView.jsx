@@ -2,7 +2,7 @@ import { memo } from 'react';
 
 import { Box, Divider, Typography } from '@mui/material';
 
-import { hasRunAnalytics } from '@/[fsd]/entities/run-history/lib/helpers';
+import { getRunVersionName, hasRunAnalytics } from '@/[fsd]/entities/run-history/lib/helpers';
 import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
 import AnalyticsIcon from '@/assets/analytics-icon.svg?react';
 import ArrowLeftIcon from '@/assets/arrow-left-icon.svg?react';
@@ -26,8 +26,11 @@ const RunHistoryRunView = memo(props => {
     handleRestoreConversation,
     shareOpensHistoryTab,
     handleOpenAnalytics,
+    versions,
   } = props;
   const styles = runHistoryRunViewStyles();
+  // The list API gives only version_id, so the name comes from the versions list, as in the table
+  const versionName = selectedRow ? getRunVersionName(versions, selectedRow.version_id) : null;
 
   return (
     <Box sx={styles.root}>
@@ -122,7 +125,7 @@ const RunHistoryRunView = memo(props => {
               </Typography>
             </Box>
           ) : null}
-          {selectedRow?.version_name ? (
+          {versionName ? (
             <Box sx={styles.metaItem}>
               <Typography
                 variant="labelSmall"
@@ -134,7 +137,7 @@ const RunHistoryRunView = memo(props => {
                 variant="bodySmall"
                 color="text.secondary"
               >
-                {selectedRow.version_name}
+                {versionName}
               </Typography>
             </Box>
           ) : null}

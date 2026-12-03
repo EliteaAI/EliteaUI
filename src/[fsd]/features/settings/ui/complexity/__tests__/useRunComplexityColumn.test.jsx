@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 import { useRunComplexityColumn } from '../hooks/useRunComplexityColumn.hooks';
 
@@ -49,7 +49,9 @@ vi.mock('@/hooks/useCheckPermission', () => ({
 vi.mock('@/api/platformSettings', () => ({
   useGetPlatformSettingsQuery: () => stable.settings,
 }));
-vi.mock('@/[fsd]/entities/run-history/lib/helpers', () => ({ parseRunTimestamp: () => NaN }));
+// The run's last activity: NaN reads as long ago, so an unscored run is "not scored"; a recent time makes it pending
+const lastActivity = vi.hoisted(() => ({ ms: NaN }));
+vi.mock('@/[fsd]/entities/run-history/lib/helpers', () => ({ parseRunTimestamp: () => lastActivity.ms }));
 
 const rows = count => Array.from({ length: count }, (_, index) => ({ uuid: `c${index}` }));
 
@@ -109,5 +111,35 @@ describe('useRunComplexityColumn sort order (PR 1630)', () => {
 
     expect(ordered).toEqual(['L', 'M', 'H', 'X', 'none']);
     labelOf.byId = {};
+  });
+});
+
+// AC-27: an unscored run inside the scoring window reads "Scoring…"; one past it reads "—"
+describe('useRunComplexityColumn unscored cells (AC-27)', () => {
+  afterEach(() => {
+    lastActivity.ms = NaN;
+    labelOf.byId = {};
+    cleanup();
+  });
+
+  const renderUnscoredCell = () => {
+    const unscoredRows = [{ uuid: 'c1' }];
+    labelOf.byId = { c1: null };
+    const { result } = renderHook(() => useRunComplexityColumn({ entityId: 7, rows: unscoredRows }));
+
+    return render(<>{result.current.render(unscoredRows[0])}</>);
+  };
+
+  it('reads "Scoring…" while the run is inside the scoring window', () => {
+    lastActivity.ms = Date.now();
+    renderUnscoredCell();
+
+    expect(screen.getByTestId('run-complexity-pending')).toHaveTextContent('Scoring…');
+  });
+
+  it('reads "—" once the scoring window has passed', () => {
+    renderUnscoredCell();
+
+    expect(screen.getByTestId('run-complexity-not-scored')).toHaveTextContent('—');
   });
 });

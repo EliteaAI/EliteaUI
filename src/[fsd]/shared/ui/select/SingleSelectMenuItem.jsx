@@ -162,7 +162,9 @@ const menuItemStyles = option => ({
     '&:hover #show-on-hover': {
       display: 'flex',
     },
-    borderBottom: option.variant === 'action' ? `0.0625rem solid ${palette.border.lines}` : 'none',
+    // `dividerAfter` separates this option from the next, like the divider under an action row
+    borderBottom:
+      option.variant === 'action' || option.dividerAfter ? `0.0625rem solid ${palette.border.lines}` : 'none',
   }),
   iconContainer: {
     display: 'flex',

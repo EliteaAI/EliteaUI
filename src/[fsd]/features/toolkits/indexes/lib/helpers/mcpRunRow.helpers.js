@@ -1,6 +1,8 @@
+import { NO_VALUE } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
+
 // The Event of an MCP run is its first tool, with "+N" for the rest and a tooltip listing them all
 export const toMcpEventLabel = toolNames => {
-  if (!toolNames?.length) return '-';
+  if (!toolNames?.length) return NO_VALUE;
   return toolNames.length > 1 ? `${toolNames[0]} +${toolNames.length - 1}` : toolNames[0];
 };
 

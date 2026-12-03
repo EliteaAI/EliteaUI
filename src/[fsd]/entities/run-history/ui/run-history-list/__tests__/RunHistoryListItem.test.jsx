@@ -267,7 +267,7 @@ describe('RunHistoryListItem schedule run cells', () => {
   const COLUMNS = [
     { id: 'schedule', label: 'Schedule', width: '7.5rem', render: () => 'Sched Monday digest for the squad' },
     { id: 'status', label: 'Status', width: '5.75rem', render: () => 'Awaiting approval' },
-    { id: 'empty', label: 'Empty', width: '5rem', render: () => '-' },
+    { id: 'empty', label: 'Empty', width: '5rem', render: () => '—' },
   ];
 
   it('gives a cut Status or Schedule value its full text in a tooltip', () => {
@@ -278,7 +278,7 @@ describe('RunHistoryListItem schedule run cells', () => {
       'data-tooltip',
       'Sched Monday digest for the squad',
     );
-    expect(screen.getByText('-')).toHaveAttribute('data-tooltip', '');
+    expect(screen.getByText('—')).toHaveAttribute('data-tooltip', '');
   });
 });
 

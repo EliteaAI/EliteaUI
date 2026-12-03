@@ -1,11 +1,17 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Box, ButtonBase, Skeleton } from '@mui/material';
 
-import { formatRunTimestamp, resolveRunHistoryColumns } from '@/[fsd]/entities/run-history/lib/helpers';
+import { NO_VALUE } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
+import {
+  formatRunTimestamp,
+  getRunVersionName,
+  resolveRunHistoryColumns,
+} from '@/[fsd]/entities/run-history/lib/helpers';
 import { RunHistoryTooltipCell } from '@/[fsd]/entities/run-history/ui';
 import { SharedHelpers } from '@/[fsd]/shared/lib/helpers';
 
+import RunHistoryNodeCell from './RunHistoryNodeCell';
 import RunHistoryRowActions from './RunHistoryRowActions';
 
 const NO_EXTRA_COLUMNS = [];
@@ -30,25 +36,16 @@ const RunHistoryListItem = memo(props => {
 
   const styles = runHistoryListItemStyles(noVersions, hasEvent, extraColumns);
 
-  const getCurrentVersion = useCallback(
-    id => {
-      if (noVersions) return '-';
-
-      return versions.find(v => v.id === id)?.name ?? '-';
-    },
-    [versions, noVersions],
-  );
-
   const { date, version, duration } = useMemo(
     () =>
       useMock
-        ? { date: '-', version: '-', duration: '-' }
+        ? { date: NO_VALUE, version: NO_VALUE, duration: NO_VALUE }
         : {
             date: formatRunTimestamp(item.created_at),
-            version: getCurrentVersion(item.version_id),
+            version: getRunVersionName(versions, item.version_id) ?? NO_VALUE,
             duration: SharedHelpers.secondsInHumanFormat(item.duration),
           },
-    [getCurrentVersion, item, useMock],
+    [versions, item, useMock],
   );
 
   if (useMock)
@@ -112,7 +109,7 @@ const RunHistoryListItem = memo(props => {
       </ButtonBase>
       {hasEvent && (
         <RunHistoryTooltipCell
-          text={item.event_label ?? '-'}
+          text={item.event_label ?? NO_VALUE}
           tooltipText={item.event_tooltip ?? ''}
           trigger={tooltipTrigger}
         />
@@ -125,16 +122,17 @@ const RunHistoryListItem = memo(props => {
             key={column.id}
             text={cell}
             // The narrow schedule cells always give their full text, so a cut "Awaiting approval" can be read
-            tooltipText={cell === '-' ? '' : cell}
+            tooltipText={cell === NO_VALUE ? '' : cell}
             trigger={tooltipTrigger}
           />
         ) : (
-          <Box
+          <RunHistoryNodeCell
             key={column.id}
-            sx={styles.nodeCell}
+            // A column names the full text of its node, so a cut value can be read
+            tooltipText={column.tooltip?.(item) ?? ''}
           >
             {cell}
-          </Box>
+          </RunHistoryNodeCell>
         );
       })}
       {!noVersions && (
@@ -163,13 +161,6 @@ RunHistoryListItem.displayName = 'RunHistoryListItem';
 
 /** @type {MuiSx} */
 const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
-  nodeCell: {
-    minWidth: 0,
-    padding: '0 1rem',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
   listItem: ({ palette }) => ({
     display: 'grid',
     gridTemplateColumns: resolveRunHistoryColumns(noVersions, hasEvent, extraColumns),

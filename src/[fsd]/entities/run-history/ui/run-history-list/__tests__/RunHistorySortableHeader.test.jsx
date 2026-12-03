@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, createTheme } from '@mui/material';
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import RunHistorySortableHeader from '../RunHistorySortableHeader';
 
@@ -40,6 +40,47 @@ describe('RunHistorySortableHeader', () => {
       paddingRight: '0.9375rem',
       borderWidth: '0.0625rem',
     });
+  });
+
+  const renderSortedHeader = () =>
+    render(
+      <ThemeProvider theme={theme}>
+        <RunHistorySortableHeader
+          headerItems={[
+            { label: 'Date', type: 'date' },
+            { label: 'Duration', type: 'duration' },
+            { label: 'Schedule', type: 'schedule', sortable: false },
+          ]}
+          sortConfig={{ type: 'duration', direction: 'desc' }}
+          onSort={vi.fn()}
+          gridTemplateColumns="1fr 1fr 1fr"
+        />
+      </ThemeProvider>,
+    );
+
+  it('says "Sorted among loaded runs" in one tooltip on the sorted header only', async () => {
+    renderSortedHeader();
+
+    fireEvent.mouseOver(screen.getByText('Duration'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Sorted among loaded runs');
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+
+    fireEvent.mouseLeave(screen.getByText('Duration'));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+
+    fireEvent.mouseOver(screen.getByText('Date'));
+    await new Promise(resolve => setTimeout(resolve, 150));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the column name as the cell name, and gives the sort note as its description', async () => {
+    renderSortedHeader();
+
+    fireEvent.mouseOver(screen.getByText('Duration'));
+    await screen.findByRole('tooltip');
+
+    const cell = screen.getByRole('button', { name: 'Sort by Duration, sorted descending' });
+    expect(cell).toHaveAccessibleDescription('Sorted among loaded runs');
   });
 });
 
