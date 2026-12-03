@@ -71,6 +71,7 @@ const RunHistoryFilters = memo(props => {
                   color={option.color}
                   hint={option.hint}
                   hintTitle={option.hintTitle}
+                  tag={option.tag}
                   testId={option.testId}
                 />
               )}

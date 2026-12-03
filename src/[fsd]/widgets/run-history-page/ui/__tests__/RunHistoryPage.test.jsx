@@ -322,6 +322,37 @@ describe('RunHistoryPage schedule filter and links', () => {
     expect(containerProps.current.queryParams).toEqual({});
   });
 
+  it('ticking a second schedule or webhook keeps the first, and both go to the list as a comma list', () => {
+    renderAt('/agents/all/127/history?schedule_id=4', { scheduleEntityType: 'agent' });
+
+    openFilter('schedule');
+    tickFilterOption('schedule', '8');
+
+    expect(containerProps.current.queryParams).toEqual({ schedule_id: '4,8' });
+    expect(filterSummary('schedule')).toContain('2 selected');
+    expect(screen.getByTestId('run-history-filter-schedule-option-4-checkbox')).toBeChecked();
+    expect(screen.getByTestId('run-history-filter-schedule-option-8-checkbox')).toBeChecked();
+  });
+
+  it('keeps every id of a shared ?schedule_id=4,8 link', () => {
+    renderAt('/agents/all/127/history?schedule_id=4,8', { scheduleEntityType: 'agent' });
+
+    expect(containerProps.current.queryParams).toEqual({ schedule_id: '4,8' });
+  });
+
+  it('tags each option as a Schedule or a Webhook', () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+    openFilter('schedule');
+
+    expect(screen.getByTestId('run-history-filter-schedule-option-4-checkbox-tag')).toHaveTextContent(
+      'Schedule',
+    );
+    expect(screen.getByTestId('run-history-filter-schedule-option-8-checkbox-tag')).toHaveTextContent(
+      'Webhook',
+    );
+    expect(screen.queryByTestId('run-history-filter-schedule-option-all-checkbox-tag')).toBeNull();
+  });
+
   it('loads every page of the entity schedules so every name can link', () => {
     renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
 

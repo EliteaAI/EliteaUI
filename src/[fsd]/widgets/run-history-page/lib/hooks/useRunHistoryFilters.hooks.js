@@ -6,7 +6,7 @@ import {
   RUN_STATUS_STYLES,
   STATUS_FILTER_KEYS,
 } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
-import { toRunStatusLabel } from '@/[fsd]/entities/schedule';
+import { toKindNoun, toRunStatusLabel } from '@/[fsd]/entities/schedule';
 
 import {
   COMPLEXITY_OPTIONS,
@@ -43,6 +43,13 @@ const readList = (searchParams, name, isValid) =>
     .filter(item => item && isValid(item))
     .filter((item, index, all) => all.indexOf(item) === index);
 
+// "Schedule" or "Webhook"; every row that is not a webhook is a cron schedule
+const toKindTag = kind => {
+  const noun = toKindNoun(kind);
+
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`;
+};
+
 const isEvent = value => TRIGGER_OPTIONS.some(option => option.value === value);
 const isWholeNumber = value => WHOLE_NUMBER.test(value);
 
@@ -60,8 +67,8 @@ export const useRunHistoryFilters = ({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const eventValues = readList(searchParams, FILTER_PARAMS.trigger, isEvent);
-  // The list API takes one schedule_id, so the Schedule filter keeps a single value
-  const scheduleIds = readList(searchParams, FILTER_PARAMS.schedule, isWholeNumber).slice(0, 1);
+  // The list API takes a comma list of schedule_id, so schedules and webhooks can be combined
+  const scheduleIds = readList(searchParams, FILTER_PARAMS.schedule, isWholeNumber);
   const versionIds = readList(searchParams, FILTER_PARAMS.version, isWholeNumber);
   const outcomes = readList(searchParams, FILTER_PARAMS.run_outcome, value => statusKeys.includes(value));
   // A linked tool is kept before its runs load
@@ -100,7 +107,12 @@ export const useRunHistoryFilters = ({
 
   const scheduleOptions = useMemo(
     () => [
-      ...schedules.map(schedule => ({ label: schedule.name, value: String(schedule.id) })),
+      ...schedules.map(schedule => ({
+        label: schedule.name,
+        value: String(schedule.id),
+        // "Schedule" or "Webhook", so two entries with alike names can be told apart
+        tag: toKindTag(schedule.trigger_kind),
+      })),
       // A linked id the caller's list does not hold still shows, so the filter never hides a value in use
       ...scheduleIds
         .filter(id => !schedules.some(schedule => String(schedule.id) === id))
@@ -136,11 +148,7 @@ export const useRunHistoryFilters = ({
     [setSearchParams],
   );
 
-  // A new tick replaces the previous one
-  const onScheduleChange = useCallback(
-    values => setList(FILTER_PARAMS.schedule, values.slice(-1)),
-    [setList],
-  );
+  const onScheduleChange = useCallback(values => setList(FILTER_PARAMS.schedule, values), [setList]);
   const onOutcomeChange = useCallback(values => setList(FILTER_PARAMS.run_outcome, values), [setList]);
   const onVersionChange = useCallback(values => setList(FILTER_PARAMS.version, values), [setList]);
   const onToolChange = useCallback(values => setList(FILTER_PARAMS.tool, values), [setList]);
