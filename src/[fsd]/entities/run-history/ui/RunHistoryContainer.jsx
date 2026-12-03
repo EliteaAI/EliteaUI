@@ -353,6 +353,7 @@ const RunHistoryContainer = memo(props => {
       onNext={handleNext}
       onCloseRun={handleCloseRun}
       source={source}
+      versions={versions}
       handleOpenAnalytics={handleOpenAnalytics}
       handleRestoreConversation={handleRestoreConversation}
       shareOpensHistoryTab={shareOpensHistoryTab}

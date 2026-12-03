@@ -15,9 +15,9 @@ describe('MCP run row Event', () => {
     expect(toMcpEventTooltip(['query-docs', 'get-docs'])).toBe('query-docs, get-docs');
   });
 
-  it('shows a hyphen for a run with no tool call', () => {
-    expect(toMcpEventLabel([])).toBe('-');
-    expect(toMcpEventLabel(undefined)).toBe('-');
+  it('shows a dash for a run with no tool call', () => {
+    expect(toMcpEventLabel([])).toBe('—');
+    expect(toMcpEventLabel(undefined)).toBe('—');
   });
 
   it('decorates a row with its Event label and tooltip', () => {

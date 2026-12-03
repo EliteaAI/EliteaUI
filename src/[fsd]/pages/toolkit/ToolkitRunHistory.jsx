@@ -4,7 +4,10 @@ import { Navigate, Link as RouterLink, useNavigate, useParams, useSearchParams }
 
 import { Box, Link } from '@mui/material';
 
-import { RUN_HISTORY_LAYOUTS } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
+import {
+  NO_VALUE,
+  RUN_HISTORY_LAYOUTS,
+} from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
 import { RunHistoryContainer, RunStatusCell } from '@/[fsd]/entities/run-history/ui';
 import { ChatMessageList } from '@/[fsd]/features/chat';
 import { DrawerPageHeader } from '@/[fsd]/features/settings';
@@ -31,7 +34,7 @@ const MCP_ALWAYS_SHOWN_FILTERS = ['event'];
 const NO_ADDITIONAL_ROWS = [];
 
 const renderIndexCell = (row, { tab, toolkitId }) => {
-  if (!row.index_name) return '-';
+  if (!row.index_name) return NO_VALUE;
   return (
     <Link
       component={RouterLink}
@@ -98,6 +101,7 @@ const ToolkitRunHistory = memo(() => {
               label: 'Index',
               width: '10rem',
               render: row => renderIndexCell(row, { tab, toolkitId }),
+              tooltip: row => row.index_name ?? '',
             },
             {
               id: 'status',

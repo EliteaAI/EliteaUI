@@ -29,7 +29,6 @@ import RunHistoryFilters from './RunHistoryFilters';
 
 const DEFAULT_TAB = 'all';
 const SCHEDULE_ALWAYS_SHOWN = ['schedule'];
-const NO_VALUE = '-';
 
 // The mockup draws the schedule name in the bright text tone, underlined, not in the link blue
 const scheduleLinkSx = ({ palette }) => ({
@@ -108,8 +107,6 @@ const RunHistoryPage = memo(props => {
             search: `?${buildOwnerViewModeParams()}`,
           }}
           onClick={event => event.stopPropagation()}
-          // A cut name shows in full on hover
-          title={name}
           variant="bodyMedium"
           underline="always"
           sx={scheduleLinkSx}
@@ -118,14 +115,10 @@ const RunHistoryPage = memo(props => {
         </Link>
       );
     };
-    const renderStatus = row => (
-      <RunStatusCell
-        status={row.schedule_run?.status ?? row.run_status}
-        emptyMark={NO_VALUE}
-      />
-    );
+    const renderStatus = row => <RunStatusCell status={row.schedule_run?.status ?? row.run_status} />;
     return [
-      { ...scheduleColumn, render: renderSchedule },
+      // A cut schedule name shows in full on hover
+      { ...scheduleColumn, render: renderSchedule, tooltip: row => row.schedule_run?.schedule_name ?? '' },
       ...rest.map(column => (column.id === 'status' ? { ...column, render: renderStatus } : column)),
     ];
   }, [scheduleEntityType, schedules, agentId, tab]);

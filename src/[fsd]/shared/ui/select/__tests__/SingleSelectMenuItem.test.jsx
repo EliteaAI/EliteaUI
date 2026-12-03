@@ -64,3 +64,19 @@ describe('SingleSelectMenuItem open in new tab', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 });
+
+describe('SingleSelectMenuItem divider', () => {
+  afterEach(cleanup);
+
+  it('draws a divider under an option that asks for one', () => {
+    renderItem({ dividerAfter: true });
+
+    expect(screen.getByTestId('select-option-a')).toHaveStyle({ borderBottomStyle: 'solid' });
+  });
+
+  it('draws none under a plain option', () => {
+    renderItem({});
+
+    expect(screen.getByTestId('select-option-a')).not.toHaveStyle({ borderBottomStyle: 'solid' });
+  });
+});
