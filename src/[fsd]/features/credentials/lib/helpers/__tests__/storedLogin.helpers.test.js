@@ -4,6 +4,7 @@ import {
   buildStoredLoginBody,
   getCredentialAuthority,
   getLockedLoginHint,
+  getLoginFingerprint,
   getStoredLoginConfig,
   isLoginExpired,
 } from '../storedLogin.helpers';
@@ -110,5 +111,17 @@ describe('storedLogin helpers', () => {
     expect(getCredentialAuthority('teams', settings)).toBe('https://login.microsoftonline.com/t');
     expect(getCredentialAuthority('sharepoint', settings)).toBe('https://login.microsoftonline.com/t');
     expect(getCredentialAuthority('github', {})).toBe('');
+  });
+
+  it('changes the login fingerprint only with the settings the sign-in used', () => {
+    const settings = {
+      oauth_discovery_endpoint: 'https://login.microsoftonline.com/t',
+      client_id: 'c',
+      scopes: ['a'],
+    };
+    const fingerprint = getLoginFingerprint('teams', settings);
+    expect(getLoginFingerprint('teams', { ...settings, elitea_title: 'renamed' })).toBe(fingerprint);
+    expect(getLoginFingerprint('teams', { ...settings, client_id: 'other' })).not.toBe(fingerprint);
+    expect(getLoginFingerprint('teams', { ...settings, scopes: ['b'] })).not.toBe(fingerprint);
   });
 });

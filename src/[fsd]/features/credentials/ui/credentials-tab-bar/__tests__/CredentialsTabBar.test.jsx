@@ -10,6 +10,7 @@ import CredentialsTabBar from '../CredentialsTabBar';
 let isFormDirty = false;
 let routeParams = {};
 const create = vi.fn();
+const saveLoginAfterCreate = vi.fn();
 
 vi.hoisted(() => {
   const entries = new Map();
@@ -26,6 +27,9 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useParams: () => routeParams,
   useSearchParams: () => [new URLSearchParams()],
+}));
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useSaveLoginAfterCreate: () => saveLoginAfterCreate,
 }));
 vi.mock('@/ComponentsLib/Tooltip', () => ({ default: props => props.children }));
 vi.mock('@/GA', () => ({ useTrackEvent: () => vi.fn() }));
@@ -54,10 +58,10 @@ const setShowValidation = vi.fn();
 const setValidationErrorMessages = vi.fn();
 const setApiError = vi.fn();
 
-const renderTabBar = ({ type, hasErrors = false }) =>
+const renderTabBar = ({ type, hasErrors = false, preSaveLogin }) =>
   render(
     <CredentialsTabBar
-      credentialDetails={{ type, settings: {} }}
+      credentialDetails={{ type, settings: {}, preSaveLogin }}
       onClearCredentialDetails={vi.fn()}
       configurationsAsSchema={[]}
       hasErrors={hasErrors}
@@ -138,5 +142,17 @@ describe('CredentialsTabBar save button', () => {
       await waitFor(() => expect(setValidationErrorMessages).toHaveBeenCalledWith({ elitea_title: message }));
       expect(setApiError).toHaveBeenCalledWith('');
     });
+  });
+  // #7869: a new credential's Save must hand the created row to the pre-save login follow-up
+  it('stores a pre-save sign-in on the credential it just created', async () => {
+    isFormDirty = true;
+    routeParams = { credentialType: 'teams' };
+    const created = { id: 42, uuid: 'uuid-42', project_id: 3, type: 'teams', data: {} };
+    create.mockResolvedValue({ data: created });
+    renderTabBar({ type: 'teams', preSaveLogin: 'signed-in' });
+
+    await userEvent.click(saveButton());
+
+    await waitFor(() => expect(saveLoginAfterCreate).toHaveBeenCalledWith(created, {}, 'signed-in'));
   });
 });
