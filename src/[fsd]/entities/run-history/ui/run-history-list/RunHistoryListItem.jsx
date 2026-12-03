@@ -39,6 +39,18 @@ const RunHistoryListItem = memo(props => {
     [versions, noVersions],
   );
 
+  const handleKeyDown = useCallback(
+    event => {
+      // Keys pressed in the row's own link, the actions button or its menu keep their own meaning
+      if (event.target !== event.currentTarget) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+
+      event.preventDefault();
+      onItemSelect(item.id);
+    },
+    [item, onItemSelect],
+  );
+
   const { date, version, duration } = useMemo(
     () =>
       useMock
@@ -93,9 +105,14 @@ const RunHistoryListItem = memo(props => {
   return (
     <Box
       data-testid="run-history-list-item"
+      data-run-id={item.id}
       data-selected={selectedItem === item.id}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open run ${date}`}
       sx={[styles.listItem, selectedItem === item.id && styles.selected]}
       onClick={() => onItemSelect(item.id)}
+      onKeyDown={handleKeyDown}
     >
       <RunHistoryTooltipCell
         text={date}
@@ -211,6 +228,18 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
 
     '&:hover + &:after': {
       display: 'none',
+    },
+
+    '&:focus-visible': {
+      outline: `0.125rem solid ${palette.primary.main}`,
+      outlineOffset: '-0.125rem',
+    },
+
+    // The actions are hidden until hover; a focused row shows them, so Tab can reach the menu button
+    '&:focus-within': {
+      '#actions-block': {
+        display: 'flex',
+      },
     },
   }),
   selected: ({ palette }) => ({

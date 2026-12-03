@@ -281,3 +281,53 @@ describe('RunHistoryListItem schedule run cells', () => {
     expect(screen.getByText('-')).toHaveAttribute('data-tooltip', '');
   });
 });
+
+describe('RunHistoryListItem keyboard access', () => {
+  it('is focusable and announced as opening the run of its date', () => {
+    renderItem();
+
+    const row = screen.getByTestId('run-history-list-item');
+
+    expect(row).toHaveAttribute('role', 'button');
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(row.getAttribute('aria-label')).toMatch(/^Open run .+/);
+    expect(row.getAttribute('aria-label')).not.toContain('undefined');
+  });
+
+  it('opens the run on Enter and on Space', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+    const row = screen.getByTestId('run-history-list-item');
+
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+
+    expect(onItemSelect).toHaveBeenCalledTimes(2);
+    expect(onItemSelect).toHaveBeenCalledWith(CONVERSATION_ROW.id);
+  });
+
+  it('ignores other keys', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    fireEvent.keyDown(screen.getByTestId('run-history-list-item'), { key: 'a' });
+    fireEvent.keyDown(screen.getByTestId('run-history-list-item'), { key: 'Tab' });
+
+    expect(onItemSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not open the run when Enter is pressed inside a control of the row', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    fireEvent.keyDown(screen.getByTestId('open-menu'), { key: 'Enter' });
+
+    expect(onItemSelect).not.toHaveBeenCalled();
+  });
+
+  it('shows no keyboard attributes on a loading placeholder row', () => {
+    renderItem(undefined, { useMock: true });
+
+    expect(screen.queryByTestId('run-history-list-item')).not.toBeInTheDocument();
+  });
+});

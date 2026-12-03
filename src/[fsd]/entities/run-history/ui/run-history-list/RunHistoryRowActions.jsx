@@ -9,6 +9,7 @@ import RunHistoryDeleteModal from './RunHistoryDeleteModal';
 
 const ANCHOR_ORIGIN = { vertical: 'bottom', horizontal: 'right' };
 const TRANSFORM_ORIGIN = { vertical: 'top', horizontal: 'right' };
+const ANCHOR_BUTTON_PROPS = { 'aria-label': 'Run actions' };
 
 const RunHistoryRowActions = memo(props => {
   const menu = useRunHistoryRowMenu(props);
@@ -29,6 +30,7 @@ const RunHistoryRowActions = memo(props => {
           slotProps={slotProps}
           onClose={closeMenu}
           onShowMenuList={openMenu}
+          anchorButtonProps={ANCHOR_BUTTON_PROPS}
           anchorOrigin={ANCHOR_ORIGIN}
           transformOrigin={TRANSFORM_ORIGIN}
         >

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider, createTheme } from '@mui/material';
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import RunHistorySortableHeader from '../RunHistorySortableHeader';
 
@@ -40,5 +40,81 @@ describe('RunHistorySortableHeader', () => {
       paddingRight: '0.9375rem',
       borderWidth: '0.0625rem',
     });
+  });
+});
+
+describe('RunHistorySortableHeader keyboard access', () => {
+  const HEADER_ITEMS = [
+    { label: 'Date', type: 'date' },
+    { label: 'Status', type: 'status' },
+    { label: 'Event', type: 'event', sortable: false },
+  ];
+
+  const renderHeader = (props = {}) => {
+    const onSort = vi.fn();
+
+    render(
+      <ThemeProvider theme={theme}>
+        <RunHistorySortableHeader
+          headerItems={HEADER_ITEMS}
+          sortConfig={{ type: 'date', direction: 'desc' }}
+          onSort={onSort}
+          gridTemplateColumns="1fr 1fr 1fr"
+          {...props}
+        />
+      </ThemeProvider>,
+    );
+
+    return onSort;
+  };
+
+  it('makes each sortable column a focusable button and leaves a plain column out of the Tab order', () => {
+    renderHeader();
+
+    const dateHeader = screen.getByRole('button', { name: /^Sort by Date/ });
+
+    expect(dateHeader).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('button', { name: /^Sort by Status/ })).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('button', { name: /Event/ })).not.toBeInTheDocument();
+  });
+
+  it('announces the direction of the active column only', () => {
+    renderHeader();
+
+    expect(screen.getByRole('button', { name: 'Sort by Date, sorted descending' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sort by Status' })).toBeInTheDocument();
+  });
+
+  it('announces an ascending sort', () => {
+    renderHeader({ sortConfig: { type: 'status', direction: 'asc' } });
+
+    expect(screen.getByRole('button', { name: 'Sort by Status, sorted ascending' })).toBeInTheDocument();
+  });
+
+  it('sorts on Enter and on Space', () => {
+    const onSort = renderHeader();
+    const statusHeader = screen.getByRole('button', { name: /^Sort by Status/ });
+
+    fireEvent.keyDown(statusHeader, { key: 'Enter' });
+    fireEvent.keyDown(statusHeader, { key: ' ' });
+
+    expect(onSort).toHaveBeenCalledTimes(2);
+    expect(onSort).toHaveBeenCalledWith('status');
+  });
+
+  it('ignores other keys', () => {
+    const onSort = renderHeader();
+
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Sort by Status/ }), { key: 'Tab' });
+
+    expect(onSort).not.toHaveBeenCalled();
+  });
+
+  it('still sorts on a mouse click', () => {
+    const onSort = renderHeader();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Sort by Date/ }));
+
+    expect(onSort).toHaveBeenCalledWith('date');
   });
 });
