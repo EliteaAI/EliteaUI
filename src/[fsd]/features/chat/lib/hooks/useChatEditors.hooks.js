@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { resolveChatSkillParticipant } from '@/[fsd]/features/chat/participants/lib/helpers';
+import { RtkTagsConstants } from '@/[fsd]/shared/lib/constants';
 import { TAG_TYPE_APPLICATION_DETAILS } from '@/api/applications';
 import { eliteaApi } from '@/api/eliteaApi';
 import useAgentCreation from '@/hooks/chat/useAgentCreation';
@@ -156,9 +157,11 @@ export const useChatEditors = ({
       const participant = buildEntityParticipant({ entity_id, entity_name, version_id, is_mcp, projectId });
       if (entity_type === 'agent' || entity_type === 'pipeline') {
         // (#7383) the Builder may have changed an already open agent (e.g. linked a toolkit): reload its version
+        // and its skills (#7875): the SKILLS section is a separate query from the version details
         dispatch(
           eliteaApi.util.invalidateTags([
             { type: TAG_TYPE_APPLICATION_DETAILS, id: `${projectId}_${entity_id}_${version_id}` },
+            { type: RtkTagsConstants.TAG_TYPE_APPLICATION_SKILLS, id: version_id },
           ]),
         );
       }

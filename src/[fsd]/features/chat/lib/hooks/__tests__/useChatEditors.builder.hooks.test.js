@@ -3,6 +3,7 @@ import { act } from 'react';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { RtkTagsConstants } from '@/[fsd]/shared/lib/constants';
 import { renderHook } from '@testing-library/react';
 
 import { useChatEditors } from '../useChatEditors.hooks';
@@ -38,7 +39,24 @@ describe('EL-7383 Builder entity events', () => {
       result.current.onGeneratedEntityCreated({ entity_type: 'agent', entity_id: 604, version_id: 818 }),
     );
 
-    expect(invalidateTags).toHaveBeenCalledWith([{ type: 'TAG_TYPE_APPLICATION_DETAILS', id: '4_604_818' }]);
+    expect(invalidateTags).toHaveBeenCalledWith(
+      expect.arrayContaining([{ type: 'TAG_TYPE_APPLICATION_DETAILS', id: '4_604_818' }]),
+    );
     expect(dispatch).toHaveBeenCalled();
+  });
+
+  it('reload the skills of the open agent version so a skill the Builder attached shows (#7875)', () => {
+    invalidateTags.mockClear();
+    const { result } = renderHook(() =>
+      useChatEditors({ activeConversation: { id: 3, participants: [] }, projectId: 4 }),
+    );
+
+    act(() =>
+      result.current.onGeneratedEntityCreated({ entity_type: 'agent', entity_id: 604, version_id: 818 }),
+    );
+
+    expect(invalidateTags).toHaveBeenCalledWith(
+      expect.arrayContaining([{ type: RtkTagsConstants.TAG_TYPE_APPLICATION_SKILLS, id: 818 }]),
+    );
   });
 });
