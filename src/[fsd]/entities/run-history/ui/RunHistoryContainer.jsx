@@ -21,6 +21,7 @@ const { ParticipantEntityTypes } = ParticipantEntityConstants;
 const NO_ADDITIONAL_ROWS = [];
 const NO_QUERY_PARAMS = {};
 
+const RUN_NOT_IN_LIST_TEXT = 'That run is not in this list.';
 const COMPLEXITY_UNAVAILABLE_TEXT =
   'Complexity labels are not available right now, so this filter cannot be applied.';
 const COMPLEXITY_TRUNCATED_TEXT =
@@ -96,6 +97,8 @@ const RunHistoryContainer = memo(props => {
   const [page, setPage] = useState(0);
   const [selectedHistoryItem, setSelectedHistoryItem] = useState(null);
   const handledSharedRunId = useRef(null);
+  // The id of a missing run the reader was told about, so one link gives one toast
+  const toastedMissingRunId = useRef(null);
   const openedRunId = useRef(null);
   // Set once the open run's id is in the URL; a later URL without it means Back
   const openedRunWritten = useRef(false);
@@ -124,6 +127,7 @@ const RunHistoryContainer = memo(props => {
   const runsStillArriving =
     isUninitialized || isLoading || isFetching || additionalRowsLoading || !conversationsSettled;
 
+  // A run the list does not hold opens nothing: the table shows and the reader is told
   const resolveSharedRun = useCallback(
     (sharedRow, historyRunId) => {
       if (sharedRow) return { selection: sharedRow.id };
@@ -133,14 +137,9 @@ const RunHistoryContainer = memo(props => {
 
       if (isConversationId && !listIsComplete) return { selection: Number(historyRunId) };
 
-      return {
-        selection: historyRows[0]?.id ?? null,
-        unavailableMessage: historyRows.length
-          ? 'That run is not in this list. Showing the most recent run instead.'
-          : 'That run is no longer available.',
-      };
+      return { selection: null, unavailableMessage: RUN_NOT_IN_LIST_TEXT };
     },
-    [allConversations, data, historyRows],
+    [allConversations, data],
   );
 
   useEffect(() => {
@@ -158,6 +157,7 @@ const RunHistoryContainer = memo(props => {
     }
 
     // An id written by opening a run in place is not a shared link
+    if (!historyRunId) toastedMissingRunId.current = null;
     if (!historyRunId && openedRunId.current === null) handledSharedRunId.current = null;
 
     // No run opens on its own; only a shared link selects one
@@ -171,13 +171,25 @@ const RunHistoryContainer = memo(props => {
     const { selection, unavailableMessage } = resolveSharedRun(sharedRow, historyRunId);
 
     handledSharedRunId.current = historyRunId;
-    if (unavailableMessage) toastInfo(unavailableMessage);
+    if (unavailableMessage && toastedMissingRunId.current !== historyRunId) {
+      toastedMissingRunId.current = historyRunId;
+      toastInfo(unavailableMessage);
+    }
 
     setSelectedHistoryItem(selection);
+
+    // A run opened in place keeps its id, so the address can be shared again
+    if (openInPlace && selection !== null) {
+      openedRunId.current = String(selection);
+      openedRunWritten.current = true;
+      return;
+    }
+
     setSearchParams(
       params => {
-        params.delete(SearchParams.HistoryRunId);
-        return params;
+        const next = new URLSearchParams(params);
+        next.delete(SearchParams.HistoryRunId);
+        return next;
       },
       { replace: true },
     );
@@ -189,6 +201,7 @@ const RunHistoryContainer = memo(props => {
     runsStillArriving,
     resolveSharedRun,
     toastInfo,
+    openInPlace,
   ]);
 
   const loadRunList = useCallback(() => {
