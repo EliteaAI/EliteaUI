@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { buildAttachmentSummary } from '@/[fsd]/entities/attachment/lib';
-import { toSpeakableText, translateSpokenPos } from '@/[fsd]/features/chat/lib/helpers';
+import {
+  flagSupersededMentionSkillActions,
+  toSpeakableText,
+  translateSpokenPos,
+} from '@/[fsd]/features/chat/lib/helpers';
 import {
   isAnswerlessReply,
   itemToSpeakableText,
@@ -177,9 +181,10 @@ export const useApplicationAnswerState = props => {
   }, [isStreaming, isLoading]);
 
   const filteredToolActions = useMemo(() => {
-    if (!toolActions?.length || !realAnswer?.trim()) return toolActions;
-    const lastActionIndex = toolActions.length - 1;
-    return toolActions.map((action, index) => {
+    const visibleActions = flagSupersededMentionSkillActions(toolActions);
+    if (!visibleActions.length || !realAnswer?.trim()) return visibleActions;
+    const lastActionIndex = visibleActions.length - 1;
+    return visibleActions.map((action, index) => {
       if (index !== lastActionIndex) return action;
       if (
         action?.type === TOOL_ACTION_TYPES.Llm &&
@@ -209,6 +214,15 @@ export const useApplicationAnswerState = props => {
   }, [toolActions, rawAnswer, realAnswer, isStreaming, isRegenerating]);
 
   const isProcessing = isLoading || isRegenerating || isStreaming;
+
+  // The thought duration spans the steps the user sees, so a hidden ~mention chip must not stretch it.
+  const thoughtDurationActions = useMemo(
+    () =>
+      flagSupersededMentionSkillActions(toolActions).filter(
+        a => !a.hiddenBySkillCall && a.type !== TOOL_ACTION_TYPES.SwarmChild,
+      ),
+    [toolActions],
+  );
 
   const { swarmChildActions, nonSwarmChildActions } = useMemo(() => {
     if (isProcessing) {
@@ -399,6 +413,7 @@ export const useApplicationAnswerState = props => {
     filteredToolActions,
     swarmChildActions,
     nonSwarmChildActions,
+    thoughtDurationActions,
     isEditing,
     isProcessing,
     effectiveHitlInterrupts,
