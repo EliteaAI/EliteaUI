@@ -9,6 +9,7 @@ import { useGetCurrentToolkitSchemas } from '../useGetCurrentToolkitSchemas.hook
 const PROJECT_ID = 2;
 const UNANSWERED = { isSuccess: false, isError: false };
 const SUCCEEDED = { isSuccess: true, isError: false };
+const FAILED = { isSuccess: false, isError: true };
 
 const shared = vi.hoisted(() => ({
   plainRequest: {},
@@ -162,5 +163,44 @@ describe('useGetCurrentMCPSchemas refetch', () => {
     renderHook(() => useGetCurrentMCPSchemas({ refetch: true }));
 
     expect(shared.trigger.mock.calls).toEqual([[{ projectId: PROJECT_ID, params: { mcp: true } }]]);
+  });
+});
+
+describe('useGetCurrentMCPSchemas after a failed request', () => {
+  const unhandledRejections = [];
+  const recordUnhandledRejection = reason => unhandledRejections.push(reason);
+
+  beforeEach(() => {
+    unhandledRejections.length = 0;
+    globalThis.process.on('unhandledRejection', recordUnhandledRejection);
+    shared.trigger = vi.fn(() => ({ unwrap: () => Promise.reject(new Error('mcp listing failed')) }));
+    shared.mcpRequest = UNANSWERED;
+  });
+
+  afterEach(async () => {
+    globalThis.process.off('unhandledRejection', recordUnhandledRejection);
+    await flushPendingFetches();
+    cleanup();
+  });
+
+  it('swallows the rejected fetch instead of leaving it unhandled', async () => {
+    renderHook(() => useGetCurrentMCPSchemas({ isMCP: true }));
+    await flushPendingFetches();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(mcpFetches()).toHaveLength(1);
+    expect(unhandledRejections).toEqual([]);
+  });
+
+  it('fetches again on the next mount once the request has failed', async () => {
+    const firstMount = renderHook(() => useGetCurrentMCPSchemas({ isMCP: true }));
+    await flushPendingFetches();
+    firstMount.unmount();
+
+    shared.mcpRequest = FAILED;
+    renderHook(() => useGetCurrentMCPSchemas({ isMCP: true }));
+    await flushPendingFetches();
+
+    expect(mcpFetches()).toHaveLength(2);
   });
 });

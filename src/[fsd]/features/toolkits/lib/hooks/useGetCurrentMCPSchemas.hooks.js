@@ -20,8 +20,7 @@ export const useGetCurrentMCPSchemas = ({ isMCP, refetch } = {}) => {
     () => eliteaApi.endpoints.toolkitTypes.select({ projectId, params: { mcp: true } }),
     [projectId],
   );
-  const { isSuccess, isError } = useSelector(selectMcpSchemasResult);
-  const isAnswered = isSuccess || isError;
+  const { isSuccess: isAnswered } = useSelector(selectMcpSchemasResult);
 
   const fetchMcpSchemas = useCallback(
     () => getToolkitTypes({ projectId, params: { mcp: true } }),
@@ -35,6 +34,7 @@ export const useGetCurrentMCPSchemas = ({ isMCP, refetch } = {}) => {
       hasFetchedRef.current = true;
       const fetchPromise = fetchMcpSchemas()
         .unwrap()
+        .catch(() => undefined)
         .finally(() => {
           pendingMCPFetches.delete(cacheKey);
         });
