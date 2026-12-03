@@ -16,12 +16,13 @@ const RUN_UNAVAILABLE_TEXT = 'That run is no longer available.';
 const identity = row => row;
 
 /**
- * Everything the page of one run needs. The list hands its rows over in the navigation state, so a run
- * opened from it has its row at once, and previous and next walk that order. A direct link has neither:
- * the row is found in the first page of the list of `entity`, as the list page reads it (the details of
- * a conversation carry no status, schedule or duration), then in the details; an index run is found
- * among `additionalRows`. There is no order to walk. A run that cannot be found says so and returns to
- * the list.
+ * Everything the page of one run needs. The list hands its rows over in the navigation state, so previous
+ * and next walk that order, and a run opened from it has its row at once. The row itself is read from a
+ * subscribed query, so a decision on a waiting run refreshes its status: the first page of the list of
+ * `entity`, as the list page reads it (the details of a conversation carry no status, schedule or
+ * duration). The state row is the snapshot for a run that page does not hold, and the details come last;
+ * an index run is found among `additionalRows`. A direct link has no order to walk. A run that cannot be
+ * found says so and returns to the list.
  */
 export const useRunPage = ({
   entity,
@@ -53,7 +54,8 @@ export const useRunPage = ({
     [additionalRows, runId],
   );
 
-  const needsList = isConversation && !stateRow && Boolean(entity?.entityId);
+  // Subscribed also when the state holds the row, so the invalidation of a decision reaches this page
+  const needsList = isConversation && Boolean(entity?.entityId);
   const { data: listData, isError: isListError } = RunHistoryApi.useGetRunHistoryListQuery(
     {
       source: entity?.source,
@@ -70,7 +72,7 @@ export const useRunPage = ({
   }, [listData, conversationId, decorate]);
   const isAwaitingList = needsList && !listData && !isListError;
 
-  // Only a run the first page does not hold needs its details for a row
+  // Only a run neither the list page nor the state holds needs its details for a row
   const { data: details, isError: isDetailsError } = RunHistoryApi.useGetRunHistoryDetailsQuery(
     { projectId, conversationId },
     { skip: !isConversation || Boolean(stateRow) || Boolean(listRow) || isAwaitingList || !projectId },
@@ -80,8 +82,9 @@ export const useRunPage = ({
     return serialized ? decorate(serialized) : null;
   }, [details, decorate]);
 
-  // An index run comes from the index query, which holds its `entry`; a conversation from the list
-  const row = isConversation ? (stateRow ?? listRow ?? detailsRow) : additionalRow;
+  // An index run comes from the index query, which holds its `entry`. A conversation comes fresh from the list,
+  // from the state snapshot when the list page does not hold it, and from the details as the last resort.
+  const row = isConversation ? (listRow ?? stateRow ?? detailsRow) : additionalRow;
   const isMissing = isConversation ? !row && isDetailsError : !row && !additionalRowsLoading;
 
   const openRunIndex = runs.findIndex(candidate => String(candidate.id) === runId);

@@ -61,6 +61,7 @@ const Probe = props => {
       <span data-testid="location">{`${pathname}${search}`}</span>
       <span data-testid="label">{page.currentLabel ?? 'none'}</span>
       <span data-testid="row">{page.row ? String(page.row.id) : 'none'}</span>
+      <span data-testid="status">{page.row?.run_status ?? 'none'}</span>
       <span data-testid="position">{`${page.runViewProps.openRunIndex}/${page.runViewProps.totalRuns}`}</span>
       <button
         data-testid="next"
@@ -74,21 +75,22 @@ const Probe = props => {
   );
 };
 
-const renderAt = (entry, hookProps = {}) =>
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <Routes>
-        <Route
-          path={RUN_ROUTE}
-          element={<Probe {...hookProps} />}
-        />
-        <Route
-          path={LIST_ROUTE}
-          element={<span data-testid="location-list">list</span>}
-        />
-      </Routes>
-    </MemoryRouter>,
-  );
+const treeAt = (entry, hookProps = {}) => (
+  <MemoryRouter initialEntries={[entry]}>
+    <Routes>
+      <Route
+        path={RUN_ROUTE}
+        element={<Probe {...hookProps} />}
+      />
+      <Route
+        path={LIST_ROUTE}
+        element={<span data-testid="location-list">list</span>}
+      />
+    </Routes>
+  </MemoryRouter>
+);
+
+const renderAt = (entry, hookProps = {}) => render(treeAt(entry, hookProps));
 
 const fromList = (runs = RUNS, id = 1234) => ({
   pathname: `/agents/all/1/history/${id}`,
@@ -150,6 +152,61 @@ describe('useRunPage opened from the list', () => {
     menu.remove();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByTestId('location-list')).toBeInTheDocument();
+  });
+});
+
+describe('useRunPage opened from the list, after a decision on a waiting run', () => {
+  const WAITING = { id: 1234, created_at: '2026-08-01T10:00:00', run_status: 'waiting_for_approval' };
+  const waitingState = () => fromList([WAITING, RUNS[1]]);
+
+  it('subscribes to the list although the state holds the row, so the invalidation of a decision reaches it', () => {
+    renderAt(waitingState());
+
+    expect(listQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'agent', entityId: 3, page: 0 }),
+      expect.objectContaining({ skip: false }),
+    );
+  });
+
+  it('shows the snapshot of the state until the list answers', () => {
+    renderAt(waitingState());
+
+    expect(screen.getByTestId('status')).toHaveTextContent('waiting_for_approval');
+  });
+
+  it('shows the refetched row once the list has it, not the frozen state row', () => {
+    listResult.data = { rows: [{ ...WAITING, run_status: 'success' }], total: 1 };
+
+    renderAt(waitingState());
+
+    expect(screen.getByTestId('status')).toHaveTextContent('success');
+  });
+
+  it('follows the list when it changes under an open page', () => {
+    const view = renderAt(waitingState());
+    expect(screen.getByTestId('status')).toHaveTextContent('waiting_for_approval');
+
+    listResult.data = { rows: [{ ...WAITING, run_status: 'failed' }], total: 1 };
+    view.rerender(treeAt(waitingState()));
+
+    expect(screen.getByTestId('status')).toHaveTextContent('failed');
+  });
+
+  it('keeps the state row for a run the first page of the list does not hold', () => {
+    listResult.data = { rows: [RUNS[1]], total: 80 };
+
+    renderAt(waitingState());
+
+    expect(screen.getByTestId('status')).toHaveTextContent('waiting_for_approval');
+    expect(skipOf(detailsQuery)).toBe(true);
+  });
+
+  it('keeps the position in the list order while the row refreshes', () => {
+    listResult.data = { rows: [{ ...WAITING, run_status: 'success' }], total: 1 };
+
+    renderAt(waitingState());
+
+    expect(screen.getByTestId('position')).toHaveTextContent('0/2');
   });
 });
 
