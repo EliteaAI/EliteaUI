@@ -136,6 +136,10 @@ const ReshareControl = () => {
         data-testid="reshare"
         onClick={() => setSearchParams({ history_run_id: String(CONVERSATION_ID) })}
       />
+      <button
+        data-testid="open-gone-link"
+        onClick={() => setSearchParams({ history_run_id: '404' })}
+      />
       {/* What the browser Back button does to the address bar: the open run's id is gone */}
       <button
         data-testid="back"
@@ -249,13 +253,11 @@ describe('RunHistoryContainer shared-link restore', () => {
     expect(toastInfo).not.toHaveBeenCalled();
   });
 
-  it('says so rather than silently opening the wrong run once the list is complete', () => {
+  it('says so rather than silently opening another run once the list is complete', () => {
     renderContainer('?history_run_id=99999');
 
-    expect(toastInfo).toHaveBeenCalledWith(
-      'That run is not in this list. Showing the most recent run instead.',
-    );
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '1234');
+    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
   });
 
   it('does not treat an index run as a run on an unfetched page', () => {
@@ -263,10 +265,8 @@ describe('RunHistoryContainer shared-link restore', () => {
 
     renderContainer(`?history_run_id=${encodeURIComponent('index-run:docs:404')}`);
 
-    expect(toastInfo).toHaveBeenCalledWith(
-      'That run is not in this list. Showing the most recent run instead.',
-    );
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '1234');
+    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
   });
 
   it('does not walk the pagination looking for a run it cannot see', () => {
@@ -315,7 +315,7 @@ describe('RunHistoryContainer shared-link restore', () => {
 
     renderContainer('?history_run_id=99999');
 
-    expect(toastInfo).toHaveBeenCalledWith('That run is no longer available.');
+    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
     expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
   });
 
@@ -324,14 +324,55 @@ describe('RunHistoryContainer shared-link restore', () => {
 
     renderContainer('?history_run_id=99999');
 
-    expect(toastInfo).toHaveBeenCalledWith('That run is no longer available.');
+    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
     expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
   });
 
-  it('falls back to the newest run when the shared run is gone', () => {
-    renderContainer('?history_run_id=404');
+  it('opens no run when the shared run is gone, so the table shows', () => {
+    renderContainer('?history_run_id=404', { openInPlace: true });
+
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
+    expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
+    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
+  });
+
+  it('reports a gone run once per link', () => {
+    renderContainer('?history_run_id=404', { openInPlace: true });
+
+    expect(toastInfo).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('open-gone-link'));
+
+    expect(toastInfo).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
+  });
+
+  it('opens nothing for a run on an unloaded page, so no id stays in the address', () => {
+    queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
+    const onRunOpenChange = vi.fn();
+
+    renderContainer('?history_run_id=99999', { openInPlace: true, onRunOpenChange });
+
+    expect(toastInfo).toHaveBeenCalledWith('That run is not in this list.');
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
+    expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
+    expect(onRunOpenChange).not.toHaveBeenCalledWith(true);
+  });
+
+  it('keeps history_run_id in the address while a shared run is open in place', () => {
+    renderContainer(`?history_run_id=${CONVERSATION_ID}&viewMode=owner`, { openInPlace: true });
 
     expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '1234');
+    expect(screen.getByTestId('search').textContent).toContain(`history_run_id=${CONVERSATION_ID}`);
+    expect(screen.getByTestId('search').textContent).toContain('viewMode=owner');
+  });
+
+  it('closes a shared run opened in place with Back, as it does a run opened by a click', () => {
+    renderContainer(`?history_run_id=${CONVERSATION_ID}`, { openInPlace: true });
+
+    fireEvent.click(screen.getByTestId('back'));
+
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
   });
 });
 
@@ -725,13 +766,13 @@ describe('RunHistoryContainer open run for the parent', () => {
     expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
   });
 
-  it('reports no row for a run opened by link that the list has not loaded, so it gets no decision', () => {
+  it('reports no row for a link to a run the list has not loaded, so it gets no decision', () => {
     queryResult.data = { rows: CONVERSATION_ROWS, total: 40 };
     const onSelectedRunChange = vi.fn();
 
     renderContainer('?history_run_id=99999', { openInPlace: true, onSelectedRunChange });
 
-    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', '99999');
+    expect(screen.getByTestId('selection')).toHaveAttribute('data-value', 'null');
     expect(onSelectedRunChange).toHaveBeenLastCalledWith(null);
   });
 
