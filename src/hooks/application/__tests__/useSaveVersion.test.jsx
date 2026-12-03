@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   updateQueryData: vi.fn((endpoint, args) => ({ type: 'updateQueryData', endpoint, args })),
   applyAttachments: vi.fn(),
   onSaveTools: vi.fn(),
+  duplicateNodeError: '',
 }));
 
 const refetchLimit = vi.fn();
@@ -48,7 +49,11 @@ vi.mock('@/api/eliteaApi', () => ({
   },
 }));
 vi.mock('@/pages/Pipelines/useSavePipeline', () => ({
-  default: () => ({ isFromPipeline: true, yamlCode: 'nodes: []\n' }),
+  default: () => ({
+    isFromPipeline: true,
+    yamlCode: 'nodes: []\n',
+    duplicateNodeError: mocks.duplicateNodeError,
+  }),
   calculateNodesAndEdges: () => ({ nodes: [], edges: [] }),
 }));
 vi.mock('@/common/utils', () => ({ buildErrorMessage: error => String(error) }));
@@ -118,6 +123,22 @@ describe('useSaveVersion', () => {
     vi.clearAllMocks();
     mocks.applyAttachments.mockImplementation(async ({ tools }) => ({ tools }));
     mocks.onSaveTools.mockResolvedValue(true);
+    mocks.duplicateNodeError = '';
+  });
+
+  it('does not save a pipeline whose YAML has two nodes with the same name', async () => {
+    mocks.duplicateNodeError = 'A node with the name "Classify" already exists.';
+    const { result } = renderSave();
+
+    let saved;
+    await act(async () => {
+      saved = await result.current.onSave();
+    });
+
+    expect(saved).toBe(false);
+    expect(mocks.toastError).toHaveBeenCalledWith(mocks.duplicateNodeError);
+    expect(mocks.applyAttachments).not.toHaveBeenCalled();
+    expect(mocks.saveFn).not.toHaveBeenCalled();
   });
 
   it('applies the pipeline attachments before the version and saves the tools they return', async () => {

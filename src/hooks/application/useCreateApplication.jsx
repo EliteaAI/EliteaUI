@@ -8,7 +8,7 @@ import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers'
 // Not the hooks barrel: it re-exports chat hooks that import back into the application hooks
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
-import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useApplicationCreateMutation } from '@/api/applications';
 import { filterEmptyStrings } from '@/common/applicationUtils';
 import { PrivateApplicationTabs, SearchParams, ViewMode } from '@/common/constants';
@@ -25,10 +25,15 @@ const useCreateApplication = (formik, resetBlockNav, options = {}) => {
   const dispatch = useDispatch();
   const projectId = useSelectedProjectId();
   const [createRequest, { data, error, isLoading, isError }] = useApplicationCreateMutation();
-  const { isFromPipeline, yamlCode, orientation } = useSavePipeline();
+  const { isFromPipeline, yamlCode, orientation, duplicateNodeError } = useSavePipeline();
+  const { toastError } = useToast();
   const { nodes: flowNodes } = useSelector(state => state.pipelineEditor);
   const refetchLimit = useRefetchConversationStartersLimit();
   const create = useCallback(async () => {
+    if (duplicateNodeError) {
+      toastError(duplicateNodeError);
+      return;
+    }
     const { nodes, edges } = isFromPipeline ? calculateNodesAndEdges(yamlCode, orientation, flowNodes) : {};
     await createRequest({
       projectId,
@@ -82,6 +87,8 @@ const useCreateApplication = (formik, resetBlockNav, options = {}) => {
     formik.values?.version_details?.meta,
     isFromPipeline,
     yamlCode,
+    duplicateNodeError,
+    toastError,
     orientation,
     flowNodes,
   ]);

@@ -25,8 +25,8 @@ import {
   PipelineReadinessHelpers,
 } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { YamlCodeEditor } from '@/[fsd]/features/pipelines/yaml-editor/ui';
-import { ChunkHelpers, FunctionHelpers } from '@/[fsd]/shared/lib/helpers';
-import { useIsFrom, useIsPipelineLayoutDirty, useIsSmallWindow } from '@/[fsd]/shared/lib/hooks';
+import { ChunkHelpers, FunctionHelpers, PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
+import { useIsFrom, useIsPipelineLayoutDirty, useIsSmallWindow, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import { CanvasToolbar } from '@/[fsd]/widgets/pipeline-canvas-toolbar';
@@ -74,15 +74,21 @@ const EditorPanel = forwardRef((props, ref) => {
   const isFromChat = useIsFrom(RouteDefinitions.Chat);
   const shouldOpenBuildWithAi = useOpenBuildWithAiOnArrival(isCreateMode && !isFromChat);
   const [mode, setMode] = useState(PipelineEditorMode.Flow);
+  const [isYamlFullScreen, setIsYamlFullScreen] = useState(false);
   const flowEditorRef = useRef();
   const isYamlCodeDirty = useIsPipelineYamlCodeDirty();
   const isLayoutDirty = useIsPipelineLayoutDirty();
+  const { toastError } = useToast();
   useEffect(() => {
     setYamlDirty(isYamlCodeDirty || isLayoutDirty);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isYamlCodeDirty, isLayoutDirty]);
 
   const { yamlJsonObject, yamlCode } = useSelector(selectActivePipeline);
+  const duplicateNodeError = useMemo(
+    () => PipelineNodeIdHelpers.getYamlDuplicateNodeIdError(yamlCode),
+    [yamlCode],
+  );
   // "Not configured" issues reported by the node cards
   const [nodeIssuesById, setNodeIssuesById] = useState({});
   const flowTestDisabledReason = useMemo(
@@ -119,6 +125,8 @@ const EditorPanel = forwardRef((props, ref) => {
       // A node renamed in the YAML keeps its references (targets, routes, entry point) like a rename in the flow does
       const { yamlJson: syncedYamlJson } =
         NodeRenameSyncHelpers.parseYamlCodeWithRenames(code, yamlJsonObject) || {};
+      // Nodes sharing a name would collapse into one card, so the canvas keeps the last valid pipeline
+      if (PipelineNodeIdHelpers.getDuplicateNodeIdError(syncedYamlJson?.nodes)) return;
       if (syncedYamlJson && !areYamlObjectsEqual(syncedYamlJson, yamlJsonObject)) {
         setYamlJsonObject(syncedYamlJson);
         flowEditorRef.current?.calculateLayoutNodes?.(syncedYamlJson, true, false);
@@ -150,6 +158,10 @@ const EditorPanel = forwardRef((props, ref) => {
     e => {
       const newMode = e?.target?.value;
       if (mode !== newMode) {
+        if (newMode === PipelineEditorMode.Flow && duplicateNodeError) {
+          toastError(duplicateNodeError);
+          return;
+        }
         setMode(newMode);
         if (newMode === PipelineEditorMode.Flow) {
           onParseCodeToJson(yamlCode);
@@ -161,7 +173,7 @@ const EditorPanel = forwardRef((props, ref) => {
         }
       }
     },
-    [mode, onParseCodeToJson, setYamlCode, yamlCode, yamlJsonObject],
+    [duplicateNodeError, mode, onParseCodeToJson, setYamlCode, toastError, yamlCode, yamlJsonObject],
   );
 
   useImperativeHandle(ref, () => ({
@@ -181,6 +193,18 @@ const EditorPanel = forwardRef((props, ref) => {
   const onAddNode = useCallback(type => {
     flowEditorRef.current?.onAddNode?.(type);
   }, []);
+
+  // Shown under the editor, or under the full screen editor while it is open
+  const duplicateNodeErrorText = duplicateNodeError ? (
+    <Typography
+      role="alert"
+      variant="bodySmall"
+      sx={styles.yamlError}
+      data-testid="pipeline-yaml-duplicate-node-error"
+    >
+      {duplicateNodeError}
+    </Typography>
+  ) : null;
 
   useEffect(() => {
     if (yamlJsonObject.nodes?.find(node => node.decision)) {
@@ -276,12 +300,17 @@ const EditorPanel = forwardRef((props, ref) => {
         }
         {mode === PipelineEditorMode.Yaml && (
           <Box sx={styles.yamlEditorContainer(isFromChat, theme, isSmallWindow)}>
-            <YamlCodeEditor
-              code={yamlCode || ''}
-              onChangeCode={onChangeCode}
-              isDarkMode={theme.palette.mode === 'dark'}
-              disabled={disabled}
-            />
+            <Box sx={styles.yamlEditor}>
+              <YamlCodeEditor
+                code={yamlCode || ''}
+                onChangeCode={onChangeCode}
+                isDarkMode={theme.palette.mode === 'dark'}
+                disabled={disabled}
+                fullScreenAfterContent={duplicateNodeErrorText}
+                onFullScreenChange={setIsYamlFullScreen}
+              />
+            </Box>
+            {!isYamlFullScreen && duplicateNodeErrorText}
           </Box>
         )}
       </Box>
@@ -342,6 +371,19 @@ const styles = {
     borderRadius: isFromChat ? '0' : '0.5rem',
     height: 'calc(100% - 2.5rem)',
     minHeight: isSmallWindow ? 'calc(100vh - 13.75rem)' : undefined,
+    display: 'flex',
+    flexDirection: 'column',
+  }),
+
+  yamlEditor: {
+    flex: 1,
+    minHeight: 0,
+  },
+
+  yamlError: ({ palette }) => ({
+    flexShrink: 0,
+    padding: '0.25rem 0.5rem',
+    color: palette.text.error,
   }),
 };
 

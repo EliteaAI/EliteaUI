@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import useCreateApplication from '../useCreateApplication';
 
 const mocks = vi.hoisted(() => ({
   createResult: { data: undefined, error: undefined, isLoading: false, isError: false },
   refetchLimit: vi.fn(),
+  createRequest: vi.fn(),
+  toastError: vi.fn(),
+  savePipeline: { isFromPipeline: false, yamlCode: '', orientation: 'vertical', duplicateNodeError: '' },
 }));
 
 vi.mock('@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks', () => ({
@@ -18,12 +21,15 @@ vi.mock('react-redux', () => ({
   useDispatch: () => vi.fn(),
   useSelector: selector => selector({ pipelineEditor: { nodes: [] } }),
 }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 2 }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({
+  useSelectedProjectId: () => 2,
+  useToast: () => ({ toastError: mocks.toastError }),
+}));
 vi.mock('@/api/applications', () => ({
-  useApplicationCreateMutation: () => [vi.fn(), mocks.createResult],
+  useApplicationCreateMutation: () => [mocks.createRequest, mocks.createResult],
 }));
 vi.mock('@/pages/Pipelines/useSavePipeline', () => ({
-  default: () => ({ isFromPipeline: false, yamlCode: '', orientation: 'vertical' }),
+  default: () => mocks.savePipeline,
   calculateNodesAndEdges: () => ({ nodes: [], edges: [] }),
 }));
 vi.mock('@/[fsd]/features/pipelines/flow-editor/lib/constants', () => ({
@@ -48,6 +54,30 @@ describe('useCreateApplication', () => {
     vi.clearAllMocks();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.savePipeline = {
+      isFromPipeline: false,
+      yamlCode: '',
+      orientation: 'vertical',
+      duplicateNodeError: '',
+    };
+  });
+
+  it('does not create a pipeline whose YAML has two nodes with the same name', async () => {
+    mocks.createResult = { data: undefined, error: undefined, isLoading: false, isError: false };
+    mocks.savePipeline = {
+      isFromPipeline: true,
+      yamlCode: 'nodes:\n  - id: Done\n  - id: Done\n',
+      orientation: 'vertical',
+      duplicateNodeError: 'A node with the name "Done" already exists.',
+    };
+    const { result } = renderHook(() => useCreateApplication(formik, null, { skipNavigation: true }));
+
+    await act(async () => {
+      await result.current.create();
+    });
+
+    expect(mocks.toastError).toHaveBeenCalledWith('A node with the name "Done" already exists.');
+    expect(mocks.createRequest).not.toHaveBeenCalled();
   });
 
   it('refetches the starters limit when the create is rejected for too many starters', () => {

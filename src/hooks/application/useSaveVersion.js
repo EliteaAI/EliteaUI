@@ -61,7 +61,12 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
   const {
     values: { version_details = { tools: [] }, name, description, owner_id, webhook_secret },
   } = useFormikContext();
-  const { isFromPipeline: checkedFromPipelineViaPath, yamlCode, orientation } = useSavePipeline();
+  const {
+    isFromPipeline: checkedFromPipelineViaPath,
+    yamlCode,
+    orientation,
+    duplicateNodeError,
+  } = useSavePipeline();
   const isFromPipeline = !isAgent && checkedFromPipelineViaPath;
   const { id: currentUserId } = useSelector(state => state.user);
   const { captureSaveTarget, isSaveTargetCurrent } = useStaleSaveGuard(values?.id);
@@ -70,6 +75,10 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     // The form must belong to the agent or pipeline in the URL, otherwise its data would land on another entity
     if (agentId && values?.id && String(values.id) !== String(agentId)) {
       toastError('This page is still loading another agent or pipeline. Reload the page and try again.');
+      return false;
+    }
+    if (isFromPipeline && duplicateNodeError) {
+      toastError(duplicateNodeError);
       return false;
     }
     const saveTarget = captureSaveTarget();
@@ -223,6 +232,7 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     initialValues?.version_details?.tools,
     isFromPipeline,
     yamlCode,
+    duplicateNodeError,
     orientation,
     flowNodes,
     version_details,
