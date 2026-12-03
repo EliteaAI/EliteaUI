@@ -37,7 +37,8 @@ export const useLlmModelCatalogPrefill = props => {
     }
     const nameSettledBeforeCatalog = nameSettledBeforeCatalogRef.current;
     const isEditedWhileCatalogLoaded =
-      nameSettledBeforeCatalog?.name === settledName &&
+      Boolean(nameSettledBeforeCatalog) &&
+      nameSettledBeforeCatalog.name === settledName &&
       !areSettingsAsPrefilled(settings, nameSettledBeforeCatalog.settings);
     if (isModelNameFocused && !isEditedWhileCatalogLoaded) return;
     nameSettledBeforeCatalogRef.current = null;
