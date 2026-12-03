@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 
-import { Box, Skeleton } from '@mui/material';
+import { Box, ButtonBase, Skeleton } from '@mui/material';
 
 import { formatRunTimestamp, resolveRunHistoryColumns } from '@/[fsd]/entities/run-history/lib/helpers';
 import { RunHistoryTooltipCell } from '@/[fsd]/entities/run-history/ui';
@@ -97,10 +97,19 @@ const RunHistoryListItem = memo(props => {
       sx={[styles.listItem, selectedItem === item.id && styles.selected]}
       onClick={() => onItemSelect(item.id)}
     >
-      <RunHistoryTooltipCell
-        text={date}
-        trigger={tooltipTrigger}
-      />
+      {/* The row stays a plain container, so its link and actions are not nested in a button. The native
+          button is the keyboard and screen reader way in; its click bubbles to the row's onClick. */}
+      <ButtonBase
+        disableRipple
+        data-run-id={item.id}
+        aria-label={`Open run ${date}`}
+        sx={styles.openButton}
+      >
+        <RunHistoryTooltipCell
+          text={date}
+          trigger={tooltipTrigger}
+        />
+      </ButtonBase>
       {hasEvent && (
         <RunHistoryTooltipCell
           text={item.event_label ?? '-'}
@@ -177,7 +186,9 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
       whiteSpace: 'nowrap',
       overflow: 'hidden',
 
-      '&:first-of-type': {
+      // Only the date cell, which is the first child. first-of-type also hit the second column once the date
+      // moved into the open button, and cut its left padding.
+      '&:first-child': {
         padding: 0,
       },
     },
@@ -205,14 +216,42 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
       },
 
       '#actions-block': {
-        display: 'flex',
+        opacity: 1,
+        pointerEvents: 'auto',
       },
     },
 
     '&:hover + &:after': {
       display: 'none',
     },
+
+    '&:has([data-run-id]:focus-visible)': {
+      outline: `0.125rem solid ${palette.primary.main}`,
+      outlineOffset: '-0.125rem',
+    },
+
+    // The actions are hidden until hover, so keyboard focus inside the row shows them and Tab can reach the
+    // menu button. :focus-visible, not :focus-within, so a mouse click does not pin them open.
+    '&:has(:focus-visible)': {
+      '#actions-block': {
+        opacity: 1,
+        pointerEvents: 'auto',
+      },
+    },
   }),
+  openButton: {
+    display: 'block',
+    // The button makes its text inline, which turns off the ellipsis and the overflow tooltip's measuring
+    '& .MuiTypography-root': { display: 'block' },
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+    textAlign: 'left',
+    font: 'inherit',
+    color: 'inherit',
+    // The row draws the focus ring, around the whole row
+    '&.Mui-focusVisible': { outline: 'none' },
+  },
   selected: ({ palette }) => ({
     background: palette.components.split.background.pressed,
 
