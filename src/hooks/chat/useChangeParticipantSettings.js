@@ -15,10 +15,10 @@ const useChangeParticipantSettings = ({
   const projectId = useSelectedProjectId();
   const [updateParticipantSettings, { isError, error }] = useUpdateParticipantSettingsMutation();
   const onChangeParticipantSettings = useCallback(
-    async (editedParticipant, hasBeenChanged) => {
+    async (editedParticipant, hasBeenChanged, { persist = true } = {}) => {
       if (hasBeenChanged) {
         let success = true;
-        if (!activeConversation?.isNew) {
+        if (persist && !activeConversation?.isNew) {
           const { id, entity_settings } = editedParticipant;
           const result = await updateParticipantSettings({
             projectId,
