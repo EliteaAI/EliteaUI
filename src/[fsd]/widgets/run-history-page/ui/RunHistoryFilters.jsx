@@ -56,6 +56,7 @@ const RunHistoryFilters = memo(props => {
           <Box
             key={key}
             data-testid={`run-history-filter-${key}`}
+            sx={styles.filter}
           >
             <Select.SingleSelect
               separateLabel
@@ -126,6 +127,15 @@ const runHistoryFiltersStyles = () => ({
     gap: '2rem',
     padding: '0 0.5rem',
   },
+  // The select drops its own outline, so a keyboard user would not see which filter has focus
+  filter: ({ palette }) => ({
+    borderRadius: '0.25rem',
+
+    '&:has([role="combobox"]:focus-visible)': {
+      outline: `0.125rem solid ${palette.primary.main}`,
+      outlineOffset: '0.25rem',
+    },
+  }),
 });
 
 export default RunHistoryFilters;

@@ -1,39 +1,62 @@
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 
 import { Box } from '@mui/material';
 
 import { Text } from '@/[fsd]/shared/ui';
 import SortArrows from '@/assets/sort_arrows.svg?react';
 
+const SORT_ARIA_SUFFIX = { asc: ', sorted ascending', desc: ', sorted descending' };
+
 const RunHistorySortableHeader = memo(props => {
   const { headerItems, sortConfig, onSort, gridTemplateColumns } = props;
 
   const styles = runHistorySortableHeaderStyles(gridTemplateColumns);
+
+  const handleKeyDown = useCallback(
+    (event, type) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+
+      event.preventDefault();
+      onSort(type);
+    },
+    [onSort],
+  );
 
   return (
     <Box
       data-testid="run-history-header"
       sx={styles.header}
     >
-      {headerItems.map((headerItem, index) => (
-        <Box
-          key={`header-${index}`}
-          onClick={headerItem.sortable === false ? undefined : () => onSort(headerItem.type)}
-          sx={[
-            styles.sortableHeader(sortConfig.type === headerItem.type, sortConfig.direction === 'desc'),
-            headerItem.sortable === false && styles.plainHeader,
-          ]}
-        >
-          {headerItem.sortable !== false && <SortArrows />}
-          <Text.EllipsisTypography
-            variant="labelMedium"
-            color="text.secondary"
-            sx={styles.label}
+      {headerItems.map((headerItem, index) => {
+        const isSortable = headerItem.sortable !== false;
+        const isActive = sortConfig.type === headerItem.type;
+
+        return (
+          <Box
+            key={`header-${index}`}
+            {...(isSortable && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `Sort by ${headerItem.label}${isActive ? (SORT_ARIA_SUFFIX[sortConfig.direction] ?? '') : ''}`,
+              onKeyDown: event => handleKeyDown(event, headerItem.type),
+            })}
+            onClick={isSortable ? () => onSort(headerItem.type) : undefined}
+            sx={[
+              styles.sortableHeader(isActive, sortConfig.direction === 'desc'),
+              !isSortable && styles.plainHeader,
+            ]}
           >
-            {headerItem.label}
-          </Text.EllipsisTypography>
-        </Box>
-      ))}
+            {isSortable && <SortArrows />}
+            <Text.EllipsisTypography
+              variant="labelMedium"
+              color="text.secondary"
+              sx={styles.label}
+            >
+              {headerItem.label}
+            </Text.EllipsisTypography>
+          </Box>
+        );
+      })}
     </Box>
   );
 });
@@ -92,6 +115,12 @@ const runHistorySortableHeaderStyles = gridTemplateColumns => ({
   },
   sortableHeader: (isActive, isDescending) => ({
     opacity: isActive ? 1 : 0.7,
+
+    '&:focus-visible': ({ palette }) => ({
+      outline: `0.125rem solid ${palette.primary.main}`,
+      outlineOffset: '-0.125rem',
+      borderRadius: '0.25rem',
+    }),
 
     '& svg': {
       transform: isActive && isDescending ? 'rotate(180deg)' : 'rotate(0deg)',

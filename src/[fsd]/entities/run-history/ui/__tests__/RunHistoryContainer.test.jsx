@@ -90,6 +90,7 @@ vi.mock('@/[fsd]/entities/run-history/ui', () => ({
           <button
             key={row.id}
             data-testid={`select-${row.id}`}
+            data-run-id={row.id}
             onClick={() => props.handleHistoryItemSelect(row.id)}
           />
         ))}
@@ -626,6 +627,31 @@ describe('RunHistoryContainer in-place run view (AC-13 to AC-15, AC-17)', () => 
     expect(screen.queryByTestId('run-history-run-view')).not.toBeInTheDocument();
     expect(screen.getByTestId('selection').dataset.value).toBe('null');
     expect(screen.getByTestId('search').textContent).not.toContain('history_run_id');
+  });
+
+  it('closing the run returns focus to the row of that run', () => {
+    renderContainer('', { openInPlace: true });
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+
+    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
+
+    expect(screen.getByTestId(`select-${CONVERSATION_ID}`)).toHaveFocus();
+  });
+
+  it('closing the run returns focus to the row of the run last viewed with next and previous', () => {
+    renderContainer('', { openInPlace: true });
+    fireEvent.click(screen.getByTestId(`select-${CONVERSATION_ID}`));
+    fireEvent.click(screen.getByTestId('run-history-run-next-button'));
+
+    fireEvent.click(screen.getByTestId('run-history-run-close-button'));
+
+    expect(screen.getByTestId('select-5678')).toHaveFocus();
+  });
+
+  it('does not move focus on first render, before any run was opened', () => {
+    renderContainer('', { openInPlace: true });
+
+    expect(screen.getByTestId(`select-${CONVERSATION_ID}`)).not.toHaveFocus();
   });
 
   it('Escape closes an open run', () => {

@@ -281,3 +281,52 @@ describe('RunHistoryListItem schedule run cells', () => {
     expect(screen.getByText('-')).toHaveAttribute('data-tooltip', '');
   });
 });
+
+describe('RunHistoryListItem keyboard access', () => {
+  it('keeps the row a plain container, so its link and actions are not nested in a button', () => {
+    renderItem();
+
+    const row = screen.getByTestId('run-history-list-item');
+
+    expect(row).not.toHaveAttribute('role');
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(row).not.toHaveAttribute('aria-label');
+  });
+
+  it('puts one native button, named for the run date, in the row', () => {
+    renderItem();
+
+    const openButton = screen.getByRole('button', { name: /^Open run .+/ });
+
+    expect(openButton.tagName).toBe('BUTTON');
+    expect(openButton.getAttribute('aria-label')).not.toContain('undefined');
+    expect(openButton).toHaveAttribute('data-run-id', String(CONVERSATION_ROW.id));
+    expect(screen.getByTestId('run-history-list-item')).toContainElement(openButton);
+  });
+
+  it('opens the run when the button is activated, whether by Enter, Space or a click', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    // A native button turns Enter and Space into a click, which bubbles to the row
+    fireEvent.click(screen.getByRole('button', { name: /^Open run / }));
+
+    expect(onItemSelect).toHaveBeenCalledTimes(1);
+    expect(onItemSelect).toHaveBeenCalledWith(CONVERSATION_ROW.id);
+  });
+
+  it('still opens the run when any other part of the row is clicked', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    fireEvent.click(screen.getByTestId('run-history-list-item'));
+
+    expect(onItemSelect).toHaveBeenCalledWith(CONVERSATION_ROW.id);
+  });
+
+  it('gives a loading placeholder row no button and no focus stop', () => {
+    const { container } = renderItem(undefined, { useMock: true });
+
+    expect(container.querySelector('[role="button"], button, [tabindex]')).toBeNull();
+  });
+});
