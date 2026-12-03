@@ -5,11 +5,13 @@ import { Box, Typography } from '@mui/material';
 import { Select } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
 
-import { ALL_OPTION_VALUE } from '../lib/constants/runHistoryFilters.constants';
+import { ALL_OPTION_VALUE, MAX_FILTER_VALUES } from '../lib/constants/runHistoryFilters.constants';
 import StatusOptionLabel from './StatusOptionLabel';
 
 const VERSION_SEARCH_THRESHOLD = 10;
 const SEARCH_THRESHOLD_BY_FILTER = { version: VERSION_SEARCH_THRESHOLD };
+// A filter whose ticked values the API caps; the options past the cap stay off until one is unticked
+const MAX_TICKED_BY_FILTER = { schedule: MAX_FILTER_VALUES };
 
 const FILTER_LABELS = {
   event: 'Event',
@@ -49,6 +51,7 @@ const RunHistoryFilters = memo(props => {
         const selected = values[key] ?? [];
         const filterOptions = options[key] ?? [];
         const searchable = filterOptions.length > (SEARCH_THRESHOLD_BY_FILTER[key] ?? Infinity);
+        const maxTicked = MAX_TICKED_BY_FILTER[key] ?? Infinity;
 
         return (
           <Box
@@ -65,12 +68,16 @@ const RunHistoryFilters = memo(props => {
               label={`${label}: `}
               options={[ALL_ROW, ...filterOptions].map(option => ({
                 ...option,
+                disabled:
+                  Boolean(option.value) && selected.length >= maxTicked && !selected.includes(option.value),
                 testId: `run-history-filter-${key}-option-${option.value || 'all'}-checkbox`,
               }))}
               customRenderOption={option => (
                 <StatusOptionLabel
                   label={option.label}
                   color={option.color}
+                  tag={option.tag}
+                  testId={option.testId}
                 />
               )}
               value={selected}
