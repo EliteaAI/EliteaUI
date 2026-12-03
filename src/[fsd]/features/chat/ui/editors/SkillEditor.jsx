@@ -127,6 +127,7 @@ const SkillEditor = memo(props => {
       disableNavBlocking={disableNavBlocking}
       onClose={onCloseSkillEditor}
       title={isCreateMode ? 'Create New Skill' : skill?.name || skill?.meta?.name || 'Skill'}
+      titleField="name"
       initialValues={initialValues}
       validationSchema={validationSchema}
       error={error}
