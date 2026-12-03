@@ -14,7 +14,6 @@ import {
   hasProcessingSiblingForAuthorization,
   mentionSkillActions,
   normalizeContinuationError,
-  supersedeMentionSkillAction,
 } from '@/[fsd]/features/chat/lib/helpers';
 import {
   appendStepText,
@@ -940,13 +939,6 @@ export const useChatSocket = ({
               toolkit_type: toolkitType,
             };
             const hierarchy = normalizeExecutionHierarchy(metadata, message.response_metadata);
-
-            if (toolMeta.toolkit_name === 'skills') {
-              msg.toolActions = supersedeMentionSkillAction(
-                msg.toolActions,
-                message.response_metadata?.tool_inputs,
-              );
-            }
 
             msg.toolActions.push({
               // When a lazy-loading wrapper is used, tool_name holds the wrapper's class name (e.g. "LazyLoading")
