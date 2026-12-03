@@ -13,9 +13,10 @@ import { useSelectedProjectId } from './useSelectedProject.hooks';
  * Fully resolved breadcrumb trail for the current route, empty when the route declares no crumbs.
  * Entity name queries reuse the same cache keys as the detail pages so no extra request is issued.
  * Skill names are passed in by the page (`entityName`), since shared/ cannot query a feature's endpoint.
+ * `currentLabel` replaces the label of the current crumb, for a page whose title is its own data.
  */
 export const useBreadcrumbTrail = (options = {}) => {
-  const { entityName: providedEntityName } = options;
+  const { entityName: providedEntityName, currentLabel } = options;
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const projectId = useSelectedProjectId();
@@ -43,7 +44,10 @@ export const useBreadcrumbTrail = (options = {}) => {
     searchParams.get(SearchParams.Name) ||
     '';
 
-  return useMemo(() => BreadcrumbHelpers.applyBreadcrumbLabels(trail, entityName), [trail, entityName]);
+  return useMemo(
+    () => BreadcrumbHelpers.applyBreadcrumbLabels(trail, entityName, currentLabel),
+    [trail, entityName, currentLabel],
+  );
 };
 
 /**

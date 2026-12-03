@@ -8,3 +8,4 @@ export * from './useToolkitIndexes.hooks';
 export * from './useToolkitIndexRuns.hooks';
 export * from './useIndexScheduleIndicator.hooks';
 export * from './useCanWriteIndexes.hooks';
+export * from './useToolkitRunDecorator.hooks';
