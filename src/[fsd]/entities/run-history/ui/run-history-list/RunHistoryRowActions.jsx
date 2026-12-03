@@ -47,8 +47,12 @@ RunHistoryRowActions.displayName = 'RunHistoryRowActions';
 
 /** @type {MuiSx} */
 const runHistoryRowActionsStyles = () => ({
+  // Hidden with opacity, not display: none, so the menu button stays focusable. A display: none block would
+  // vanish in the instant focus moves from the open button to the menu button, and Tab would drop to the page.
   actions: ({ palette }) => ({
-    display: 'none',
+    display: 'flex',
+    opacity: 0,
+    pointerEvents: 'none',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'absolute',
@@ -68,7 +72,8 @@ const runHistoryRowActionsStyles = () => ({
     },
   }),
   actionsRevealed: {
-    display: 'flex',
+    opacity: 1,
+    pointerEvents: 'auto',
   },
 });
 

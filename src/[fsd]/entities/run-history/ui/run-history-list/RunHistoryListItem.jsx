@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 
-import { Box, Skeleton } from '@mui/material';
+import { Box, ButtonBase, Skeleton } from '@mui/material';
 
 import { formatRunTimestamp, resolveRunHistoryColumns } from '@/[fsd]/entities/run-history/lib/helpers';
 import { RunHistoryTooltipCell } from '@/[fsd]/entities/run-history/ui';
@@ -37,18 +37,6 @@ const RunHistoryListItem = memo(props => {
       return versions.find(v => v.id === id)?.name ?? '-';
     },
     [versions, noVersions],
-  );
-
-  const handleKeyDown = useCallback(
-    event => {
-      // Keys pressed in the row's own link, the actions button or its menu keep their own meaning
-      if (event.target !== event.currentTarget) return;
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-
-      event.preventDefault();
-      onItemSelect(item.id);
-    },
-    [item, onItemSelect],
   );
 
   const { date, version, duration } = useMemo(
@@ -105,19 +93,23 @@ const RunHistoryListItem = memo(props => {
   return (
     <Box
       data-testid="run-history-list-item"
-      data-run-id={item.id}
       data-selected={selectedItem === item.id}
-      role="button"
-      tabIndex={0}
-      aria-label={`Open run ${date}`}
       sx={[styles.listItem, selectedItem === item.id && styles.selected]}
       onClick={() => onItemSelect(item.id)}
-      onKeyDown={handleKeyDown}
     >
-      <RunHistoryTooltipCell
-        text={date}
-        trigger={tooltipTrigger}
-      />
+      {/* The row stays a plain container, so its link and actions are not nested in a button. The native
+          button is the keyboard and screen reader way in; its click bubbles to the row's onClick. */}
+      <ButtonBase
+        disableRipple
+        data-run-id={item.id}
+        aria-label={`Open run ${date}`}
+        sx={styles.openButton}
+      >
+        <RunHistoryTooltipCell
+          text={date}
+          trigger={tooltipTrigger}
+        />
+      </ButtonBase>
       {hasEvent && (
         <RunHistoryTooltipCell
           text={item.event_label ?? '-'}
@@ -222,7 +214,8 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
       },
 
       '#actions-block': {
-        display: 'flex',
+        opacity: 1,
+        pointerEvents: 'auto',
       },
     },
 
@@ -230,18 +223,31 @@ const runHistoryListItemStyles = (noVersions, hasEvent, extraColumns) => ({
       display: 'none',
     },
 
-    '&:focus-visible': {
+    '&:has([data-run-id]:focus-visible)': {
       outline: `0.125rem solid ${palette.primary.main}`,
       outlineOffset: '-0.125rem',
     },
 
-    // The actions are hidden until hover; a focused row shows them, so Tab can reach the menu button
-    '&:focus-within': {
+    // The actions are hidden until hover, so keyboard focus inside the row shows them and Tab can reach the
+    // menu button. :focus-visible, not :focus-within, so a mouse click does not pin them open.
+    '&:has(:focus-visible)': {
       '#actions-block': {
-        display: 'flex',
+        opacity: 1,
+        pointerEvents: 'auto',
       },
     },
   }),
+  openButton: {
+    display: 'block',
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+    textAlign: 'left',
+    font: 'inherit',
+    color: 'inherit',
+    // The row draws the focus ring, around the whole row
+    '&.Mui-focusVisible': { outline: 'none' },
+  },
   selected: ({ palette }) => ({
     background: palette.components.split.background.pressed,
 

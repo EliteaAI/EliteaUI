@@ -283,51 +283,50 @@ describe('RunHistoryListItem schedule run cells', () => {
 });
 
 describe('RunHistoryListItem keyboard access', () => {
-  it('is focusable and announced as opening the run of its date', () => {
+  it('keeps the row a plain container, so its link and actions are not nested in a button', () => {
     renderItem();
 
     const row = screen.getByTestId('run-history-list-item');
 
-    expect(row).toHaveAttribute('role', 'button');
-    expect(row).toHaveAttribute('tabindex', '0');
-    expect(row.getAttribute('aria-label')).toMatch(/^Open run .+/);
-    expect(row.getAttribute('aria-label')).not.toContain('undefined');
+    expect(row).not.toHaveAttribute('role');
+    expect(row).not.toHaveAttribute('tabindex');
+    expect(row).not.toHaveAttribute('aria-label');
   });
 
-  it('opens the run on Enter and on Space', () => {
+  it('puts one native button, named for the run date, in the row', () => {
+    renderItem();
+
+    const openButton = screen.getByRole('button', { name: /^Open run .+/ });
+
+    expect(openButton.tagName).toBe('BUTTON');
+    expect(openButton.getAttribute('aria-label')).not.toContain('undefined');
+    expect(openButton).toHaveAttribute('data-run-id', String(CONVERSATION_ROW.id));
+    expect(screen.getByTestId('run-history-list-item')).toContainElement(openButton);
+  });
+
+  it('opens the run when the button is activated, whether by Enter, Space or a click', () => {
     const onItemSelect = vi.fn();
     renderItem(CONVERSATION_ROW, { onItemSelect });
-    const row = screen.getByTestId('run-history-list-item');
 
-    fireEvent.keyDown(row, { key: 'Enter' });
-    fireEvent.keyDown(row, { key: ' ' });
+    // A native button turns Enter and Space into a click, which bubbles to the row
+    fireEvent.click(screen.getByRole('button', { name: /^Open run / }));
 
-    expect(onItemSelect).toHaveBeenCalledTimes(2);
+    expect(onItemSelect).toHaveBeenCalledTimes(1);
     expect(onItemSelect).toHaveBeenCalledWith(CONVERSATION_ROW.id);
   });
 
-  it('ignores other keys', () => {
+  it('still opens the run when any other part of the row is clicked', () => {
     const onItemSelect = vi.fn();
     renderItem(CONVERSATION_ROW, { onItemSelect });
 
-    fireEvent.keyDown(screen.getByTestId('run-history-list-item'), { key: 'a' });
-    fireEvent.keyDown(screen.getByTestId('run-history-list-item'), { key: 'Tab' });
+    fireEvent.click(screen.getByTestId('run-history-list-item'));
 
-    expect(onItemSelect).not.toHaveBeenCalled();
+    expect(onItemSelect).toHaveBeenCalledWith(CONVERSATION_ROW.id);
   });
 
-  it('does not open the run when Enter is pressed inside a control of the row', () => {
-    const onItemSelect = vi.fn();
-    renderItem(CONVERSATION_ROW, { onItemSelect });
+  it('gives a loading placeholder row no button and no focus stop', () => {
+    const { container } = renderItem(undefined, { useMock: true });
 
-    fireEvent.keyDown(screen.getByTestId('open-menu'), { key: 'Enter' });
-
-    expect(onItemSelect).not.toHaveBeenCalled();
-  });
-
-  it('shows no keyboard attributes on a loading placeholder row', () => {
-    renderItem(undefined, { useMock: true });
-
-    expect(screen.queryByTestId('run-history-list-item')).not.toBeInTheDocument();
+    expect(container.querySelector('[role="button"], button, [tabindex]')).toBeNull();
   });
 });
