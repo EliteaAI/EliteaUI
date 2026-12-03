@@ -5,10 +5,10 @@ import { screenshotHistory } from './screenshotHistory.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-// Concept stories show the team's real chat screen with one part replaced, without editing product files: an import
-// listed here is redirected to a switch in src/[fsd]/stories/concepts/chat/swaps/. The switch renders the team's own
-// component everywhere, and the concept copy only inside <ConceptSwapProvider> of a concept story, so every other story
-// stays as it is. Storybook only; the app's Vite config is not touched.
+// Concept stories show the team's real screen with one part replaced, without editing product files: an import listed
+// here is redirected to a switch in src/[fsd]/stories/concepts/<concept>/swaps/. The switch renders the team's own code
+// everywhere, and the concept copy only inside the concept's swap provider, so every other story stays as it is.
+// Storybook only; the app's Vite config is not touched.
 const CONCEPT_SWAPS = [
   {
     importers: [
@@ -36,6 +36,57 @@ const CONCEPT_SWAPS = [
     importers: ['src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantAttentionCard.jsx'],
     source: 'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantWarning',
     to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantWarning.swap.jsx',
+  },
+  // catalog, Yours and Team: the Agents project list gets cards with a description and the new filter panel
+  {
+    importers: ['src/[fsd]/pages/agent/AgentsPage.jsx'],
+    source: 'src/pages/Applications/PrivateAgentsList',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/PrivateAgentsList.swap.jsx',
+  },
+  // catalog, Team: the number on the filter button also counts «Created by»
+  {
+    importers: ['src/[fsd]/widgets/section-page/lib/hooks/index.js'],
+    specifier: './useSectionFilterCount.hooks',
+    source: 'src/[fsd]/widgets/section-page/lib/hooks/useSectionFilterCount.hooks',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/useSectionFilterCount.swap.hooks.js',
+  },
+  // catalog, Yours and Team: the filter panel as wide as the Discover rail, the list takes the freed width
+  {
+    importers: [
+      'src/components/CardList.jsx',
+      'src/components/RightPanel.jsx',
+      'src/components/DataCards.jsx',
+      'src/components/EmptyListBox.jsx',
+      'src/[fsd]/widgets/data-table/ui/DataTable.jsx',
+    ],
+    source: 'src/common/constants',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/panelWidth.swap.js',
+  },
+  // catalog, Discover: the rail on the page's ground, without the vertical line, as the Yours filter panel
+  {
+    importers: ['src/[fsd]/shared/ui/category/index.js'],
+    specifier: './CatalogBody',
+    source: 'src/[fsd]/shared/ui/category/CatalogBody',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/CatalogBody.swap.jsx',
+  },
+  // catalog, Discover: the Agents page's Discover tab becomes one list of rows, a filter column and a side card
+  {
+    importers: ['src/[fsd]/pages/agent/AgentsPage.jsx'],
+    source: 'src/[fsd]/features/agent-hub/ui',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/AgentsTab.swap.jsx',
+  },
+  // catalog, Discover: the Skills page's Discover tab becomes the agents' list of rows, filter column and side card
+  {
+    importers: ['src/[fsd]/pages/skills/Skills.jsx'],
+    source: 'src/[fsd]/features/skill-hub/ui',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/SkillsTab.swap.jsx',
+  },
+  // catalog, Skills Yours and Team: the Skills project list gets the shared card, «Used by» and the filter panel
+  {
+    importers: ['src/[fsd]/features/skill/ui/index.js'],
+    specifier: './PrivateSkillsList',
+    source: 'src/[fsd]/features/skill/ui/PrivateSkillsList',
+    to: 'src/[fsd]/stories/concepts/catalog/swaps/PrivateSkillsList.swap.jsx',
   },
 ];
 
@@ -156,6 +207,204 @@ const CONCEPT_PATCHES = [
       '}, // Agents (combined regular + public)',
     ].join(' '),
   },
+  {
+    // concept: «Clear all» of the Discover list also empties the search, so the page hands its search setter to the
+    // Discover tab (a prop the team's AgentsTab ignores)
+    importers: ['src/[fsd]/widgets/section-page/ui/index.js'],
+    source: 'src/[fsd]/widgets/section-page/ui/SectionPage',
+    query: 'concept-discover-query',
+    from: 'onFilterCountChange: setDiscoverFilterCount,',
+    to: 'onFilterCountChange: setDiscoverFilterCount, onQueryChange: setDiscoverQuery /* concept */,',
+  },
+  {
+    // concept: … and AgentsPage passes it on to the tab
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/pages/agent/AgentsPage',
+    // its own query: load() finds a patch by it, and a shared one would apply SectionPage's edit here
+    query: 'concept-discover-query-page',
+    edits: [
+      {
+        from: '({ query, showFilters, onFilterCountChange }) => (',
+        to: '({ query, showFilters, onFilterCountChange, onQueryChange }) => (',
+      },
+      {
+        from: 'onSelectedCategoriesChange={onFilterCountChange}',
+        to: 'onSelectedCategoriesChange={onFilterCountChange}\n        onQueryChange={onQueryChange} /* concept */',
+      },
+    ],
+  },
+  {
+    // concept: … and the Skills page passes it on to its Discover tab, as AgentsPage
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/pages/skills/Skills',
+    query: 'concept-discover-query-skills',
+    edits: [
+      {
+        from: '({ query, showFilters, onFilterCountChange }) => (',
+        to: '({ query, showFilters, onFilterCountChange, onQueryChange }) => (',
+      },
+      {
+        from: 'onSelectedCategoriesChange={onFilterCountChange}',
+        to: 'onSelectedCategoriesChange={onFilterCountChange}\n        onQueryChange={onQueryChange} /* concept */',
+      },
+    ],
+  },
+  {
+    // catalog: the card of agents and skills in Yours and Team. Its top right corner takes what the list hands in (a
+    // skill: the agents that use it); Published moves to the author row, where Forked was; Forked leaves the card
+    importers: ['src/[fsd]/stories/concepts/catalog/ConceptEntityCard.jsx'],
+    source: 'src/[fsd]/widgets/entity-card/ui/EntityCard',
+    query: 'concept-entity-card',
+    edits: [
+      {
+        from: [
+          "                {(((status === 'published' || status === 'embedded') && isApplicationCard(type)) ||",
+          '                  (hasPublishedVersion && isSkillCard(type))) && (',
+          '                  <StyledTooltip',
+          '                    placement="top"',
+          "                    title={status === 'embedded' ? 'Embedded' : 'Published'}",
+          '                  >',
+          '                    <Box sx={styles.publishIconContainer}>',
+          "                      <PublishIcon sx={{ fontSize: '1rem' }} />",
+          '                    </Box>',
+          '                  </StyledTooltip>',
+          '                )}',
+        ].join('\n'),
+        to: '{props.conceptTopRight /* concept */}',
+      },
+      {
+        from: 'const showForkedFromLink = isForked && (isOnApplicationsPage || isOnSkillsPage || isOnPipelinesPage);',
+        to: [
+          'const showForkedFromLink = /* concept: Published in its place */',
+          "((status === 'published' || status === 'embedded') && isApplicationCard(type)) ||",
+          '(hasPublishedVersion && isSkillCard(type));',
+        ].join(' '),
+      },
+      {
+        from: [
+          '                    <IconLinkWithToolTip',
+          '                      meta={meta}',
+          '                      type={getEntityTypeByCardType(type)}',
+          '                      disabled',
+          '                    />',
+        ].join('\n'),
+        to: [
+          "<StyledTooltip placement=\"top\" title={status === 'embedded' ? 'Embedded' : 'Published'}>",
+          '<Box sx={styles.publishIconContainer}>',
+          "<PublishIcon sx={{ fontSize: '1rem' }} />",
+          '</Box>',
+          '</StyledTooltip>',
+        ].join(''),
+      },
+      {
+        // in the author row the dividers space it
+        from: "    marginRight: '0.25rem',\n    svg: { path: { fill: `${palette.icon.success} !important` } },",
+        to: '    svg: { path: { fill: `${palette.icon.success} !important` } },',
+      },
+    ],
+  },
+  {
+    // catalog, Skills Yours: the list request also sends «Used by» › Not in any agent (not_in_agents in the address)
+    importers: ['src/[fsd]/stories/concepts/catalog/ConceptSkillsList.jsx'],
+    source: 'src/[fsd]/features/skill/lib/hooks/useLoadSkills.hooks',
+    ext: '.js',
+    query: 'concept-not-in-agents',
+    edits: [
+      {
+        from: "import { useAuthorIdFromUrl, usePageQuery } from '@/[fsd]/shared/lib/hooks';",
+        to: "import { useAuthorIdFromUrl, usePageQuery } from '@/[fsd]/shared/lib/hooks'; import { useSearchParams } from 'react-router-dom';",
+      },
+      {
+        from: 'const authorId = useAuthorIdFromUrl();',
+        to: "const authorId = useAuthorIdFromUrl(); const [searchParams] = useSearchParams(); const notInAgents = searchParams.get('not_in_agents') === 'true' || undefined;",
+      },
+      {
+        from: 'ids: folderEntityIds || undefined,',
+        to: 'ids: folderEntityIds || undefined, not_in_agents: notInAgents,',
+      },
+    ],
+  },
+  {
+    // catalog, Skills Yours and Team, table: «Used by» (the number of agents) after the name, for rows that carry it
+    importers: ['src/[fsd]/widgets/data-table/index.js'],
+    source: 'src/[fsd]/widgets/data-table/ui/DataTable',
+    query: 'concept-used-by-column',
+    edits: [
+      {
+        from: "    baseColumns.push(\n      {\n        id: 'cardType',",
+        to: [
+          '    if (data.some(row => row?.used_by)) /* concept */',
+          "      baseColumns.push({ id: 'used_by', label: 'Used by', width: 84, noSort: true,",
+          '        format: value => <Typography variant="bodyMedium" component="span">{value?.length || \'–\'}</Typography> });',
+          "    baseColumns.push(\n      {\n        id: 'cardType',",
+        ].join('\n'),
+      },
+      {
+        from: '    uniqueAuthorsCount,\n    isSinglePage,\n  ]);',
+        to: '    uniqueAuthorsCount,\n    isSinglePage,\n    data,\n  ]);',
+      },
+    ],
+  },
+  // catalog, skill delete: the dialog names the agents that use the skill (ConceptUsedByNote in the dialog's
+  // extraContent), from the table row's ⋯ › Delete and from «Delete skill» on the skill page; the chat chip stays dev's
+  {
+    importers: [
+      'src/[fsd]/widgets/data-table/ui/DataTableRow.jsx',
+      'src/[fsd]/widgets/data-table/ui/DataTableActionsCell.jsx',
+    ],
+    source: 'src/components/DataRowAction',
+    query: 'concept-delete-row',
+    from: 'showExportPublish={false}',
+    to: 'showExportPublish={false}\n        usedBy={data?.used_by} /* concept */',
+  },
+  {
+    importers: ['src/components/DataRowAction.jsx'],
+    source: 'src/[fsd]/features/skill/ui/SkillRowAction',
+    query: 'concept-delete-row-menu',
+    edits: [
+      {
+        from: "import { DisabledPublishMenuItem, SkillDeleteActionWithDialog, SkillRowMenuItem } from './skill-row-action';",
+        to: "import { DisabledPublishMenuItem, SkillDeleteActionWithDialog, SkillRowMenuItem } from './skill-row-action'; import ConceptUsedByNote from '@/[fsd]/stories/concepts/catalog/ConceptUsedByNote';",
+      },
+      {
+        from: 'name={skillName}',
+        to: 'name={skillName}\n            extraContent={<ConceptUsedByNote agents={props.usedBy} /> /* concept */}',
+      },
+    ],
+  },
+  {
+    importers: ['src/[fsd]/features/skill/ui/skill-row-action/index.js'],
+    source: 'src/[fsd]/features/skill/ui/skill-row-action/SkillDeleteActionWithDialog',
+    query: 'concept-delete-row-dialog',
+    from: 'shouldRequestInputName',
+    to: 'shouldRequestInputName\n        extraContent={props.extraContent} /* concept */',
+  },
+  {
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/pages/skills/EditSkill',
+    query: 'concept-delete-skill-page',
+    from: 'skillName={data?.name}',
+    to: 'skillName={data?.name}\n                  usedBy={data?.used_by} /* concept */',
+  },
+  {
+    importers: ['src/[fsd]/features/skill/ui/index.js'],
+    source: 'src/[fsd]/features/skill/ui/SkillControls',
+    query: 'concept-delete-skill-menu',
+    edits: [
+      {
+        from: "import { useDeleteSkillMutation } from '../api';",
+        to: "import { useDeleteSkillMutation } from '../api'; import ConceptUsedByNote from '@/[fsd]/stories/concepts/catalog/ConceptUsedByNote';",
+      },
+      {
+        from: "          confirmButtonTitle: 'Delete',\n          onConfirm: onDeleteSkill,",
+        to: "          confirmButtonTitle: 'Delete',\n          onConfirm: onDeleteSkill,\n          extraContent: <ConceptUsedByNote agents={props.usedBy} />, // concept",
+      },
+      {
+        from: '      onDeleteSkill,\n      canDeleteVersion,',
+        to: '      onDeleteSkill,\n      props.usedBy,\n      canDeleteVersion,',
+      },
+    ],
+  },
 ];
 
 const matches = (list, source, importer) => {
@@ -165,7 +414,7 @@ const matches = (list, source, importer) => {
   const target = raw.startsWith('.') ? path.posix.join(path.posix.dirname(file), raw) : raw;
   return list.find(
     s =>
-      (target === s.source || target.endsWith(`/${s.source}`)) &&
+      (target === s.source || target.endsWith(`/${s.source}`) || (s.specifier && raw === s.specifier)) &&
       s.importers.some(i => file.endsWith(`/${i}`)),
   );
 };
@@ -178,7 +427,7 @@ const conceptSwaps = () => ({
     const swap = matches(CONCEPT_SWAPS, source, importer);
     if (swap) return path.join(ROOT, swap.to);
     const patch = matches(CONCEPT_PATCHES, source, importer);
-    return patch ? `${path.join(ROOT, patch.source)}.jsx?${patch.query}` : null;
+    return patch ? `${path.join(ROOT, patch.source)}${patch.ext ?? '.jsx'}?${patch.query}` : null;
   },
   async load(id) {
     const [file, query] = id.split('?');
@@ -192,7 +441,7 @@ const conceptSwaps = () => ({
     if (missing.length) {
       missing.forEach(({ from }) =>
         console.warn(
-          `concept-swaps: ${patch.source}.jsx no longer has «${from}»; the concept story shows dev's file, update CONCEPT_PATCHES`,
+          `concept-swaps: ${patch.source}${patch.ext ?? '.jsx'} no longer has «${from}»; the concept story shows dev's file, update CONCEPT_PATCHES`,
         ),
       );
       return code;
