@@ -5,11 +5,11 @@ import { Box, Tooltip, Typography } from '@mui/material';
 import { StatusDot } from '@/[fsd]/shared/ui';
 
 const StatusOptionLabel = memo(props => {
-  const { label, color, hint, hintTitle, testId } = props;
+  const { label, color, hint, hintTitle, tag, testId } = props;
 
   const styles = statusOptionLabelStyles();
 
-  if (!color && !hint) {
+  if (!color && !hint && !tag) {
     return <Typography variant="labelMedium">{label}</Typography>;
   }
 
@@ -17,6 +17,15 @@ const StatusOptionLabel = memo(props => {
     <Box sx={styles.root}>
       {color && <StatusDot color={color} />}
       <Typography variant="labelMedium">{label}</Typography>
+      {tag && (
+        <Typography
+          variant="bodySmall"
+          sx={styles.hint}
+          data-testid={testId ? `${testId}-tag` : undefined}
+        >
+          {tag}
+        </Typography>
+      )}
       {hint && (
         <Tooltip
           title={hintTitle}

@@ -1,4 +1,6 @@
 export const ALL_OPTION_VALUE = '';
+// The most values one list filter takes: the API answers 400 for a longer comma list
+export const MAX_FILTER_VALUES = 20;
 export const NO_QUERY_PARAMS = {};
 
 // `run_outcome` is a row's derived status; the API's `status` is the schedule run record's
