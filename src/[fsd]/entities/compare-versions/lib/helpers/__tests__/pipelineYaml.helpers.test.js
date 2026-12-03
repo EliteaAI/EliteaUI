@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
+
 import {
   YAML_ERRORS,
   buildNodeSummary,
@@ -15,8 +17,11 @@ describe('validatePipelineYaml', () => {
     expect(validatePipelineYaml('state: {}\n').valid).toBe(true);
   });
 
-  it('accepts duplicate node ids, as the backend does', () => {
-    expect(validatePipelineYaml('nodes:\n  - id: a\n  - id: a\n').valid).toBe(true);
+  it('rejects two nodes with the same id', () => {
+    expect(validatePipelineYaml('nodes:\n  - id: Classify\n  - id: Done\n  - id: Classify\n')).toEqual({
+      valid: false,
+      message: PipelineNodeIdHelpers.getDuplicateNodeIdMessage('Classify'),
+    });
   });
 
   it.each([

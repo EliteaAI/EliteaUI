@@ -9,6 +9,7 @@ import {
   NodeRenameSyncHelpers,
   ParsePipelineHelpers,
 } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
+import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useIsFrom, useIsFromPipelineDetail } from '@/[fsd]/shared/lib/hooks';
 import RouteDefinitions from '@/routes';
 import { selectActivePipeline } from '@/slices/pipeline';
@@ -32,12 +33,18 @@ export default function useSavePipeline() {
     () => NodeRenameSyncHelpers.syncYamlCodeRenames(yamlCode, yamlJsonObject),
     [yamlCode, yamlJsonObject],
   );
+  // Nodes sharing a name collapse into one on the canvas, so such YAML must not be saved
+  const duplicateNodeError = useMemo(
+    () => (isFromPipeline ? PipelineNodeIdHelpers.getYamlDuplicateNodeIdError(syncedYamlCode) : ''),
+    [isFromPipeline, syncedYamlCode],
+  );
 
   return {
     isFromPipeline,
     nodes,
     edges,
     yamlCode: syncedYamlCode,
+    duplicateNodeError,
     orientation: orientation || ORIENTATION.vertical,
   };
 }

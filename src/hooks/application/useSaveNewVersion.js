@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
+import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import {
   useNameFromUrl,
   useSelectedProjectId,
@@ -126,8 +127,15 @@ const useSaveNewVersion = ({
   const onCreateNewVersion = useCallback(
     // `overrides.yamlCode` is for a caller that changed the canvas in the same tick, before this callback re-rendered
     async (newVersionName, overrides = {}) => {
-      const saveTarget = captureSaveTarget();
       const versionYaml = overrides.yamlCode ?? yamlCode;
+      const duplicateNodeError = isFromPipeline
+        ? PipelineNodeIdHelpers.getYamlDuplicateNodeIdError(versionYaml)
+        : '';
+      if (duplicateNodeError) {
+        toastError(duplicateNodeError);
+        return;
+      }
+      const saveTarget = captureSaveTarget();
       const { nodes, edges } = isFromPipeline
         ? calculateNodesAndEdges(versionYaml, orientation, flowNodes)
         : {};
@@ -180,6 +188,7 @@ const useSaveNewVersion = ({
       onSuccessHandler,
       flowNodes,
       captureSaveTarget,
+      toastError,
     ],
   );
 
