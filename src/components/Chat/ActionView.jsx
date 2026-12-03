@@ -5,6 +5,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Box, Collapse, Tooltip, Typography, useTheme } from '@mui/material';
 
 import { useSelectedChatModelContext } from '@/[fsd]/features/chat/lib/context/SelectedChatModelContext';
+import { isUnappliedSkillLoad } from '@/[fsd]/features/chat/lib/helpers/mentionSkillTrace.helpers';
 import { resolveModelChipLabel } from '@/[fsd]/features/chat/lib/helpers/modelChip.helpers';
 import { DurationLabel } from '@/[fsd]/features/chat/ui/duration-label';
 import { GovernanceReadinessCard, ProjectGovernanceHelpers } from '@/[fsd]/features/project-governance';
@@ -205,8 +206,10 @@ const ActionView = memo(props => {
   // Previous executions from merged same-name actions (for streaming)
   const previousExecutions = useMemo(() => action.previousExecutions || [], [action.previousExecutions]);
 
+  const isUnappliedSkill = isUnappliedSkillLoad(action);
+
   const loadedSkillName = useMemo(() => {
-    if (action?.toolMeta?.toolkit_name !== 'skills') return null;
+    if (action?.toolMeta?.toolkit_name !== 'skills' || isUnappliedSkill) return null;
     let inputs = action?.toolInputs;
     if (typeof inputs === 'string') {
       try {
@@ -220,7 +223,7 @@ const ActionView = memo(props => {
     // skill's name onto tool_meta so the chip keeps its identity after reload.
     const stamped = action?.toolMeta?.loaded_skill;
     return typeof stamped === 'string' && stamped.trim() ? stamped.trim() : null;
-  }, [action?.toolMeta?.toolkit_name, action?.toolMeta?.loaded_skill, action?.toolInputs]);
+  }, [action?.toolMeta?.toolkit_name, action?.toolMeta?.loaded_skill, action?.toolInputs, isUnappliedSkill]);
 
   // Helper to build title with tool name appended when relevant
   const buildTitle = useCallback(

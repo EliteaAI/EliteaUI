@@ -4,6 +4,7 @@ import {
   HitlHelpers,
   buildMcpAuthorizationToolAction,
   hasUnresolvedSkillAction,
+  markUnappliedSkillLoads,
   mentionSkillActions,
   normalizeContinuationError,
 } from '@/[fsd]/features/chat/lib/helpers';
@@ -433,7 +434,7 @@ export const convertToAIAnswer = (message_group, message_groups, participants, t
     interaction_uuid: foundQuestion?.meta?.interaction_uuid,
     originalId: id,
     task_id,
-    toolActions,
+    toolActions: markUnappliedSkillLoads(toolActions, meta?.invoked_skills),
     isSummarized,
     // HITL resume state (#4823). threadId powers the single-pause resume;
     // hitlInterrupts (when set) routes parallel/fan-out resume via tool_call_id.

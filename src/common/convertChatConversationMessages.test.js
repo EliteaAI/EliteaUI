@@ -374,3 +374,71 @@ describe('history order of messages with the same created_at', () => {
     expect(history[1].hitlInterrupt?.guardrail_type).toBe('sensitive_tool');
   });
 });
+
+describe('load_skill outcome after a reload (#7864)', () => {
+  const skillRow = (id, skill) => ({
+    id,
+    message_group_id: 5,
+    kind: 'tool_call',
+    tool_name: 'load_skill',
+    started_at: '2026-12-02 10:00:01',
+    finished_at: '2026-12-02 10:00:02',
+    attrs: {
+      metadata: { toolkit_name: 'skills', toolkit_type: 'internal', display_name: 'Skills' },
+      tool_meta: {
+        name: 'load_skill',
+        metadata: { toolkit_name: 'skills', toolkit_type: 'internal', display_name: 'Skills' },
+        loaded_skill: skill,
+      },
+    },
+  });
+  const group = invokedSkills => ({
+    id: 5,
+    uuid: 'assistant-5',
+    author_participant_id: 20,
+    reply_to_id: 1,
+    content: 'Please send ~deploy-demo-qa1 to start the skill.',
+    message_items: [],
+    created_at: '2026-12-02 10:00:00',
+    updated_at: '2026-12-02 10:00:03',
+    is_streaming: false,
+    meta: { invoked_skills: invokedSkills },
+  });
+  const question = { id: 1, uuid: 'user-1' };
+  const loadActions = answer => answer.toolActions.filter(action => action.name === 'load_skill');
+
+  it('marks the refused load and keeps the applied one', () => {
+    const answer = convertToAIAnswer(
+      group([{ name: 'greet', skill_id: 4 }]),
+      [question, group([])],
+      [],
+      [skillRow(10, 'deploy-demo-qa1'), skillRow(11, 'greet')],
+    );
+    const byName = Object.fromEntries(loadActions(answer).map(a => [a.toolMeta.loaded_skill, a]));
+    expect(byName['deploy-demo-qa1'].skillNotApplied).toBe(true);
+    expect(byName.greet.skillNotApplied).toBeUndefined();
+  });
+
+  it('still shows the chip of a ~mention next to a refused load', () => {
+    const answer = convertToAIAnswer(
+      group([{ name: 'style-demo', skill_id: 7 }]),
+      [question, group([])],
+      [],
+      [skillRow(10, 'deploy-demo-qa1')],
+    );
+    const mention = answer.toolActions.find(a => a.id === 'mention-skill-style-demo');
+    expect(mention).toBeDefined();
+    expect(mention.skillNotApplied).toBeUndefined();
+  });
+
+  it('keeps the ~mention chip next to an errored load of the same skill', () => {
+    const answer = convertToAIAnswer(
+      group([{ name: 'style-demo', skill_id: 7 }]),
+      [question, group([])],
+      [],
+      [{ ...skillRow(10, 'style-demo'), is_error: true }],
+    );
+    expect(answer.toolActions.map(a => a.id)).toContain('mention-skill-style-demo');
+    expect(loadActions(answer).find(a => a.id === 'trace_step_10').isError).toBe(true);
+  });
+});

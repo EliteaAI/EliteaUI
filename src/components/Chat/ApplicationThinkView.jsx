@@ -395,6 +395,7 @@ const ApplicationThinkView = memo(props => {
       const swarmChildren = []; // Separate list for swarm child actions
       let currentGroup = { reasoning: null, tools: [] };
       collapseDelegationWrapperReplays(actionsList).forEach(action => {
+        if (action.hiddenBySkillCall) return;
         // Extract SwarmChild actions to render separately with full content
         if (isSwarmChildAction(action)) {
           swarmChildren.push(action);
@@ -893,7 +894,7 @@ const ApplicationThinkView = memo(props => {
   // For streaming: collect content from finished actions with same name as current action
   // BUT only from the SAME execution context (not from completed parent agent runs)
   const mergedCurrentAction = useMemo(() => {
-    const currentAction = actions[displayedActionIndex];
+    const currentAction = actions.slice(displayedActionIndex).find(action => !action?.hiddenBySkillCall);
     if (!currentAction || currentAction.type !== TOOL_ACTION_TYPES.Llm) {
       return currentAction;
     }
