@@ -8,6 +8,7 @@ import { Box, CircularProgress, Tooltip, Typography } from '@mui/material';
 
 import { CredentialWarningHelpers } from '@/[fsd]/entities/credential-warning/lib/helpers';
 import { ConfigurationTitlesConstants } from '@/[fsd]/features/credentials/lib/constants';
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useGetCurrentConfigurationAsSchemas } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthHelpers, McpPatBanner } from '@/[fsd]/features/mcp';
 import { GovernanceReadinessCard } from '@/[fsd]/features/project-governance';
@@ -228,7 +229,12 @@ export const ToolkitForm = memo(props => {
     [toolErrors, serverToolErrors, computedNameError],
   );
 
-  const hasErrors = useMemo(() => !!Object.values(mergedToolErrors).some(i => i), [mergedToolErrors]);
+  // A logged-out state (login/sign in required) is a normal authentication state, not a form error, so it
+  // must not block saving. The message still shows in the credential field through mergedToolErrors.
+  const hasErrors = useMemo(
+    () => Object.values(mergedToolErrors).some(error => !!error && !StoredLoginHelpers.isLoginExpired(error)),
+    [mergedToolErrors],
+  );
 
   // Expose validation state and trigger to parent component
   const triggerValidation = useCallback(() => {
