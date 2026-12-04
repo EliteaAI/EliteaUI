@@ -21,7 +21,12 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
   const [getToolkitTypes, { isFetching }] = useLazyToolkitTypesQuery();
   const toolkitSchemas = useSelector(state => state.applications.toolkitSchemas);
   const hasFetchedRef = useRef(false);
-  const { mcpSchemas, fetchMcpSchemas } = useGetCurrentMCPSchemas({ isMCP: !skip });
+  const {
+    mcpSchemas,
+    fetchMcpSchemas,
+    isFetching: isFetchingMcpSchemas,
+    isSettled: areMcpSchemasSettled,
+  } = useGetCurrentMCPSchemas({ isMCP: !skip });
 
   useEffect(() => {
     const shouldFetch = !skip && !Object.keys(toolkitSchemas || {}).length;
@@ -55,7 +60,9 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
   );
   const { isSuccess, isError } = useSelector(selectToolkitTypesResult);
   const hasSharedRequestFinished = isSuccess || isError;
-  const isAnswered = hasSharedRequestFinished || !!Object.keys(toolkitSchemas || {}).length;
+  const isAnswered =
+    (hasSharedRequestFinished || !!Object.keys(toolkitSchemas || {}).length) &&
+    (skip || areMcpSchemasSettled || !!Object.keys(mcpSchemas || {}).length);
 
   const hasEverBeenAnsweredRef = useRef(false);
   hasEverBeenAnsweredRef.current ||= isAnswered;
@@ -64,7 +71,7 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
   return {
     toolkitSchemas,
     mcpSchemas,
-    isFetching,
+    isFetching: isFetching || isFetchingMcpSchemas,
     isSettled,
   };
 };

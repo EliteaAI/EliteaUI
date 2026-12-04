@@ -18,6 +18,8 @@ const shared = vi.hoisted(() => ({
   mcpSchemas: {},
   handlers: new Set(),
   trigger: null,
+  plainFetching: false,
+  mcpFetching: false,
 }));
 
 vi.mock('react-redux', () => ({
@@ -35,9 +37,20 @@ vi.mock('@/api/eliteaApi.js', () => ({
   },
 }));
 
-vi.mock('@/api/toolkits', () => ({
-  useLazyToolkitTypesQuery: () => [shared.trigger, { isFetching: false }],
-}));
+vi.mock('@/api/toolkits', async () => {
+  const { useRef } = await vi.importActual('react');
+  return {
+    useLazyToolkitTypesQuery: () => {
+      const lastArgsRef = useRef();
+      const trigger = args => {
+        lastArgsRef.current = args;
+        return shared.trigger(args);
+      };
+      const fetchingByKind = lastArgsRef.current?.params?.mcp ? shared.mcpFetching : shared.plainFetching;
+      return [trigger, { isFetching: Boolean(lastArgsRef.current && fetchingByKind) }];
+    },
+  };
+});
 
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => PROJECT_ID,
@@ -202,5 +215,54 @@ describe('useGetCurrentMCPSchemas after a failed request', () => {
     await flushPendingFetches();
 
     expect(mcpFetches()).toHaveLength(2);
+  });
+});
+
+describe('useGetCurrentToolkitSchemas loading state with the MCP map', () => {
+  beforeEach(() => {
+    shared.trigger = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+    shared.plainRequest = SUCCEEDED;
+    shared.toolkitSchemas = { github: {} };
+    shared.mcpSchemas = {};
+    shared.plainFetching = false;
+    shared.mcpFetching = false;
+  });
+
+  afterEach(async () => {
+    await flushPendingFetches();
+    cleanup();
+  });
+
+  const settledWhen = (mcpRequest, options = {}) => {
+    shared.mcpRequest = mcpRequest;
+    return renderHook(() => useGetCurrentToolkitSchemas(options)).result.current.isSettled;
+  };
+
+  it('is not settled while ?mcp=true is pending, even with the plain map loaded', () => {
+    expect(settledWhen(UNANSWERED)).toBe(false);
+  });
+
+  it('settles once ?mcp=true succeeds', () => {
+    expect(settledWhen(SUCCEEDED)).toBe(true);
+  });
+
+  it('settles when ?mcp=true fails, so the loader does not spin forever', () => {
+    expect(settledWhen(FAILED)).toBe(true);
+  });
+
+  it('is not held back by ?mcp=true when skipped', () => {
+    expect(settledWhen(UNANSWERED, { skip: true })).toBe(true);
+  });
+
+  it('reports fetching while only ?mcp=true is in flight', () => {
+    shared.mcpRequest = UNANSWERED;
+    shared.mcpFetching = true;
+
+    const { result, rerender } = renderHook(() => useGetCurrentToolkitSchemas());
+    rerender();
+
+    expect(mcpFetches()).toHaveLength(1);
+    expect(plainFetches()).toHaveLength(0);
+    expect(result.current.isFetching).toBe(true);
   });
 });

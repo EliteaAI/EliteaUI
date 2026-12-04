@@ -104,7 +104,6 @@ export const generateIndexDataPayload = ({
     toolkit_name: values.toolkit_name || values.type, // Use the actual toolkit_name from form data
     toolkit_id: values.id, // Add toolkit_id inside toolkit_config
     settings: values.settings || {}, // Use the toolkit settings from form
-    meta: values.meta || {},
   },
   tool_name: tool,
   tool_params:
