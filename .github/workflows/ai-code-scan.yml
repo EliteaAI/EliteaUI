@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   scan:
-    uses: EliteaAI/actions/.github/workflows/ai-code-scan.yml@89aa6b27728b23e5d2809c2f09e7d00e372dcc39 # main (EliteaAI/actions#8)
+    uses: EliteaAI/actions/.github/workflows/ai-code-scan.yml@main
     with:
       mode: ${{ inputs.mode || 'full' }}
       arg: ${{ inputs.arg || (inputs.mode == 'prs' && '7' || 'src') }}

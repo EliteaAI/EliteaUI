@@ -12,4 +12,4 @@ permissions:
 
 jobs:
   trivy:
-    uses: EliteaAI/actions/.github/workflows/trivy-fs.yml@89aa6b27728b23e5d2809c2f09e7d00e372dcc39 # main (EliteaAI/actions#8)
+    uses: EliteaAI/actions/.github/workflows/trivy-fs.yml@main
