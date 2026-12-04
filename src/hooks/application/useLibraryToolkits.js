@@ -230,7 +230,11 @@ export const useLibraryToolkits = (
     return (
       libraryToolkits?.rows.map(toolkit => {
         const typeInfo = resolveToolkitSchemaByType(toolkit.type, realToolkitSchemas);
-        const iconComponent = getToolIconByType(toolkit.type, theme, { toolSchema: typeInfo, isMCP });
+        const iconComponent = getToolIconByType(toolkit.type, theme, {
+          toolSchema: typeInfo,
+          isMCP,
+          isLocalMcp: isLocalMcpToolkit(toolkit),
+        });
 
         return {
           key: `library-toolkit-${toolkit.id}`,
@@ -286,6 +290,7 @@ export const useGetToolkitIconMeta = () => {
         component: getToolIconByType(toolkitType, theme, {
           toolSchema: getToolkitSchema({ type: toolkitType, meta: toolkit.meta }, toolkitSchemas, mcpSchemas),
           isMCP: isMCP && toolkitType === 'mcp',
+          isLocalMcp: isLocalMcpToolkit(toolkit),
         }),
       };
     },

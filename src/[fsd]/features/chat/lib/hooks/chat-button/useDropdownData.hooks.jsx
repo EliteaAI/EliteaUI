@@ -5,7 +5,7 @@ import { useTheme } from '@mui/material';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { DropdownConstants } from '@/[fsd]/shared/lib/constants';
-import { getToolkitSchema, isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isLocalMcpToolkit, isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { EntityIcon } from '@/[fsd]/shared/ui/icon';
 import { useToolkitsListQuery } from '@/api/toolkits';
@@ -268,6 +268,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
             icon={{
               component: getToolIconByType(toolkit.type, theme, {
                 toolSchema: getToolkitSchema(toolkit, toolkitSchemas, mcpSchemas),
+                isLocalMcp: isLocalMcpToolkit(toolkit),
               }),
             }}
             editable={false}
@@ -312,6 +313,7 @@ export const useDropdownData = ({ agentQuery, pipelineQuery, toolkitQuery, mcpQu
               component: getToolIconByType(mcp.type, theme, {
                 toolSchema: getToolkitSchema(mcp, toolkitSchemas, mcpSchemas),
                 isMCP: mcp.type === 'mcp',
+                isLocalMcp: isLocalMcpToolkit(mcp),
               }),
             }}
             editable={false}

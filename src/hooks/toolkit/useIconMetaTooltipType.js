@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useTheme } from '@mui/material';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
-import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isLocalMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { getToolIconByType } from '@/common/toolkitUtils.jsx';
 
 export const useIconMetaTooltipType = (type, isMCP, meta) => {
@@ -17,8 +17,14 @@ export const useIconMetaTooltipType = (type, isMCP, meta) => {
   // const iconComponent = getToolIconByType(type, theme, typeInfo);
 
   const iconComponent = useMemo(() => {
-    return typeInfo ? getToolIconByType(type, theme, { toolSchema: typeInfo, isMCP }) : null;
-  }, [type, theme, typeInfo, isMCP]);
+    return typeInfo
+      ? getToolIconByType(type, theme, {
+          toolSchema: typeInfo,
+          isMCP,
+          isLocalMcp: isLocalMcpToolkit({ meta }),
+        })
+      : null;
+  }, [type, theme, typeInfo, isMCP, meta]);
 
   return {
     component: iconComponent,
