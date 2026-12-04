@@ -87,7 +87,7 @@ const draftState = (overrides = {}) => ({
 
 const renderModal = (props = {}) => {
   const onClose = vi.fn();
-  const tree = () => (
+  render(
     <ThemeProvider theme={theme}>
       <FlowEditorContext.Provider value={{ yamlJsonObject: mocks.yaml }}>
         <NodeAiDraftModal
@@ -99,10 +99,9 @@ const renderModal = (props = {}) => {
           {...props}
         />
       </FlowEditorContext.Provider>
-    </ThemeProvider>
+    </ThemeProvider>,
   );
-  const { rerender } = render(tree());
-  return { onClose, rerender: () => rerender(tree()) };
+  return { onClose };
 };
 
 describe('NodeAiDraftModal', () => {
