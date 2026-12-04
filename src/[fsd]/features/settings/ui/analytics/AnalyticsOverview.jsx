@@ -64,7 +64,7 @@ const AnalyticsOverview = memo(props => {
         <KPICard
           label="MODEL CALLS"
           value={AnalyticCommonHelpers.fmtNum(kpis.llm_calls)}
-          subtitle="event_type = llm"
+          subtitle="chat, embedding and other model calls"
           tooltip={tt.LLM_CALLS}
         />
         <KPICard
