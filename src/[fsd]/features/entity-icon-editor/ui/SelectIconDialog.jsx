@@ -35,6 +35,8 @@ const SelectIconDialog = memo(props => {
   const systemSenderName = useSystemSenderName();
   const { toastError, toastSuccess } = useToast();
   const fileInputRef = useRef(null);
+  const uploadInProgressRef = useRef(false);
+  const uploadDismissedRef = useRef(false);
   const [isUploading, setIsUploading] = useState(false);
   const [page, setPage] = useState(0);
 
@@ -110,35 +112,51 @@ const SelectIconDialog = memo(props => {
   const uploadedIconList = iconList;
 
   const onImport = useCallback(() => {
-    setIsUploading(true);
     fileInputRef.current && fileInputRef.current.click();
   }, []);
+  const handleClose = useCallback(
+    (...args) => {
+      if (uploadInProgressRef.current) {
+        uploadDismissedRef.current = true;
+      } else {
+        setIsUploading(false);
+      }
+      onClose(...args);
+    },
+    [onClose],
+  );
 
   const onClickIcon = useCallback(
-    icon => async () => {
-      if (!entityId) {
-        onSelectIcon(icon);
-        onClose();
-      } else {
-        const replaceFunction = replaceFunctionMap[entityType];
-        const { error } = await replaceFunction({
-          projectId,
-          versionId,
-          entityId,
-          ...icon,
-        });
-        if (!error) {
-          toastSuccess('The icon has been changed');
-          onClose();
-        } else {
-          toastError(buildErrorMessage(error));
+    (icon, fromUpload = false) =>
+      async () => {
+        if (!fromUpload && uploadInProgressRef.current) {
+          uploadDismissedRef.current = true;
         }
-      }
-    },
+        if (!entityId) {
+          onSelectIcon(icon);
+          handleClose();
+        } else {
+          const replaceFunction = replaceFunctionMap[entityType];
+          const { error } = await replaceFunction({
+            projectId,
+            versionId,
+            entityId,
+            ...icon,
+          });
+          if (!error) {
+            toastSuccess('The icon has been changed');
+            if (!fromUpload || !uploadDismissedRef.current) {
+              handleClose();
+            }
+          } else {
+            toastError(buildErrorMessage(error));
+          }
+        }
+      },
     [
       entityId,
       entityType,
-      onClose,
+      handleClose,
       onSelectIcon,
       projectId,
       replaceFunctionMap,
@@ -149,9 +167,12 @@ const SelectIconDialog = memo(props => {
   );
 
   const onSelectDefaultIcon = useCallback(async () => {
+    if (uploadInProgressRef.current) {
+      uploadDismissedRef.current = true;
+    }
     if (!entityId) {
       onSelectIcon(null);
-      onClose();
+      handleClose();
     } else {
       const replaceFunction = replaceFunctionMap[entityType];
       const { error } = await replaceFunction({
@@ -163,7 +184,7 @@ const SelectIconDialog = memo(props => {
       });
       if (!error) {
         toastSuccess('The icon has been reset to default icon');
-        onClose();
+        handleClose();
       } else {
         toastError(buildErrorMessage(error));
       }
@@ -171,7 +192,7 @@ const SelectIconDialog = memo(props => {
   }, [
     entityId,
     entityType,
-    onClose,
+    handleClose,
     onSelectIcon,
     projectId,
     replaceFunctionMap,
@@ -213,29 +234,37 @@ const SelectIconDialog = memo(props => {
 
   const uploadFile = useCallback(
     async (event, uploadFunction, width, height) => {
-      const { data: iconData, error } = await uploadFunction({
-        projectId,
-        versionId,
-        entityId,
-        files: event.target.files,
-        width: width > 64 ? 64 : width,
-        height: height > 64 ? 64 : height,
-      });
-      if (iconData && onSelectIcon) {
-        toastSuccess('The image has been uploaded');
-        if (!entityId) {
-          onSelectIcon(iconData);
-          onClose();
+      try {
+        const { data: iconData, error } = await uploadFunction({
+          projectId,
+          versionId,
+          entityId,
+          files: event.target.files,
+          width: width > 64 ? 64 : width,
+          height: height > 64 ? 64 : height,
+        });
+        if (iconData && onSelectIcon) {
+          toastSuccess('The image has been uploaded');
+          if (!uploadDismissedRef.current) {
+            if (!entityId) {
+              onSelectIcon(iconData);
+              handleClose();
+            } else {
+              await onClickIcon(iconData, true)();
+            }
+          }
         } else {
-          onClickIcon(iconData)();
+          toastError(buildErrorMessage(error));
         }
-      } else {
+      } catch (error) {
         toastError(buildErrorMessage(error));
+      } finally {
+        event.target.value = null;
+        uploadInProgressRef.current = false;
+        setIsUploading(false);
       }
-      event.target.value = null;
-      setIsUploading(false);
     },
-    [entityId, onClickIcon, onClose, onSelectIcon, projectId, toastError, toastSuccess, versionId],
+    [entityId, handleClose, onClickIcon, onSelectIcon, projectId, toastError, toastSuccess, versionId],
   );
 
   const handleFileChange = useCallback(
@@ -243,16 +272,27 @@ const SelectIconDialog = memo(props => {
       const file = event.target.files[0];
       const uploadFunction = uploadFunctionMap[entityType];
       if (file && uploadFunction) {
+        setIsUploading(true);
+        uploadInProgressRef.current = true;
+        uploadDismissedRef.current = false;
         if (file.type === 'image/tiff') {
           await uploadFile(event, uploadFunction, 64, 64);
         } else {
+          const handleReadError = () => {
+            event.target.value = null;
+            uploadInProgressRef.current = false;
+            setIsUploading(false);
+            toastError('Could not read the selected image.');
+          };
           const reader = new FileReader();
+          reader.onerror = handleReadError;
           reader.onload = e => {
             const image = new Image();
-            image.src = e.target.result;
+            image.onerror = handleReadError;
             image.onload = async () => {
               await uploadFile(event, uploadFunction, image.width, image.height);
             };
+            image.src = e.target.result;
           };
           reader.readAsDataURL(file);
         }
@@ -260,7 +300,7 @@ const SelectIconDialog = memo(props => {
         setIsUploading(false);
       }
     },
-    [entityType, uploadFile, uploadFunctionMap],
+    [entityType, toastError, uploadFile, uploadFunctionMap],
   );
 
   const loadMoreFunc = useCallback(() => {
@@ -268,26 +308,6 @@ const SelectIconDialog = memo(props => {
     if (!existsMore) return;
     setPage(prev => prev + 1);
   }, [totalMap, entityType, uploadedIconList.length]);
-
-  useEffect(() => {
-    const fileInput = fileInputRef.current;
-    if (!fileInput) {
-      return;
-    }
-    const onCancel = () => {
-      setIsUploading(false);
-    };
-
-    fileInput.addEventListener('cancel', onCancel);
-    return () => {
-      fileInput.removeEventListener('cancel', onCancel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileInputRef.current]);
-
-  useEffect(() => {
-    setIsUploading(false);
-  }, []);
 
   useEffect(() => {
     if (open) setPage(0);
@@ -417,7 +437,7 @@ const SelectIconDialog = memo(props => {
       data-testid="agent-icon-picker-dialog"
       closeButtonDataTestId="agent-icon-picker-close-button"
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Choose the image from the list or upload"
       headerActions={headerActions}
       content={modalContent}
