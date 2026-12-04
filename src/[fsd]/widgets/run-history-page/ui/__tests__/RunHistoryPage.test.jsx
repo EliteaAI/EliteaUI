@@ -99,7 +99,15 @@ vi.mock('@/[fsd]/shared/ui/breadcrumbs', () => ({ default: () => null }));
 
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 2 }));
 
-vi.mock('@/api/applications', () => ({ useApplicationDetailsQuery: () => ({ data: undefined }) }));
+const applicationDetails = vi.hoisted(() => ({ data: undefined }));
+vi.mock('@/api/applications', () => ({
+  useApplicationDetailsQuery: () => ({ data: applicationDetails.data }),
+}));
+
+const runFacets = vi.hoisted(() => ({ data: undefined }));
+vi.mock('@/[fsd]/entities/run-history/api/runHistoryApi', () => ({
+  useGetRunHistoryFacetsQuery: () => ({ data: runFacets.data }),
+}));
 
 const scheduleList = vi.hoisted(() => ({
   args: null,
@@ -431,6 +439,30 @@ describe('RunHistoryPage schedule filter and links', () => {
     renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
 
     expect(filterSummary('schedule')).toContain('All');
+  });
+
+  it('offers a deleted version that still has runs, marked "(deleted)", next to the live ones (AC-9)', () => {
+    applicationDetails.data = {
+      versions: [
+        { id: 1, name: 'base' },
+        { id: 2, name: 'v2' },
+      ],
+    };
+    runFacets.data = {
+      versions: [
+        { id: 1, name: 'base', deleted: false },
+        { id: 2, name: 'v2', deleted: false },
+        { id: 3, name: null, deleted: true },
+      ],
+    };
+    try {
+      renderAt('/agents/all/127/history?version_id=3', { scheduleEntityType: 'agent' });
+
+      expect(filterSummary('version')).toContain('Version 3 (deleted)');
+    } finally {
+      applicationDetails.data = undefined;
+      runFacets.data = undefined;
+    }
   });
 
   it('sends status, event and version together, each as a comma list when several are ticked', () => {
