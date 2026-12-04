@@ -171,7 +171,14 @@ const SkillMenu = memo(props => {
   }, [isListShort, canLoadMore, handleLoadMore]);
 
   const handleSearchChange = useCallback(e => setSearch(e.target.value), []);
-  const handleButtonClick = useCallback(e => setAnchorEl(e.currentTarget), []);
+  // The dropdown ignores presses on its own button, so the button toggles it
+  const handleButtonClick = useCallback(
+    e => {
+      if (anchorEl) return handleClose();
+      setAnchorEl(e.currentTarget);
+    },
+    [anchorEl, handleClose],
+  );
 
   // "Create new": navigate to the skill create page with the agent context so it can return
   // here after save and auto-attach the new skill (mirrors the toolkit create-new round-trip).

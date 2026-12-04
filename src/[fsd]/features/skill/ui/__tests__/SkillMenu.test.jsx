@@ -100,6 +100,15 @@ describe('SkillMenu', () => {
     expect(screen.getByTestId('skill-options')).not.toHaveTextContent(/skill-24\b/);
   });
 
+  it('closes the open dropdown when its button is clicked again', async () => {
+    openMenu([]);
+    await waitFor(() => expect(screen.getByTestId('skill-options')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('agent-add-skill-button'));
+
+    await waitFor(() => expect(screen.queryByTestId('skill-options')).not.toBeInTheDocument());
+  });
+
   it('loads the next page when the user scrolls a full list to the bottom', async () => {
     openMenu([]);
 
