@@ -99,6 +99,9 @@ vi.mock('@/[fsd]/shared/ui/breadcrumbs', () => ({ default: () => null }));
 
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 2 }));
 
+// The hooks barrel re-exports useConversationTranscript, which imports '@/api' and with it the real store
+vi.mock('@/api', () => ({ useLazyMessageTracesQuery: () => [vi.fn()] }));
+
 const applicationDetails = vi.hoisted(() => ({ data: undefined }));
 vi.mock('@/api/applications', () => ({
   useApplicationDetailsQuery: () => ({ data: applicationDetails.data }),
