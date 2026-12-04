@@ -5,6 +5,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Link } from '@mui/material';
 
 import { RunHistoryContainer, RunStatusCell, SCHEDULE_RUN_COLUMNS } from '@/[fsd]/entities/run-history';
+import { useGetRunHistoryFacetsQuery } from '@/[fsd]/entities/run-history/api/runHistoryApi';
 import { RUN_HISTORY_LAYOUTS } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
 import { useRunAnalyticsLink } from '@/[fsd]/entities/run-history/lib/hooks';
 import {
@@ -39,7 +40,20 @@ const RunHistoryPage = memo(props => {
     { projectId, applicationId: agentId },
     { skip: !projectId || !agentId },
   );
-  const versions = data?.versions ?? [];
+  const { data: facets } = useGetRunHistoryFacetsQuery(
+    { projectId, entityId: agentId },
+    { skip: !projectId || !agentId, refetchOnMountOrArgChange: true },
+  );
+  // The table names a version from the live ones only: a deleted version shows "-" there
+  const versions = useMemo(() => data?.versions ?? [], [data?.versions]);
+  // The filter also offers the versions that have runs but are gone (AC-9). A deleted version keeps no name, so it
+  // shows by its id
+  const versionFilterOptions = useMemo(() => {
+    const gone = (facets?.versions ?? [])
+      .filter(version => version.deleted && !versions.some(item => item.id === version.id))
+      .map(version => ({ id: version.id, name: `${version.name ?? `Version ${version.id}`} (deleted)` }));
+    return [...versions, ...gone];
+  }, [versions, facets?.versions]);
 
   // The caller's schedules of this agent or pipeline fill the filter and decide which names link
   const { rows: cronSchedules } = useAllEntitySchedules({
@@ -64,7 +78,7 @@ const RunHistoryPage = memo(props => {
   const { isKnown: complexityAccessKnown, isAllowed: complexityAllowed } = useComplexityAccess();
   const filters = useRunHistoryFilters({
     schedules,
-    versions,
+    versions: versionFilterOptions,
     toolNames,
     // A role without the complexity permission ignores a ?complexity= link filter (#7784)
     complexityEnabled: complexityAllowed,
