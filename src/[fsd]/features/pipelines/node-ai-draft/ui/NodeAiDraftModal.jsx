@@ -12,6 +12,7 @@ import {
   NODE_DRAFT_STEPS,
   useApplyNodeDraft,
   useNodeAiDraft,
+  useSavedNodeGuard,
 } from '@/[fsd]/features/pipelines/node-ai-draft/lib/hooks';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { FlowEditorContext } from '@/[fsd]/shared/lib/context';
@@ -49,7 +50,13 @@ const NodeAiDraftModal = memo(props => {
     pipelineYaml,
     llmSettings,
   });
-  const { apply, error: applyError } = useApplyNodeDraft({ snapshot });
+  const { isChanged: isSavedNodeChanged } = useSavedNodeGuard({
+    projectId,
+    applicationId: values?.id,
+    versionId: values?.version_details?.id,
+    nodeId: snapshot.id,
+  });
+  const { apply, error: applyError, isApplying } = useApplyNodeDraft({ snapshot, isSavedNodeChanged });
   const { step, draft, draftVersion, hasDraft, error } = draftState;
 
   const modelName = useMemo(() => {
@@ -135,6 +142,7 @@ const NodeAiDraftModal = memo(props => {
                 back={draftState.back}
                 regenerate={draftState.regenerate}
                 apply={onApply}
+                isApplying={isApplying}
               />
             ) : (
               <NodeAiRequirementStep
