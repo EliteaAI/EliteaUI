@@ -55,6 +55,15 @@ export const getCredentialAuthority = (type, settings) => {
   return settings?.oauth_discovery_endpoint || '';
 };
 
+// The settings a sign-in was made with: a login made on an unsaved form is kept at Save only if they still match
+export const getLoginFingerprint = (type, settings) =>
+  JSON.stringify([
+    getCredentialAuthority(type, settings),
+    settings?.client_id || '',
+    settings?.oauth_app_id || '',
+    settings?.scopes || [],
+  ]);
+
 // Validation reports a rejected saved login as a connection error whose message asks the user to log in.
 const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
 

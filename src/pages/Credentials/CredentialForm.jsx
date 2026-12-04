@@ -236,6 +236,13 @@ const CredentialForm = memo(props => {
   );
   const configOAuth = useConfigOAuthModal({
     onSuccess: async () => {
+      // Only a sign-in made on this unsaved form is stored by its first Save, never a leftover browser token
+      if (!credentialDetails?.id && StoredLoginHelpers.getStoredLoginConfig(credentialDetails?.type)) {
+        onChangeCredentialDetail(prev => ({
+          ...prev,
+          preSaveLogin: StoredLoginHelpers.getLoginFingerprint(prev?.type, prev?.settings),
+        }));
+      }
       const saved = await storedLoginRef.current?.saveLogin({ isFormDirty: isFormDirtyRef.current });
       // Stored-login types report through the save; a re-test would still see the old settings and reopen the login
       if (saved === undefined) onTestConnectionRef.current?.();
