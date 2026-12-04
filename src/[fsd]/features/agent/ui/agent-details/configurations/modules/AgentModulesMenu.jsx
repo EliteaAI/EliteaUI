@@ -4,6 +4,7 @@ import { Box, ClickAwayListener, Grow, MenuList, Paper, Popper, Typography, useT
 
 import { useAgentInternalToolToggle } from '@/[fsd]/features/agent/lib/hooks';
 import { DropdownConstants, TourTargetConstants } from '@/[fsd]/shared/lib/constants';
+import { usePointerDownAway } from '@/[fsd]/shared/lib/hooks';
 import { Button, Input } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import { INPUT_VARIANTS } from '@/[fsd]/shared/ui/input';
@@ -28,6 +29,7 @@ const AgentModulesMenu = memo(props => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [search, setSearch] = useState('');
   const [warningOpen, setWarningOpen] = useState(false);
+  const paperRef = useRef(null);
 
   const open = Boolean(anchorEl);
   const { onToggle: toggleCodeMode, internalTools } = useAgentInternalToolToggle({ name: 'code_mode' });
@@ -42,6 +44,7 @@ const AgentModulesMenu = memo(props => {
     setAnchorEl(null);
     setSearch('');
   }, []);
+  usePointerDownAway({ open, anchorEl, contentRef: paperRef, onAway: handleClose });
 
   // The menu popper sits above modals, so close it before the warning opens
   const handleRequestEnable = useCallback(() => {
@@ -114,6 +117,7 @@ const AgentModulesMenu = memo(props => {
         modifiers={POPPER_MODIFIERS}
         transition
         sx={styles.popper}
+        ref={paperRef}
       >
         {({ TransitionProps }) => (
           <Grow
