@@ -22,7 +22,8 @@ vi.mock('@/[fsd]/features/pipelines/node-ai-draft/lib/hooks', () => ({
     error: 'error',
   },
   useNodeAiDraft: () => mocks.draft,
-  useApplyNodeDraft: () => ({ apply: mocks.apply, error: mocks.applyError }),
+  useApplyNodeDraft: () => ({ apply: mocks.apply, error: mocks.applyError, isApplying: false }),
+  useSavedNodeGuard: () => ({ isChanged: async () => false }),
 }));
 vi.mock('@/[fsd]/features/pipelines/flow-editor/lib/hooks', () => ({
   useNodeAiAssistantConfig: () => ({ model_name: 'gpt-5-mini' }),
@@ -86,7 +87,7 @@ const draftState = (overrides = {}) => ({
 
 const renderModal = (props = {}) => {
   const onClose = vi.fn();
-  render(
+  const tree = () => (
     <ThemeProvider theme={theme}>
       <FlowEditorContext.Provider value={{ yamlJsonObject: mocks.yaml }}>
         <NodeAiDraftModal
@@ -98,9 +99,10 @@ const renderModal = (props = {}) => {
           {...props}
         />
       </FlowEditorContext.Provider>
-    </ThemeProvider>,
+    </ThemeProvider>
   );
-  return { onClose };
+  const { rerender } = render(tree());
+  return { onClose, rerender: () => rerender(tree()) };
 };
 
 describe('NodeAiDraftModal', () => {

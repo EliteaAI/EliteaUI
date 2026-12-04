@@ -37,12 +37,12 @@ const PIPELINE = { entry_point: 'summarize', state: {}, nodes: [NODE] };
 const GITHUB = { id: 1, type: 'github', name: 'github_elitea' };
 const JIRA_TOOL = { id: 2, type: 'jira', name: 'jira_platform', settings: {} };
 
-const setup = ({ pipeline = PIPELINE } = {}) => {
+const setup = ({ pipeline = PIPELINE, isSavedNodeChanged } = {}) => {
   mocks.context = { yamlJsonObject: pipeline, setYamlJsonObject: vi.fn(), resyncFlowFromYaml: vi.fn() };
   mocks.formik = { values: { version_details: { tools: [GITHUB] } }, setFieldValue: vi.fn() };
   const wrapper = ({ children }) =>
     createElement(FlowEditorContext.Provider, { value: mocks.context }, children);
-  return renderHook(() => useApplyNodeDraft({ snapshot: NODE }), { wrapper });
+  return renderHook(() => useApplyNodeDraft({ snapshot: NODE, isSavedNodeChanged }), { wrapper });
 };
 
 const DRAFT = {
@@ -170,5 +170,87 @@ describe('useApplyNodeDraft', () => {
     });
     expect(ok).toBe(false);
     expect(mocks.context.setYamlJsonObject).not.toHaveBeenCalled();
+  });
+
+  it('applies nothing when the node was saved elsewhere since the modal opened (EL-7873, AC-1)', async () => {
+    const isSavedNodeChanged = vi.fn().mockResolvedValue(true);
+    const { result } = setup({ isSavedNodeChanged });
+    let ok;
+    await act(async () => {
+      ok = await result.current.apply(DRAFT, null);
+    });
+    expect(ok).toBe(false);
+    expect(result.current.error).toBe(NODE_CHANGED_ERROR);
+    expect(mocks.context.setYamlJsonObject).not.toHaveBeenCalled();
+    expect(mocks.formik.setFieldValue).not.toHaveBeenCalled();
+  });
+
+  it('still applies unsaved edits made in this tab when the saved node is unchanged (EL-7873, AC-2)', async () => {
+    const isSavedNodeChanged = vi.fn().mockResolvedValue(false);
+    const { result } = setup({ isSavedNodeChanged });
+    let ok;
+    await act(async () => {
+      ok = await result.current.apply(DRAFT, null);
+    });
+    expect(isSavedNodeChanged).toHaveBeenCalledTimes(1);
+    expect(ok).toBe(true);
+    expect(mocks.context.setYamlJsonObject).toHaveBeenCalledTimes(1);
+  });
+
+  // The editor changes while Apply waits on the saved-node check (set outside the act that awaits apply)
+  const applyWhileEditorChanges = async nextPipeline => {
+    let release;
+    const isSavedNodeChanged = vi.fn(() => new Promise(resolve => (release = resolve)));
+    const hook = setup({ isSavedNodeChanged });
+    let pending;
+    act(() => {
+      pending = hook.result.current.apply(DRAFT, null);
+    });
+    mocks.context = { ...mocks.context, yamlJsonObject: nextPipeline };
+    hook.rerender();
+    let ok;
+    await act(async () => {
+      release(false);
+      ok = await pending;
+    });
+    return { hook, ok };
+  };
+
+  it('builds the new YAML from the editor as it is after the saved check (review: stale YAML)', async () => {
+    const OTHER = { id: 'other', type: 'llm', transition: 'END' };
+    const { ok } = await applyWhileEditorChanges({ ...PIPELINE, nodes: [NODE, OTHER] });
+    expect(ok).toBe(true);
+    const written = mocks.context.setYamlJsonObject.mock.calls[0][0];
+    expect(written.nodes.map(node => node.id)).toEqual(['summarize', 'other']);
+  });
+
+  it('applies nothing when the node is edited in this editor while the saved check runs', async () => {
+    const { hook, ok } = await applyWhileEditorChanges({
+      ...PIPELINE,
+      nodes: [{ ...NODE, transition: 'edited-meanwhile' }],
+    });
+    expect(ok).toBe(false);
+    expect(hook.result.current.error).toBe(NODE_CHANGED_ERROR);
+    expect(mocks.context.setYamlJsonObject).not.toHaveBeenCalled();
+  });
+
+  it('reports isApplying while Apply is working (review: no busy state)', async () => {
+    let release;
+    mocks.prepareToolkitAttachment.mockReturnValue(new Promise(resolve => (release = resolve)));
+    const { result } = setup();
+    const draft = { ...DRAFT, attachments: [{ entity_type: 'toolkit', id: 2, name: 'jira_platform' }] };
+    expect(result.current.isApplying).toBe(false);
+
+    let pending;
+    act(() => {
+      pending = result.current.apply(draft, null);
+    });
+    expect(result.current.isApplying).toBe(true);
+
+    await act(async () => {
+      release(JIRA_TOOL);
+      await pending;
+    });
+    expect(result.current.isApplying).toBe(false);
   });
 });

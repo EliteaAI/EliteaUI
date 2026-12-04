@@ -13,16 +13,21 @@ export const NODE_CHANGED_ERROR = 'This node changed while you were reviewing. G
 
 /**
  * Apply as one unsaved editor step: the node, the checked new state variables and the attachments (spec AC-24).
- * Nothing is written when the node changed since `snapshot` (AC-29) or an attachment can't be built.
+ * Nothing is written when the node changed since `snapshot` (AC-29), in this editor or saved elsewhere
+ * (`isSavedNodeChanged`), or when an attachment can't be built.
  * Header Discard reverts all of it (AC-25): the YAML through the pipeline reset, the tools through Formik.
  */
-export const useApplyNodeDraft = ({ snapshot }) => {
+export const useApplyNodeDraft = ({ snapshot, isSavedNodeChanged }) => {
   const { yamlJsonObject, setYamlJsonObject, resyncFlowFromYaml } = useContext(FlowEditorContext);
   const { values, setFieldValue } = useFormikContext();
   const { prepareToolkitAttachment, prepareApplicationAttachment } = usePipelineAttachments();
   const { toastSuccess } = useToast();
   const [error, setError] = useState(null);
+  const [isApplying, setIsApplying] = useState(false);
   const applyingRef = useRef(false);
+  // Apply awaits the saved-node check and the attachments; the YAML it writes must be the editor's as it is after them
+  const yamlRef = useRef(yamlJsonObject);
+  yamlRef.current = yamlJsonObject;
 
   const buildAttachment = useCallback(
     ({ entity_type: entityType, id, name }) =>
@@ -41,16 +46,23 @@ export const useApplyNodeDraft = ({ snapshot }) => {
         return false;
       }
       applyingRef.current = true;
+      setIsApplying(true);
       try {
+        if (await isSavedNodeChanged?.()) {
+          setError(NODE_CHANGED_ERROR);
+          return false;
+        }
         const attachments = await Promise.all((draft.attachments || []).map(buildAttachment));
         // A failed lookup was toasted by the builder; applying without it would drop the node's toolkit
         if (attachments.some(tool => !tool)) return false;
 
-        const nextYaml = NodeDraftApplyHelpers.applyDraftToPipeline(
-          yamlJsonObject,
-          draft.node,
-          draft.newState,
-        );
+        const latest = yamlRef.current;
+        const latestNode = NodeYamlHelpers.findYamlNode(latest?.nodes, snapshot.id);
+        if (!latestNode || !NodeYamlHelpers.isSameNode(latestNode, snapshot)) {
+          setError(NODE_CHANGED_ERROR);
+          return false;
+        }
+        const nextYaml = NodeDraftApplyHelpers.applyDraftToPipeline(latest, draft.node, draft.newState);
         // Tools and YAML render together, or reconcile sees the new node without its attachment and drops it
         // (the same reason usePipelineAttachments.addToolWithNode uses flushSync)
         flushSync(() => {
@@ -66,11 +78,13 @@ export const useApplyNodeDraft = ({ snapshot }) => {
         return true;
       } finally {
         applyingRef.current = false;
+        setIsApplying(false);
       }
     },
     [
       yamlJsonObject,
       snapshot,
+      isSavedNodeChanged,
       buildAttachment,
       setFieldValue,
       values?.version_details?.tools,
@@ -80,5 +94,5 @@ export const useApplyNodeDraft = ({ snapshot }) => {
     ],
   );
 
-  return { apply, error };
+  return { apply, error, isApplying };
 };
