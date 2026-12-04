@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
-import { Box, ClickAwayListener, Grow, MenuList, Paper, Popper, Typography, useTheme } from '@mui/material';
+import { Box, Grow, MenuList, Paper, Popper, Typography, useTheme } from '@mui/material';
 
 import { useAgentInternalToolToggle } from '@/[fsd]/features/agent/lib/hooks';
 import { DropdownConstants, TourTargetConstants } from '@/[fsd]/shared/lib/constants';
@@ -67,14 +67,6 @@ const AgentModulesMenu = memo(props => {
     [anchorEl, handleClose],
   );
 
-  const handleClickAway = useCallback(
-    event => {
-      if (anchorEl?.contains(event.target)) return;
-      handleClose();
-    },
-    [anchorEl, handleClose],
-  );
-
   const handleSearchChange = useCallback(event => setSearch(event.target.value), []);
 
   const handleSearchKeyDown = useCallback(event => {
@@ -117,7 +109,6 @@ const AgentModulesMenu = memo(props => {
         modifiers={POPPER_MODIFIERS}
         transition
         sx={styles.popper}
-        ref={paperRef}
       >
         {({ TransitionProps }) => (
           <Grow
@@ -125,60 +116,59 @@ const AgentModulesMenu = memo(props => {
             style={{ transformOrigin: 'left top' }}
           >
             <Paper
+              ref={paperRef}
               sx={styles.paper}
               onKeyDown={handleKeyDown}
               data-testid="agent-modules-menu"
             >
-              <ClickAwayListener onClickAway={handleClickAway}>
-                <Box>
-                  <Box sx={styles.searchContainer}>
-                    <SearchIcon
-                      style={styles.searchIcon}
-                      fill={theme.palette.icon.secondary}
-                    />
-                    <Input.InputBase
-                      variant={INPUT_VARIANTS.standard}
-                      placeholder="Search modules..."
-                      value={search}
-                      onChange={handleSearchChange}
-                      onKeyDown={handleSearchKeyDown}
-                      enableAutoBlur={false}
-                      disableUnderline
-                      autoFocus
-                      inputProps={{
-                        'data-testid': 'agent-modules-search-input',
-                        'aria-label': 'Search modules',
-                      }}
-                      sx={styles.searchField}
-                    />
-                  </Box>
-                  {filteredModules.length > 0 ? (
-                    <MenuList
-                      ref={listRef}
-                      disabledItemsFocusable
-                      aria-label="Modules"
-                      sx={styles.list}
-                    >
-                      {filteredModules.map(module => (
-                        <AgentModuleMenuItem
-                          key={module.name}
-                          module={module}
-                          readOnly={readOnly}
-                          onRequestEnable={handleRequestEnable}
-                        />
-                      ))}
-                    </MenuList>
-                  ) : (
-                    <Typography
-                      variant="bodyMedium"
-                      component="div"
-                      sx={styles.emptyMessage}
-                    >
-                      {search ? 'No modules found' : 'No modules available'}
-                    </Typography>
-                  )}
+              <Box>
+                <Box sx={styles.searchContainer}>
+                  <SearchIcon
+                    style={styles.searchIcon}
+                    fill={theme.palette.icon.secondary}
+                  />
+                  <Input.InputBase
+                    variant={INPUT_VARIANTS.standard}
+                    placeholder="Search modules..."
+                    value={search}
+                    onChange={handleSearchChange}
+                    onKeyDown={handleSearchKeyDown}
+                    enableAutoBlur={false}
+                    disableUnderline
+                    autoFocus
+                    inputProps={{
+                      'data-testid': 'agent-modules-search-input',
+                      'aria-label': 'Search modules',
+                    }}
+                    sx={styles.searchField}
+                  />
                 </Box>
-              </ClickAwayListener>
+                {filteredModules.length > 0 ? (
+                  <MenuList
+                    ref={listRef}
+                    disabledItemsFocusable
+                    aria-label="Modules"
+                    sx={styles.list}
+                  >
+                    {filteredModules.map(module => (
+                      <AgentModuleMenuItem
+                        key={module.name}
+                        module={module}
+                        readOnly={readOnly}
+                        onRequestEnable={handleRequestEnable}
+                      />
+                    ))}
+                  </MenuList>
+                ) : (
+                  <Typography
+                    variant="bodyMedium"
+                    component="div"
+                    sx={styles.emptyMessage}
+                  >
+                    {search ? 'No modules found' : 'No modules available'}
+                  </Typography>
+                )}
+              </Box>
             </Paper>
           </Grow>
         )}
@@ -206,7 +196,7 @@ const agentModulesMenuStyles = () => ({
     width: '20rem',
     borderRadius: DropdownConstants.BORDER_RADIUS.MENU,
     border: `0.0625rem solid ${palette.border.lines}`,
-    backgroundColor: palette.background.default.secondary,
+    background: palette.background.default.secondary,
     boxShadow: palette.boxShadow.default,
     overflow: 'hidden',
   }),
