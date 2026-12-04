@@ -39,6 +39,7 @@ const CodeBlock = memo(props => {
   const shouldDisableEdit = useShouldDisableEditCanvas(isStreaming);
   const { isBlockEditing, blockId } = useCheckIsBlockEditing(canvasId, selectedCodeBlockInfo);
   const styles = codeBlockStyles(theme);
+  const prismTheme = theme.palette.mode === 'dark' ? themes.vsDark : themes.oneLight;
 
   const onCopy = useCallback(async () => {
     await navigator.clipboard.writeText(markedToken.text);
@@ -109,79 +110,93 @@ const CodeBlock = memo(props => {
     );
   }
 
-  return !isBlockEditing ? (
-    <Highlight
-      theme={theme.palette.mode === 'dark' ? themes.vsDark : themes.oneLight}
-      code={markedToken.text}
-      language={markedToken.lang}
-    >
-      {({ className, style = {}, tokens, getLineProps, getTokenProps }) => (
-        <pre
-          className={className}
-          style={styles.pre(style)}
+  const toolbar = (
+    <Box sx={[styles.toolbar, !showToolbar && styles.toolbarHidden]}>
+      <Tooltip
+        title="Download code"
+        placement="top"
+      >
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.icon}
+          onClick={onClickDownload}
         >
-          <Box sx={[styles.toolbar, !showToolbar && styles.toolbarHidden]}>
-            <Tooltip
-              title="Download code"
-              placement="top"
+          <DownloadIcon sx={styles.icon} />
+        </Button.BaseBtn>
+      </Tooltip>
+      {onEdit && (
+        <Tooltip
+          title="Edit code"
+          placement="top"
+        >
+          <Box component="span">
+            <Button.BaseBtn
+              variant={BUTTON_VARIANTS.icon}
+              disabled={shouldDisableEdit}
+              onClick={onClickEdit}
             >
-              <Button.BaseBtn
-                variant={BUTTON_VARIANTS.icon}
-                onClick={onClickDownload}
-              >
-                <DownloadIcon sx={styles.icon} />
-              </Button.BaseBtn>
-            </Tooltip>
-            {onEdit && (
-              <Tooltip
-                title="Edit code"
-                placement="top"
-              >
-                <Box component="span">
-                  <Button.BaseBtn
-                    variant={BUTTON_VARIANTS.icon}
-                    disabled={shouldDisableEdit}
-                    onClick={onClickEdit}
-                  >
-                    <EditIcon
-                      sx={styles.icon}
-                      fill={!shouldDisableEdit ? theme.palette.icon.default : theme.palette.icon.disabled}
-                    />
-                  </Button.BaseBtn>
-                </Box>
-              </Tooltip>
-            )}
-            <Tooltip
-              title="Copy code"
-              placement="top"
-            >
-              <Button.BaseBtn
-                variant={BUTTON_VARIANTS.icon}
-                onClick={onClickCopy}
-              >
-                <CopyIcon sx={styles.copyIcon} />
-              </Button.BaseBtn>
-            </Tooltip>
+              <EditIcon
+                sx={styles.icon}
+                fill={!shouldDisableEdit ? theme.palette.icon.default : theme.palette.icon.disabled}
+              />
+            </Button.BaseBtn>
           </Box>
-          <Box sx={styles.codeScroll}>
-            {tokens.map((line, i) => (
-              <div
-                key={i}
-                {...getLineProps({ line })}
-              >
-                <span> </span>
-                {line.map((token, key) => (
-                  <span
-                    key={key}
-                    {...getTokenProps({ token })}
-                  />
-                ))}
-              </div>
-            ))}
-          </Box>
-        </pre>
+        </Tooltip>
       )}
-    </Highlight>
+      <Tooltip
+        title="Copy code"
+        placement="top"
+      >
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.icon}
+          onClick={onClickCopy}
+        >
+          <CopyIcon sx={styles.copyIcon} />
+        </Button.BaseBtn>
+      </Tooltip>
+    </Box>
+  );
+
+  return !isBlockEditing ? (
+    <ErrorBoundary
+      fallback={
+        <pre style={styles.pre(prismTheme.plain)}>
+          {toolbar}
+          <Box sx={styles.codeScroll}>{markedToken.text}</Box>
+        </pre>
+      }
+      resetKeys={[markedToken.text]}
+    >
+      <Highlight
+        theme={prismTheme}
+        code={markedToken.text}
+        language={markedToken.lang}
+      >
+        {({ className, style = {}, tokens, getLineProps, getTokenProps }) => (
+          <pre
+            className={className}
+            style={styles.pre(style)}
+          >
+            {toolbar}
+            <Box sx={styles.codeScroll}>
+              {tokens.map((line, i) => (
+                <div
+                  key={i}
+                  {...getLineProps({ line })}
+                >
+                  <span> </span>
+                  {line.map((token, key) => (
+                    <span
+                      key={key}
+                      {...getTokenProps({ token })}
+                    />
+                  ))}
+                </div>
+              ))}
+            </Box>
+          </pre>
+        )}
+      </Highlight>
+    </ErrorBoundary>
   ) : (
     <EditingPlaceholder title="Code editing..." />
   );
