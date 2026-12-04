@@ -78,7 +78,7 @@ const ApplicationTools = memo(props => {
   const modulesMenu = shouldShowModulesMenu && (
     <Modules.AgentModulesMenu
       modules={sortedInternalTools}
-      readOnly={disabled}
+      readOnly={disabled || isVersionLocked}
     />
   );
 
@@ -143,7 +143,7 @@ const ApplicationTools = memo(props => {
                         title={tool.title}
                         name={tool.name}
                         icon={tool.icon}
-                        disabled={disabled}
+                        disabled={disabled || isVersionLocked}
                         unavailable={tool.unavailable}
                         infoTooltip={tool.unavailable ? { text: tool.unavailableTooltip } : tool.infoTooltip}
                       />
