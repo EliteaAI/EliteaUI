@@ -1,0 +1,15 @@
+# Known CVEs in the repo's dependencies (Trivy, HIGH/CRITICAL, fixable only), weekly, to its Security -> Code scanning.
+name: Dependency scan
+
+on:
+  schedule:
+    - cron: "30 3 * * 1" # once a week, Monday 03:30 UTC (not on every push)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy:
+    uses: EliteaAI/actions/.github/workflows/trivy-fs.yml@ca203eea20dd46951bdfee75959c5b826348b141 # main (EliteaAI/actions#7)
