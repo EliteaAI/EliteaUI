@@ -21,6 +21,7 @@ import {
 } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitForm as GeneralToolkitForm } from '@/[fsd]/features/toolkits/ui';
 import { TourTargetConstants } from '@/[fsd]/shared/lib/constants';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import ViewRunHistoryButton from '@/[fsd]/shared/ui/button/ViewRunHistoryButton.jsx';
@@ -109,20 +110,24 @@ export const ToolkitForm = memo(props => {
     return editToolDetail?.type || '';
   }, [editToolDetail?.type]);
 
-  const { toolkitSchemas, isFetching } = useGetCurrentToolkitSchemas({
+  const { toolkitSchemas, mcpSchemas, isFetching } = useGetCurrentToolkitSchemas({
     isMCP: isMCP && toolType !== 'mcp',
   });
 
-  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP);
+  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP, editToolDetail?.meta);
+
+  const typeSchema = useMemo(
+    () => getToolkitSchema({ type: toolType, meta: editToolDetail?.meta }, toolkitSchemas, mcpSchemas),
+    [toolkitSchemas, mcpSchemas, toolType, editToolDetail?.meta],
+  );
 
   const toolkitTypeLabel = useMemo(() => {
-    const typeSchema = toolkitSchemas?.[toolType];
     return typeSchema?.metadata?.label || typeSchema?.title || formatTitleFromSnakeCase(toolType);
-  }, [toolkitSchemas, toolType]);
+  }, [typeSchema, toolType]);
 
   const toolSchema = useMemo(() => {
-    return editToolDetail?.schema || convertToolkitSchema(toolkitSchemas?.[toolType]);
-  }, [editToolDetail?.schema, toolkitSchemas, toolType]);
+    return editToolDetail?.schema || convertToolkitSchema(typeSchema);
+  }, [editToolDetail?.schema, typeSchema]);
 
   const currentToolkitId = editToolDetail?.id;
 
@@ -216,7 +221,7 @@ export const ToolkitForm = memo(props => {
     return shouldDisable;
   }, [configuration?.elitea_title, isEditing, supportsConfiguration]);
 
-  const { nameIsRequired } = useToolkitNameProp(toolType);
+  const { nameIsRequired } = useToolkitNameProp(toolType, editToolDetail?.meta);
 
   const computedNameError = nameIsRequired && !editToolDetail.name?.trim();
 

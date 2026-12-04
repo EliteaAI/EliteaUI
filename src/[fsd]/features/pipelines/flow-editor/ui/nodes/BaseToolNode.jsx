@@ -69,6 +69,7 @@ const BaseToolNode = memo(props => {
     onChangeTool,
     onChangeMapping,
     toolkitTypes,
+    mcpSchemas,
     requiredInputs,
     mappingInfo,
     selectedTool,
@@ -107,7 +108,7 @@ const BaseToolNode = memo(props => {
       ? AttachmentToolHelpers.getToolkitAvailableTools(selectedToolkit)
       : selectedToolkit?.settings?.selected_tools;
     const hasExplicitSelection = Array.isArray(explicitSelected) && explicitSelected.length > 0;
-    const availableTools = getSelectedTools(selectedToolkit?.type);
+    const availableTools = getSelectedTools(selectedToolkit?.type, selectedToolkit?.meta);
     const hasAvailableCheck = Array.isArray(availableTools) && availableTools.length > 0;
 
     let enabledTools;
@@ -145,6 +146,7 @@ const BaseToolNode = memo(props => {
         undefined,
         yamlJsonObjectRef.current.nodes?.find(node => node.id === id)?.input_mapping,
         newToolkit,
+        { mcpSchemas },
       );
 
       FlowEditorHelpers.batchUpdateYamlNode(
@@ -158,7 +160,7 @@ const BaseToolNode = memo(props => {
         setYamlJsonObject,
       );
     },
-    [getToolkitNameFromSchema, id, setYamlJsonObject, toolkitTypes],
+    [getToolkitNameFromSchema, id, setYamlJsonObject, toolkitTypes, mcpSchemas],
   );
 
   // Any project toolkit can be picked; one the pipeline doesn't have yet is attached on Save

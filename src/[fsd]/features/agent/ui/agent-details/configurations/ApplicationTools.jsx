@@ -34,7 +34,7 @@ const ApplicationTools = memo(props => {
   const { values } = useFormikContext();
   const versionStatus = values?.version_details?.status;
   const isVersionLocked = versionStatus === 'published' || versionStatus === 'embedded';
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
   const isMcpVisible = useIsMcpVisible();
   const currentInternalTools = useMemo(
     () => values?.version_details?.meta?.internal_tools || [],
@@ -90,12 +90,12 @@ const ApplicationTools = memo(props => {
             tool,
             originalIndex, // Keep track of the original index in the tools array
             type: tool.type,
-            label: ToolkitsHelpers.genToolkitName(tool, toolkitSchemas || {}),
+            label: ToolkitsHelpers.genToolkitName(tool, toolkitSchemas || {}, mcpSchemas),
           }))
           .filter(({ tool }) => isMcpVisible || !isMcpToolkit(tool)),
         ['type', 'label'],
       ),
-    [toolkitSchemas, tools, isMcpVisible],
+    [toolkitSchemas, mcpSchemas, tools, isMcpVisible],
   );
 
   return (

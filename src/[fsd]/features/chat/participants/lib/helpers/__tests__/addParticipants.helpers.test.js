@@ -95,3 +95,24 @@ describe('participant gates accept skills', () => {
     expect(canParticipantBeActiveInChat({ entity_name: ChatParticipantType.Toolkits })).toBe(false);
   });
 });
+
+describe('transformParticipant keeps the local MCP marker of a toolkit', () => {
+  const toolkitMeta = meta =>
+    transformParticipant(ChatParticipantType.Toolkits, { id: 4, type: 'github', meta }).meta;
+
+  it('marks a local MCP chosen with the marker', () => {
+    expect(toolkitMeta({ mcp: true, local_mcp: true })).toEqual({ mcp: true, local_mcp: true });
+  });
+
+  it('marks a legacy local MCP row', () => {
+    expect(toolkitMeta({ mcp: true, categories: ['MCP'] })).toEqual({ mcp: true, local_mcp: true });
+  });
+
+  it('leaves local_mcp undefined for a pre-built MCP', () => {
+    expect(toolkitMeta({ mcp: true })).toEqual({ mcp: true, local_mcp: undefined });
+  });
+
+  it('leaves both flags undefined for a built-in toolkit', () => {
+    expect(toolkitMeta(undefined)).toEqual({ mcp: undefined, local_mcp: undefined });
+  });
+});

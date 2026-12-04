@@ -8,6 +8,7 @@ import { ChatButton } from '@/[fsd]/features/chat';
 import { McpAuthModal } from '@/[fsd]/features/mcp';
 import { ToolkitLayoutConstants } from '@/[fsd]/features/toolkits/lib/constants';
 import { useGetCurrentToolkitSchemas, useToolkitTestRunner } from '@/[fsd]/features/toolkits/lib/hooks';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { WELCOME_MESSAGE_ID } from '@/common/constants';
 
 import ToolkitTestEmptyState from './ToolkitTestEmptyState';
@@ -21,8 +22,9 @@ const ToolkitTestPanel = memo(props => {
   const { values } = useFormikContext();
   const styles = toolkitTestPanelStyles();
 
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
-  const toolGroups = toolkitSchemas?.[values?.type]?.properties?.selected_tools?.tool_groups ?? null;
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
+  const toolGroups =
+    getToolkitSchema(values, toolkitSchemas, mcpSchemas)?.properties?.selected_tools?.tool_groups ?? null;
 
   const {
     selectedTool,

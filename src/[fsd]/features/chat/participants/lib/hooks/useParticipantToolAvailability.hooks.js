@@ -12,7 +12,7 @@ export const useParticipantToolAvailability = ({ originalDetails, type }) => {
       return false;
     }
     return !!originalDetails?.version_details?.tools?.find(tool => {
-      const availableTools = getSelectedTools(tool?.type);
+      const availableTools = getSelectedTools(tool?.type, tool?.meta);
       return (
         !!availableTools?.length &&
         tool?.settings?.selected_tools?.some(item => !availableTools.includes(item))
