@@ -22,7 +22,8 @@ vi.mock('@/[fsd]/features/pipelines/node-ai-draft/lib/hooks', () => ({
     error: 'error',
   },
   useNodeAiDraft: () => mocks.draft,
-  useApplyNodeDraft: () => ({ apply: mocks.apply, error: mocks.applyError }),
+  useApplyNodeDraft: () => ({ apply: mocks.apply, error: mocks.applyError, isApplying: false }),
+  useSavedNodeGuard: () => ({ isChanged: async () => false }),
 }));
 vi.mock('@/[fsd]/features/pipelines/flow-editor/lib/hooks', () => ({
   useNodeAiAssistantConfig: () => ({ model_name: 'gpt-5-mini' }),

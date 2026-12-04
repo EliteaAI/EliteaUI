@@ -38,6 +38,7 @@ const NodeAiReviewStep = memo(props => {
     back,
     regenerate,
     apply,
+    isApplying = false,
   } = props;
   const [view, setView] = useState(NODE_CONFIG_VIEWS.flow);
   const [yamlCode, setYamlCode] = useState(() => NodeYamlHelpers.dumpNodeYaml(draft.node));
@@ -282,6 +283,7 @@ const NodeAiReviewStep = memo(props => {
         <Button.BaseBtn
           variant={BUTTON_VARIANTS.special}
           onClick={onApply}
+          disabled={isApplying}
           data-testid="node-ai-apply-button"
         >
           Apply

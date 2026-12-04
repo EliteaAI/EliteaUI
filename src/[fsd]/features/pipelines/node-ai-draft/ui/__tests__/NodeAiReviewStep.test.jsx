@@ -286,4 +286,9 @@ describe('NodeAiReviewStep', () => {
     fireEvent.click(screen.getByTestId('node-ai-apply-button'));
     expect(apply).toHaveBeenCalled();
   });
+
+  it('disables Apply while it is being applied', () => {
+    renderStep({ isApplying: true });
+    expect(screen.getByTestId('node-ai-apply-button')).toBeDisabled();
+  });
 });
