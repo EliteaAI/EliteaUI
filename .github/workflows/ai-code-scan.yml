@@ -1,0 +1,32 @@
+name: AI code scan
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Monday 03:00 UTC: PRs merged in the last 7 days
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "prs = PRs merged in the window; full = whole code under a path"
+        type: choice
+        options: [prs, full]
+        default: prs
+      arg:
+        description: "prs: window in days (default 7). full: path in the repo (default .)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+
+jobs:
+  scan:
+    uses: EliteaAI/actions/.github/workflows/ai-code-scan.yml@ca203eea20dd46951bdfee75959c5b826348b141 # main (EliteaAI/actions#7)
+    with:
+      mode: ${{ inputs.mode || 'prs' }}
+      arg: ${{ inputs.arg }}
+    # Only the secrets the scan needs (not `inherit`): the Elitea stage key and URL.
+    secrets:
+      ELITEA_API_KEY_STAGE: ${{ secrets.ELITEA_API_KEY_STAGE }}
+      DEPLOYMENT_URL_STAGE: ${{ secrets.DEPLOYMENT_URL_STAGE }}
