@@ -1,9 +1,10 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
-import { Box, ClickAwayListener, Grow, MenuList, Paper, Popper, Typography, useTheme } from '@mui/material';
+import { Box, Grow, MenuList, Paper, Popper, Typography, useTheme } from '@mui/material';
 
 import { useAgentInternalToolToggle } from '@/[fsd]/features/agent/lib/hooks';
 import { DropdownConstants, TourTargetConstants } from '@/[fsd]/shared/lib/constants';
+import { usePointerDownAway } from '@/[fsd]/shared/lib/hooks';
 import { Button, Input } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import { INPUT_VARIANTS } from '@/[fsd]/shared/ui/input';
@@ -28,6 +29,7 @@ const AgentModulesMenu = memo(props => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [search, setSearch] = useState('');
   const [warningOpen, setWarningOpen] = useState(false);
+  const paperRef = useRef(null);
 
   const open = Boolean(anchorEl);
   const { onToggle: toggleCodeMode, internalTools } = useAgentInternalToolToggle({ name: 'code_mode' });
@@ -42,6 +44,7 @@ const AgentModulesMenu = memo(props => {
     setAnchorEl(null);
     setSearch('');
   }, []);
+  usePointerDownAway({ open, anchorEl, contentRef: paperRef, onAway: handleClose });
 
   // The menu popper sits above modals, so close it before the warning opens
   const handleRequestEnable = useCallback(() => {
@@ -60,14 +63,6 @@ const AgentModulesMenu = memo(props => {
     event => {
       if (anchorEl) return handleClose();
       setAnchorEl(event.currentTarget);
-    },
-    [anchorEl, handleClose],
-  );
-
-  const handleClickAway = useCallback(
-    event => {
-      if (anchorEl?.contains(event.target)) return;
-      handleClose();
     },
     [anchorEl, handleClose],
   );
@@ -121,60 +116,59 @@ const AgentModulesMenu = memo(props => {
             style={{ transformOrigin: 'left top' }}
           >
             <Paper
+              ref={paperRef}
               sx={styles.paper}
               onKeyDown={handleKeyDown}
               data-testid="agent-modules-menu"
             >
-              <ClickAwayListener onClickAway={handleClickAway}>
-                <Box>
-                  <Box sx={styles.searchContainer}>
-                    <SearchIcon
-                      style={styles.searchIcon}
-                      fill={theme.palette.icon.secondary}
-                    />
-                    <Input.InputBase
-                      variant={INPUT_VARIANTS.standard}
-                      placeholder="Search modules..."
-                      value={search}
-                      onChange={handleSearchChange}
-                      onKeyDown={handleSearchKeyDown}
-                      enableAutoBlur={false}
-                      disableUnderline
-                      autoFocus
-                      inputProps={{
-                        'data-testid': 'agent-modules-search-input',
-                        'aria-label': 'Search modules',
-                      }}
-                      sx={styles.searchField}
-                    />
-                  </Box>
-                  {filteredModules.length > 0 ? (
-                    <MenuList
-                      ref={listRef}
-                      disabledItemsFocusable
-                      aria-label="Modules"
-                      sx={styles.list}
-                    >
-                      {filteredModules.map(module => (
-                        <AgentModuleMenuItem
-                          key={module.name}
-                          module={module}
-                          readOnly={readOnly}
-                          onRequestEnable={handleRequestEnable}
-                        />
-                      ))}
-                    </MenuList>
-                  ) : (
-                    <Typography
-                      variant="bodyMedium"
-                      component="div"
-                      sx={styles.emptyMessage}
-                    >
-                      {search ? 'No modules found' : 'No modules available'}
-                    </Typography>
-                  )}
+              <Box>
+                <Box sx={styles.searchContainer}>
+                  <SearchIcon
+                    style={styles.searchIcon}
+                    fill={theme.palette.icon.secondary}
+                  />
+                  <Input.InputBase
+                    variant={INPUT_VARIANTS.standard}
+                    placeholder="Search modules..."
+                    value={search}
+                    onChange={handleSearchChange}
+                    onKeyDown={handleSearchKeyDown}
+                    enableAutoBlur={false}
+                    disableUnderline
+                    autoFocus
+                    inputProps={{
+                      'data-testid': 'agent-modules-search-input',
+                      'aria-label': 'Search modules',
+                    }}
+                    sx={styles.searchField}
+                  />
                 </Box>
-              </ClickAwayListener>
+                {filteredModules.length > 0 ? (
+                  <MenuList
+                    ref={listRef}
+                    disabledItemsFocusable
+                    aria-label="Modules"
+                    sx={styles.list}
+                  >
+                    {filteredModules.map(module => (
+                      <AgentModuleMenuItem
+                        key={module.name}
+                        module={module}
+                        readOnly={readOnly}
+                        onRequestEnable={handleRequestEnable}
+                      />
+                    ))}
+                  </MenuList>
+                ) : (
+                  <Typography
+                    variant="bodyMedium"
+                    component="div"
+                    sx={styles.emptyMessage}
+                  >
+                    {search ? 'No modules found' : 'No modules available'}
+                  </Typography>
+                )}
+              </Box>
             </Paper>
           </Grow>
         )}
@@ -202,7 +196,7 @@ const agentModulesMenuStyles = () => ({
     width: '20rem',
     borderRadius: DropdownConstants.BORDER_RADIUS.MENU,
     border: `0.0625rem solid ${palette.border.lines}`,
-    backgroundColor: palette.background.default.secondary,
+    background: palette.background.default.secondary,
     boxShadow: palette.boxShadow.default,
     overflow: 'hidden',
   }),
