@@ -58,7 +58,7 @@ const RunHistoryPage = memo(props => {
   );
   const { data: facets } = useGetRunHistoryFacetsQuery(
     { projectId, entityId: agentId },
-    { skip: !projectId || !agentId },
+    { skip: !projectId || !agentId, refetchOnMountOrArgChange: true },
   );
   // The table names a version from the live ones only: a deleted version shows "-" there
   const versions = useMemo(() => data?.versions ?? [], [data?.versions]);
