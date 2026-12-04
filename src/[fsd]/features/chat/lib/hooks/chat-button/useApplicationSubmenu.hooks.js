@@ -3,7 +3,7 @@ import { createElement, useCallback, useEffect, useMemo, useRef, useState } from
 import { getChatParticipantUniqueId } from '@/[fsd]/features/chat/participants/lib/helpers';
 import { useSkillParticipants } from '@/[fsd]/features/skill/lib/hooks';
 import { DropdownConstants } from '@/[fsd]/shared/lib/constants';
-import { isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
+import { isLocalMcpToolkit, isMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible } from '@/[fsd]/shared/lib/hooks';
 import { EntityIcon } from '@/[fsd]/shared/ui/icon';
 import { ChatParticipantType } from '@/common/constants';
@@ -227,7 +227,9 @@ export const useApplicationSubmenu = props => {
         onSelectParticipant?.({
           participantType: ChatParticipantType.Toolkits,
           ...item.data,
-          meta: isMCP ? { mcp: true } : undefined,
+          meta: isMCP
+            ? { mcp: true, ...(isLocalMcpToolkit(item.data) ? { local_mcp: true } : {}) }
+            : undefined,
         });
       }
     },

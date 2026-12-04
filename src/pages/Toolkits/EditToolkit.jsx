@@ -18,6 +18,7 @@ import {
 } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitsControls, ToolkitsTabBar } from '@/[fsd]/features/toolkits/ui';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useEliteATheme, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { BreadcrumbsOrTitle } from '@/[fsd]/shared/ui';
 import { useToolkitsDetailsQuery } from '@/api/toolkits.js';
@@ -153,13 +154,17 @@ const EditToolkit = memo(props => {
     return editToolDetail?.type || '';
   }, [editToolDetail?.type]);
 
-  const { toolkitSchemas, isSettled: areToolkitTypesSettled } = useGetCurrentToolkitSchemas({
+  const {
+    toolkitSchemas,
+    mcpSchemas,
+    isSettled: areToolkitTypesSettled,
+  } = useGetCurrentToolkitSchemas({
     isMCP: isMCP && toolType !== 'mcp',
   });
 
   const toolSchema = useMemo(() => {
-    return toolkitSchemas?.[toolType];
-  }, [toolkitSchemas, toolType]);
+    return getToolkitSchema({ type: toolType, meta: editToolDetail?.meta }, toolkitSchemas, mcpSchemas);
+  }, [toolkitSchemas, mcpSchemas, toolType, editToolDetail?.meta]);
 
   const blockOptions = useMemo(() => {
     return {

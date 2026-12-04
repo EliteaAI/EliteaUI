@@ -381,7 +381,7 @@ const getGroupBrandIcon = (group, iconProps) => {
 export const getToolIconByType = (
   type,
   theme,
-  { toolSchema = {}, isMCP = false, internalToolkitName = '', isAppAll = false } = {},
+  { toolSchema = {}, isMCP = false, isLocalMcp = false, internalToolkitName = '', isAppAll = false } = {},
 ) => {
   const iconProps = {
     // htmlColor: theme.palette.icon.default,
@@ -398,7 +398,7 @@ export const getToolIconByType = (
 
   const predefinedIcon = getPredefinedIcon(type, iconProps);
 
-  if (predefinedIcon.type !== BuildIcon && predefinedIcon.type !== MCPIcon) {
+  if (!isLocalMcp && predefinedIcon.type !== BuildIcon && predefinedIcon.type !== MCPIcon) {
     return predefinedIcon;
   }
 
@@ -422,7 +422,11 @@ export const getToolIconByType = (
     return <ApplicationToolkitIcon {...iconProps} />;
   }
 
-  return isMCP || predefinedIcon.type === MCPIcon ? <MCPIcon {...iconProps} /> : <BuildIcon {...iconProps} />;
+  return isMCP || isLocalMcp || predefinedIcon.type === MCPIcon ? (
+    <MCPIcon {...iconProps} />
+  ) : (
+    <BuildIcon {...iconProps} />
+  );
 };
 
 export const getToolIcon = toolType => {

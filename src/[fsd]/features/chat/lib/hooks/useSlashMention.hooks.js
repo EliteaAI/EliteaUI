@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTheme } from '@mui/system';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits';
-import { isMcpToolkitType, resolveToolkitSchemaByType } from '@/[fsd]/shared/lib/helpers';
+import { getToolkitSchema, isLocalMcpToolkit, isMcpToolkitType } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible } from '@/[fsd]/shared/lib/hooks';
 import { ChatParticipantType } from '@/common/constants';
 import { getToolIconByType } from '@/common/toolkitUtils';
@@ -23,7 +23,7 @@ export const useSlashMention = ({ chatInput, activeConversation }) => {
   // Track a copy of the current input text so highlight ranges can be computed
   // without reading the DOM imperative ref on every render.
   const [inputContent, setInputContent] = useState('');
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
 
   const {
     phase: slashPhase,
@@ -66,13 +66,18 @@ export const useSlashMention = ({ chatInput, activeConversation }) => {
             ? p.entity_settings?.icon_meta
             : {
                 component: getToolIconByType(p.entity_settings?.toolkit_type, theme, {
-                  toolSchema: resolveToolkitSchemaByType(p.entity_settings?.toolkit_type, toolkitSchemas),
+                  toolSchema: getToolkitSchema(
+                    { type: p.entity_settings?.toolkit_type, meta: p.meta },
+                    toolkitSchemas,
+                    mcpSchemas,
+                  ),
                   isMCP: p.entity_settings?.toolkit_type?.toLowerCase().endsWith('mcp'),
+                  isLocalMcp: isLocalMcpToolkit(p),
                 }),
               },
           participantType: p.entity_name,
         })),
-    [activeConversation?.participants, theme, toolkitSchemas, isMcpVisible],
+    [activeConversation?.participants, theme, toolkitSchemas, mcpSchemas, isMcpVisible],
   );
   // Replace the typed "/query" or "/query/" fragment with "/toolkit.name" in the input.
   // Uses mentionAnchorRef so that editing an earlier mention in the middle of the text

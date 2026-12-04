@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 
-import { findFreeNodePosition, findFreeOffsetPosition } from '../flowEditor.helpers';
+import {
+  findFreeNodePosition,
+  findFreeOffsetPosition,
+  getDefaultInputMappingOfTool,
+} from '../flowEditor.helpers';
 
 const { PipelineNodeTypes } = FlowEditorConstants;
 
@@ -91,5 +95,53 @@ describe('findFreeOffsetPosition', () => {
     ];
 
     expect(findFreeOffsetPosition({ origin, nodes, size })).toEqual({ x: 140, y: 140 });
+  });
+});
+
+describe('getDefaultInputMappingOfTool options', () => {
+  const builtInJira = {
+    properties: {
+      selected_tools: { args_schemas: { local_get_issue: { properties: { jql: { type: 'string' } } } } },
+    },
+  };
+  const localJira = {
+    properties: {
+      selected_tools: { args_schemas: { local_get_issue: { properties: { key: { type: 'string' } } } } },
+    },
+  };
+
+  it('maps a local MCP tool from the mcpSchemas option', () => {
+    const { mapping } = getDefaultInputMappingOfTool(
+      { jira: builtInJira },
+      'local_get_issue',
+      {},
+      { type: 'jira', meta: { local_mcp: true } },
+      { mcpSchemas: { jira: localJira } },
+    );
+
+    expect(Object.keys(mapping)).toEqual(['key']);
+  });
+
+  it('prefers the dynamicArgsSchemas option over the toolkit schema', () => {
+    const { mapping } = getDefaultInputMappingOfTool(
+      { jira: builtInJira },
+      'local_get_issue',
+      {},
+      { type: 'jira', meta: {} },
+      { dynamicArgsSchemas: { local_get_issue: { properties: { query: { type: 'string' } } } } },
+    );
+
+    expect(Object.keys(mapping)).toEqual(['query']);
+  });
+
+  it('keeps the existing mapping when no schema resolves and isSchemaResolved is not set', () => {
+    const existing = { key: { type: 'fixed', value: 'X' } };
+
+    const { mapping } = getDefaultInputMappingOfTool({}, 'local_get_issue', existing, {
+      type: 'jira',
+      meta: {},
+    });
+
+    expect(mapping).toEqual(existing);
   });
 });

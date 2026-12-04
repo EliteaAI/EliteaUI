@@ -10,7 +10,7 @@ import { ChatParticipantType } from '@/common/constants';
 export const useParticipantEntityIcon = participant => {
   const theme = useTheme();
   const systemSenderName = useSystemSenderName();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
 
   const entityIcon = useMemo(() => {
     if (!participant?.entity_name)
@@ -35,17 +35,19 @@ export const useParticipantEntityIcon = participant => {
     const { iconComponent } = ToolkitsHelpers.getToolkitIcon(
       {
         type: participant?.entity_settings?.toolkit_type || participant?.type || '',
+        meta: participant.meta,
       },
       theme,
       toolkitSchemas,
       participant.meta?.mcp,
+      mcpSchemas,
     );
 
     return {
       ...(participant?.entity_settings?.icon_meta || {}),
       component: iconComponent,
     };
-  }, [participant, systemSenderName, theme, toolkitSchemas]);
+  }, [participant, systemSenderName, theme, toolkitSchemas, mcpSchemas]);
 
   return entityIcon;
 };

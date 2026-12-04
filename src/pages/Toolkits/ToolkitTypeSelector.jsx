@@ -5,7 +5,6 @@ import { useParams } from 'react-router-dom';
 
 import { Link, Typography } from '@mui/material';
 
-import { useGetToolkitNameFromSchema } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
 import { useIsMcpVisible, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Category } from '@/[fsd]/shared/ui';
 import { useLazyListModelsQuery } from '@/api/configurations';
@@ -26,12 +25,10 @@ const ToolkitTypeSelector = memo(
     const { appType } = useParams();
     const autoSelectedRef = useRef(false);
 
-    const { isNameRequired, getRequiredProperties } = useGetToolkitNameFromSchema();
-
     const onAddTool = useCallback(
       (toolType, toolSchemas) => () => {
-        const nameIsRequired = isNameRequired(toolType);
-        const descriptionIsRequired = getRequiredProperties(toolType)?.includes('description');
+        const nameIsRequired = toolSchemas[toolType]?.name_required !== false;
+        const descriptionIsRequired = (toolSchemas[toolType]?.required || []).includes('description');
         const schema = convertToolkitSchema(toolSchemas[toolType] || { properties: {} });
         let defaultVectorStorage = {};
         let defaultEmbeddingModel = '';
@@ -135,15 +132,7 @@ const ToolkitTypeSelector = memo(
           meta: schema?.metadata || {},
         });
       },
-      [
-        isNameRequired,
-        getRequiredProperties,
-        onSelectTool,
-        setFormikInitialValues,
-        getModels,
-        projectId,
-        personal_project_id,
-      ],
+      [onSelectTool, setFormikInitialValues, getModels, projectId, personal_project_id],
     );
 
     const isMcpVisible = useIsMcpVisible();

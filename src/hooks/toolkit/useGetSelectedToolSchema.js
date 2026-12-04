@@ -1,16 +1,27 @@
 import { useMemo } from 'react';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useToolkitAvailableToolsQuery } from '@/api/toolkits.js';
 
-export const useGetSelectedToolSchema = ({ toolkitType, toolOptionType, toolkitId, availableMcpTools }) => {
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+export const useGetSelectedToolSchema = ({
+  toolkitType,
+  toolkitMeta,
+  toolOptionType,
+  toolkitId,
+  availableMcpTools,
+}) => {
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
   const projectId = useSelectedProjectId();
 
-  const hasToolkitTypeSchema = !!toolkitSchemas?.[toolkitType];
-  const staticToolSchema =
-    toolkitSchemas?.[toolkitType]?.properties?.selected_tools?.args_schemas?.[toolOptionType];
+  const toolkitTypeSchema = getToolkitSchema(
+    { type: toolkitType, meta: toolkitMeta },
+    toolkitSchemas,
+    mcpSchemas,
+  );
+  const hasToolkitTypeSchema = !!toolkitTypeSchema;
+  const staticToolSchema = toolkitTypeSchema?.properties?.selected_tools?.args_schemas?.[toolOptionType];
 
   // MCP tools have schemas pre-loaded in settings
   const mcpToolSchema = availableMcpTools?.find(it => it.value === toolOptionType)?.args_schema;

@@ -1,4 +1,5 @@
 import { LLMSettingsConstants } from '@/[fsd]/shared/lib/constants';
+import { isLocalMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 import { defaultReasoningEffortFor } from '@/[fsd]/shared/lib/utils';
 import { ChatParticipantType, PUBLIC_PROJECT_ID } from '@/common/constants';
 
@@ -91,6 +92,7 @@ export const transformParticipant = (participantType, participant, variables) =>
       },
       meta: {
         mcp: participant.meta?.mcp || undefined,
+        local_mcp: isLocalMcpToolkit(participant) || undefined,
       },
     };
 
