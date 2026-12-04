@@ -140,7 +140,7 @@ const ToolNode = memo(props => {
   const functionOptions = useMemo(() => {
     const explicitSelected = selectedToolkit?.settings?.selected_tools;
     const hasExplicitSelection = Array.isArray(explicitSelected) && explicitSelected.length > 0;
-    const availableTools = getSelectedTools(selectedToolkit?.type);
+    const availableTools = getSelectedTools(selectedToolkit?.type, selectedToolkit?.meta);
     const hasAvailableCheck = Array.isArray(availableTools) && availableTools.length > 0;
 
     let enabledTools;
@@ -160,7 +160,13 @@ const ToolNode = memo(props => {
         value: FlowEditorHelpers.getToolName(item),
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [dynamicToolNames, getSelectedTools, selectedToolkit?.settings?.selected_tools, selectedToolkit?.type]);
+  }, [
+    dynamicToolNames,
+    getSelectedTools,
+    selectedToolkit?.settings?.selected_tools,
+    selectedToolkit?.type,
+    selectedToolkit?.meta,
+  ]);
 
   return (
     <>

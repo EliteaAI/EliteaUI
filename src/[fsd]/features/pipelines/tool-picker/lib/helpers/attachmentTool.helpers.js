@@ -1,4 +1,5 @@
 import { APPLICATION_TOOL_TYPE } from '@/[fsd]/features/pipelines/tool-picker/lib/constants/toolPicker.constants';
+import { isLocalMcpToolkit } from '@/[fsd]/shared/lib/helpers';
 
 /**
  * A toolkit or MCP entry for `version_details.tools`, shaped like the one `useAssociateToolkit` adds.
@@ -15,7 +16,7 @@ export const buildToolkitAttachment = (toolkit, { mcp = false, toolkitName } = {
   },
   toolkit_name: toolkitName || toolkit.toolkit_name || toolkit.name,
   online: toolkit.online,
-  meta: { mcp },
+  meta: { mcp, ...(isLocalMcpToolkit(toolkit) ? { local_mcp: true } : {}) },
   ...(toolkit.icon_meta ? { icon_meta: toolkit.icon_meta } : {}),
   author: toolkit.author || {},
   author_id: toolkit.author?.id,

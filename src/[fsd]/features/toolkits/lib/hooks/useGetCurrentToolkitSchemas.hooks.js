@@ -8,15 +8,25 @@ import { eliteaApi } from '@/api/eliteaApi.js';
 import { useLazyToolkitTypesQuery } from '@/api/toolkits';
 import { sioEvents } from '@/common/constants';
 
+import { useGetCurrentMCPSchemas } from './useGetCurrentMCPSchemas.hooks';
+
 // Module-level Map to track ongoing fetches by projectId
 // Prevents duplicate API calls when multiple components use this hook simultaneously
 const pendingFetches = new Map();
+
+let lastHandledMcpStatusEvent;
 
 export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
   const projectId = useSelectedProjectId();
   const [getToolkitTypes, { isFetching }] = useLazyToolkitTypesQuery();
   const toolkitSchemas = useSelector(state => state.applications.toolkitSchemas);
   const hasFetchedRef = useRef(false);
+  const {
+    mcpSchemas,
+    fetchMcpSchemas,
+    isFetching: isFetchingMcpSchemas,
+    isSettled: areMcpSchemasSettled,
+  } = useGetCurrentMCPSchemas({ isMCP: !skip });
 
   useEffect(() => {
     const shouldFetch = !skip && !Object.keys(toolkitSchemas || {}).length;
@@ -32,11 +42,15 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
     }
   }, [getToolkitTypes, projectId, skip, toolkitSchemas]);
 
-  const handleMCPStatusEvent = useCallback(async () => {
-    if (isMCP) {
+  const handleMCPStatusEvent = useCallback(
+    event => {
+      if (!isMCP || event === lastHandledMcpStatusEvent) return;
+      lastHandledMcpStatusEvent = event;
       getToolkitTypes({ projectId });
-    }
-  }, [getToolkitTypes, isMCP, projectId]);
+      fetchMcpSchemas();
+    },
+    [fetchMcpSchemas, getToolkitTypes, isMCP, projectId],
+  );
 
   useSocket(sioEvents.mcp_status, handleMCPStatusEvent);
 
@@ -46,7 +60,9 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
   );
   const { isSuccess, isError } = useSelector(selectToolkitTypesResult);
   const hasSharedRequestFinished = isSuccess || isError;
-  const isAnswered = hasSharedRequestFinished || !!Object.keys(toolkitSchemas || {}).length;
+  const isAnswered =
+    (hasSharedRequestFinished || !!Object.keys(toolkitSchemas || {}).length) &&
+    (skip || areMcpSchemasSettled || !!Object.keys(mcpSchemas || {}).length);
 
   const hasEverBeenAnsweredRef = useRef(false);
   hasEverBeenAnsweredRef.current ||= isAnswered;
@@ -54,7 +70,8 @@ export const useGetCurrentToolkitSchemas = ({ skip, isMCP } = {}) => {
 
   return {
     toolkitSchemas,
-    isFetching,
+    mcpSchemas,
+    isFetching: isFetching || isFetchingMcpSchemas,
     isSettled,
   };
 };

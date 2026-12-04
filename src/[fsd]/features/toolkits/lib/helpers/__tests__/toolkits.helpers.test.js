@@ -10,7 +10,12 @@ vi.mock('@/pages/Applications/Components/Tools/consts', () => ({
 vi.mock('@/[fsd]/features/credentials', () => ({
   CredentialNameHelpers: { extraCredentialName: name => name },
 }));
-vi.mock('@/[fsd]/shared/lib/helpers', () => ({ resolveToolkitSchemaByType: vi.fn() }));
+vi.mock('@/[fsd]/shared/lib/helpers', async () => {
+  const { getToolkitSchema, isLocalMcpToolkit } = await vi.importActual(
+    '@/[fsd]/shared/lib/helpers/mcp.helpers',
+  );
+  return { getToolkitSchema, isLocalMcpToolkit };
+});
 
 const conversationWith = content => [
   {
