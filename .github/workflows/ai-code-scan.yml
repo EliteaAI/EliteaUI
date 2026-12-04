@@ -2,16 +2,16 @@ name: AI code scan
 
 on:
   schedule:
-    - cron: "0 3 * * 1" # Monday 03:00 UTC: PRs merged in the last 7 days
+    - cron: "0 3 * * 1" # Monday 03:00 UTC: the whole of src/ (about 90 PRs a week are too many to review one by one)
   workflow_dispatch:
     inputs:
       mode:
-        description: "prs = PRs merged in the window; full = whole code under a path"
+        description: "full = whole code under a path (default here); prs = PRs merged in the window"
         type: choice
-        options: [prs, full]
-        default: prs
+        options: [full, prs]
+        default: full
       arg:
-        description: "prs: window in days (default 7). full: path in the repo (default .)"
+        description: "full: path in the repo (default src). prs: window in days (default 7)"
         required: false
         default: ""
 
@@ -22,10 +22,11 @@ permissions:
 
 jobs:
   scan:
-    uses: EliteaAI/actions/.github/workflows/ai-code-scan.yml@ca203eea20dd46951bdfee75959c5b826348b141 # main (EliteaAI/actions#7)
+    uses: EliteaAI/actions/.github/workflows/ai-code-scan.yml@89aa6b27728b23e5d2809c2f09e7d00e372dcc39 # main (EliteaAI/actions#8)
     with:
-      mode: ${{ inputs.mode || 'prs' }}
-      arg: ${{ inputs.arg }}
+      mode: ${{ inputs.mode || 'full' }}
+      arg: ${{ inputs.arg || (inputs.mode == 'prs' && '7' || 'src') }}
+      max_run_usd: "40"   # a full scan of src/ is about 85 calls, about $25
     # Only the secrets the scan needs (not `inherit`): the Elitea stage key and URL.
     secrets:
       ELITEA_API_KEY_STAGE: ${{ secrets.ELITEA_API_KEY_STAGE }}
