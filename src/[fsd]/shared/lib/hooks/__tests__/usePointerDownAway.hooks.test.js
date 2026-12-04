@@ -53,6 +53,32 @@ describe('usePointerDownAway', () => {
     expect(onAway).not.toHaveBeenCalled();
   });
 
+  it('ignores presses inside a tooltip portaled outside the content', () => {
+    const tooltip = document.createElement('div');
+    tooltip.classList.add('MuiTooltip-popper');
+    const tooltipLink = document.createElement('a');
+    tooltip.append(tooltipLink);
+    document.body.append(tooltip);
+    const onAway = renderAway();
+
+    tooltipLink.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    expect(onAway).not.toHaveBeenCalled();
+  });
+
+  it('still closes for a press inside another popper that is not a tooltip', () => {
+    const popper = document.createElement('div');
+    popper.setAttribute('role', 'tooltip');
+    const popperItem = document.createElement('button');
+    popper.append(popperItem);
+    document.body.append(popper);
+    const onAway = renderAway();
+
+    popperItem.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    expect(onAway).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing while closed', () => {
     const onAway = renderAway({ open: false });
 

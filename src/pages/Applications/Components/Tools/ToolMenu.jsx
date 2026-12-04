@@ -305,12 +305,6 @@ const ToolMenu = memo(props => {
   }, [toolkitAnchor]);
 
   // Event handlers
-  // Event handlers
-  const handleMCPButtonClick = useCallback(e => setMCPAnchor(e.currentTarget), []);
-  const handleToolkitButtonClick = useCallback(e => setToolkitAnchor(e.currentTarget), []);
-  const handleAgentButtonClick = useCallback(e => setAgentAnchor(e.currentTarget), []);
-  const handlePipelineButtonClick = useCallback(e => setPipelineAnchor(e.currentTarget), []);
-
   const handleMCPMenuClose = useCallback(() => {
     setMCPAnchor(null);
     setMCPSearch('');
@@ -327,6 +321,36 @@ const ToolMenu = memo(props => {
     setPipelineAnchor(null);
     setPipelineSearch('');
   }, []);
+
+  // The dropdown ignores presses on its own button, so the button toggles it
+  const handleMCPButtonClick = useCallback(
+    e => {
+      if (mcpAnchor) return handleMCPMenuClose();
+      setMCPAnchor(e.currentTarget);
+    },
+    [mcpAnchor, handleMCPMenuClose],
+  );
+  const handleToolkitButtonClick = useCallback(
+    e => {
+      if (toolkitAnchor) return handleToolkitMenuClose();
+      setToolkitAnchor(e.currentTarget);
+    },
+    [toolkitAnchor, handleToolkitMenuClose],
+  );
+  const handleAgentButtonClick = useCallback(
+    e => {
+      if (agentAnchor) return handleAgentMenuClose();
+      setAgentAnchor(e.currentTarget);
+    },
+    [agentAnchor, handleAgentMenuClose],
+  );
+  const handlePipelineButtonClick = useCallback(
+    e => {
+      if (pipelineAnchor) return handlePipelineMenuClose();
+      setPipelineAnchor(e.currentTarget);
+    },
+    [pipelineAnchor, handlePipelineMenuClose],
+  );
 
   const handleToolkitSearchChange = useCallback(e => setToolkitSearch(e.target.value), []);
   const handleMCPSearchChange = useCallback(e => setMCPSearch(e.target.value), []);

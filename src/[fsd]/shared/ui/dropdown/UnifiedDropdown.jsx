@@ -1,19 +1,9 @@
 import { memo, useCallback, useEffect, useRef } from 'react';
 
-import {
-  Box,
-  ClickAwayListener,
-  Grow,
-  MenuItem,
-  Paper,
-  Popper,
-  TextField,
-  Tooltip,
-  Typography,
-  useTheme,
-} from '@mui/material';
+import { Box, Grow, MenuItem, Paper, Popper, TextField, Tooltip, Typography, useTheme } from '@mui/material';
 
 import { DropdownConstants, ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
+import { usePointerDownAway } from '@/[fsd]/shared/lib/hooks';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import { PUBLIC_PROJECT_ID } from '@/common/constants';
 import { SPACING } from '@/common/designTokens';
@@ -73,6 +63,9 @@ const UnifiedDropdown = memo(props => {
   const styles = unifiedDropdownStyles();
   const searchRef = useRef(null);
   const scrollRef = useRef(null);
+  const paperRef = useRef(null);
+
+  usePointerDownAway({ open, anchorEl, contentRef: paperRef, onAway: onClose });
 
   // Auto-focus search input when dropdown opens
   useEffect(() => {
@@ -193,199 +186,200 @@ const UnifiedDropdown = memo(props => {
                   : 'center bottom',
           }}
         >
-          <Paper sx={styles.paperSx(preferLeft)}>
-            <ClickAwayListener onClickAway={onClose}>
-              <Box>
-                {/* Fixed Search Section */}
-                <Box sx={styles.searchContainer}>
-                  <Box sx={styles.searchInnerContainer}>
-                    <SearchIcon
-                      style={styles.searchIcon}
-                      fill={theme.palette.icon.secondary}
-                    />
-                    <TextField
-                      data-testid="toolkit-search-input"
-                      ref={searchRef}
-                      size="small"
-                      placeholder={searchPlaceholder}
-                      value={searchValue}
-                      onChange={onSearchChange}
-                      sx={styles.searchField}
-                      variant="standard"
-                      autoFocus={autoFocus}
-                      InputProps={{
-                        disableUnderline: true,
-                      }}
-                    />
-                  </Box>
-                </Box>
-
-                {/* Scrollable Content Area */}
-                <Box
-                  ref={scrollRef}
-                  onScroll={handleScroll}
-                  sx={styles.scrollableContent}
-                >
-                  {/* Create New Item */}
-                  {showCreateNew && (
-                    <Tooltip
-                      title={createNewLabel}
-                      placement="right"
-                    >
-                      <MenuItem
-                        data-testid={createNewTestId}
-                        onClick={onCreateNew}
-                        sx={styles.createNewItemStyles}
-                      >
-                        <PlusIcon
-                          style={styles.plusIcon}
-                          fill={theme.palette.icon.secondary}
-                        />
-                        <Box sx={styles.createNewLabelContainer}>
-                          <Typography
-                            variant="bodyMedium"
-                            color="text.secondary"
-                            sx={styles.ellipsisText}
-                          >
-                            {createNewLabel}
-                          </Typography>
-                        </Box>
-                      </MenuItem>
-                    </Tooltip>
-                  )}
-
-                  {/* Divider */}
-                  {showCreateNew && showDivider && items.length > 0 && (
-                    <Box sx={styles.dividerContainer}>
-                      <Box sx={styles.dividerLine(theme)} />
-                    </Box>
-                  )}
-
-                  {/* Items List */}
-                  {items.map(item => {
-                    const disabled = isItemDisabled(item);
-                    const itemStyles = styles.listItemStyles(disabled);
-                    const needShowPublicLabel = showPublicLabel && item.data?.project_id == PUBLIC_PROJECT_ID;
-                    const labelContainer = needShowPublicLabel
-                      ? styles.labelContainerWithPublic
-                      : styles.labelContainer;
-                    // Disabled items explain why in a tooltip
-                    if (disabled) {
-                      return (
-                        <Tooltip
-                          key={item.key || item.id || item.value || item.label}
-                          title={getDisabledTooltipMessage(item)}
-                          placement="right"
-                          arrow
-                        >
-                          <span>
-                            {' '}
-                            {/* Span wrapper needed for disabled MenuItem tooltip */}
-                            <MenuItem
-                              data-testid="toolkit-menu-item"
-                              disabled
-                              sx={itemStyles}
-                              onClick={handleItemClick(item)}
-                            >
-                              {/* Icon */}
-                              <Box sx={styles.iconContainer(true)}>{item.icon}</Box>
-                              {/* Label */}
-                              <Box sx={styles.labelContainer}>
-                                <Typography
-                                  variant="bodyMedium"
-                                  color="text.primary"
-                                  sx={styles.ellipsisText}
-                                >
-                                  {item.label}
-                                </Typography>
-                              </Box>
-                              {needShowPublicLabel && (
-                                <Box sx={styles.publicLabelContainer}>
-                                  <Typography
-                                    variant="bodySmall"
-                                    sx={styles.publicLabel}
-                                  >
-                                    {ParticipantEntityConstants.CATALOG_LABEL}
-                                  </Typography>
-                                </Box>
-                              )}
-                            </MenuItem>
-                          </span>
-                        </Tooltip>
-                      );
-                    }
-
-                    // Regular enabled items
-                    return (
-                      <MenuItem
-                        data-testid="toolkit-menu-item"
-                        key={item.key || item.id || item.value || item.label}
-                        onClick={handleItemClick(item)}
-                        sx={itemStyles}
-                      >
-                        {/* Icon */}
-                        <Box sx={styles.iconContainer(false)}>{item.icon}</Box>
-                        {/* Label */}
-                        <Box sx={labelContainer}>
-                          <TypographyWithConditionalTooltip
-                            title={item.label}
-                            placement="right"
-                            variant="bodyMedium"
-                            color="text.secondary"
-                          >
-                            {item.label}
-                          </TypographyWithConditionalTooltip>
-                        </Box>
-                        {needShowPublicLabel && (
-                          <Box sx={styles.publicLabelContainer}>
-                            <Typography
-                              variant="bodySmall"
-                              sx={styles.publicLabel}
-                            >
-                              {ParticipantEntityConstants.CATALOG_LABEL}
-                            </Typography>
-                          </Box>
-                        )}
-                      </MenuItem>
-                    );
-                  })}
-
-                  {/* Loading Message */}
-                  {isLoading && (
-                    <MenuItem
-                      disabled
-                      sx={styles.listItemStyles(true)}
-                    >
-                      <Box sx={styles.messageContainer}>
-                        <Typography
-                          variant="bodyMedium"
-                          sx={styles.messageText}
-                        >
-                          Loading...
-                        </Typography>
-                      </Box>
-                    </MenuItem>
-                  )}
-
-                  {/* No Results Message */}
-                  {!isLoading && items.length === 0 && (
-                    <MenuItem
-                      disabled
-                      sx={styles.listItemStyles(true)}
-                    >
-                      <Box sx={styles.messageContainer}>
-                        <Typography
-                          variant="bodyMedium"
-                          sx={styles.messageText}
-                        >
-                          {searchValue ? noResultsMessage : emptyMessage}
-                        </Typography>
-                      </Box>
-                    </MenuItem>
-                  )}
+          <Paper
+            ref={paperRef}
+            sx={styles.paperSx(preferLeft)}
+          >
+            <Box>
+              {/* Fixed Search Section */}
+              <Box sx={styles.searchContainer}>
+                <Box sx={styles.searchInnerContainer}>
+                  <SearchIcon
+                    style={styles.searchIcon}
+                    fill={theme.palette.icon.secondary}
+                  />
+                  <TextField
+                    data-testid="toolkit-search-input"
+                    ref={searchRef}
+                    size="small"
+                    placeholder={searchPlaceholder}
+                    value={searchValue}
+                    onChange={onSearchChange}
+                    sx={styles.searchField}
+                    variant="standard"
+                    autoFocus={autoFocus}
+                    InputProps={{
+                      disableUnderline: true,
+                    }}
+                  />
                 </Box>
               </Box>
-            </ClickAwayListener>
+
+              {/* Scrollable Content Area */}
+              <Box
+                ref={scrollRef}
+                onScroll={handleScroll}
+                sx={styles.scrollableContent}
+              >
+                {/* Create New Item */}
+                {showCreateNew && (
+                  <Tooltip
+                    title={createNewLabel}
+                    placement="right"
+                  >
+                    <MenuItem
+                      data-testid={createNewTestId}
+                      onClick={onCreateNew}
+                      sx={styles.createNewItemStyles}
+                    >
+                      <PlusIcon
+                        style={styles.plusIcon}
+                        fill={theme.palette.icon.secondary}
+                      />
+                      <Box sx={styles.createNewLabelContainer}>
+                        <Typography
+                          variant="bodyMedium"
+                          color="text.secondary"
+                          sx={styles.ellipsisText}
+                        >
+                          {createNewLabel}
+                        </Typography>
+                      </Box>
+                    </MenuItem>
+                  </Tooltip>
+                )}
+
+                {/* Divider */}
+                {showCreateNew && showDivider && items.length > 0 && (
+                  <Box sx={styles.dividerContainer}>
+                    <Box sx={styles.dividerLine(theme)} />
+                  </Box>
+                )}
+
+                {/* Items List */}
+                {items.map(item => {
+                  const disabled = isItemDisabled(item);
+                  const itemStyles = styles.listItemStyles(disabled);
+                  const needShowPublicLabel = showPublicLabel && item.data?.project_id == PUBLIC_PROJECT_ID;
+                  const labelContainer = needShowPublicLabel
+                    ? styles.labelContainerWithPublic
+                    : styles.labelContainer;
+                  // Disabled items explain why in a tooltip
+                  if (disabled) {
+                    return (
+                      <Tooltip
+                        key={item.key || item.id || item.value || item.label}
+                        title={getDisabledTooltipMessage(item)}
+                        placement="right"
+                        arrow
+                      >
+                        <span>
+                          {' '}
+                          {/* Span wrapper needed for disabled MenuItem tooltip */}
+                          <MenuItem
+                            data-testid="toolkit-menu-item"
+                            disabled
+                            sx={itemStyles}
+                            onClick={handleItemClick(item)}
+                          >
+                            {/* Icon */}
+                            <Box sx={styles.iconContainer(true)}>{item.icon}</Box>
+                            {/* Label */}
+                            <Box sx={styles.labelContainer}>
+                              <Typography
+                                variant="bodyMedium"
+                                color="text.primary"
+                                sx={styles.ellipsisText}
+                              >
+                                {item.label}
+                              </Typography>
+                            </Box>
+                            {needShowPublicLabel && (
+                              <Box sx={styles.publicLabelContainer}>
+                                <Typography
+                                  variant="bodySmall"
+                                  sx={styles.publicLabel}
+                                >
+                                  {ParticipantEntityConstants.CATALOG_LABEL}
+                                </Typography>
+                              </Box>
+                            )}
+                          </MenuItem>
+                        </span>
+                      </Tooltip>
+                    );
+                  }
+
+                  // Regular enabled items
+                  return (
+                    <MenuItem
+                      data-testid="toolkit-menu-item"
+                      key={item.key || item.id || item.value || item.label}
+                      onClick={handleItemClick(item)}
+                      sx={itemStyles}
+                    >
+                      {/* Icon */}
+                      <Box sx={styles.iconContainer(false)}>{item.icon}</Box>
+                      {/* Label */}
+                      <Box sx={labelContainer}>
+                        <TypographyWithConditionalTooltip
+                          title={item.label}
+                          placement="right"
+                          variant="bodyMedium"
+                          color="text.secondary"
+                        >
+                          {item.label}
+                        </TypographyWithConditionalTooltip>
+                      </Box>
+                      {needShowPublicLabel && (
+                        <Box sx={styles.publicLabelContainer}>
+                          <Typography
+                            variant="bodySmall"
+                            sx={styles.publicLabel}
+                          >
+                            {ParticipantEntityConstants.CATALOG_LABEL}
+                          </Typography>
+                        </Box>
+                      )}
+                    </MenuItem>
+                  );
+                })}
+
+                {/* Loading Message */}
+                {isLoading && (
+                  <MenuItem
+                    disabled
+                    sx={styles.listItemStyles(true)}
+                  >
+                    <Box sx={styles.messageContainer}>
+                      <Typography
+                        variant="bodyMedium"
+                        sx={styles.messageText}
+                      >
+                        Loading...
+                      </Typography>
+                    </Box>
+                  </MenuItem>
+                )}
+
+                {/* No Results Message */}
+                {!isLoading && items.length === 0 && (
+                  <MenuItem
+                    disabled
+                    sx={styles.listItemStyles(true)}
+                  >
+                    <Box sx={styles.messageContainer}>
+                      <Typography
+                        variant="bodyMedium"
+                        sx={styles.messageText}
+                      >
+                        {searchValue ? noResultsMessage : emptyMessage}
+                      </Typography>
+                    </Box>
+                  </MenuItem>
+                )}
+              </Box>
+            </Box>
           </Paper>
         </Grow>
       )}
