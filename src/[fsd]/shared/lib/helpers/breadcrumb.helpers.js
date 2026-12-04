@@ -61,8 +61,12 @@ export const getBreadcrumbEntityId = trail => {
 
 /**
  * Attach display labels to a trail, dropping ancestors whose label is not resolvable yet.
+ * `currentLabel` names the page you are on when only the page knows it, such as the date of an open run.
  */
-export const applyBreadcrumbLabels = (trail, entityName) =>
+export const applyBreadcrumbLabels = (trail, entityName, currentLabel) =>
   trail
-    .map(crumb => ({ ...crumb, label: resolveCrumbLabel(crumb, entityName) }))
+    .map(crumb => ({
+      ...crumb,
+      label: crumb.isCurrent && currentLabel ? currentLabel : resolveCrumbLabel(crumb, entityName),
+    }))
     .filter(crumb => crumb.isCurrent || crumb.label);

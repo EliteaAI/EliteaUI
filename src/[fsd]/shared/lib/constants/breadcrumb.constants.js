@@ -1,5 +1,8 @@
 import RouteDefinitions, { PathSessionMap } from '@/routes';
 
+// The page of one run: its own date names the crumb, passed in by the page (`currentLabel`)
+const runCrumb = parent => ({ parent, fallbackLabel: 'Run' });
+
 /**
  * Breadcrumb trail declarations keyed by route pattern — a page joins the trail by adding one entry here.
  * `fallbackLabel` applies only while its crumb is the current one; an ancestor whose label cannot be
@@ -26,6 +29,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.ToolkitDetail,
     label: 'Run History',
   },
+  [RouteDefinitions.ToolkitRun]: runCrumb(RouteDefinitions.ToolkitRunHistory),
   [RouteDefinitions.ToolkitTest]: {
     parent: RouteDefinitions.ToolkitDetail,
     label: 'Test Toolkit',
@@ -66,6 +70,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.MCPDetail,
     label: 'Run History',
   },
+  [RouteDefinitions.MCPRun]: runCrumb(RouteDefinitions.MCPRunHistory),
   [RouteDefinitions.MCPTest]: {
     parent: RouteDefinitions.MCPDetail,
     label: 'Test MCP',
@@ -82,6 +87,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.ApplicationsDetail,
     label: 'Run History',
   },
+  [RouteDefinitions.ApplicationsRun]: runCrumb(RouteDefinitions.ApplicationsRunHistory),
   [RouteDefinitions.ApplicationsRunAnalytics]: {
     parent: RouteDefinitions.ApplicationsRunHistory,
     label: 'Analytics',
@@ -139,6 +145,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.SkillsDetail,
     label: 'Run History',
   },
+  [RouteDefinitions.SkillRun]: runCrumb(RouteDefinitions.SkillRunHistory),
   [RouteDefinitions.SkillsRunAnalytics]: {
     parent: RouteDefinitions.SkillRunHistory,
     label: 'Analytics',
@@ -154,6 +161,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.CatalogSkill,
     label: 'Run History',
   },
+  [RouteDefinitions.CatalogSkillRun]: runCrumb(RouteDefinitions.CatalogSkillRunHistory),
   [RouteDefinitions.CatalogSkillRunAnalytics]: {
     parent: RouteDefinitions.CatalogSkillRunHistory,
     label: 'Analytics',
@@ -171,6 +179,7 @@ export const BREADCRUMB_REGISTRY = {
     parent: RouteDefinitions.PipelineDetail,
     label: 'Run History',
   },
+  [RouteDefinitions.PipelineRun]: runCrumb(RouteDefinitions.PipelineRunHistory),
   [RouteDefinitions.PipelineRunAnalytics]: {
     parent: RouteDefinitions.PipelineRunHistory,
     label: 'Analytics',

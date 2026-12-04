@@ -228,3 +228,38 @@ describe('applyBreadcrumbLabels', () => {
     expect(mcp[mcp.length - 1].entry.testId).toBe('toolkit-detail-title');
   });
 });
+
+describe('applyBreadcrumbLabels with a current label', () => {
+  it('names the current crumb after the run, while the ancestors keep their own labels', () => {
+    const trail = resolveBreadcrumbTrail('/agents/all/3/history/1234');
+
+    const labelled = applyBreadcrumbLabels(trail, 'My agent', '01-08-2026, 10:00 AM');
+
+    expect(labelled.map(crumb => crumb.label)).toEqual([
+      'Agents',
+      'My agent',
+      'Run History',
+      '01-08-2026, 10:00 AM',
+    ]);
+    expect(labelled.at(-1).isCurrent).toBe(true);
+  });
+
+  it('falls back to a plain label while the run has no date yet', () => {
+    const trail = resolveBreadcrumbTrail('/agents/all/3/history/1234');
+
+    expect(applyBreadcrumbLabels(trail, 'My agent').at(-1).label).toBe('Run');
+  });
+
+  it.each([
+    ['/toolkits/all/3/history/9', 'Toolkits & Indexes'],
+    ['/mcps/all/3/history/9', 'MCPs'],
+    ['/pipelines/all/3/history/9', 'Pipelines'],
+    ['/skills/all/3/history/9', 'Skills'],
+    ['/skills/catalog/3/history/9', 'Skills'],
+  ])('puts the run under its Run History crumb for %s', (pathname, root) => {
+    const labels = labelsOf(applyBreadcrumbLabels(resolveBreadcrumbTrail(pathname), 'Name', 'The date'));
+
+    expect(labels[0]).toBe(root);
+    expect(labels.slice(-2)).toEqual(['Run History', 'The date']);
+  });
+});

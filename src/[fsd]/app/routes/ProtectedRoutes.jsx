@@ -98,6 +98,7 @@ const Skills = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/Ski
 const CreateSkill = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/CreateSkill'));
 const EditSkill = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/EditSkill'));
 const SkillRunHistory = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/SkillRunHistory'));
+const SkillRun = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/SkillRun'));
 const SkillRunAnalytics = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/skills/SkillRunAnalytics'));
 const CatalogSkillRedirect = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/pages/skills/CatalogSkillRedirect'),
@@ -122,6 +123,7 @@ const CreateToolkit = ChunkHelpers.lazyWithRetry(() => import('@/pages/Toolkits/
 const EditToolkit = ChunkHelpers.lazyWithRetry(() => import('@/pages/Toolkits/EditToolkit'));
 const ToolkitsPage = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/toolkit/ToolkitsPage'));
 const AgentRunHistory = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/agent/AgentRunHistory'));
+const AgentRun = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/agent/AgentRun'));
 const AgentRunAnalytics = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/agent/AgentRunAnalytics'));
 const PipelineRunAnalytics = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/pages/pipeline/PipelineRunAnalytics'),
@@ -130,6 +132,7 @@ const PipelineRunHistory = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/pages/pipeline/PipelineRunHistory'),
 );
 const ToolkitRunHistory = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/toolkit/ToolkitRunHistory'));
+const ToolkitRun = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/toolkit/ToolkitRun'));
 const ToolkitTest = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/toolkit/ToolkitTest'));
 const CreateIndex = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/indexes/CreateIndex'));
 const RunIndex = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/indexes/RunIndex'));
@@ -242,6 +245,7 @@ const ProtectedRoutes = memo(() => {
         ),
       },
       { path: RouteDefinitions.ApplicationsRunHistory, element: <AgentRunHistory /> },
+      { path: RouteDefinitions.ApplicationsRun, element: <AgentRun /> },
       { path: RouteDefinitions.ApplicationsRunAnalytics, element: <AgentRunAnalytics /> },
       { path: RouteDefinitions.ApplicationsEvaluate, element: <AgentEvaluatePage /> },
       { path: RouteDefinitions.ApplicationsEvaluateSuite, element: <AgentEvaluatePage /> },
@@ -318,6 +322,14 @@ const ProtectedRoutes = memo(() => {
         ),
       },
       {
+        path: RouteDefinitions.SkillRun,
+        element: (
+          <SkillsGuard>
+            <SkillRun />
+          </SkillsGuard>
+        ),
+      },
+      {
         path: RouteDefinitions.SkillsRunAnalytics,
         element: (
           <SkillsGuard>
@@ -338,6 +350,14 @@ const ProtectedRoutes = memo(() => {
         element: (
           <SkillsGuard>
             <SkillRunHistory isCatalogSkill />
+          </SkillsGuard>
+        ),
+      },
+      {
+        path: RouteDefinitions.CatalogSkillRun,
+        element: (
+          <SkillsGuard>
+            <SkillRun isCatalogSkill />
           </SkillsGuard>
         ),
       },
@@ -364,6 +384,7 @@ const ProtectedRoutes = memo(() => {
       },
 
       { path: RouteDefinitions.PipelineRunHistory, element: <PipelineRunHistory /> },
+      { path: RouteDefinitions.PipelineRun, element: <AgentRun isPipeline /> },
       { path: RouteDefinitions.PipelineRunAnalytics, element: <PipelineRunAnalytics /> },
       { path: RouteDefinitions.PipelineEvaluate, element: <AgentEvaluatePage /> },
       { path: RouteDefinitions.PipelineEvaluateSuite, element: <AgentEvaluatePage /> },
@@ -419,6 +440,7 @@ const ProtectedRoutes = memo(() => {
       { path: RouteDefinitions.ToolkitsWithTab, element: <ToolkitsPage /> },
       { path: RouteDefinitions.ToolkitDetail, element: <EditToolkit /> },
       { path: RouteDefinitions.ToolkitRunHistory, element: <ToolkitRunHistory /> },
+      { path: RouteDefinitions.ToolkitRun, element: <ToolkitRun /> },
       { path: RouteDefinitions.ToolkitTest, element: <ToolkitTest /> },
       { path: RouteDefinitions.ToolkitIndexNew, element: <CreateIndex /> },
       { path: RouteDefinitions.ToolkitIndex, element: <RunIndex /> },
@@ -442,6 +464,7 @@ const ProtectedRoutes = memo(() => {
       { path: RouteDefinitions.MCPsWithTab, element: <ToolkitsPage isMCP /> },
       { path: RouteDefinitions.MCPDetail, element: <EditToolkit isMCP={true} /> },
       { path: RouteDefinitions.MCPRunHistory, element: <ToolkitRunHistory /> },
+      { path: RouteDefinitions.MCPRun, element: <ToolkitRun /> },
       { path: RouteDefinitions.MCPTest, element: <ToolkitTest /> },
 
       /* apps */
