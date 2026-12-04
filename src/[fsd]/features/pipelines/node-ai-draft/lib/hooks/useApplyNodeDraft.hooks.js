@@ -11,6 +11,12 @@ import { useToast } from '@/[fsd]/shared/lib/hooks';
 
 export const NODE_CHANGED_ERROR = 'This node changed while you were reviewing. Generate a new draft.';
 
+// The node is gone from the editor's YAML, or differs from the one the modal opened with
+const isNodeChanged = (yaml, snapshot) => {
+  const node = NodeYamlHelpers.findYamlNode(yaml?.nodes, snapshot.id);
+  return !node || !NodeYamlHelpers.isSameNode(node, snapshot);
+};
+
 /**
  * Apply as one unsaved editor step: the node, the checked new state variables and the attachments (spec AC-24).
  * Nothing is written when the node changed since `snapshot` (AC-29), in this editor or saved elsewhere
@@ -40,8 +46,7 @@ export const useApplyNodeDraft = ({ snapshot, isSavedNodeChanged }) => {
   const apply = useCallback(
     async (draft, sandboxTools) => {
       if (applyingRef.current) return false;
-      const current = NodeYamlHelpers.findYamlNode(yamlJsonObject?.nodes, snapshot.id);
-      if (!current || !NodeYamlHelpers.isSameNode(current, snapshot)) {
+      if (isNodeChanged(yamlJsonObject, snapshot)) {
         setError(NODE_CHANGED_ERROR);
         return false;
       }
@@ -57,8 +62,7 @@ export const useApplyNodeDraft = ({ snapshot, isSavedNodeChanged }) => {
         if (attachments.some(tool => !tool)) return false;
 
         const latest = yamlRef.current;
-        const latestNode = NodeYamlHelpers.findYamlNode(latest?.nodes, snapshot.id);
-        if (!latestNode || !NodeYamlHelpers.isSameNode(latestNode, snapshot)) {
+        if (isNodeChanged(latest, snapshot)) {
           setError(NODE_CHANGED_ERROR);
           return false;
         }
