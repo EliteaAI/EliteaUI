@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { marked } from 'marked';
 import { describe, expect, it, vi } from 'vitest';
 
 import { IndexStatuses } from '@/[fsd]/features/toolkits/indexes/lib/constants/indexDetails.constants';
@@ -120,5 +121,55 @@ describe('generateChatMessageBasedOnResponse tool results', () => {
 
   it('does not fence agent answers that carry no content type', () => {
     expect(respondWith('Here is **my** answer', undefined)).toBe('Here is **my** answer');
+  });
+});
+
+describe('a search result holding a whole file indexed as one chunk', () => {
+  const wholeCsvAsOneChunk = `Found 1 documents matching the query\n${JSON.stringify(
+    [{ page_content: 'id,name,email\n1,Alice Smith,alice@example.com\n'.repeat(160_000) }],
+    null,
+    4,
+  )}`;
+
+  it.each([
+    ['markdown', wholeCsvAsOneChunk],
+    ['json', JSON.parse(wholeCsvAsOneChunk.slice(wholeCsvAsOneChunk.indexOf('\n') + 1))],
+  ])('shows a too-large notice instead of the %s body', (contentType, result) => {
+    const content = respondWith(result, contentType);
+
+    expect(content).toMatch(
+      /^⚠️ The result is too large to display \(\d+\.\d MB\)\. Showing the first 2,000/,
+    );
+    expect(content.length).toBeLessThan(3_000);
+  });
+
+  it.each([
+    ['markdown', undefined],
+    ['json', undefined],
+    ['markdown', ''],
+  ])('still accepts a %s frame whose content is %s', (contentType, emptyContent) => {
+    expect(() => respondWith(emptyContent, contentType)).not.toThrow();
+  });
+
+  it('previews the start of the result', () => {
+    expect(respondWith(wholeCsvAsOneChunk, 'markdown')).toContain(
+      '```text\nFound 1 documents matching the query\n[\n    {\n        "page_content": "id,name,email\\n1,Alice',
+    );
+  });
+
+  it('keeps the preview in one code block when the result holds code fences', () => {
+    const markdownWithCode = `# Guide\n\`\`\`python\nprint(1)\n\`\`\`\n${'text '.repeat(300_000)}`;
+
+    const content = respondWith(markdownWithCode, 'markdown');
+
+    expect(marked.lexer(content).filter(token => token.type === 'code')).toEqual([
+      expect.objectContaining({ lang: 'text', text: markdownWithCode.slice(0, 2_000) }),
+    ]);
+  });
+
+  it('keeps a search result of ordinary size whole', () => {
+    const result = `Found 10 documents matching the query\n${'x'.repeat(200_000)}`;
+
+    expect(respondWith(result, 'markdown')).toBe(result);
   });
 });
