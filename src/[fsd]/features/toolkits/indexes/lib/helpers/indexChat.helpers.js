@@ -148,8 +148,26 @@ const withToolExecutionSummary = msg => {
   return summary ? `${summary}${SUMMARY_BODY_SEPARATOR}${msg.content}` : msg.content;
 };
 
-const renderToolBody = (rawContent, contentType) =>
-  contentType === 'json' ? formatJsonBlock(rawContent) : convertJsonToString(rawContent);
+const fenceLongerThanBackticksIn = text =>
+  '`'.repeat(Math.max(3, ...(text.match(/`+/g) ?? []).map(run => run.length + 1)));
+
+const renderOversizedResultNotice = body => {
+  const preview = body.slice(0, 2_000);
+  const fence = fenceLongerThanBackticksIn(preview);
+
+  return (
+    `⚠️ The result is too large to display (${(body.length / 1_000_000).toFixed(1)} MB). ` +
+    `Showing the first 2,000 characters:\n\n${fence}text\n${preview}\n${fence}`
+  );
+};
+
+const renderToolBody = (rawContent, contentType) => {
+  const body = convertJsonToString(rawContent);
+
+  if (body?.length > 1_000_000) return renderOversizedResultNotice(body);
+
+  return contentType === 'json' ? formatJsonBlock(rawContent) : body;
+};
 
 const asIndexingReport = parsed => (parsed?.report ? normalizeIndexingReport(parsed) : null);
 
