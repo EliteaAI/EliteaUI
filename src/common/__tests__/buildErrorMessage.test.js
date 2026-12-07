@@ -53,3 +53,17 @@ describe('buildErrorMessage on a response that is not JSON', () => {
     );
   });
 });
+
+describe('buildErrorMessage on a network failure', () => {
+  it('names the connection problem instead of returning nothing', () => {
+    expect(buildErrorMessage({ status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' })).toBe(
+      'No connection to the server. Check your network and try again.',
+    );
+  });
+
+  it('keeps the message of a custom query that reports its own error under FETCH_ERROR', () => {
+    expect(buildErrorMessage({ status: 'FETCH_ERROR', data: 'Unexpected token <' })).toBe(
+      'Unexpected token <',
+    );
+  });
+});
