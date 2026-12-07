@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ThemeProvider, createTheme } from '@mui/material';
+import { Box, ThemeProvider, createTheme } from '@mui/material';
 
 import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
@@ -704,6 +704,38 @@ describe('RunHistoryPage status column', () => {
     render(<>{statusColumn.render({ schedule_run: null, run_status: 'failed' })}</>);
 
     expect(screen.getByTestId('run-status-cell')).toHaveTextContent('Failed');
+  });
+
+  it('shows the stop reason in a status tooltip', async () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+
+    const statusColumn = containerProps.current.extraColumns.find(column => column.id === 'status');
+    const onRowClick = vi.fn();
+    render(
+      <Box onClick={onRowClick}>
+        {statusColumn.render({ run_status: 'failed', run_stop_reason: 'Stopped without a final answer' })}
+      </Box>,
+    );
+
+    const status = screen.getByTestId('run-status-cell');
+    fireEvent.mouseOver(status);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Stopped without a final answer');
+
+    fireEvent.click(status);
+    fireEvent.click(tooltip);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('lets status clicks select the row when there is no stop reason', () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+
+    const statusColumn = containerProps.current.extraColumns.find(column => column.id === 'status');
+    const onRowClick = vi.fn();
+    render(<Box onClick={onRowClick}>{statusColumn.render({ run_status: 'success' })}</Box>);
+
+    fireEvent.click(screen.getByTestId('run-status-cell'));
+    expect(onRowClick).toHaveBeenCalledOnce();
   });
 
   it('shows a dash when the row has neither a schedule run nor a run_status', () => {

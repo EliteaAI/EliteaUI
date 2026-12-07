@@ -128,7 +128,12 @@ const RunHistoryPage = memo(props => {
         </Link>
       );
     };
-    const renderStatus = row => <RunStatusCell status={row.schedule_run?.status ?? row.run_status} />;
+    const renderStatus = row => (
+      <RunStatusCell
+        status={row.schedule_run?.status ?? row.run_status}
+        reason={row.run_stop_reason}
+      />
+    );
     return [
       // A cut schedule name shows in full on hover
       { ...scheduleColumn, render: renderSchedule, tooltip: row => row.schedule_run?.schedule_name ?? '' },

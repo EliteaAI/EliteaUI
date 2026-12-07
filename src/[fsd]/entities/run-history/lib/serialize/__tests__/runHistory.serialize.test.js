@@ -138,6 +138,30 @@ describe('serializeRunHistory — execution type', () => {
 });
 
 describe('serializeRunHistory — run status and tool names', () => {
+  it('explains an immediate stop only while it is the failed empty run', () => {
+    const stopped = {
+      ...agentRun,
+      run_status: 'failed',
+      message_groups_count: 0,
+      meta: { ...agentRun.meta, run_history_status: 'failed' },
+    };
+    const { rows } = serializeRunHistoryListResponse([
+      stopped,
+      { ...stopped, message_groups_count: 2, run_status: 'success' },
+      { ...stopped, message_groups_count: 2 },
+      { ...stopped, schedule_run: { status: 'success' } },
+      { ...stopped, meta: {} },
+    ]);
+
+    expect(rows.map(row => row.run_stop_reason)).toEqual([
+      'Stopped without a final answer',
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
   it('keeps the run_status the server sends for a chat run', () => {
     const { rows } = serializeRunHistoryListResponse([{ ...agentRun, run_status: 'failed' }]);
 
