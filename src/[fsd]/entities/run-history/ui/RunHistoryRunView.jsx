@@ -117,7 +117,10 @@ const RunHistoryRunView = memo(props => {
           sx={styles.runMeta}
         >
           {selectedRow?.run_status || selectedRow?.schedule_run?.status ? (
-            <RunStatusCell status={selectedRow.schedule_run?.status ?? selectedRow.run_status} />
+            <RunStatusCell
+              status={selectedRow.schedule_run?.status ?? selectedRow.run_status}
+              reason={selectedRow.run_stop_reason}
+            />
           ) : null}
           {selectedRow?.event_label ? (
             <Box sx={styles.metaItem}>
