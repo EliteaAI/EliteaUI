@@ -19,6 +19,20 @@ const collectToolkits = items =>
     [],
   );
 
+// A pipeline tool is exported as a plain `application` toolkit, so whether it is a pipeline comes from the
+// nested agent version it references.
+const withAgentType = (toolkit, items) => {
+  if (toolkit?.type !== 'application') return toolkit;
+
+  const { import_uuid, import_version_uuid } = toolkit.settings ?? {};
+  const versions = items?.find(
+    item => item.entity === 'agents' && item.import_uuid === import_uuid,
+  )?.versions;
+  const version = versions?.find(v => v.import_version_uuid === import_version_uuid) ?? versions?.[0];
+
+  return version?.agent_type ? { ...toolkit, agent_type: version.agent_type } : toolkit;
+};
+
 // A skill that already imported stays in the dialog after a partial failure: the import flow marks it
 // as not selected, so it is shown as checked and locked instead of as an unchecked, re-importable item.
 const isImportedSkill = entity => entity.versions?.[0]?.validationStatus === 'success';
@@ -110,7 +124,9 @@ const IWModalDetails = memo(props => {
       mainEntity: withSkillLimitErrors(prepareApplicationEntity(mainItem)),
       nestedEntities: prepared.filter(item => item?.entity !== 'skills'),
       skillEntities: prepared.filter(item => item?.entity === 'skills'),
-      toolkitEntities: isForking ? collectToolkits(nestedItems) : [],
+      toolkitEntities: isForking
+        ? collectToolkits(nestedItems).map(toolkit => withAgentType(toolkit, values?.importItems))
+        : [],
     };
   }, [
     isForking,
