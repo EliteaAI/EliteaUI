@@ -151,6 +151,9 @@ export const buildErrorMessage = err => {
   if (err?.status === 'PARSING_ERROR') {
     return `The server sent an unexpected response (HTTP ${err.originalStatus}). Please try again or contact your administrator.`;
   }
+  if (err?.status === 'FETCH_ERROR' && !err.data) {
+    return 'No connection to the server. Check your network and try again.';
+  }
   if (err?.status === 403) {
     // A 403 that carries a code and a readable message is a refusal with a reason; show the reason
     const refusal = readRefusal(err);
