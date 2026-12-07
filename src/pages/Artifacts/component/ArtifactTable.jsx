@@ -26,8 +26,10 @@ import {
   useDeleteArtifactsMutation,
   useRenameArtifactMutation,
 } from '@/api/artifacts';
+import { PERMISSIONS } from '@/common/constants';
 import { buildErrorMessage, downloadFileFromArtifact } from '@/common/utils';
 import FolderIcon from '@/components/Icons/FolderIcon';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import { canPreviewFile, formatFileSize, isFileSizePreviewableFlexible } from '@/utils/filePreview';
 import { getFileTypeName } from '@/utils/fileTypes';
 
@@ -81,6 +83,8 @@ const ArtifactTable = memo(props => {
     onUploadRequest,
   } = props;
   const { toastError, toastSuccess } = useToast();
+  const { checkPermission } = useCheckPermission();
+  const canUpload = checkPermission(PERMISSIONS.artifacts.create);
   const { windowWidth } = useGetWindowWidth();
   const [hoveredRowId, setHoveredRowId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -250,11 +254,11 @@ const ArtifactTable = memo(props => {
   const handleDragFile = useCallback(
     event => {
       const files = event.dataTransfer.files;
-      if (files && files.length > 0) {
+      if (canUpload && files && files.length > 0) {
         onUploadRequest?.(Array.from(files));
       }
     },
-    [onUploadRequest],
+    [canUpload, onUploadRequest],
   );
 
   const handleFileInputChange = useCallback(
@@ -538,7 +542,7 @@ const ArtifactTable = memo(props => {
         {isEmptyFiles ? (
           <ArtifactTableNoFiles
             message="No files in this bucket"
-            onUpload={handleUploadClick}
+            onUpload={canUpload ? handleUploadClick : undefined}
           />
         ) : (
           <>
