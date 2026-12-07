@@ -1,5 +1,7 @@
-import { INDEX_ABANDONED_EVENT_LABEL } from '@/[fsd]/features/toolkits/indexes/lib/constants/indexDetails.constants';
-import { resolveIndexEventLabel } from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexEvent.helpers';
+import {
+  resolveIndexRunEvent,
+  resolveIndexRunStatus,
+} from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
 import { resolveToolEventLabel } from '@/[fsd]/features/toolkits/lib/helpers/toolEvent.helpers';
 
 export const buildRunHistoryRowDecorator = ({ lookup, isLookupReady = true }) => {
@@ -8,15 +10,16 @@ export const buildRunHistoryRowDecorator = ({ lookup, isLookupReady = true }) =>
 
     if (runs?.length) {
       const lastRun = runs[runs.length - 1];
-      // An abandoned run's entry is still in_progress, a state the label map must not
-      // learn (it drives the per-index History page too) — name the outcome directly.
-      const label = lastRun.abandoned
-        ? INDEX_ABANDONED_EVENT_LABEL
-        : resolveIndexEventLabel(lastRun.entry, lastRun.initialCompletedTs);
+      const label = resolveIndexRunEvent(lastRun.entry);
       const eventLabel = runs.length > 1 ? `${label} (${runs.length} runs)` : label;
+      const indexStatus = lastRun.abandoned
+        ? 'stopped'
+        : (resolveIndexRunStatus(lastRun.entry) ?? row.run_status);
 
       return {
         ...row,
+        index_name: lastRun.indexName,
+        run_status: row.run_status === 'success' || !row.run_status ? indexStatus : row.run_status,
         event_label: eventLabel,
         event_sort: label,
         event_tooltip: `${eventLabel} — ${lastRun.indexName}`,
