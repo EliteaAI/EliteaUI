@@ -26,8 +26,8 @@ vi.mock('@/[fsd]/shared/lib/hooks', () => ({
 // The real dialog state and token storage, without the rest of the MCP feature
 vi.mock('@/[fsd]/features/mcp', async () => {
   const actual = await vi.importActual('@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks');
-  const McpAuthHelpers = await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers');
-  return { useConfigOAuthModal: actual.useConfigOAuthModal, McpAuthHelpers };
+  const helpers = await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers');
+  return { useConfigOAuthModal: actual.useConfigOAuthModal, McpAuthHelpers: helpers };
 });
 
 const ENDPOINT = 'https://login.example/tenant';
