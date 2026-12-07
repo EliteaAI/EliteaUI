@@ -59,6 +59,7 @@ describe('AppDetail', () => {
 
     render(<AppDetail />);
 
+    expect(mocks.bridge).toHaveBeenCalled();
     expect(screen.queryByTestId('app-sign-in-dialog')).not.toBeInTheDocument();
   });
 });

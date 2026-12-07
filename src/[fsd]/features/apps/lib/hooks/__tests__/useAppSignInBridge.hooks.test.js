@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { McpAuthHelpers } from '@/[fsd]/features/mcp';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { useAppSignInBridge } from '../useAppSignInBridge.hooks';
@@ -22,10 +23,11 @@ vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useToast: () => ({ toastSuccess: mocks.toastSuccess }),
 }));
 
-// The real dialog state, without the rest of the MCP feature
+// The real dialog state and token storage, without the rest of the MCP feature
 vi.mock('@/[fsd]/features/mcp', async () => {
   const actual = await vi.importActual('@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks');
-  return { useConfigOAuthModal: actual.useConfigOAuthModal };
+  const McpAuthHelpers = await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers');
+  return { useConfigOAuthModal: actual.useConfigOAuthModal, McpAuthHelpers };
 });
 
 const ENDPOINT = 'https://login.example/tenant';
@@ -87,6 +89,7 @@ describe('useAppSignInBridge', () => {
   afterEach(() => {
     cleanup();
     document.body.innerHTML = '';
+    sessionStorage.clear();
   });
 
   it('opens the sign-in dialog with the credential token key and reference', async () => {
@@ -159,6 +162,27 @@ describe('useAppSignInBridge', () => {
 
     expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
     expect(hook.current.open).toBe(false);
+  });
+
+  it('answers ok when the dialog is closed after the new token is stored', async () => {
+    const { result: hook } = renderBridge();
+    await send(requestOf('r1'));
+    McpAuthHelpers.setAccessToken(`u1:${ENDPOINT}`, 'new-token', 3600);
+
+    act(() => hook.current.onCancel());
+
+    expect(answers()).toEqual([accepted('r1'), result('r1', true)]);
+    expect(hook.current.open).toBe(false);
+  });
+
+  it('answers not ok on Cancel when the only token was stored before the dialog opened', async () => {
+    McpAuthHelpers.setAccessToken(`u1:${ENDPOINT}`, 'old-token', 3600);
+    const { result: hook } = renderBridge();
+    await send(requestOf('r1'));
+
+    act(() => hook.current.onCancel());
+
+    expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
   });
 
   it('ignores a late success of a cancelled dialog while the next dialog is open', async () => {

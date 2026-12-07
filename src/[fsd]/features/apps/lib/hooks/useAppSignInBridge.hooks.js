@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useConfigOAuthModal } from '@/[fsd]/features/mcp';
+import { McpAuthHelpers, useConfigOAuthModal } from '@/[fsd]/features/mcp';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetConfigurationsByTypeQuery,
@@ -82,8 +82,10 @@ export const useAppSignInBridge = iframeRef => {
 
           // The dialog does not open without auth_metadata, so such an answer ends the request here
           if (signInData?.auth_metadata && pendingRef.current === request) {
-            setSignIn({ request, credential: found });
-            handleConfigAuthRequired(signInData, endpoint, `${found.uuid}:${endpoint}`);
+            const tokenKey = `${found.uuid}:${endpoint}`;
+            const tokenAtOpen = McpAuthHelpers.getAccessToken(tokenKey);
+            setSignIn({ request, credential: found, tokenKey, tokenAtOpen });
+            handleConfigAuthRequired(signInData, endpoint, tokenKey);
             return;
           }
         }
@@ -138,9 +140,11 @@ export const useAppSignInBridge = iframeRef => {
 
   const onCancel = useCallback(() => {
     if (pendingRef.current !== shownRequest) return;
+    // The dialog can also be closed while it shows its success text, and then the new token is stored
+    const token = McpAuthHelpers.getAccessToken(signIn.tokenKey);
     cancelModal();
-    finish(shownRequest, false);
-  }, [shownRequest, cancelModal, finish]);
+    finish(shownRequest, Boolean(token) && token !== signIn.tokenAtOpen);
+  }, [signIn, shownRequest, cancelModal, finish]);
 
   return { ...modalProps, onClose, onCancel };
 };
