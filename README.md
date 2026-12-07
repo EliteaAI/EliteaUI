@@ -1,5 +1,4 @@
 # EliteaUI
-
 React frontend for the Elitea AI platform. Provides a prompt library, agent studio, and conversational
 interface for interacting with LLMs.
 
