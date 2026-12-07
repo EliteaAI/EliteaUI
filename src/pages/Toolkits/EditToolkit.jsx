@@ -5,8 +5,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
-import { AppDetailHeader } from '@/[fsd]/features/apps';
+import { AppDetailHeader, useAppSignInBridge } from '@/[fsd]/features/apps';
 import { SHARED_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours/lib/constants';
+import { McpAuthModal } from '@/[fsd]/features/mcp';
 import { useGetIndexesListQuery } from '@/[fsd]/features/toolkits/indexes/api';
 import { IndexingBlockers } from '@/[fsd]/features/toolkits/indexes/lib/constants';
 import { indexBuildBlockedReason, shouldFetchIndexes } from '@/[fsd]/features/toolkits/indexes/lib/helpers';
@@ -52,6 +53,7 @@ const EditToolkit = memo(props => {
   const [hasValidationErrors, setHasValidationErrors] = useState(false);
   const { resolvedMode } = useEliteATheme();
   const iframeRef = useRef(null);
+  const signInModalProps = useAppSignInBridge(iframeRef);
   const onClearDiscardErrorsRef = useRef();
   const [iframeKey, setIframeKey] = useState(0);
   const [showIframeFallback, setShowIframeFallback] = useState(false);
@@ -371,6 +373,7 @@ const EditToolkit = memo(props => {
           sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-storage-access-by-user-activation"
           onError={handleIframeError}
         />
+        <McpAuthModal {...signInModalProps} />
       </Box>
     );
   }
