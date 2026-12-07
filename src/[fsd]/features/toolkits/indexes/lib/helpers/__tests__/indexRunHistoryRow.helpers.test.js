@@ -14,8 +14,12 @@ describe('resolveIndexRunEvent', () => {
     );
   });
 
-  it('never shows the outcome in the Event: a failed reindex reads Reindex', () => {
-    expect(resolveIndexRunEvent({ state: IndexStatuses.fail, reindex: true })).toBe(INDEX_RUN_EVENTS.reindex);
+  it('names the indexing tool instead of the outcome or reindex flag', () => {
+    expect(resolveIndexRunEvent({ state: IndexStatuses.fail, reindex: true })).toBe('Index data');
+  });
+
+  it.each(['completed', 'partly_indexed', 'failed', 'cancelled'])('keeps the tool name for %s', state => {
+    expect(resolveIndexRunEvent({ state })).toBe('Index data');
   });
 
   it('reads Index created for a created index, Indexing for a run in progress', () => {
@@ -34,6 +38,7 @@ describe('resolveIndexRunStatus', () => {
   it('maps the backend states to the five status keys of the design (AC-38)', () => {
     expect(resolveIndexRunStatus({ state: IndexStatuses.progress })).toBe('running');
     expect(resolveIndexRunStatus({ state: IndexStatuses.success })).toBe('success');
+    expect(resolveIndexRunStatus({ state: IndexStatuses.scheduledReindex })).toBe('success');
     expect(resolveIndexRunStatus({ state: IndexStatuses.partlyOk })).toBe('partial');
     expect(resolveIndexRunStatus({ state: IndexStatuses.fail })).toBe('failed');
     expect(resolveIndexRunStatus({ state: IndexStatuses.cancelled })).toBe('stopped');
