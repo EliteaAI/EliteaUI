@@ -4,13 +4,13 @@ const isBlockingImportError = item =>
   !item?.msg?.includes('was reused') && !item?.msg?.includes('existing toolkit ID:');
 
 /**
- * Finds the `import_uuid` of the item a backend error belongs to.
+ * Finds the `import_uuid` of the item a backend result/error entry belongs to.
  *
- * Errors that name their target (`import_uuid`) are matched by it. Older entries only carry the
- * `index` into the request payload, so that stays as the fallback.
+ * Entries that name their target (`import_uuid`) are matched by it. Others only carry the `index`
+ * into the request payload, so `payload` must list the items in the order they were sent.
  */
-const getErrorTargetUUID = (error, selectedData) =>
-  error?.import_uuid ?? selectedData[error?.index]?.import_uuid;
+export const getResponseItemImportUUID = (entry, payload) =>
+  entry?.import_uuid ?? payload[entry?.index]?.import_uuid;
 
 export const getErrorImportUUID = (errors, selectedData) => {
   // Look through each key in the errors object
@@ -20,7 +20,7 @@ export const getErrorImportUUID = (errors, selectedData) => {
     // eslint-disable-next-line no-prototype-builtins
     if (errors.hasOwnProperty(key)) {
       errors[key].forEach(item => {
-        const importUUID = getErrorTargetUUID(item, selectedData);
+        const importUUID = getResponseItemImportUUID(item, selectedData);
 
         if (importUUID && isBlockingImportError(item)) errorIndex.push(importUUID);
       });
@@ -42,7 +42,7 @@ export const getErrorMessagesByImportUUID = (errors, selectedData) => {
     // eslint-disable-next-line no-prototype-builtins
     if (errors.hasOwnProperty(key)) {
       errors[key].forEach(item => {
-        const importUUID = getErrorTargetUUID(item, selectedData);
+        const importUUID = getResponseItemImportUUID(item, selectedData);
 
         if (!importUUID || !item?.msg || !isBlockingImportError(item)) return;
 
@@ -73,18 +73,19 @@ export const getImportedUUIDMap = (result, selectedData) => {
       // eslint-disable-next-line no-prototype-builtins
       if (result.hasOwnProperty(key)) {
         result[key]?.forEach(item => {
-          if (selectedData[item.index].import_uuid) {
-            uuidToIdMap[selectedData[item.index].import_uuid] = { id: item.id, versions: {} };
+          const sentItem = selectedData[item.index];
 
-            selectedData[item.index].versions?.forEach(version => {
+          if (sentItem?.import_uuid) {
+            uuidToIdMap[sentItem.import_uuid] = { id: item.id, versions: {} };
+
+            sentItem.versions?.forEach(version => {
               const { import_version_uuid, name } = version;
 
               if (import_version_uuid) {
-                const foundCreatedVersion = item.versions.find(it => it.name === name);
+                const foundCreatedVersion = item.versions?.find(it => it.name === name);
 
                 if (foundCreatedVersion) {
-                  uuidToIdMap[selectedData[item.index].import_uuid].versions[import_version_uuid] =
-                    foundCreatedVersion.id;
+                  uuidToIdMap[sentItem.import_uuid].versions[import_version_uuid] = foundCreatedVersion.id;
                 }
               }
             });

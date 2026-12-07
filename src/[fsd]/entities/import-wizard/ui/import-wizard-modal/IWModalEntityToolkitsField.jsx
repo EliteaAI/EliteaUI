@@ -27,12 +27,15 @@ const IWModalEntityToolkitsField = memo(props => {
             sx={styles.toolkitItem}
           >
             <Box sx={styles.typeBlock}>
-              {getToolIconByType(toolkit.type, theme)}
+              {getToolIconByType(toolkit.agent_type === 'pipeline' ? 'pipeline' : toolkit.type, theme)}
               <Typography
                 sx={styles.toolkitType}
                 variant="bodyMedium"
+                data-testid="iw-toolkit-type-label"
               >
-                {ToolTypes[toolkit.type]?.label || toolkit.type}
+                {toolkit.agent_type === 'pipeline'
+                  ? 'Pipeline'
+                  : ToolTypes[toolkit.type]?.label || toolkit.type}
               </Typography>
             </Box>
             <Tooltip
