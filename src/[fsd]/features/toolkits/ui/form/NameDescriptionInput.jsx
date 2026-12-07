@@ -12,6 +12,7 @@ import { useIconMetaTooltipType } from '@/hooks/toolkit/useIconMetaTooltipType.j
 const NameDescriptionInput = memo(props => {
   const {
     type,
+    meta,
     name,
     toolkitName,
     description,
@@ -30,7 +31,7 @@ const NameDescriptionInput = memo(props => {
 
   const styles = nameDescriptionInputStyles();
   const selectedProjectId = useSelectedProjectId();
-  const { toolkitNameProp, nameIsRequired, descriptionIsRequired } = useToolkitNameProp(type);
+  const { toolkitNameProp, nameIsRequired, descriptionIsRequired } = useToolkitNameProp(type, meta);
   const { toggleFieldFocus, isFocused } = useFieldFocus();
 
   const handleInputChange = useCallback(
@@ -39,7 +40,7 @@ const NameDescriptionInput = memo(props => {
     },
     [editField],
   );
-  const iconMeta = useIconMetaTooltipType(type, isMCP);
+  const iconMeta = useIconMetaTooltipType(type, isMCP, meta);
 
   //@todo: need to consider the condition to show and not to show for credentials
   if (showOnlyConfigurationFields) {

@@ -103,7 +103,7 @@ const LLMNode = memo(props => {
       const prepared = await prepareToolkitAttachment(source, { mcp, toolkitName });
       if (!prepared) return;
       addToolWithNode(prepared, attached => {
-        const availableTools = getSelectedTools(attached.type);
+        const availableTools = getSelectedTools(attached.type, attached.meta);
         const toolkitTools = AttachmentToolHelpers.getToolkitAvailableTools(attached).map(tool =>
           typeof tool === 'string' ? tool : tool.name,
         );
@@ -191,7 +191,7 @@ const LLMNode = memo(props => {
           const allTools = (
             toolkitObj.tools || AttachmentToolHelpers.getToolkitAvailableTools(toolkitObj)
           ).map(tool => (typeof tool === 'string' ? tool : tool.name));
-          const availableTools = getSelectedTools(toolkitObj.type);
+          const availableTools = getSelectedTools(toolkitObj.type, toolkitObj.meta);
           const tools =
             Array.isArray(availableTools) && availableTools.length > 0
               ? allTools.filter(tool => availableTools.includes(tool))

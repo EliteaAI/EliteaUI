@@ -67,6 +67,7 @@ export const useToolkitTestRunner = ({ toolkitId, values, index, adjustSchema })
 
   const resolvedToolSchema = useGetSelectedToolSchema({
     toolkitType: values?.type,
+    toolkitMeta: values?.meta,
     toolOptionType: selectedTool,
     toolkitId,
     availableMcpTools: values?.settings?.available_mcp_tools,

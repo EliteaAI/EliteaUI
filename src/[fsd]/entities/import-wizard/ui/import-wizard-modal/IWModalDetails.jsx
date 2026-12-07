@@ -6,6 +6,18 @@ import { Box, Typography } from '@mui/material';
 
 import { useImportSkillLimit } from '@/[fsd]/entities/import-wizard/lib/hooks';
 import IWModalEntityCard from '@/[fsd]/entities/import-wizard/ui/import-wizard-modal/IWModalEntityCard';
+import IWModalEntityToolkitsField from '@/[fsd]/entities/import-wizard/ui/import-wizard-modal/IWModalEntityToolkitsField';
+
+// Toolkits (MCPs included) arrive as flat import items with no versions, so they cannot be rendered as
+// entity cards. A toolkit shared by several nested agents is listed once.
+const collectToolkits = items =>
+  (items ?? []).reduce(
+    (acc, item) =>
+      item?.entity === 'toolkits' && !acc.some(added => added.import_uuid === item.import_uuid)
+        ? [...acc, item]
+        : acc,
+    [],
+  );
 
 // A skill that already imported stays in the dialog after a partial failure: the import flow marks it
 // as not selected, so it is shown as checked and locked instead of as an unchecked, re-importable item.
@@ -89,7 +101,7 @@ const IWModalDetails = memo(props => {
     [skillLimitErrors],
   );
 
-  const { mainEntity, nestedEntities, skillEntities } = useMemo(() => {
+  const { mainEntity, nestedEntities, skillEntities, toolkitEntities } = useMemo(() => {
     const mainItem = values?.importItems?.[0];
     const nestedItems = values?.importItems?.slice(1);
     const prepared = prepareNestedApplications(nestedItems).map(withSkillLimitErrors);
@@ -98,8 +110,15 @@ const IWModalDetails = memo(props => {
       mainEntity: withSkillLimitErrors(prepareApplicationEntity(mainItem)),
       nestedEntities: prepared.filter(item => item?.entity !== 'skills'),
       skillEntities: prepared.filter(item => item?.entity === 'skills'),
+      toolkitEntities: isForking ? collectToolkits(nestedItems) : [],
     };
-  }, [prepareApplicationEntity, prepareNestedApplications, values?.importItems, withSkillLimitErrors]);
+  }, [
+    isForking,
+    prepareApplicationEntity,
+    prepareNestedApplications,
+    values?.importItems,
+    withSkillLimitErrors,
+  ]);
 
   const selectedSkillsCount = useMemo(() => skillEntities.filter(isSkillIncluded).length, [skillEntities]);
 
@@ -114,20 +133,30 @@ const IWModalDetails = memo(props => {
         />
       </Box>
 
-      {nestedEntities.length > 0 && (
+      {(nestedEntities.length > 0 || toolkitEntities.length > 0) && (
         <Box sx={styles.entityBlock}>
           <Typography sx={styles.label}>Nested entities</Typography>
-          <Box sx={styles.column}>
-            {nestedEntities.map((entity, index) => (
-              <IWModalEntityCard
-                key={index}
-                entity={entity}
-                titleTestId="agent-import-preview-nested-agent-name"
-                toggleTestId="agent-import-preview-card-toggle"
-                instructionsTestId="agent-import-preview-nested-agent-instructions"
-              />
-            ))}
-          </Box>
+          {nestedEntities.length > 0 && (
+            <Box sx={styles.column}>
+              {nestedEntities.map((entity, index) => (
+                <IWModalEntityCard
+                  key={index}
+                  entity={entity}
+                  titleTestId="agent-import-preview-nested-agent-name"
+                  toggleTestId="agent-import-preview-card-toggle"
+                  instructionsTestId="agent-import-preview-nested-agent-instructions"
+                />
+              ))}
+            </Box>
+          )}
+          {toolkitEntities.length > 0 && (
+            <Box
+              sx={[nestedEntities.length > 0 && styles.toolkitsBlock]}
+              data-testid="agent-import-preview-nested-toolkits"
+            >
+              <IWModalEntityToolkitsField toolkits={toolkitEntities} />
+            </Box>
+          )}
         </Box>
       )}
 
@@ -184,6 +213,9 @@ const iWModalDetailsStyles = () => ({
   }),
   entityBlock: {
     margin: '1rem 0',
+  },
+  toolkitsBlock: {
+    marginTop: '1rem',
   },
   label: {
     fontWeight: 500,

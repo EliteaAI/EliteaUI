@@ -1,7 +1,8 @@
 // The agents that use a skill, in the top right corner of the concept's skill card: the Agents icon with their number,
 // built as the like button of a catalog card is (LikeButton: the toggle button, icon, number in bodySmall). Hover or
-// focus lists the agents under «Used by»; a click shows the same list and does not open the skill. A skill no agent
-// uses shows nothing. The list comes with the skill (used_by of the list row), which dev does not send yet.
+// focus lists the agents under «Used by» on a card like the Explore menu's list; a click shows the same list and does
+// not open the skill. A skill no agent uses shows nothing. The list comes with the skill (used_by of the list row),
+// which dev does not send yet.
 import { memo, useCallback, useState } from 'react';
 
 import { Box, ClickAwayListener, Typography } from '@mui/material';
@@ -11,6 +12,9 @@ import { Button } from '@/[fsd]/shared/ui';
 
 import ConceptAgentsLineIcon from './ConceptAgentsLineIcon';
 import { plural } from './discover.helpers';
+import { conceptHoverCardStyle } from './panelStyles';
+
+const HOVER_CARD_SLOT_PROPS = { tooltip: { sx: conceptHoverCardStyle } };
 
 const ConceptUsedBy = memo(props => {
   const { agents = [], title = 'Used by' } = props;
@@ -42,6 +46,7 @@ const ConceptUsedBy = memo(props => {
           disableHoverListener
           disableFocusListener
           disableTouchListener
+          slotProps={HOVER_CARD_SLOT_PROPS}
           title={
             <Box
               sx={styles.list}
@@ -99,6 +104,9 @@ const conceptUsedByStyles = () => ({
     display: 'flex',
     minWidth: '3.25rem',
     height: '1.75rem',
+    // EntityCard takes the bottom padding off every last child inside it, this button too, and its icon and number sat
+    // low on the hover ground: with none at the top either, the button's height centres them
+    '& .MuiButton-root': { paddingTop: 0, paddingBottom: 0 },
   },
   icon: {
     fontSize: '1rem',
@@ -108,9 +116,10 @@ const conceptUsedByStyles = () => ({
     flexDirection: 'column',
     gap: '0.25rem',
   },
-  title: {
+  title: ({ palette }) => ({
     fontWeight: 700,
-  },
+    color: palette.text.secondary,
+  }),
 });
 
 export default ConceptUsedBy;

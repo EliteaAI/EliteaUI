@@ -14,6 +14,7 @@ import { Box, Typography } from '@mui/material';
 import { AgentHubConstants } from '@/[fsd]/features/agent-hub/lib/constants';
 import { useAgentHubExport, useForkAgentHub } from '@/[fsd]/features/agent-hub/lib/hooks';
 import AgentConversationStarters from '@/[fsd]/features/agent-hub/ui/AgentConversationStarters';
+import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 import { ELITEA_CATALOG_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
 import { Accordion, Button } from '@/[fsd]/shared/ui';
@@ -54,6 +55,7 @@ const ConceptAgentPanel = memo(props => {
   const versionId = versionDetails?.id;
   const welcome = versionDetails?.welcome_message?.trim() || '';
   const subagents = (versionDetails?.tools || []).filter(tool => tool.type === APPLICATION_TOOL);
+  const hasStarters = conversationStartersHelpers.countFilled(versionDetails?.conversation_starters) > 0;
   const works = agent.works_with || [];
   const link = useMemo(() => {
     const pathPrefix = getBasename() || '';
@@ -221,7 +223,7 @@ const ConceptAgentPanel = memo(props => {
           color={BUTTON_COLORS.primary}
           disabled={!details}
           onClick={onStartChat}
-          sx={styles.startChat}
+          sx={styles.halfButton}
         >
           Start Chat
         </Button.BaseBtn>
@@ -231,6 +233,7 @@ const ConceptAgentPanel = memo(props => {
           color={BUTTON_COLORS.secondary}
           disabled={!details || isForking || openWizard}
           onClick={onFork}
+          sx={styles.halfButton}
         >
           Copy to my project
         </Button.BaseBtn>
@@ -253,11 +256,15 @@ const ConceptAgentPanel = memo(props => {
           {subagents.map(tool => tool.name).join(', ')}.
         </ConceptAgentNote>
       )}
-      <AgentConversationStarters
-        conversation_starters={versionDetails?.conversation_starters || []}
-        onSelectStarter={onStartConversation}
-        testId="catalog-agent-modal-chat-starters-section"
-      />
+      {hasStarters && (
+        <Box sx={styles.starters}>
+          <AgentConversationStarters
+            conversation_starters={versionDetails.conversation_starters}
+            onSelectStarter={onStartConversation}
+            testId="catalog-agent-modal-chat-starters-section"
+          />
+        </Box>
+      )}
       {similar.length > 0 && (
         <Box sx={styles.stack}>
           <Typography
@@ -284,6 +291,7 @@ const ConceptAgentPanel = memo(props => {
         defaultExpanded={false}
         style={styles.folds}
         accordionSX={styles.fold}
+        accordionDetailsSX={styles.foldDetails}
       />
     </ConceptDiscoverPanel>
   );
@@ -298,15 +306,10 @@ const conceptAgentPanelStyles = () => ({
     color: palette.text.primary,
     minHeight: '1rem',
   }),
-  startChat: {
-    flex: 1,
+  // the team's starters centre their title; the card's titles start at its left edge
+  starters: {
+    '& > [data-testid="catalog-agent-modal-chat-starters-section"]': { alignItems: 'flex-start' },
   },
-  versionRow: ({ palette }) => ({
-    display: 'flex',
-    justifyContent: 'space-between',
-    padding: '0.375rem 0',
-    borderBottom: `0.0625rem solid ${palette.border.lines}`,
-  }),
 });
 
 export default ConceptAgentPanel;

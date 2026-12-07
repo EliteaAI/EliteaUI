@@ -1,5 +1,5 @@
-// The agent's rating as the Discover row and the side card show it: «★ 4.3», the count in the tooltip; an agent
-// nobody rated reads «No ratings yet». The rating is not on dev yet (the issue's «backend» list): the stories pass it
+// The agent's rating as the Discover row and the side card show it: «★ 4.3», the count in the tooltip. Nobody rated it:
+// nothing in a list, emptyText in the side card, where it opens the vote. The rating is not on dev yet (the issue's «backend» list): the stories pass it
 // on the list row (rating.average, rating.count).
 import { memo } from 'react';
 
@@ -11,16 +11,17 @@ import StarActiveIcon from '@/components/Icons/StarActiveIcon';
 import { plural } from './discover.helpers';
 
 const ConceptRatingValue = memo(props => {
-  const { average = 0, count = 0, showCount = false } = props;
+  const { average = 0, count = 0, showCount = false, emptyText = '' } = props;
   const styles = conceptRatingValueStyles();
 
   if (!count) {
+    if (!emptyText) return null;
     return (
       <Typography
         variant="bodySmall"
         sx={styles.none}
       >
-        No ratings yet
+        {emptyText}
       </Typography>
     );
   }

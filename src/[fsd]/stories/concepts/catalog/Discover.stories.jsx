@@ -19,9 +19,13 @@ import { withStoryApi } from '@/[fsd]/stories/lib/storyApi';
 import { waitForQuietPage } from '@/[fsd]/stories/lib/storyPlay.helpers';
 import RouteDefinitions from '@/routes';
 
+import { CATALOG_CONCEPT } from './catalog.constants';
+import { catalogRoutes } from './catalog.routes';
 import { ConceptSwapProvider } from './conceptSwap';
-import { AGENT_IDS, routes, state } from './discover.data';
+import { TEAM_PROJECT, state } from './data';
+import { AGENT_IDS } from './discover.data';
 import { SORT_KEYS } from './discover.helpers';
+import { useConceptPanelWidth } from './swaps/panelWidth.swap';
 
 // Lazy so the routes module loads before the layout
 const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
@@ -29,8 +33,8 @@ const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
 const screen = (discover = {}, extra = {}) => ({
   decorators: [
     withStoryApi({
-      routes,
-      state,
+      routes: catalogRoutes,
+      state: state(TEAM_PROJECT),
       // Fills the pane; screenshots and the compare view open it in a window of SCREENSHOT_SIZE
       width: '100vw',
       height: '100vh',
@@ -76,15 +80,19 @@ const clickAfterOpen = selector => async context => {
   await waitForQuietPage();
 };
 
-const ConceptScreen = ({ discover }) => (
-  <ConceptSwapProvider value={{ discover }}>
-    <Box sx={{ width: '100%', height: '100%' }}>
-      <Suspense>
-        <AppLayout />
-      </Suspense>
-    </Box>
-  </ConceptSwapProvider>
-);
+// The filter panel of Yours and Team as wide as Discover's, as in their own stories
+const ConceptScreen = ({ discover }) => {
+  useConceptPanelWidth();
+  return (
+    <ConceptSwapProvider value={{ ...CATALOG_CONCEPT, agentsDiscover: discover }}>
+      <Box sx={{ width: '100%', height: '100%' }}>
+        <Suspense>
+          <AppLayout />
+        </Suspense>
+      </Box>
+    </ConceptSwapProvider>
+  );
+};
 
 export default {
   title: 'concepts/catalog/2 Agents — Discover',

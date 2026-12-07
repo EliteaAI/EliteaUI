@@ -34,7 +34,7 @@ const ApplicationTools = memo(props => {
   const { values } = useFormikContext();
   const versionStatus = values?.version_details?.status;
   const isVersionLocked = versionStatus === 'published' || versionStatus === 'embedded';
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
   const isMcpVisible = useIsMcpVisible();
   const currentInternalTools = useMemo(
     () => values?.version_details?.meta?.internal_tools || [],
@@ -78,7 +78,7 @@ const ApplicationTools = memo(props => {
   const modulesMenu = shouldShowModulesMenu && (
     <Modules.AgentModulesMenu
       modules={sortedInternalTools}
-      readOnly={disabled}
+      readOnly={disabled || isVersionLocked}
     />
   );
 
@@ -90,12 +90,12 @@ const ApplicationTools = memo(props => {
             tool,
             originalIndex, // Keep track of the original index in the tools array
             type: tool.type,
-            label: ToolkitsHelpers.genToolkitName(tool, toolkitSchemas || {}),
+            label: ToolkitsHelpers.genToolkitName(tool, toolkitSchemas || {}, mcpSchemas),
           }))
           .filter(({ tool }) => isMcpVisible || !isMcpToolkit(tool)),
         ['type', 'label'],
       ),
-    [toolkitSchemas, tools, isMcpVisible],
+    [toolkitSchemas, mcpSchemas, tools, isMcpVisible],
   );
 
   return (
@@ -143,7 +143,7 @@ const ApplicationTools = memo(props => {
                         title={tool.title}
                         name={tool.name}
                         icon={tool.icon}
-                        disabled={disabled}
+                        disabled={disabled || isVersionLocked}
                         unavailable={tool.unavailable}
                         infoTooltip={tool.unavailable ? { text: tool.unavailableTooltip } : tool.infoTooltip}
                       />

@@ -152,6 +152,11 @@ export const conceptPanelSectionStyles = () => ({
     display: 'flex',
     gap: '0.625rem',
   },
+  // the card's two buttons: one width, each half of the row (prototype: flex 1 1 0)
+  halfButton: {
+    flex: '1 1 0',
+    minWidth: 0,
+  },
   stack: {
     display: 'flex',
     flexDirection: 'column',
@@ -161,16 +166,34 @@ export const conceptPanelSectionStyles = () => ({
     color: palette.text.tertiary,
   }),
   // the folds lie on the card's ground: MUI's Accordion paints its own paper colour otherwise
-  // the fold's row without the 40 px min height: the gap above «Instructions» is the card's section gap, not 12 px more
-  fold: {
+  // the fold's row without the 40 px min height: the gap above «Instructions» is the card's section gap, not 12 px more;
+  // no side padding, so «Instructions» and «Versions» start where «Similar agents» does
+  // the arrow 12 px in the muted colour, quieter than the title it opens
+  fold: ({ palette }) => ({
     backgroundColor: 'transparent',
     backgroundImage: 'none',
     // the same selector as StyledAccordion's 2.5rem row, so this one wins
-    '& .MuiButtonBase-root.MuiAccordionSummary-root': { minHeight: 0, padding: '0.375rem 0.75rem' },
+    '& .MuiButtonBase-root.MuiAccordionSummary-root': { minHeight: 0, padding: '0.375rem 0' },
+    '& .MuiAccordionSummary-expandIconWrapper svg': {
+      width: '0.75rem',
+      height: '0.75rem',
+      color: palette.text.muted,
+    },
+  }),
+  // what a fold opens starts under its title
+  foldDetails: {
+    padding: 0,
   },
   folds: {
     margin: '-0.375rem 0',
   },
+  // one row of the Versions fold: the name and the date it was published
+  versionRow: ({ palette }) => ({
+    display: 'flex',
+    justifyContent: 'space-between',
+    padding: '0.375rem 0',
+    borderBottom: `0.0625rem solid ${palette.border.lines}`,
+  }),
   foldHint: ({ palette }) => ({
     color: palette.text.primary,
   }),

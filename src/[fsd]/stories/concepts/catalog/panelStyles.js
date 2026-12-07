@@ -60,3 +60,15 @@ export const panelChoiceRowStyle =
       '&:hover': { outline: `0.0625rem solid ${folder.border.hover}`, outlineOffset: '-0.0625rem' },
     };
   };
+
+// A hover card that lists several lines (the agents that use a skill): the ground, line and corners of the Explore
+// menu's list (ExploreMenu.jsx › paper), in place of the one-line tooltip's plate. Goes into a tooltip's slotProps.
+export const conceptHoverCardStyle = ({ palette }) => ({
+  maxWidth: '20rem',
+  padding: '0.75rem',
+  borderRadius: '0.75rem',
+  border: `0.0625rem solid ${palette.border.lines}`,
+  backgroundColor: palette.background.default.secondary,
+  color: palette.text.primary,
+  boxShadow: palette.components.tagEditor.shadow,
+});

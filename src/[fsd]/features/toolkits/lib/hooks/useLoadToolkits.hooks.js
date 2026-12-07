@@ -284,7 +284,7 @@ const useLoadToolkitData = ({
   }, [isTableView, setPage]);
 
   const theme = useTheme();
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
 
   const {
     data: toolkitData,
@@ -340,11 +340,12 @@ const useLoadToolkitData = ({
       toolkitSchemas,
       theme,
       isMCP,
+      mcpSchemas,
     );
 
     // No local filtering here - filtering is handled in ToolkitsList based on selected types and names
     return enhancedToolkits;
-  }, [toolkitData?.rows, toolkitSchemas, theme, isMCP]);
+  }, [toolkitData?.rows, toolkitSchemas, theme, isMCP, mcpSchemas]);
 
   const totalCount = useMemo(() => {
     return toolkitData?.total || 0;

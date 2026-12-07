@@ -1,12 +1,12 @@
 // What the skill's side card of the Discover list holds, in the shared frame of the agents' card (ConceptDiscoverPanel),
 // in place of the team's centred SkillHubModal (src/[fsd]/features/skill-hub/ui/SkillHubModal.jsx).
-// Kept from SkillHubModal as on dev: the details request when it opens, Run with the chosen version (the version select
-// by Run, shown with the right to run and more than one published version; useRunCatalogSkill), Add to Agent opening
+// Kept from SkillHubModal as on dev: the details request when it opens, Run (useRunCatalogSkill), Add to Agent opening
 // the team's AttachToAgentDialog, ⋯ Export, Fork, Share and Run History (Fork now «Copy to my project», as the
 // agents' button). Changed as the prototype decided: Run is the main button and first, Add to Agent outlined, both one
 // width, right under the description; Enter = Run; the name alone in the head, the description under it in 12 px.
 // New, as on the agents' card: the rating by the bookmark, «Already in your agents» (only when one has it), Similar
-// skills, Instructions as the last fold, closed.
+// skills, Instructions and Versions as the last folds, closed. The versions are a fold as on the agents' card, not
+// dev's version select by Run: Run runs the default version.
 import { memo, useCallback, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
@@ -20,7 +20,6 @@ import { useGetPublicSkillDetailsQuery } from '@/[fsd]/features/skill-hub/api';
 import { SkillHubConstants } from '@/[fsd]/features/skill-hub/lib/constants';
 import { useRunCatalogSkill } from '@/[fsd]/features/skill-hub/lib/hooks';
 import AttachToAgentDialog from '@/[fsd]/features/skill-hub/ui/AttachToAgentDialog';
-import CatalogSkillVersionSelect from '@/[fsd]/features/skill-hub/ui/CatalogSkillVersionSelect';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { Accordion, Button } from '@/[fsd]/shared/ui';
@@ -40,7 +39,7 @@ import ConceptDiscoverPanel, { conceptPanelSectionStyles } from './ConceptDiscov
 import ConceptRatingValue from './ConceptRatingValue';
 import ConceptSimilarItem from './ConceptSimilarItem';
 import { useSkillFavorite } from './discover.favorites';
-import { ratingOf } from './discover.helpers';
+import { formatDate, ratingOf } from './discover.helpers';
 
 const HISTORY_ICON_STYLE = { width: '1rem', height: '1rem' };
 
@@ -60,13 +59,11 @@ const ConceptSkillPanel = memo(props => {
   // SkillHubModal › handleRun, as on dev
   const canRunSkill = useCanRunSkill({ isCatalogSkill: true });
   const { runCatalogSkill, isStartingRun } = useRunCatalogSkill();
-  const [chosenRunVersionId, setChosenRunVersionId] = useState(null);
-  const runVersionId = chosenRunVersionId ?? versionId;
   const onRun = useCallback(async () => {
     if (!canRunSkill || isStartingRun) return;
-    const hasStarted = await runCatalogSkill({ skill, versionId: runVersionId });
+    const hasStarted = await runCatalogSkill({ skill, versionId });
     if (hasStarted) onClose();
-  }, [canRunSkill, isStartingRun, onClose, runCatalogSkill, runVersionId, skill]);
+  }, [canRunSkill, isStartingRun, onClose, runCatalogSkill, skill, versionId]);
 
   const onOpenAttach = useCallback(() => setIsAttachOpen(true), []);
   const onCloseAttach = useCallback(() => setIsAttachOpen(false), []);
@@ -116,6 +113,25 @@ const ConceptSkillPanel = memo(props => {
       defaultExpanded: false,
       content: <Box sx={styles.instructions}>{instructions ? <Markdown>{instructions}</Markdown> : '—'}</Box>,
     },
+    {
+      title: 'Versions',
+      testId: 'concept-discover-fold-versions',
+      defaultExpanded: false,
+      content: publishedVersions.map(version => (
+        <Box
+          key={version.id}
+          sx={styles.versionRow}
+        >
+          <Typography variant="bodySmall">{version.name}</Typography>
+          <Typography
+            variant="bodySmall"
+            sx={styles.foldHint}
+          >
+            {formatDate(version.created_at)}
+          </Typography>
+        </Box>
+      )),
+    },
   ];
 
   return (
@@ -158,13 +174,6 @@ const ConceptSkillPanel = memo(props => {
           </Typography>
         </Box>
         <Box sx={styles.actions}>
-          {canRunSkill && publishedVersions.length > 1 && (
-            <CatalogSkillVersionSelect
-              versions={publishedVersions}
-              value={runVersionId}
-              onChange={setChosenRunVersionId}
-            />
-          )}
           {canRunSkill && (
             <Button.BaseBtn
               data-tour={ELITEA_CATALOG_TOUR_TARGET_IDS.primaryActionButton}
@@ -213,7 +222,13 @@ const ConceptSkillPanel = memo(props => {
                 entityType={ChatParticipantType.Skills}
                 line={
                   <>
-                    {other.category} · <ConceptRatingValue {...ratingOf(other)} />
+                    {other.category}
+                    {ratingOf(other).count > 0 && (
+                      <>
+                        {' · '}
+                        <ConceptRatingValue {...ratingOf(other)} />
+                      </>
+                    )}
                   </>
                 }
                 onSelect={onSelect}
@@ -228,6 +243,7 @@ const ConceptSkillPanel = memo(props => {
           defaultExpanded={false}
           style={styles.folds}
           accordionSX={styles.fold}
+          accordionDetailsSX={styles.foldDetails}
         />
       </ConceptDiscoverPanel>
       <AttachToAgentDialog
@@ -250,11 +266,6 @@ const conceptSkillPanelStyles = () => ({
     display: 'flex',
     flexDirection: 'column',
     gap: '0.75rem',
-  },
-  // Run and Add to Agent: one width, each half of what the version select leaves (prototype: flex 1 1 0)
-  halfButton: {
-    flex: '1 1 0',
-    minWidth: 0,
   },
 });
 

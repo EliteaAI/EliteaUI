@@ -8,6 +8,7 @@ import { Box, CircularProgress, Tooltip, Typography } from '@mui/material';
 
 import { CredentialWarningHelpers } from '@/[fsd]/entities/credential-warning/lib/helpers';
 import { ConfigurationTitlesConstants } from '@/[fsd]/features/credentials/lib/constants';
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useGetCurrentConfigurationAsSchemas } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthHelpers, McpPatBanner } from '@/[fsd]/features/mcp';
 import { GovernanceReadinessCard } from '@/[fsd]/features/project-governance';
@@ -20,6 +21,7 @@ import {
 } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitForm as GeneralToolkitForm } from '@/[fsd]/features/toolkits/ui';
 import { TourTargetConstants } from '@/[fsd]/shared/lib/constants';
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import ViewRunHistoryButton from '@/[fsd]/shared/ui/button/ViewRunHistoryButton.jsx';
@@ -108,20 +110,24 @@ export const ToolkitForm = memo(props => {
     return editToolDetail?.type || '';
   }, [editToolDetail?.type]);
 
-  const { toolkitSchemas, isFetching } = useGetCurrentToolkitSchemas({
+  const { toolkitSchemas, mcpSchemas, isFetching } = useGetCurrentToolkitSchemas({
     isMCP: isMCP && toolType !== 'mcp',
   });
 
-  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP);
+  const typeIconMeta = useIconMetaTooltipType(toolType, isMCP, editToolDetail?.meta);
+
+  const typeSchema = useMemo(
+    () => getToolkitSchema({ type: toolType, meta: editToolDetail?.meta }, toolkitSchemas, mcpSchemas),
+    [toolkitSchemas, mcpSchemas, toolType, editToolDetail?.meta],
+  );
 
   const toolkitTypeLabel = useMemo(() => {
-    const typeSchema = toolkitSchemas?.[toolType];
     return typeSchema?.metadata?.label || typeSchema?.title || formatTitleFromSnakeCase(toolType);
-  }, [toolkitSchemas, toolType]);
+  }, [typeSchema, toolType]);
 
   const toolSchema = useMemo(() => {
-    return editToolDetail?.schema || convertToolkitSchema(toolkitSchemas?.[toolType]);
-  }, [editToolDetail?.schema, toolkitSchemas, toolType]);
+    return editToolDetail?.schema || convertToolkitSchema(typeSchema);
+  }, [editToolDetail?.schema, typeSchema]);
 
   const currentToolkitId = editToolDetail?.id;
 
@@ -215,7 +221,7 @@ export const ToolkitForm = memo(props => {
     return shouldDisable;
   }, [configuration?.elitea_title, isEditing, supportsConfiguration]);
 
-  const { nameIsRequired } = useToolkitNameProp(toolType);
+  const { nameIsRequired } = useToolkitNameProp(toolType, editToolDetail?.meta);
 
   const computedNameError = nameIsRequired && !editToolDetail.name?.trim();
 
@@ -228,7 +234,12 @@ export const ToolkitForm = memo(props => {
     [toolErrors, serverToolErrors, computedNameError],
   );
 
-  const hasErrors = useMemo(() => !!Object.values(mergedToolErrors).some(i => i), [mergedToolErrors]);
+  // A logged-out state (login/sign in required) is a normal authentication state, not a form error, so it
+  // must not block saving. The message still shows in the credential field through mergedToolErrors.
+  const hasErrors = useMemo(
+    () => Object.values(mergedToolErrors).some(error => !!error && !StoredLoginHelpers.isLoginExpired(error)),
+    [mergedToolErrors],
+  );
 
   // Expose validation state and trigger to parent component
   const triggerValidation = useCallback(() => {

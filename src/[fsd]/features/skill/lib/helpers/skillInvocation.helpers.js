@@ -44,6 +44,11 @@ export const withSkillVersionMeta = (meta, versionDetails) => ({
   ...skillVersionMeta(versionDetails),
 });
 
+export const hasSkillVersionMetaChanged = (meta, versionDetails) => {
+  const nextMeta = skillVersionMeta(versionDetails);
+  return VERSION_META_KEYS.some(key => meta?.[key] !== nextMeta[key]);
+};
+
 export const isUserInvocable = item => item?.[USER_INVOCABLE_META] !== false;
 
 export const skillComposerPlaceholder = (activeParticipant, fallback) => {

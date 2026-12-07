@@ -2,9 +2,7 @@
 // (Yours) and of the team project (Team) of the agent stories (data.js), whose agents use them. used_by (the agents
 // that use a skill) is story data: no request of dev lists an own skill's agents yet. Lists answer as the back end does:
 // search, tags (all of them), folder (ids), author, not_in_agents; pinned first, then the newest.
-import { ROUTES } from '@/[fsd]/stories/lib/sampleApp.data';
-
-import { PEOPLE, TEAM_PROJECT, YOURS_PROJECT, routes as agentRoutes, agentsOf } from './data';
+import { PEOPLE, TEAM_PROJECT, YOURS_PROJECT, agentRoutes, agentsOf } from './data';
 import { SKILLS as CATALOG } from './discover.skills';
 
 const { ME, ANNA, MARCO, PRIYA, TOM, SOFIA, KEN, LENA } = PEOPLE;
@@ -316,16 +314,13 @@ const skillDetails = url => {
   };
 };
 
-// Before the team's routes: the first route whose part is in the path answers
 export const skillRoutes = [
-  ['/public_skills/', { rows: [], total: 0 }],
   ['/skills/prompt_lib/', skillsList],
   ['/skill/prompt_lib/', skillDetails],
   ['/tags/prompt_lib/', tagsList],
   ['/social/folders/prompt_lib/', foldersList],
   ['/social/folder_items/prompt_lib/', folderItems],
   ['/social/authors/', AUTHORS],
-  ...ROUTES,
 ];
 
 export const SKILL_IDS = {
@@ -425,16 +420,12 @@ const agentsWithSkill = url => {
   return { rows, total: rows.length };
 };
 
-// Before the team's routes: the first route whose part is in the path answers
 export const skillDiscoverRoutes = [
   ['/public_skills/prompt_lib/', catalogList],
   ['/public_skill/prompt_lib/', catalogDetails],
   ['/skill_categories/', { categories: [...new Set(CATALOG.map(s => s.category))].map(name => ({ name })) }],
-  ['/social/like/prompt_lib/', {}],
-  ['/platform_settings/', { skill_catalog_new_item_days: 14 }],
   ['/agents_with_skill/prompt_lib/', agentsWithSkill],
   ['/applications/prompt_lib/', agentsForAttach],
-  ...skillRoutes,
 ];
 
 export const CATALOG_SKILL_IDS = {

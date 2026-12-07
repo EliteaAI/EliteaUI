@@ -4,8 +4,6 @@
 // Fields dev does not return yet ride on the same row, named as the issue's «backend» list asks for them:
 // rating {average, count, mine}, latest_version {name, published_at}, works_with, tasks.
 // Everything else on the screen (menu, chats, permissions) is the team's sample workspace (sampleApp.data.js).
-import { ROUTES, STATE } from '@/[fsd]/stories/lib/sampleApp.data';
-
 import { AGENTS } from './discover.agents';
 
 let tagId = 500;
@@ -118,20 +116,11 @@ const listAnswer = url => {
 
 const CATEGORIES = [...new Set(AGENTS.map(agent => agent.category))].map(name => ({ name }));
 
-// Before the team's routes: the first route whose part is in the path answers
-export const routes = [
+export const agentDiscoverRoutes = [
   ['/public_application/prompt_lib/', detailsAnswer],
   ['/public_applications/prompt_lib', listAnswer],
   ['/agent_categories/', { categories: CATEGORIES }],
-  ['/social/like/prompt_lib/', {}],
-  ['/platform_settings/', { agent_catalog_new_item_days: 14 }],
-  ...ROUTES,
 ];
-
-export const state = {
-  ...STATE,
-  settings: { ...STATE.settings, project: { id: STATE.settings?.project?.id ?? 42, name: 'Product Team' } },
-};
 
 export const AGENT_IDS = {
   // the most used agent, pinned: a greeting, two starters, no sub-agents

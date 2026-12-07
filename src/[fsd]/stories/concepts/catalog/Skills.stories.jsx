@@ -17,19 +17,20 @@ import { Box } from '@mui/material';
 
 import '@/[fsd]/app/routes';
 import { withStoryApi } from '@/[fsd]/stories/lib/storyApi';
+import { waitForQuietPage } from '@/[fsd]/stories/lib/storyPlay.helpers';
 import { SearchParams, SkillsTabs, ViewOptions } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
-import { NOT_IN_AGENTS_PARAM } from './catalog.constants';
+import { CATALOG_CONCEPT, NOT_IN_AGENTS_PARAM } from './catalog.constants';
+import { catalogRoutes } from './catalog.routes';
 import { ConceptSwapProvider } from './conceptSwap';
 import { TEAM_PROJECT, YOURS_PROJECT, state } from './data';
-import { SKILL_IDS, skillRoutes } from './skills.data';
+import { SKILL_IDS } from './skills.data';
 import { useConceptPanelWidth } from './swaps/panelWidth.swap';
 
 // Lazy so the routes module loads before the layout
 const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
 
-const CONCEPT = { catalog: true };
 const LIST_PATH = `${RouteDefinitions.Skills}/${SkillsTabs[0]}`;
 
 const path = (params, page = LIST_PATH) => {
@@ -40,7 +41,7 @@ const path = (params, page = LIST_PATH) => {
 const screen = (projectId, params = [], page = LIST_PATH) => ({
   decorators: [
     withStoryApi({
-      routes: skillRoutes,
+      routes: catalogRoutes,
       state: state(projectId),
       // Fills the pane; screenshots and the compare view open it in a window of SCREENSHOT_SIZE
       width: '100vw',
@@ -77,6 +78,8 @@ const cardOf = (doc, name) =>
 // Hover or focus on the agents' number lists them: the story focuses the one of the first card
 const showUsedBy = async context => {
   await openFilters(context);
+  // the cards move when the panel opens: the list is placed by its button, so it opens after they stop
+  await waitForQuietPage({ readySelector: '[data-testid="concept-used-by"]' });
   const doc = context.canvasElement.ownerDocument;
   const button = await waitFor(doc, () =>
     cardOf(doc, 'design-review')?.querySelector('[data-testid="concept-used-by"]'),
@@ -110,7 +113,7 @@ const deleteFromPage = async ({ canvasElement }) => {
 const ConceptScreen = () => {
   useConceptPanelWidth();
   return (
-    <ConceptSwapProvider value={CONCEPT}>
+    <ConceptSwapProvider value={CATALOG_CONCEPT}>
       <Box sx={{ width: '100%', height: '100%' }}>
         <Suspense>
           <AppLayout />

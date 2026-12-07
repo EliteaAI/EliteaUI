@@ -30,7 +30,10 @@ const ConceptRatingButton = memo(props => {
         sx={styles.button}
         data-testid="concept-discover-rate-button"
       >
-        <ConceptRatingValue {...rating} />
+        <ConceptRatingValue
+          {...rating}
+          emptyText="No ratings yet"
+        />
       </Button.BaseBtn>
       <Popover
         open={Boolean(anchorEl)}

@@ -27,7 +27,10 @@ const ToolCustom = memo(props => {
   } = props;
 
   const styles = toolCustomStyles();
-  const { toolkitNameProp, schemaOfTools, nameIsRequired } = useToolkitNameProp(editToolDetail?.type);
+  const { toolkitNameProp, getSchema, nameIsRequired } = useToolkitNameProp(
+    editToolDetail?.type,
+    editToolDetail?.meta,
+  );
   const [originalJsonString] = useState(
     toolkitNameProp
       ? JSON.stringify(
@@ -77,12 +80,14 @@ const ToolCustom = memo(props => {
             name,
             description,
             type,
+            meta: editToolDetail.meta,
             ...JSON.parse(jsonString),
           }
         : {
             index: editToolDetail.index,
             id: editToolDetail.id,
             type,
+            meta: editToolDetail.meta,
             ...JSON.parse(jsonString),
           };
       if (!obj.settings) {
@@ -91,22 +96,13 @@ const ToolCustom = memo(props => {
         if (nameIsRequired && !obj.name?.trim()) {
           setError('name is required');
         } else {
-          const realSchema = schemaOfTools[obj.type];
-          if (realSchema) {
-            const { isValid, errorMessage } = ToolCustomHelpers.validationSettings(
-              obj.settings,
-              realSchema,
-              configurationSchema,
-              needToCheckSection,
-            );
-            if (!isValid) {
-              setError(errorMessage);
-            } else {
-              setError('');
-            }
-          } else {
-            setError('');
-          }
+          const { isValid, errorMessage } = ToolCustomHelpers.validationSettings(
+            obj.settings,
+            getSchema(obj.type, obj.meta),
+            configurationSchema,
+            needToCheckSection,
+          );
+          setError(isValid ? '' : errorMessage);
         }
         if (originalJsonString !== jsonString) {
           setEditToolDetail(obj);

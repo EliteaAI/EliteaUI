@@ -25,3 +25,12 @@ export const isInsideModal = element => {
 
   return false;
 };
+
+// Not `[role="tooltip"]`: MUI Popper puts that role on every popper, including dropdown menus.
+const TOOLTIP_POPPER_SELECTOR = '.MuiTooltip-popper';
+
+/**
+ * True when the element is inside an MUI tooltip. A tooltip is portaled to the document body, so it sits outside
+ * the popper whose row opened it, yet an interactive one (such as a documentation link) still belongs to that popper.
+ */
+export const isInsideTooltip = element => Boolean(element?.closest?.(TOOLTIP_POPPER_SELECTOR));

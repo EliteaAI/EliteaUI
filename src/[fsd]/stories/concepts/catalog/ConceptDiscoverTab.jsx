@@ -231,7 +231,7 @@ const ConceptDiscoverTab = memo(props => {
         </Box>
         <Box
           ref={listRef}
-          sx={styles.list}
+          sx={[styles.list, selectedItem && styles.listBesideCard]}
           data-testid="concept-discover-list"
         >
           {isLoading &&
@@ -340,7 +340,13 @@ const conceptDiscoverTabStyles = () => ({
     display: 'flex',
     flexDirection: 'column',
     gap: '0.5rem',
-    paddingBottom: '1.5rem',
+    // the scroll area reaches into the gaps around the list, so it does not cut the glow of a hovered or open row
+    margin: '-0.75rem -0.5rem 0 -1rem',
+    padding: '0.75rem 0.5rem 1.5rem 1rem',
+  },
+  listBesideCard: {
+    marginRight: '-1rem',
+    paddingRight: '1rem',
   },
   loadingRow: {
     height: '5.75rem',

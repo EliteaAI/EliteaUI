@@ -6,9 +6,9 @@
 //   the bookmark; sort Top rated (first), Favorites first, Newest; «Popular tasks»; «N skills»; «Clear all» with two or
 //   more conditions; the filter column with Categories only (skills have no «Works with»);
 // - a click on a row opens the skill's side card: rating and bookmark, ⋯ Export / Copy to my project / Share / Run
-//   History, the name and the description, the version select before Run, Run (main, first) and Add to Agent
-//   (outlined, one width; opens the team's «Add a skill to your agent(s)» dialog), «Already in your agents», Similar
-//   skills, Instructions.
+//   History, the name and the description, Run (main, first) and Add to Agent (outlined, one width; opens the team's
+//   «Add a skill to your agent(s)» dialog), «Already in your agents», Similar skills, Instructions and Versions as
+//   folds, as on the agents' card (no version select by Run).
 // The screen is the app's own (AppLayout on /skills/discover) in the personal project, on the approved prototype's six
 // public skills; the tab is swapped in through .storybook/main.js (CONCEPT_SWAPS) inside these stories only. Ratings,
 // the tasks and «In your agents» are not on dev yet: the sample rows carry them (discover.skills.js), the issue lists
@@ -22,10 +22,13 @@ import { withStoryApi } from '@/[fsd]/stories/lib/storyApi';
 import { waitForQuietPage } from '@/[fsd]/stories/lib/storyPlay.helpers';
 import RouteDefinitions from '@/routes';
 
+import { CATALOG_CONCEPT } from './catalog.constants';
+import { catalogRoutes } from './catalog.routes';
 import { ConceptSwapProvider } from './conceptSwap';
 import { YOURS_PROJECT, state } from './data';
 import { SORT_KEYS } from './discover.helpers';
-import { CATALOG_SKILL_IDS, skillDiscoverRoutes } from './skills.data';
+import { CATALOG_SKILL_IDS } from './skills.data';
+import { useConceptPanelWidth } from './swaps/panelWidth.swap';
 
 // Lazy so the routes module loads before the layout
 const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
@@ -33,7 +36,7 @@ const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
 const screen = (discover = {}, extra = {}) => ({
   decorators: [
     withStoryApi({
-      routes: skillDiscoverRoutes,
+      routes: catalogRoutes,
       state: state(YOURS_PROJECT),
       // Fills the pane; screenshots and the compare view open it in a window of SCREENSHOT_SIZE
       width: '100vw',
@@ -88,15 +91,19 @@ const clickAfterOpen = (selector, readySelector) => async context => {
   await waitForQuietPage(readySelector ? { readySelector } : undefined);
 };
 
-const ConceptScreen = ({ discover }) => (
-  <ConceptSwapProvider value={{ discover }}>
-    <Box sx={{ width: '100%', height: '100%' }}>
-      <Suspense>
-        <AppLayout />
-      </Suspense>
-    </Box>
-  </ConceptSwapProvider>
-);
+// The filter panel of Yours and Team as wide as Discover's, as in their own stories
+const ConceptScreen = ({ discover }) => {
+  useConceptPanelWidth();
+  return (
+    <ConceptSwapProvider value={{ ...CATALOG_CONCEPT, skillsDiscover: discover }}>
+      <Box sx={{ width: '100%', height: '100%' }}>
+        <Suspense>
+          <AppLayout />
+        </Suspense>
+      </Box>
+    </ConceptSwapProvider>
+  );
+};
 
 export default {
   title: 'concepts/catalog/4 Skills — Discover',
@@ -159,12 +166,8 @@ export const Card = {
 
 export const CardVersions = {
   ...screen({ initialSkillId: CATALOG_SKILL_IDS.bugReport }),
-  name: 'Side card — the version to run',
-  play: clickAfterOpen(
-    // the team's select puts its test id on the hidden input; the box that opens it is its sibling
-    ':has(> input[data-testid="catalog-skill-version-select"]) > [role="combobox"]',
-    '[role="listbox"]',
-  ),
+  name: 'Side card — Versions open',
+  play: clickAfterOpen('[data-testid="concept-discover-fold-versions"]'),
 };
 
 export const CardAddToAgent = {

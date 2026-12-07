@@ -601,6 +601,31 @@ export const logout = (serverUrl, toolkitType) => {
   saveTokens(tokens);
 };
 
+// Drops one key only: unlike logout, no auth-family sweep and no logout marker
+export const removeToken = serverUrl => {
+  const tokens = loadTokens();
+  const key = getStorageKey({ serverUrl });
+  if (!key || !tokens[key]) return false;
+  delete tokens[key];
+  saveTokens(tokens);
+  notifyTokenRemoval(key);
+  return true;
+};
+
+// A sign-in made before the credential existed is keyed by authority only; re-key it to the saved credential
+export const moveToken = (fromKey, toKey) => {
+  const tokens = loadTokens();
+  const from = getStorageKey({ serverUrl: fromKey });
+  const to = getStorageKey({ serverUrl: toKey });
+  if (!from || !to || from === to || !tokens[from]) return false;
+  tokens[to] = tokens[from];
+  delete tokens[from];
+  saveTokens(tokens);
+  notifyTokenRemoval(from);
+  notifyTokenUpsert(to, tokens[to]);
+  return true;
+};
+
 // =============================================================================
 // Refresh Queue Management
 // =============================================================================

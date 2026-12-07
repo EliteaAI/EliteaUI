@@ -2,7 +2,7 @@
 // and of a team project (Team), answered over the team's sample workspace (sampleApp.data.js) so the rest of the
 // screen (menu, chats, permissions) is the team's. Lists answer as the back end does: search, tags (all of them, one
 // condition per tag), folder (ids) and author (a version by that author), pinned first, then the newest.
-import { ROUTES, STATE } from '@/[fsd]/stories/lib/sampleApp.data';
+import { STATE } from '@/[fsd]/stories/lib/sampleApp.data';
 
 const PERSONAL_ID = 7;
 const TEAM_ID = 42;
@@ -346,15 +346,12 @@ const folderItems = url => {
   return { items, total: items.length };
 };
 
-// Before the team's routes: the first route whose part is in the path answers
-export const routes = [
-  ['/public_applications/', { rows: [], total: 0 }],
+export const agentRoutes = [
   ['/applications/prompt_lib/', agentsList],
   ['/tags/prompt_lib/', tagsList],
   ['/social/folders/prompt_lib/', foldersList],
   ['/social/folder_items/prompt_lib/', folderItems],
   ['/social/authors/', AUTHORS],
-  ...ROUTES,
 ];
 
 const project = projectId =>

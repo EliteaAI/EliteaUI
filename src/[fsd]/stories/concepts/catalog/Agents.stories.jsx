@@ -16,14 +16,14 @@ import { withStoryApi } from '@/[fsd]/stories/lib/storyApi';
 import { SearchParams, URL_PARAMS_KEY_TAGS, ViewOptions } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
+import { CATALOG_CONCEPT } from './catalog.constants';
+import { catalogRoutes } from './catalog.routes';
 import { ConceptSwapProvider } from './conceptSwap';
-import { ANNA_ID, TEAM_PROJECT, YOURS_PROJECT, routes, state } from './data';
+import { ANNA_ID, TEAM_PROJECT, YOURS_PROJECT, state } from './data';
 import { useConceptPanelWidth } from './swaps/panelWidth.swap';
 
 // Lazy so the routes module loads before the layout
 const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
-
-const CONCEPT = { catalog: true };
 
 const path = params => {
   const search = new URLSearchParams(params).toString();
@@ -33,7 +33,7 @@ const path = params => {
 const screen = (projectId, params = []) => ({
   decorators: [
     withStoryApi({
-      routes,
+      routes: catalogRoutes,
       state: state(projectId),
       // Fills the pane; screenshots and the compare view open it in a window of SCREENSHOT_SIZE
       width: '100vw',
@@ -62,7 +62,7 @@ const openFilters = async ({ canvasElement }) => {
 const ConceptScreen = () => {
   useConceptPanelWidth();
   return (
-    <ConceptSwapProvider value={CONCEPT}>
+    <ConceptSwapProvider value={CATALOG_CONCEPT}>
       <Box sx={{ width: '100%', height: '100%' }}>
         <Suspense>
           <AppLayout />

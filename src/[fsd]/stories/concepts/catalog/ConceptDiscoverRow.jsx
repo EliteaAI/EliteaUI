@@ -12,7 +12,7 @@ import { ELITEA_CATALOG_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tou
 import { catalogCardNewBadgeStyles } from '@/[fsd]/shared/lib/helpers';
 import { EntityIcon } from '@/[fsd]/shared/ui/icon';
 import { PUBLIC_PROJECT_ID } from '@/common/constants';
-import { getCardGradientStyles } from '@/utils/cardStyles';
+import { getCardGradientHover, getCardGradientStyles } from '@/utils/cardStyles';
 
 import ConceptFavoriteButton from './ConceptFavoriteButton';
 import ConceptHighlight from './ConceptHighlight';
@@ -142,14 +142,10 @@ const conceptDiscoverRowStyles = isSelected => ({
     cursor: 'pointer',
     flexShrink: 0,
     outline: 'none',
-    // the open item: the team's selected-item ground (the selected row of the tables, background.selectedItem)
-    // 'none' clears the card gradient (a background image) so the selected ground shows
-    ...(isSelected && {
-      background: 'none',
-      backgroundColor: palette.background.selectedItem.default,
-      '&:hover': { background: 'none', backgroundColor: palette.background.selectedItem.hover },
-    }),
-    '&:focus-visible': { background: 'none', backgroundColor: palette.background.selectedItem.default },
+    // the open item looks as a hovered card (the card's hover ground, outline and shadow), with no fill of its own;
+    // the keyboard focus too. Under '&&', not spread: the hover's '&::before' would replace the one that draws the outline
+    ...(isSelected && { '&&': getCardGradientHover(palette) }),
+    '&:focus-visible': getCardGradientHover(palette),
   }),
   middle: {
     flex: 1,
@@ -215,6 +211,8 @@ const conceptDiscoverRowStyles = isSelected => ({
     display: 'flex',
     alignItems: 'center',
     gap: '0.75rem',
+    // a row with no numbers keeps their line, so its bookmark stays level with the others
+    minHeight: '1rem',
   },
 });
 

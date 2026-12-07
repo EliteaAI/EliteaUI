@@ -81,7 +81,10 @@ const ToolBase = memo(props => {
   const [showDisabledConfigFields, setShowDisabledConfigFields] = useState(false);
   const { shouldUseAccordionView, shouldHideConfigurationHeader } = useToolkitView();
   const styles = toolBaseStyles(shouldHideConfigurationHeader);
-  const { sections, sectionProps } = useToolkitConfigurationProperties({ toolType: editToolDetail?.type });
+  const { sections, sectionProps } = useToolkitConfigurationProperties({
+    toolType: editToolDetail?.type,
+    toolMeta: editToolDetail?.meta,
+  });
 
   // Get platform settings to check if MCP exposure is enabled
   const isMcpExposureEnabled = useIsMcpVisible();
@@ -355,6 +358,7 @@ const ToolBase = memo(props => {
       {!hideNameDescriptionInput && (
         <ToolkitForm.NameDescriptionInput
           type={editToolDetail?.type || ''}
+          meta={editToolDetail?.meta}
           name={name}
           toolkitName={toolkitName}
           description={description}

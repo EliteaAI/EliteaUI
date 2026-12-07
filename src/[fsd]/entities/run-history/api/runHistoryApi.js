@@ -53,6 +53,15 @@ export const runHistoryApi = eliteaApi
           return currentArg !== previousArg;
         },
       }),
+      // The values the Run History filters can offer for one agent or pipeline: every version that has runs
+      // (a deleted one is marked `deleted`), not only the live ones
+      getRunHistoryFacets: build.query({
+        query: ({ projectId, entityId }) => ({
+          url: `/elitea_core/run_history_facets/prompt_lib/${projectId}`,
+          params: { participant_id: entityId },
+        }),
+        providesTags: [LIST_TAG],
+      }),
       getRunHistoryDetails: build.query({
         query: ({ projectId, conversationId }) => ({
           url: `/elitea_core/conversation/prompt_lib/${projectId}/${conversationId}`,
@@ -121,6 +130,7 @@ export const runHistoryApi = eliteaApi
 export const {
   useGetRunHistoryListQuery,
   useLazyGetRunHistoryListQuery,
+  useGetRunHistoryFacetsQuery,
   useGetRunHistoryDetailsQuery,
   useLazyGetRunHistoryDetailsQuery,
   useDeleteRunHistoryItemMutation,

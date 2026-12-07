@@ -20,6 +20,12 @@ export const serializeRunHistory = conversation => {
     author_id: conversation.author_id ?? null,
     schedule_run: conversation.schedule_run ?? null,
     run_status: conversation.run_status ?? null,
+    run_stop_reason:
+      (conversation.schedule_run?.status ?? conversation.run_status) === 'failed' &&
+      conversation.message_groups_count === 0 &&
+      conversation.meta?.run_history_status === 'failed'
+        ? 'Stopped without a final answer'
+        : null,
     tool_names: conversation.tool_names ?? [],
   };
 };

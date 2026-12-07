@@ -74,7 +74,7 @@ const LoopToolNode = memo(props => {
     [id, setYamlJsonObject, yamlJsonObject],
   );
 
-  const { toolkitSchemas } = useGetCurrentToolkitSchemas();
+  const { toolkitSchemas, mcpSchemas } = useGetCurrentToolkitSchemas();
   const {
     values: { version_details },
   } = useFormikContext();
@@ -142,6 +142,7 @@ const LoopToolNode = memo(props => {
         yamlNode.loop_tool,
         yamlNode.variables_mapping,
         toolkitDetails,
+        { mcpSchemas },
       );
 
       const payload = {
@@ -158,6 +159,7 @@ const LoopToolNode = memo(props => {
     [
       setYamlJsonObject,
       toolkitSchemas,
+      mcpSchemas,
       yamlJsonObject,
       yamlNode?.id,
       yamlNode?.loop_tool,
@@ -174,6 +176,7 @@ const LoopToolNode = memo(props => {
         newValue,
         yamlNode.variables_mapping,
         toolkitDetails,
+        { mcpSchemas },
       );
       FlowEditorHelpers.batchUpdateYamlNode(
         yamlNode?.id,
@@ -189,6 +192,7 @@ const LoopToolNode = memo(props => {
       getSelectedToolkit,
       setYamlJsonObject,
       toolkitSchemas,
+      mcpSchemas,
       yamlJsonObject,
       yamlNode?.id,
       yamlNode?.loop_toolkit_name,

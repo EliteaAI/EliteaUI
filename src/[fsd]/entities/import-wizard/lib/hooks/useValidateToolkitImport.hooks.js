@@ -2,10 +2,13 @@ import { useCallback } from 'react';
 
 import { useSelector } from 'react-redux';
 
+import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
+
 const REQUIRED_VALIDATION_FIELDS = ['_configuration', 'pg_vector_configuration', 'embedding_model'];
 
 export const useValidateToolkitImport = () => {
   const toolkitSchemas = useSelector(state => state.applications.toolkitSchemas);
+  const mcpSchemas = useSelector(state => state.applications.mcpSchemas);
 
   const validateInvalidTools = useCallback((requiredSettings, toolSettings) => {
     const invalidTools = [];
@@ -43,7 +46,7 @@ export const useValidateToolkitImport = () => {
 
       if (!toolkitSchemas || !tool) return { errors, isValid };
 
-      const currentToolkitSchema = toolkitSchemas[tool.type];
+      const currentToolkitSchema = getToolkitSchema(tool, toolkitSchemas, mcpSchemas);
       const toolSettings = tool.settings ?? {};
       const requiredSettings = currentToolkitSchema?.properties ?? {};
 
@@ -62,7 +65,7 @@ export const useValidateToolkitImport = () => {
 
       return { errors, isValid };
     },
-    [toolkitSchemas, validateInvalidTools, validateMissingsSettings],
+    [mcpSchemas, toolkitSchemas, validateInvalidTools, validateMissingsSettings],
   );
 
   return { validateToolkitImport };

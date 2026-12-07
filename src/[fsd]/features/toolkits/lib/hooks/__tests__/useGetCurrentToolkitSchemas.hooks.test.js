@@ -5,14 +5,23 @@ import { renderHook } from '@testing-library/react';
 
 import { useGetCurrentToolkitSchemas } from '../useGetCurrentToolkitSchemas.hooks';
 
-const shared = vi.hoisted(() => ({ request: {}, schemas: {}, isFetching: false }));
+const shared = vi.hoisted(() => ({
+  request: {},
+  mcpRequest: { isSuccess: true, isError: false },
+  schemas: {},
+  isFetching: false,
+}));
 
 vi.mock('react-redux', () => ({
   useSelector: selector => selector({ applications: { toolkitSchemas: shared.schemas } }),
 }));
 
 vi.mock('@/api/eliteaApi.js', () => ({
-  eliteaApi: { endpoints: { toolkitTypes: { select: () => () => shared.request } } },
+  eliteaApi: {
+    endpoints: {
+      toolkitTypes: { select: args => () => (args.params?.mcp ? shared.mcpRequest : shared.request) },
+    },
+  },
 }));
 
 vi.mock('@/api/toolkits', () => ({

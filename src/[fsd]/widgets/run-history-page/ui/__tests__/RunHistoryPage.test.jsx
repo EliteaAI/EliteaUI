@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ThemeProvider, createTheme } from '@mui/material';
+import { Box, ThemeProvider, createTheme } from '@mui/material';
 
 import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
@@ -99,7 +99,15 @@ vi.mock('@/[fsd]/shared/ui/breadcrumbs', () => ({ default: () => null }));
 
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 2 }));
 
-vi.mock('@/api/applications', () => ({ useApplicationDetailsQuery: () => ({ data: undefined }) }));
+const applicationDetails = vi.hoisted(() => ({ data: undefined }));
+vi.mock('@/api/applications', () => ({
+  useApplicationDetailsQuery: () => ({ data: applicationDetails.data }),
+}));
+
+const runFacets = vi.hoisted(() => ({ data: undefined }));
+vi.mock('@/[fsd]/entities/run-history/api/runHistoryApi', () => ({
+  useGetRunHistoryFacetsQuery: () => ({ data: runFacets.data }),
+}));
 
 const scheduleList = vi.hoisted(() => ({
   args: null,
@@ -433,6 +441,30 @@ describe('RunHistoryPage schedule filter and links', () => {
     expect(filterSummary('schedule')).toContain('All');
   });
 
+  it('offers a deleted version that still has runs, marked "(deleted)", next to the live ones (AC-9)', () => {
+    applicationDetails.data = {
+      versions: [
+        { id: 1, name: 'base' },
+        { id: 2, name: 'v2' },
+      ],
+    };
+    runFacets.data = {
+      versions: [
+        { id: 1, name: 'base', deleted: false },
+        { id: 2, name: 'v2', deleted: false },
+        { id: 3, name: null, deleted: true },
+      ],
+    };
+    try {
+      renderAt('/agents/all/127/history?version_id=3', { scheduleEntityType: 'agent' });
+
+      expect(filterSummary('version')).toContain('Version 3 (deleted)');
+    } finally {
+      applicationDetails.data = undefined;
+      runFacets.data = undefined;
+    }
+  });
+
   it('sends status, event and version together, each as a comma list when several are ticked', () => {
     renderAt('/agents/all/127/history?schedule_id=4&run_outcome=failed,skipped&trigger=test&version_id=9', {
       scheduleEntityType: 'agent',
@@ -585,6 +617,38 @@ describe('RunHistoryPage status column', () => {
     render(<>{statusColumn.render({ schedule_run: null, run_status: 'failed' })}</>);
 
     expect(screen.getByTestId('run-status-cell')).toHaveTextContent('Failed');
+  });
+
+  it('shows the stop reason in a status tooltip', async () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+
+    const statusColumn = containerProps.current.extraColumns.find(column => column.id === 'status');
+    const onRowClick = vi.fn();
+    render(
+      <Box onClick={onRowClick}>
+        {statusColumn.render({ run_status: 'failed', run_stop_reason: 'Stopped without a final answer' })}
+      </Box>,
+    );
+
+    const status = screen.getByTestId('run-status-cell');
+    fireEvent.mouseOver(status);
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Stopped without a final answer');
+
+    fireEvent.click(status);
+    fireEvent.click(tooltip);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('lets status clicks select the row when there is no stop reason', () => {
+    renderAt('/agents/all/127/history', { scheduleEntityType: 'agent' });
+
+    const statusColumn = containerProps.current.extraColumns.find(column => column.id === 'status');
+    const onRowClick = vi.fn();
+    render(<Box onClick={onRowClick}>{statusColumn.render({ run_status: 'success' })}</Box>);
+
+    fireEvent.click(screen.getByTestId('run-status-cell'));
+    expect(onRowClick).toHaveBeenCalledOnce();
   });
 
   it('shows a dash when the row has neither a schedule run nor a run_status', () => {
