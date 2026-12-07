@@ -10,6 +10,7 @@ import {
   getErrorMessagesByImportUUID,
   getExistingUUIDMap,
   getImportedUUIDMap,
+  getResponseItemImportUUID,
   pruneDeselectedSkillRefs,
   updateAgentToolImportUUIDs,
   updateErrorMessages,
@@ -76,6 +77,12 @@ const IWModalForkButton = memo(props => {
     }));
   }, [importedData]);
 
+  // The backend indexes its response by position in `applications + skills`, the order the agent fork sends them.
+  const sentItems = useMemo(
+    () => (importedData[0]?.entity === 'agents' ? [...selectedData, ...selectedSkills] : selectedData),
+    [importedData, selectedData, selectedSkills],
+  );
+
   const { import_uuid: mainItemImportUUID, entity: mainEntityName } = useMemo(
     () => importedData[0] || {},
     [importedData],
@@ -102,8 +109,10 @@ const IWModalForkButton = memo(props => {
         const isValid = !errorImportUUID.includes(item.import_uuid);
         if (isValid && item.errorMessages?.length)
           await updateErrorMessages({ index, errorMessages: [], setFieldValue });
+        const isSentItem = it => getResponseItemImportUUID(it, sentItems) === item.import_uuid;
+
         if (isValid) {
-          const foundInResult = result[item.entity].find(it => it.index === index);
+          const foundInResult = result[item.entity]?.find(isSentItem);
           if (foundInResult) {
             await updateValidationStatus({
               data: importedData,
@@ -118,9 +127,7 @@ const IWModalForkButton = memo(props => {
               await setFieldValue(`importItems[${index}].versions[${versionItemIndex}].isSelected`, false);
             });
           } else {
-            const foundInAlreadyExists = already_exists[item.entity].find(
-              it => it.index === index || it.import_uuid === item.import_uuid,
-            );
+            const foundInAlreadyExists = already_exists[item.entity]?.find(isSentItem);
 
             if (foundInAlreadyExists) {
               const entityLink = genForkedEntityLink({
@@ -206,7 +213,7 @@ const IWModalForkButton = memo(props => {
 
         return isValid;
       }),
-    [importedData, isNewApplication, setFieldValue],
+    [importedData, isNewApplication, sentItems, setFieldValue],
   );
 
   const onClickFork = useCallback(async () => {
@@ -246,10 +253,10 @@ const IWModalForkButton = memo(props => {
         result = { agents: [], toolkits: [], skills: [] },
         already_exists = { agents: [], toolkits: [], skills: [] },
       } = response.data || response?.error?.data || { errors: {} };
-      const errorImportUUID = getErrorImportUUID(errors, selectedData);
-      const errorMessagesByUUID = getErrorMessagesByImportUUID(errors, selectedData);
-      const importedUUIDMap = getImportedUUIDMap(result, selectedData);
-      const existingUUIDMap = getExistingUUIDMap(already_exists, selectedData);
+      const errorImportUUID = getErrorImportUUID(errors, sentItems);
+      const errorMessagesByUUID = getErrorMessagesByImportUUID(errors, sentItems);
+      const importedUUIDMap = getImportedUUIDMap(result, sentItems);
+      const existingUUIDMap = getExistingUUIDMap(already_exists, sentItems);
 
       const validationPromises = await generateValidationPromises({
         errorImportUUID,
@@ -293,6 +300,7 @@ const IWModalForkButton = memo(props => {
     selectedProjectName,
     selectedData,
     selectedSkills,
+    sentItems,
     generateValidationPromises,
     toastError,
     mainItemImportUUID,

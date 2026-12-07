@@ -28,7 +28,7 @@ vi.mock('../IWModalEntityToolkitsField', () => ({
           key={toolkit.import_uuid}
           data-testid={`toolkit-${toolkit.import_uuid}`}
         >
-          {`${toolkit.type}:${toolkit.name}`}
+          {`${toolkit.agent_type ?? toolkit.type}:${toolkit.name}`}
         </div>
       ))}
     </div>
@@ -125,6 +125,32 @@ describe('IWModalDetails nested toolkits', () => {
     renderDetails(true);
 
     expect(screen.queryByTestId('agent-import-preview-nested-toolkits')).not.toBeInTheDocument();
+  });
+
+  it('marks a pipeline tool with its agent type so the chip is not labelled "Agent"', () => {
+    state.values.importItems.push(
+      {
+        entity: 'toolkits',
+        import_uuid: 'tk-app-agent',
+        isSelected: true,
+        type: 'application',
+        name: 'New Agent',
+        settings: { import_uuid: 'agent-nested' },
+      },
+      {
+        entity: 'toolkits',
+        import_uuid: 'tk-app-pipeline',
+        isSelected: true,
+        type: 'application',
+        name: 'sample',
+        settings: { import_uuid: 'pipeline-nested' },
+      },
+    );
+
+    renderDetails(true);
+
+    expect(screen.getByTestId('toolkit-tk-app-pipeline')).toHaveTextContent('pipeline:sample');
+    expect(screen.getByTestId('toolkit-tk-app-agent')).toHaveTextContent('application:New Agent');
   });
 
   it('keeps the import dialog unchanged', () => {
