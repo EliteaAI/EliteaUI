@@ -48,6 +48,8 @@ const RunHistoryContainer = memo(props => {
     onClose,
     additionalRows = NO_ADDITIONAL_ROWS,
     decorateRow = null,
+    filterRow = null,
+    manualLoadMore = false,
     eventColumnLabel,
     shareOpensHistoryTab = false,
     queryParams = NO_QUERY_PARAMS,
@@ -78,8 +80,9 @@ const RunHistoryContainer = memo(props => {
       : decorateRow
         ? allConversations.map(decorateRow)
         : allConversations;
-    return [...conversationRows, ...additionalRows].sort(byNewestRunFirst);
-  }, [allConversations, additionalRows, decorateRow, skipConversations]);
+    const rows = [...conversationRows, ...additionalRows];
+    return (filterRow ? rows.filter(filterRow) : rows).sort(byNewestRunFirst);
+  }, [allConversations, additionalRows, decorateRow, filterRow, skipConversations]);
 
   // A link made before runs had their own page names the run in the list's address
   const sharedRunId = searchParams.get(SearchParams.HistoryRunId);
@@ -203,7 +206,8 @@ const RunHistoryContainer = memo(props => {
             isLoadingMore={isFetching && page > 0}
             listCurrentSize={allConversations.length}
             totalAvailableCount={data?.total || 0}
-            onLoadMore={handleLoadMore}
+            onLoadMore={skipConversations ? undefined : handleLoadMore}
+            manualLoadMore={manualLoadMore}
             resetPageDependencies={[projectId, entityId, entityProjectId]}
             handleHistoryItemSelect={handleHistoryItemSelect}
             source={source}

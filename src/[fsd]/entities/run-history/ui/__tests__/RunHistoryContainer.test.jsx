@@ -59,6 +59,7 @@ const CONVERSATION_ROWS = [
 beforeEach(() => {
   vi.clearAllMocks();
   receivedRowSets.length = 0;
+  receivedListProps.length = 0;
   queryResult.data = { rows: CONVERSATION_ROWS, total: CONVERSATION_ROWS.length };
   queryResult.isUninitialized = false;
   queryResult.isLoading = false;
@@ -68,9 +69,11 @@ beforeEach(() => {
 });
 
 const receivedRowSets = [];
+const receivedListProps = [];
 vi.mock('@/[fsd]/entities/run-history/ui', () => ({
   RunHistoryList: props => {
     receivedRowSets.push(props.conversations);
+    receivedListProps.push(props);
 
     return (
       <Box data-testid="list">
@@ -86,6 +89,12 @@ vi.mock('@/[fsd]/entities/run-history/ui', () => ({
           data-testid="delete-selected"
           onClick={() => props.handleHistoryItemSelect(null)}
         />
+        {props.manualLoadMore && props.onLoadMore && props.listCurrentSize < props.totalAvailableCount && (
+          <button
+            data-testid="manual-load-more"
+            onClick={props.onLoadMore}
+          />
+        )}
       </Box>
     );
   },
@@ -147,12 +156,44 @@ describe('RunHistoryContainer owner project', () => {
 });
 
 describe('RunHistoryContainer query params', () => {
+  it('does not fetch or offer more conversation pages when conversations are skipped', () => {
+    renderContainer('', { skipConversations: true, additionalRows: [{ id: 'scheduled' }] });
+
+    expect(fetchRunList).not.toHaveBeenCalled();
+    expect(screen.getByTestId('select-scheduled')).toBeInTheDocument();
+    expect(receivedListProps.at(-1).onLoadMore).toBeUndefined();
+  });
+
+  it('fetches one additional page only when manually requested', () => {
+    queryResult.data = { rows: CONVERSATION_ROWS, total: 1000 };
+    renderContainer('', { manualLoadMore: true, filterRow: () => false });
+
+    expect(fetchRunList).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('manual-load-more'));
+    expect(fetchRunList).toHaveBeenCalledTimes(2);
+    expect(fetchRunList).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+  });
+
   it('merges the query params into the run list request', () => {
     renderContainer('', { queryParams: { schedule_id: 42 } });
 
     expect(fetchRunList).toHaveBeenCalledWith(
       expect.objectContaining({ entityId: 1, page: 0, schedule_id: 42 }),
     );
+  });
+
+  describe('RunHistoryContainer row filtering', () => {
+    it('filters decorated conversations and additional rows together', () => {
+      renderContainer('', {
+        decorateRow: row => ({ ...row, run_status: row.id === 1234 ? 'partial' : 'success' }),
+        additionalRows: [{ id: 'index-run', run_status: 'partial' }],
+        filterRow: row => row.run_status === 'partial',
+      });
+
+      expect(screen.getByTestId('select-1234')).toBeInTheDocument();
+      expect(screen.getByTestId('select-index-run')).toBeInTheDocument();
+      expect(screen.queryByTestId('select-5678')).not.toBeInTheDocument();
+    });
   });
 
   it('sends no extra params when none are given', () => {
