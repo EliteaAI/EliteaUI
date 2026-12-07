@@ -8,7 +8,7 @@ import asMetadata6689 from '@/[fsd]/features/mcp/lib/helpers/__fixtures__/asMeta
 import { startMcpAuthFlow } from '@/[fsd]/features/mcp/lib/helpers/mcpAuthFlow.helpers';
 import McpAuthModal from '@/[fsd]/features/mcp/ui/modal/McpAuthModal';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.hoisted(() => {
   const store = new Map();
@@ -486,6 +486,103 @@ describe('McpAuthModal after a popup that cannot finish the sign-in', () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(handlers.onClose).not.toHaveBeenCalled();
     expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('McpAuthModal after the user closes the sign-in window', () => {
+  const NOTICE = 'The sign-in window was closed. Click Authorize to try again, or Cancel.';
+  let isClosed;
+  let attempts;
+  const popup = {
+    get closed() {
+      return isClosed();
+    },
+    close: vi.fn(),
+    location: { href: 'about:blank' },
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    isClosed = vi.fn(() => false);
+    attempts = [];
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    startMcpAuthFlow.mockImplementation(
+      () => new Promise((resolve, reject) => attempts.push({ resolve, reject })),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const openModal = handlers =>
+    renderModal(findServerMetadata('Miro'), undefined, undefined, undefined, undefined, handlers);
+  const authorizeButton = () => screen.queryByRole('button', { name: 'Authorize' });
+  const click = button => act(async () => fireEvent.click(button));
+  const advance = ms => act(() => vi.advanceTimersByTimeAsync(ms));
+  const closeThePopup = () => {
+    isClosed.mockReturnValue(true);
+    return advance(1000);
+  };
+
+  it('shows a notice and enables Authorize, and a late result of the same flow still succeeds', async () => {
+    const onClose = vi.fn();
+    openModal({ onClose });
+    await click(authorizeButton());
+
+    await closeThePopup();
+
+    expect(screen.queryByText(NOTICE)).toBeInTheDocument();
+    expect(authorizeButton()).toBeEnabled();
+
+    await act(async () => attempts[0].resolve({}));
+
+    expect(screen.getByText(/Authorization successful/)).toBeInTheDocument();
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    await advance(1500);
+    expect(onClose).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    ['reject', new Error('first attempt failed'), 0],
+    ['resolve', {}, 1],
+  ])('keeps the second attempt running after a late %s of the first', async (outcome, value, saved) => {
+    const onSaved = vi.fn();
+    openModal({ onSaved, saveLogin: { configurationUuid: 'u1' } });
+    await click(authorizeButton());
+    await closeThePopup();
+    expect(authorizeButton()).toBeInTheDocument();
+    isClosed.mockReturnValue(false);
+    await click(authorizeButton());
+
+    await act(async () => attempts[0][outcome](value));
+
+    expect(screen.queryByText(/first attempt failed|Authorization successful/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+    // A login that the first attempt saved is still reported to the page
+    expect(onSaved).toHaveBeenCalledTimes(saved);
+    await closeThePopup();
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['success', () => act(async () => attempts[0].resolve({}))],
+    ['error', () => act(async () => attempts[0].reject(new Error('denied')))],
+    ['Cancel', () => click(screen.getByRole('button', { name: 'Cancel' }))],
+    ['unmount', async () => cleanup()],
+  ])('stops watching the popup on %s', async (_exit, leave) => {
+    openModal();
+    await click(authorizeButton());
+    await advance(1000);
+    expect(isClosed).toHaveBeenCalled();
+
+    await leave();
+    isClosed.mockClear();
+    await advance(3000);
+
+    expect(isClosed).not.toHaveBeenCalled();
   });
 });
 

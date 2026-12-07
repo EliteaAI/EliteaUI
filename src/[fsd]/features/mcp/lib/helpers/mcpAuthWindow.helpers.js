@@ -131,6 +131,17 @@ export const closeUnusedAuthPopup = authWindow => {
   }
 };
 
+// A sign-in page that sends Cross-Origin-Opener-Policy reads closed while it is still open,
+// so a caller must not treat this as a failed sign-in
+export const watchAuthPopupClosed = (authWindow, onClosed, intervalMs = 1000) => {
+  const intervalId = setInterval(() => {
+    if (!authWindow.closed) return;
+    clearInterval(intervalId);
+    onClosed();
+  }, intervalMs);
+  return () => clearInterval(intervalId);
+};
+
 export const navigateAuthPopup = (authWindow, authUrl) => {
   if (authWindow.closed) {
     throw new Error('Authorization window was closed');
