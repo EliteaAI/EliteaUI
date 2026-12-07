@@ -123,19 +123,24 @@ export const useAppSignInBridge = iframeRef => {
 
   useEffect(() => () => finish(pendingRef.current, false), [finish]);
 
-  const modalProps = configOAuth.getModalProps();
+  const { onClose: closeModal, onCancel: cancelModal, ...modalProps } = configOAuth.getModalProps();
   const shownRequest = signIn?.request;
 
   // The dialog reports a success after a delay, so it can call back after Cancel ended its request
-  const closeDialog = (close, ok) => {
-    if (!shownRequest || pendingRef.current !== shownRequest) return;
-    close();
-    finish(shownRequest, ok);
-  };
+  const onClose = useCallback(
+    success => {
+      if (pendingRef.current !== shownRequest) return;
+      closeModal(success);
+      finish(shownRequest, Boolean(success));
+    },
+    [shownRequest, closeModal, finish],
+  );
 
-  return {
-    ...modalProps,
-    onClose: success => closeDialog(() => modalProps.onClose(success), Boolean(success)),
-    onCancel: () => closeDialog(modalProps.onCancel, false),
-  };
+  const onCancel = useCallback(() => {
+    if (pendingRef.current !== shownRequest) return;
+    cancelModal();
+    finish(shownRequest, false);
+  }, [shownRequest, cancelModal, finish]);
+
+  return { ...modalProps, onClose, onCancel };
 };
