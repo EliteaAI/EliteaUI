@@ -49,8 +49,10 @@ const authorize = async ({
   resource = SERVER_URL,
   authorizationEndpoint = 'https://auth.monday.com/oauth2/authorize',
   clientId,
+  onAuthCode,
 } = {}) => {
   await startMcpAuthFlow({
+    onAuthCode,
     serverUrl: SERVER_URL,
     resourceMetadata: {
       authorization_servers: ['https://auth.example.test'],
@@ -109,6 +111,17 @@ describe('RFC 8707 resource indicator in the MCP OAuth flow (#6688)', () => {
 
     expect(authParams.has('resource')).toBe(false);
     expect(exchangeBody.resource).toBeUndefined();
+  });
+
+  it('tells the caller that the code arrived before the token exchange', async () => {
+    const onAuthCode = vi.fn();
+
+    await authorize({ onAuthCode });
+
+    expect(onAuthCode).toHaveBeenCalledTimes(1);
+    expect(onAuthCode.mock.invocationCallOrder[0]).toBeLessThan(
+      mcpOAuthApi.endpoints.exchangeMcpOAuthToken.initiate.mock.invocationCallOrder[0],
+    );
   });
 
   it('repeats the stored resource on a refresh', async () => {

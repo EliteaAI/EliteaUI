@@ -250,6 +250,8 @@ const McpAuthModal = memo(props => {
   ]);
 
   const handleCancel = useCallback(() => {
+    // The cancelled flow keeps waiting, so its late result must not reach the dialog
+    attemptRef.current += 1;
     stopPopupWatchRef.current?.();
     // Close auth popup window if it's still open
     if (authWindowRef.current && !authWindowRef.current.closed) {
@@ -312,6 +314,8 @@ const McpAuthModal = memo(props => {
         // Pass toolkitType for pre-built MCPs so tokens are stored under toolkitType key
         toolkitType: isPrebuildMcp ? toolkitType : undefined,
         saveLogin,
+        // The callback page closes the popup while the token exchange still runs
+        onAuthCode: stopPopupWatch,
       });
       if (saveLogin) onSaved?.();
 

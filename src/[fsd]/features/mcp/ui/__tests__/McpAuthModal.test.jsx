@@ -567,6 +567,30 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     expect(screen.getByText(NOTICE)).toBeInTheDocument();
   });
 
+  it('shows no notice when the popup closes after it returned the code', async () => {
+    openModal();
+    await click(authorizeButton());
+    await act(async () => startMcpAuthFlow.mock.lastCall[0].onAuthCode?.());
+
+    await closeThePopup();
+
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+  });
+
+  it('ignores a success that arrives after Cancel', async () => {
+    const onClose = vi.fn();
+    openModal({ onClose });
+    await click(authorizeButton());
+    await click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await act(async () => attempts[0].resolve({}));
+    await advance(1500);
+
+    expect(screen.queryByText(/Authorization successful/)).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['success', () => act(async () => attempts[0].resolve({}))],
     ['error', () => act(async () => attempts[0].reject(new Error('denied')))],

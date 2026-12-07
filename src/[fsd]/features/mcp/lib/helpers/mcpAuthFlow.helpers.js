@@ -418,6 +418,7 @@ export const startMcpAuthFlow = async options => {
     // { configurationUuid, configurationProjectId, credentialType } of a saved credential: the backend reads
     // its stored secret, so the vault reference of the form never leaves the browser
     credentialRef,
+    onAuthCode, // called once the popup has returned the code, before the token exchange
   } = options;
   const signsInWithCredentialRef = Boolean(credentialRef?.configurationUuid) && !saveLogin;
 
@@ -554,6 +555,7 @@ export const startMcpAuthFlow = async options => {
       // noinspection ExceptionCaughtLocallyJS
       throw new Error('No authorization code received from popup');
     }
+    onAuthCode?.();
 
     // Determine which credentials to send:
     // - If we used DCR: Always send the dynamically registered client_id
