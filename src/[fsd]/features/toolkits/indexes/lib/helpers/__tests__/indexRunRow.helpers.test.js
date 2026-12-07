@@ -68,6 +68,18 @@ describe('buildRunHistoryRowDecorator — joined rows', () => {
     expect(decorated.run_status).toBe(status);
   });
 
+  it.each(['failed', 'blocked', 'skipped'])('preserves %s after a successful index', status => {
+    const decorated = decorate({ id: 7, run_status: status }, [[7, [run('completed', 200)]]]);
+
+    expect(decorated.run_status).toBe(status);
+  });
+
+  it('uses the partial index outcome when the conversation succeeded', () => {
+    const decorated = decorate({ id: 7, run_status: 'success' }, [[7, [run('partly_indexed', 200)]]]);
+
+    expect(decorated.run_status).toBe('partial');
+  });
+
   it("labels joined index runs independently of the conversation's first tool", () => {
     const decorated = decorate({ id: 7, operation_type: 'search_index' }, [[7, [run('completed', 200)]]]);
 

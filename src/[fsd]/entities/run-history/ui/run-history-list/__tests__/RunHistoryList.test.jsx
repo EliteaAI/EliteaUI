@@ -70,6 +70,34 @@ it('keeps the load-more trigger when a filtered page has no visible rows', () =>
   expect(screen.getByTestId('load-more')).toBeInTheDocument();
 });
 
+it('loads filtered pages only when requested, including when no rows match yet', () => {
+  const onLoadMore = vi.fn();
+  renderList({
+    conversations: [],
+    listCurrentSize: 20,
+    totalAvailableCount: 1000,
+    manualLoadMore: true,
+    onLoadMore,
+  });
+
+  expect(screen.queryByTestId('load-more')).not.toBeInTheDocument();
+  expect(onLoadMore).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+  expect(onLoadMore).toHaveBeenCalledTimes(1);
+});
+
+it('disables manual paging while a page is loading', () => {
+  renderList({
+    listCurrentSize: 20,
+    totalAvailableCount: 40,
+    manualLoadMore: true,
+    isLoadingMore: true,
+    onLoadMore: vi.fn(),
+  });
+
+  expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled();
+});
+
 describe('RunHistoryList event column title', () => {
   it('shows the given event column title', () => {
     render(

@@ -6,10 +6,14 @@ import {
   RUN_STATUS_STYLES,
   STATUS_FILTER_KEYS,
 } from '@/[fsd]/entities/run-history/lib/constants/runHistory.constants';
-import { INDEX_RUN_EVENTS } from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
+import {
+  INDEX_RUN_EVENTS,
+  resolveIndexRunEvent,
+} from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
 
 const PARAMS = { event: 'index_event', index: 'index', status: 'run_status' };
 const NO_QUERY_PARAMS = {};
+const NO_INDEX_RUNS = new Map();
 
 const STATUS_KEYS = STATUS_FILTER_KEYS.toolkit;
 // Index created and Search index are not produced by the index list yet
@@ -31,7 +35,11 @@ const readList = (searchParams, name) =>
 
 const toSet = key => new Set(key ? key.split(',') : []);
 
-export const useToolkitRunFilters = ({ indexNames = [], enabled = true } = {}) => {
+export const useToolkitRunFilters = ({
+  indexNames = [],
+  indexRunLookup = NO_INDEX_RUNS,
+  enabled = true,
+} = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Only drawn when the toolkit has more than one index
@@ -55,6 +63,14 @@ export const useToolkitRunFilters = ({ indexNames = [], enabled = true } = {}) =
   const eventSet = useMemo(() => toSet(eventKey), [eventKey]);
   const indexSet = useMemo(() => toSet(indexKey), [indexKey]);
   const statusSet = useMemo(() => toSet(statusKey), [statusKey]);
+
+  const skipConversations = useMemo(() => {
+    if (eventSet.size !== 1 || !eventSet.has(INDEX_RUN_EVENTS.scheduledReindex)) return false;
+    return !Array.from(indexRunLookup.values()).some(runs => {
+      const lastRun = runs[runs.length - 1];
+      return lastRun && resolveIndexRunEvent(lastRun.entry) === INDEX_RUN_EVENTS.scheduledReindex;
+    });
+  }, [eventSet, indexRunLookup]);
 
   const filterRow = useCallback(
     row =>
@@ -117,6 +133,7 @@ export const useToolkitRunFilters = ({ indexNames = [], enabled = true } = {}) =
     handlers,
     queryParams: NO_QUERY_PARAMS,
     filterRow,
+    skipConversations,
     hasFilters: Boolean(eventKey || indexKey || statusKey),
     onClear,
   };

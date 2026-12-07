@@ -49,6 +49,7 @@ const RunHistoryContainer = memo(props => {
     additionalRows = NO_ADDITIONAL_ROWS,
     decorateRow = null,
     filterRow = null,
+    manualLoadMore = false,
     eventColumnLabel,
     shareOpensHistoryTab = false,
     queryParams = NO_QUERY_PARAMS,
@@ -205,7 +206,8 @@ const RunHistoryContainer = memo(props => {
             isLoadingMore={isFetching && page > 0}
             listCurrentSize={allConversations.length}
             totalAvailableCount={data?.total || 0}
-            onLoadMore={handleLoadMore}
+            onLoadMore={skipConversations ? undefined : handleLoadMore}
+            manualLoadMore={manualLoadMore}
             resetPageDependencies={[projectId, entityId, entityProjectId]}
             handleHistoryItemSelect={handleHistoryItemSelect}
             source={source}

@@ -76,6 +76,7 @@ const ToolkitRunHistory = memo(() => {
 
   const filters = useToolkitRunFilters({
     indexNames: isMCP ? NO_INDEX_NAMES : indexNames,
+    indexRunLookup,
     enabled: !isMCP,
   });
   const mcpFilters = useMcpRunFilters();
@@ -156,8 +157,10 @@ const ToolkitRunHistory = memo(() => {
           additionalRowsLoading={isIndexRunsLoading}
           decorateRow={decorateRow}
           filterRow={isMCP ? undefined : filters.filterRow}
+          manualLoadMore={!isMCP && filters.hasFilters}
           extraColumns={extraColumns}
           queryParams={activeFilters.queryParams}
+          skipConversations={!isMCP && filters.skipConversations}
           onRowsChange={isMCP ? mcpFilters.handleRowsChange : undefined}
         />
       </UntrustedMarkdownBoundary>

@@ -12,6 +12,7 @@ import { useRunHistorySorting } from '@/[fsd]/entities/run-history/lib/hooks';
 import { RunHistoryListItem, RunHistorySortableHeader } from '@/[fsd]/entities/run-history/ui';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
 import { useGetWindowWidth } from '@/[fsd]/shared/lib/hooks';
+import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
 import { ContentContainer } from '@/pages/Common';
 
 const { ParticipantEntityTypes } = ParticipantEntityConstants;
@@ -36,6 +37,7 @@ const RunHistoryList = memo(props => {
     listCurrentSize = 0,
     totalAvailableCount = 0,
     onLoadMore,
+    manualLoadMore = false,
     resetPageDependencies,
     handleHistoryItemSelect,
     source,
@@ -160,15 +162,26 @@ const RunHistoryList = memo(props => {
               ))}
             </>
           )}
-          {!isLoading && onLoadMore && listCurrentSize < totalAvailableCount && (
-            <ListInfiniteMoreLoader
-              listCurrentSize={listCurrentSize}
-              totalAvailableCount={totalAvailableCount}
-              onLoadMore={onLoadMore}
-              isLoading={isLoadingMore}
-              resetPageDependencies={resetPageDependencies}
-            />
-          )}
+          {!isLoading &&
+            onLoadMore &&
+            listCurrentSize < totalAvailableCount &&
+            (manualLoadMore ? (
+              <BaseBtn
+                variant={BUTTON_VARIANTS.secondary}
+                onClick={onLoadMore}
+                disabled={isLoadingMore}
+              >
+                Load more
+              </BaseBtn>
+            ) : (
+              <ListInfiniteMoreLoader
+                listCurrentSize={listCurrentSize}
+                totalAvailableCount={totalAvailableCount}
+                onLoadMore={onLoadMore}
+                isLoading={isLoadingMore}
+                resetPageDependencies={resetPageDependencies}
+              />
+            ))}
         </Box>
       </Box>
     </ContentContainer>
