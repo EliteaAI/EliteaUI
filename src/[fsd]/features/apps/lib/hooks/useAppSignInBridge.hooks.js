@@ -67,7 +67,11 @@ export const useAppSignInBridge = iframeRef => {
             projectId,
             configType: CREDENTIAL_TYPE,
             // The server looks a uuid up in the page project unless the body names the project of a shared one
-            body: { ...found.data, configuration_uuid: found.uuid, configuration_project_id: found.project_id },
+            body: {
+              ...found.data,
+              configuration_uuid: found.uuid,
+              configuration_project_id: found.project_id,
+            },
           })
             .unwrap()
             .then(

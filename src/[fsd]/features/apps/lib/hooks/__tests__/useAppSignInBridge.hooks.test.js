@@ -221,7 +221,10 @@ describe('useAppSignInBridge', () => {
 
   it.each([
     ['succeeds', () => listOf({ success: true })],
-    ['answers 401 with no sign-in data', () => failWith({ status: 401, data: { requires_authorization: true } })],
+    [
+      'answers 401 with no sign-in data',
+      () => failWith({ status: 401, data: { requires_authorization: true } }),
+    ],
     ['answers 401 with no sign-in request', () => failWith({ status: 401, data: { auth_metadata: {} } })],
     ['fails with another error', () => failWith({ status: 400, data: { message: 'bad' } })],
   ])('answers not ok when the connection check %s', async (_name, check) => {
