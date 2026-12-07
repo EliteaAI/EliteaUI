@@ -21,6 +21,7 @@ import {
 import {
   AttachmentToolHelpers,
   PipelineToolUsageHelpers,
+  ToolPickerConstants,
   ToolPickerUI,
   usePipelineAttachments,
 } from '@/[fsd]/features/pipelines/tool-picker';
@@ -53,7 +54,8 @@ const ADVANCED_INPUT_KEYS = ['chat_history'];
 const LLMNode = memo(props => {
   const { id, data, selected } = props;
 
-  const { yamlJsonObject, setYamlJsonObject, isRunningPipeline, disabled } = useContext(FlowEditorContext);
+  const { yamlJsonObject, setYamlJsonObject, isRunningPipeline, disabled, draftAttachmentNames } =
+    useContext(FlowEditorContext);
   const { values } = useFormikContext();
   const { getToolkitNameFromSchema, getSelectedTools } = useGetToolkitNameFromSchema();
   const pipelineLLMConfig = useNodeAiAssistantConfig();
@@ -179,6 +181,16 @@ const LLMNode = memo(props => {
           );
           // A deleted toolkit or MCP drops out of the attachments while the node still names it
           if (!toolkitObj) {
+            // Still to be attached by Apply of an AI draft
+            if (
+              draftAttachmentNames?.has(
+                PipelineToolUsageHelpers.getToolRefKey(
+                  ToolPickerConstants.TOOL_REF_KINDS.toolkit,
+                  toolkitName,
+                ),
+              )
+            )
+              return null;
             return (
               <FlowEditorNodePanel.NodeNotFoundWarning
                 key={toolkitName}

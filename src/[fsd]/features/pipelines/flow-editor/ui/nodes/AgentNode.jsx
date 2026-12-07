@@ -15,7 +15,12 @@ import {
   FlowEditorSelect,
   FlowEditorSettings,
 } from '@/[fsd]/features/pipelines/flow-editor/ui';
-import { ToolPickerUI, usePipelineAttachments } from '@/[fsd]/features/pipelines/tool-picker';
+import {
+  PipelineToolUsageHelpers,
+  ToolPickerConstants,
+  ToolPickerUI,
+  usePipelineAttachments,
+} from '@/[fsd]/features/pipelines/tool-picker';
 import { FlowEditorContext } from '@/[fsd]/shared/lib/context';
 import { ToolTypes } from '@/pages/Applications/Components/Tools/consts';
 import { useEdges } from '@xyflow/react';
@@ -43,7 +48,8 @@ const AgentNode = memo(props => {
   const { id, data, selected, nodeType = FlowEditorConstants.PipelineNodeTypes.Agent } = props;
 
   const edges = useEdges();
-  const { yamlJsonObject, isRunningPipeline, setYamlJsonObject, disabled } = useContext(FlowEditorContext);
+  const { yamlJsonObject, isRunningPipeline, setYamlJsonObject, disabled, draftAttachmentNames } =
+    useContext(FlowEditorContext);
   const {
     values: { version_details },
   } = useFormikContext();
@@ -59,10 +65,16 @@ const AgentNode = memo(props => {
 
   const isOrphan = useMemo(() => {
     const boundTool = yamlNode?.tool;
-    if (!boundTool) return false; // nothing bound — not an orphan
+    if (
+      !boundTool ||
+      draftAttachmentNames?.has(
+        PipelineToolUsageHelpers.getToolRefKey(ToolPickerConstants.TOOL_REF_KINDS.application, boundTool),
+      )
+    )
+      return false; // nothing bound, or an AI draft attaches it on Apply
     const configuredTools = (version_details?.tools || []).filter(toolkitFilter);
     return configuredTools.length === 0 || !configuredTools.some(t => t.name === boundTool);
-  }, [yamlNode?.tool, version_details?.tools]);
+  }, [yamlNode?.tool, version_details?.tools, draftAttachmentNames]);
 
   const { onChangeMapping, requiredInputs, inputMappings, mappingInfo, defaultValues } =
     useFunctionInputMapping({ id });

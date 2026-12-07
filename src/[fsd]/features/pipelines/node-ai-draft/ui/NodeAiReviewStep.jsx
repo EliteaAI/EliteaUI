@@ -175,6 +175,7 @@ const NodeAiReviewStep = memo(props => {
           onChange={updateDraftNode}
           tools={sandboxTools}
           onToolsChange={onToolsChange}
+          attachments={attachments}
         />
       ) : (
         <Box>
