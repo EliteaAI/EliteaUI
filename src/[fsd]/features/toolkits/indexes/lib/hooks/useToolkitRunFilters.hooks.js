@@ -9,14 +9,11 @@ import {
 import { INDEX_RUN_EVENTS } from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
 
 const PARAMS = { event: 'index_event', index: 'index', status: 'run_status' };
-const RUN_OUTCOME_PARAM = 'run_outcome';
 const NO_QUERY_PARAMS = {};
 
 const STATUS_KEYS = STATUS_FILTER_KEYS.toolkit;
-// Statuses a tool-call run can have (sent as run_outcome)
-const CONVERSATION_OUTCOMES = ['running', 'success', 'failed'];
 // Index created and Search index are not produced by the index list yet
-const EVENT_LABELS = [INDEX_RUN_EVENTS.indexing, INDEX_RUN_EVENTS.reindex, INDEX_RUN_EVENTS.scheduledReindex];
+const EVENT_LABELS = [INDEX_RUN_EVENTS.indexing, INDEX_RUN_EVENTS.scheduledReindex];
 
 const EVENT_OPTIONS = EVENT_LABELS.map(label => ({ label, value: label }));
 const STATUS_OPTIONS = STATUS_KEYS.map(value => ({
@@ -55,29 +52,15 @@ export const useToolkitRunFilters = ({ indexNames = [], enabled = true } = {}) =
   const eventKey = eventValues.join(',');
   const indexKey = indexValues.join(',');
   const statusKey = statusValues.join(',');
-  const serverOutcomeKey = statusValues.filter(value => CONVERSATION_OUTCOMES.includes(value)).join(',');
-
   const eventSet = useMemo(() => toSet(eventKey), [eventKey]);
   const indexSet = useMemo(() => toSet(indexKey), [indexKey]);
   const statusSet = useMemo(() => toSet(statusKey), [statusKey]);
 
-  // Event or Index ticks, or an index-only status, leave out the tool-call rows
-  const showConversations = enabled && !eventKey && !indexKey && (!statusKey || Boolean(serverOutcomeKey));
-
-  const queryParams = useMemo(
-    () =>
-      showConversations && serverOutcomeKey ? { [RUN_OUTCOME_PARAM]: serverOutcomeKey } : NO_QUERY_PARAMS,
-    [showConversations, serverOutcomeKey],
-  );
-
-  const filterIndexRows = useCallback(
-    rows =>
-      rows.filter(
-        row =>
-          (!eventSet.size || eventSet.has(row.event_label)) &&
-          (!indexSet.size || indexSet.has(row.index_name)) &&
-          (!statusSet.size || statusSet.has(row.run_status)),
-      ),
+  const filterRow = useCallback(
+    row =>
+      (!eventSet.size || eventSet.has(row.event_sort ?? row.event_label)) &&
+      (!indexSet.size || indexSet.has(row.index_name)) &&
+      (!statusSet.size || statusSet.has(row.run_status)),
     [eventSet, indexSet, statusSet],
   );
 
@@ -132,9 +115,8 @@ export const useToolkitRunFilters = ({ indexNames = [], enabled = true } = {}) =
     values,
     options,
     handlers,
-    queryParams,
-    showConversations,
-    filterIndexRows,
+    queryParams: NO_QUERY_PARAMS,
+    filterRow,
     hasFilters: Boolean(eventKey || indexKey || statusKey),
     onClear,
   };

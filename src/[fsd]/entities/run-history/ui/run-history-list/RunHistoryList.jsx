@@ -160,7 +160,7 @@ const RunHistoryList = memo(props => {
               ))}
             </>
           )}
-          {conversations.length > 0 && onLoadMore && (
+          {!isLoading && onLoadMore && listCurrentSize < totalAvailableCount && (
             <ListInfiniteMoreLoader
               listCurrentSize={listCurrentSize}
               totalAvailableCount={totalAvailableCount}

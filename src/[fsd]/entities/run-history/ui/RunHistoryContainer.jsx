@@ -48,6 +48,7 @@ const RunHistoryContainer = memo(props => {
     onClose,
     additionalRows = NO_ADDITIONAL_ROWS,
     decorateRow = null,
+    filterRow = null,
     eventColumnLabel,
     shareOpensHistoryTab = false,
     queryParams = NO_QUERY_PARAMS,
@@ -78,8 +79,9 @@ const RunHistoryContainer = memo(props => {
       : decorateRow
         ? allConversations.map(decorateRow)
         : allConversations;
-    return [...conversationRows, ...additionalRows].sort(byNewestRunFirst);
-  }, [allConversations, additionalRows, decorateRow, skipConversations]);
+    const rows = [...conversationRows, ...additionalRows];
+    return (filterRow ? rows.filter(filterRow) : rows).sort(byNewestRunFirst);
+  }, [allConversations, additionalRows, decorateRow, filterRow, skipConversations]);
 
   // A link made before runs had their own page names the run in the list's address
   const sharedRunId = searchParams.get(SearchParams.HistoryRunId);

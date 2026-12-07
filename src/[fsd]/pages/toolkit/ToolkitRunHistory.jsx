@@ -78,8 +78,6 @@ const ToolkitRunHistory = memo(() => {
     indexNames: isMCP ? NO_INDEX_NAMES : indexNames,
     enabled: !isMCP,
   });
-  const filteredIndexRows = useMemo(() => filters.filterIndexRows(indexRunRows), [filters, indexRunRows]);
-
   const mcpFilters = useMcpRunFilters();
   const activeFilters = isMCP ? mcpFilters : filters;
 
@@ -154,12 +152,12 @@ const ToolkitRunHistory = memo(() => {
           entityId={entityId}
           source={isMCP ? ParticipantEntityTypes.MCP : ParticipantEntityTypes.Toolkit}
           versions={null}
-          additionalRows={isMCP ? NO_ADDITIONAL_ROWS : filteredIndexRows}
+          additionalRows={isMCP ? NO_ADDITIONAL_ROWS : indexRunRows}
           additionalRowsLoading={isIndexRunsLoading}
           decorateRow={decorateRow}
+          filterRow={isMCP ? undefined : filters.filterRow}
           extraColumns={extraColumns}
           queryParams={activeFilters.queryParams}
-          skipConversations={!isMCP && !filters.showConversations}
           onRowsChange={isMCP ? mcpFilters.handleRowsChange : undefined}
         />
       </UntrustedMarkdownBoundary>

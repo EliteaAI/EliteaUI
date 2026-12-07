@@ -20,7 +20,6 @@ describe('resolveIndexRunEvent', () => {
 
   it.each(['completed', 'partly_indexed', 'failed', 'cancelled'])('keeps the tool name for %s', state => {
     expect(resolveIndexRunEvent({ state })).toBe('Index data');
-    expect(resolveIndexRunEvent({ state, tool_name: 'index_documents' })).toBe('Index documents');
   });
 
   it('reads Index created for a created index, Indexing for a run in progress', () => {

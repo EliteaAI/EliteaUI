@@ -155,6 +155,20 @@ describe('RunHistoryContainer query params', () => {
     );
   });
 
+  describe('RunHistoryContainer row filtering', () => {
+    it('filters decorated conversations and additional rows together', () => {
+      renderContainer('', {
+        decorateRow: row => ({ ...row, run_status: row.id === 1234 ? 'partial' : 'success' }),
+        additionalRows: [{ id: 'index-run', run_status: 'partial' }],
+        filterRow: row => row.run_status === 'partial',
+      });
+
+      expect(screen.getByTestId('select-1234')).toBeInTheDocument();
+      expect(screen.getByTestId('select-index-run')).toBeInTheDocument();
+      expect(screen.queryByTestId('select-5678')).not.toBeInTheDocument();
+    });
+  });
+
   it('sends no extra params when none are given', () => {
     renderContainer('');
 

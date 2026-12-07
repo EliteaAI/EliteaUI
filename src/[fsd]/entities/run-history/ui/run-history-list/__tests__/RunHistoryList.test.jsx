@@ -29,7 +29,9 @@ vi.mock('@/[fsd]/entities/run-history/ui', async () => ({
 vi.mock('../RunHistoryRowActions', () => ({ default: () => null }));
 
 vi.mock('@/pages/Common', () => ({ ContentContainer: ({ children }) => <div>{children}</div> }));
-vi.mock('@/ComponentsLib/ListInfiniteMoreLoader', () => ({ default: () => null }));
+vi.mock('@/ComponentsLib/ListInfiniteMoreLoader', () => ({
+  default: () => <div data-testid="load-more" />,
+}));
 
 afterEach(cleanup);
 
@@ -61,6 +63,12 @@ const RUNS = [
   { id: 1, created_at: 1786693433, duration: 1, event_label: 'Schedule', event_sort: 'b' },
   { id: 2, created_at: 1786693434, duration: 2, event_label: 'Chat', event_sort: 'a' },
 ];
+
+it('keeps the load-more trigger when a filtered page has no visible rows', () => {
+  renderList({ conversations: [], listCurrentSize: 20, totalAvailableCount: 40, onLoadMore: vi.fn() });
+
+  expect(screen.getByTestId('load-more')).toBeInTheDocument();
+});
 
 describe('RunHistoryList event column title', () => {
   it('shows the given event column title', () => {

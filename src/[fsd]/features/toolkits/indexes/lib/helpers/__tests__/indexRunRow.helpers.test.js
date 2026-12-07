@@ -53,13 +53,33 @@ describe('buildRunHistoryRowDecorator — joined rows', () => {
     expect(decorated.event_tooltip).toBe('Index data (2 runs) — code');
   });
 
-  it('leaves the serialized row fields untouched', () => {
+  it("uses the joined run index rather than the conversation's original index", () => {
     const decorated = decorate({ id: 7, index_name: 'original', name: 'row name' }, [
       [7, [run('completed', 300, { indexName: 'code' })]],
     ]);
 
-    expect(decorated.index_name).toBe('original');
+    expect(decorated.index_name).toBe('code');
     expect(decorated.name).toBe('row name');
+  });
+
+  it.each(['running', 'waiting_for_approval'])('preserves %s over a previous index outcome', status => {
+    const decorated = decorate({ id: 7, run_status: status }, [[7, [run('failed', 200)]]]);
+
+    expect(decorated.run_status).toBe(status);
+  });
+
+  it("labels joined index runs independently of the conversation's first tool", () => {
+    const decorated = decorate({ id: 7, operation_type: 'search_index' }, [[7, [run('completed', 200)]]]);
+
+    expect(decorated.event_label).toBe('Index data');
+  });
+
+  it('uses the scheduled label from the joined entry', () => {
+    const decorated = decorate({ id: 7 }, [
+      [7, [{ ...run('failed', 200), entry: { state: 'failed', initiator: 'schedule' } }]],
+    ]);
+
+    expect(decorated.event_label).toBe('Scheduled reindex');
   });
 
   it('marks an abandoned run as stopped without putting its outcome in Event', () => {

@@ -1,5 +1,10 @@
-import { resolveIndexRunStatus } from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
+import {
+  resolveIndexRunEvent,
+  resolveIndexRunStatus,
+} from '@/[fsd]/features/toolkits/indexes/lib/helpers/indexRunHistoryRow.helpers';
 import { resolveToolEventLabel } from '@/[fsd]/features/toolkits/lib/helpers/toolEvent.helpers';
+
+const LIVE_STATUSES = new Set(['running', 'waiting_for_approval']);
 
 export const buildRunHistoryRowDecorator = ({ lookup, isLookupReady = true }) => {
   return row => {
@@ -7,12 +12,16 @@ export const buildRunHistoryRowDecorator = ({ lookup, isLookupReady = true }) =>
 
     if (runs?.length) {
       const lastRun = runs[runs.length - 1];
-      const label = resolveToolEventLabel(row.operation_type || 'index_data');
+      const label = resolveIndexRunEvent(lastRun.entry);
       const eventLabel = runs.length > 1 ? `${label} (${runs.length} runs)` : label;
+      const indexStatus = lastRun.abandoned
+        ? 'stopped'
+        : (resolveIndexRunStatus(lastRun.entry) ?? row.run_status);
 
       return {
         ...row,
-        run_status: lastRun.abandoned ? 'stopped' : (resolveIndexRunStatus(lastRun.entry) ?? row.run_status),
+        index_name: lastRun.indexName,
+        run_status: LIVE_STATUSES.has(row.run_status) ? row.run_status : indexStatus,
         event_label: eventLabel,
         event_sort: label,
         event_tooltip: `${eventLabel} — ${lastRun.indexName}`,

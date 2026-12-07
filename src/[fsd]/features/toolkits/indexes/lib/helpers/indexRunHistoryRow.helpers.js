@@ -1,5 +1,4 @@
 import { IndexRunInitiators, IndexStatuses } from '@/[fsd]/features/toolkits/indexes/lib/constants';
-import { resolveToolEventLabel } from '@/[fsd]/features/toolkits/lib/helpers/toolEvent.helpers';
 
 // Run History events of an index run; the per-index History page keeps its own labels
 export const INDEX_RUN_EVENTS = {
@@ -26,7 +25,7 @@ export const resolveIndexRunEvent = (entry, { isSearch = false } = {}) => {
     return INDEX_RUN_EVENTS.scheduledReindex;
   }
   if (entry.state === IndexStatuses.created) return INDEX_RUN_EVENTS.created;
-  return resolveToolEventLabel(entry.operation_type || entry.tool_name || 'index_data');
+  return INDEX_RUN_EVENTS.indexing;
 };
 
 export const resolveIndexRunStatus = entry => INDEX_RUN_STATUS_KEYS[entry.state] ?? null;
