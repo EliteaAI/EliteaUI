@@ -80,6 +80,7 @@ const renderModal = (
   formClientId,
   authServers = ['https://mcp.example.com'],
   protectedResource,
+  handlers,
 ) =>
   render(
     <ThemeProvider theme={theme}>
@@ -99,6 +100,7 @@ const renderModal = (
         toolkitId={1}
         onClose={vi.fn()}
         onCancel={vi.fn()}
+        {...handlers}
       />
     </ThemeProvider>,
   );
@@ -464,6 +466,26 @@ describe('McpAuthModal popup after a failed authorization (#6688)', () => {
     await authorizeAndFail(popup);
 
     expect(popup.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('McpAuthModal after a popup that cannot finish the sign-in', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['blocked', null, /Popup blocked\. Please allow popups/],
+    ['closed by the user', { closed: true, close: vi.fn() }, /Authorization window was closed/],
+  ])('stays open with its own message when the popup is %s', async (_label, popup, message) => {
+    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    startMcpAuthFlow.mockRejectedValue(new Error('Authorization window was closed'));
+    renderModal(findServerMetadata('Miro'), undefined, undefined, undefined, undefined, handlers);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    expect(handlers.onCancel).not.toHaveBeenCalled();
   });
 });
 
