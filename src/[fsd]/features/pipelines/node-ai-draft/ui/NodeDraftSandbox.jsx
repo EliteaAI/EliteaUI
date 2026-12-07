@@ -2,6 +2,7 @@ import { memo, useCallback, useContext, useMemo, useRef } from 'react';
 
 import { Formik, useFormikContext } from 'formik';
 
+import { PipelineToolUsageHelpers, ToolPickerConstants } from '@/[fsd]/features/pipelines/tool-picker';
 import { FlowEditorContext, NodeConfigPanelContext } from '@/[fsd]/shared/lib/context';
 import { ReactFlowProvider } from '@xyflow/react';
 
@@ -16,7 +17,16 @@ const PANEL_CONTEXT = { isEntrypoint: false, isLegacyLayout: false };
  * canvas writes are dropped, and attachment pickers write a nested Formik that is reported by `onToolsChange`.
  */
 const NodeDraftSandbox = memo(props => {
-  const { node, pipeline, NodeComponent, onChange, tools, onToolsChange, disabled = false } = props;
+  const {
+    node,
+    pipeline,
+    NodeComponent,
+    onChange,
+    tools,
+    onToolsChange,
+    attachments,
+    disabled = false,
+  } = props;
   const outer = useContext(FlowEditorContext);
   const { values: outerValues } = useFormikContext();
 
@@ -40,6 +50,22 @@ const NodeDraftSandbox = memo(props => {
     [node.id, onChange],
   );
 
+  // Keys (`kind:name`) of the draft's attachments, which join the pipeline only on Apply; until then they are not missing
+  const draftAttachmentNames = useMemo(
+    () =>
+      new Set(
+        (attachments || []).map(item =>
+          PipelineToolUsageHelpers.getToolRefKey(
+            item.entity_type === 'toolkit' || item.entity_type === 'mcp'
+              ? ToolPickerConstants.TOOL_REF_KINDS.toolkit
+              : ToolPickerConstants.TOOL_REF_KINDS.application,
+            item.name,
+          ),
+        ),
+      ),
+    [attachments],
+  );
+
   const contextValue = useMemo(
     () => ({
       ...outer,
@@ -54,8 +80,9 @@ const NodeDraftSandbox = memo(props => {
       handleDuplicateNode: undefined,
       isRunningPipeline: false,
       disabled,
+      draftAttachmentNames,
     }),
-    [outer, sandboxYaml, setYamlJsonObject, disabled],
+    [outer, sandboxYaml, setYamlJsonObject, disabled, draftAttachmentNames],
   );
 
   // A snapshot: picks inside the sandbox must not reach the pipeline's Formik until Apply. It starts from the
