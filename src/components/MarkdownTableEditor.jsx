@@ -9,7 +9,13 @@ import React, {
 } from 'react';
 
 import { Box, IconButton, Link, TextField, ThemeProvider, Typography, useTheme } from '@mui/material';
-import { DataGrid, GRID_CHECKBOX_SELECTION_COL_DEF, gridClasses, useGridApiContext } from '@mui/x-data-grid';
+import {
+  DataGrid,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
+  GridCellEditStopReasons,
+  gridClasses,
+  useGridApiContext,
+} from '@mui/x-data-grid';
 
 import { useDataGridTheme } from '@/[fsd]/shared/lib/hooks';
 import { downloadTableOptions, useDownloadTable } from '@/[fsd]/shared/lib/hooks/useDownloadTable.hooks';
@@ -136,12 +142,21 @@ const useInputFocus = () => {
 };
 
 function CellEditor(props) {
-  const { id, field, api, readOnly } = props;
+  const { id, field, api, readOnly, pendingCellEditRef } = props;
   const [value, setValue] = useState(props.value || '');
   const { inputRef } = useInputFocus();
 
+  // Keep the not-yet-committed value visible to the table editor, so it can be flushed when the editor closes
+  // without the cell ever losing focus.
+  const updateValue = newValue => {
+    setValue(newValue);
+    if (pendingCellEditRef) {
+      pendingCellEditRef.current = { id, field, value: newValue };
+    }
+  };
+
   const onChange = event => {
-    setValue(event.target.value);
+    updateValue(event.target.value);
     setTimeout(() => {
       api.setEditCellValue({
         id,
@@ -169,7 +184,7 @@ function CellEditor(props) {
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
       // Insert a newline at the caret position
-      setValue(value.slice(0, start) + '\n' + value.slice(end));
+      updateValue(value.slice(0, start) + '\n' + value.slice(end));
       // Move the caret to the position after the newline
       setTimeout(() => {
         textarea.setSelectionRange?.(start + 1, start + 1);
@@ -321,6 +336,8 @@ const MarkdownTableEditor = forwardRef(
     const [openWarningAlert, setOpenWarningAlert] = useState(false);
     const { headers, rows: initialRows } = parseMarkdownTable(initialMarkdown);
     const handleHeaderChangeRef = useRef();
+    // Value typed into a cell editor that has not been committed to `rows` yet (the cell is still being edited)
+    const pendingCellEditRef = useRef(null);
 
     const initialColumns = headers.map(header => ({
       field: header,
@@ -348,6 +365,7 @@ const MarkdownTableEditor = forwardRef(
     // Handle cell updates
     const handleProcessRowUpdate = useCallback(
       newRow => {
+        pendingCellEditRef.current = null;
         const updatedRows = rows.map(row => (row.id === newRow.id ? { ...row, ...newRow } : row));
         saveToHistory(updatedRows, columns);
         setRows(updatedRows);
@@ -583,7 +601,15 @@ const MarkdownTableEditor = forwardRef(
           setOpenWarningAlert(true);
         }
       },
-      getCode: () => convertToMarkdown(columns, rows),
+      // Includes a cell value that is still being edited, so closing the editor without blurring the cell
+      // does not lose it.
+      getCode: () => {
+        const pending = pendingCellEditRef.current;
+        const rowsWithPending = pending
+          ? rows.map(row => (row.id === pending.id ? { ...row, [pending.field]: pending.value } : row))
+          : rows;
+        return convertToMarkdown(columns, rowsWithPending);
+      },
     }));
 
     useEffect(() => {
@@ -635,6 +661,13 @@ const MarkdownTableEditor = forwardRef(
       }
     }, []);
 
+    const handleCellEditStop = useCallback(params => {
+      // A cancelled edit must not leak its typed value into the saved table
+      if (params.reason === GridCellEditStopReasons.escapeKeyDown) {
+        pendingCellEditRef.current = null;
+      }
+    }, []);
+
     useEffect(() => {
       onRowsColumnsSelected({
         hasSelectedRows: !!rowSelectionModel.length,
@@ -675,6 +708,7 @@ const MarkdownTableEditor = forwardRef(
                           {...params}
                           rows={rows}
                           readOnly={readOnly}
+                          pendingCellEditRef={pendingCellEditRef}
                         />
                       </ThemeProvider>
                     ),
@@ -719,6 +753,7 @@ const MarkdownTableEditor = forwardRef(
               columnVisibilityModel={columnVisibilityModel}
               onColumnVisibilityModelChange={onColumnVisibilityModelChange}
               onCellEditStart={handleCellEditStart} // Customize keyboard behavior
+              onCellEditStop={handleCellEditStop}
             />
           </ThemeProvider>
           <Box sx={styles.downloadButtonContainer}>

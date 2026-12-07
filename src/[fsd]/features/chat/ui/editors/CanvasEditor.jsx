@@ -168,6 +168,12 @@ const CanvasEditor = memo(
     const { leaveTheCanvasRoom } = useLeaveCanvasRoomSocket();
     const { sendChangeToRemote } = useCanvasEditSocket();
     const hasJoinedTheCanvas = useRef(false);
+    // Always holds the latest content, so the delayed leave-room emit never uses a stale closure value
+    const codeRef = useRef(code);
+
+    useEffect(() => {
+      codeRef.current = code;
+    }, [code]);
 
     const onCopy = useCallback(() => {
       handleCopy(editorRef.current?.getCode?.());
@@ -328,12 +334,11 @@ const CanvasEditor = memo(
         leaveTheCanvasRoom({
           canvas_uuid: selectedCodeBlockInfo?.canvasId,
           project_id: projectId,
-          canvas_content: code,
+          canvas_content: codeRef.current,
           code_language: selectedCodeBlockInfo?.language === 'markdownTable' ? 'markdown' : language,
         });
       }
     }, [
-      code,
       language,
       leaveTheCanvasRoom,
       projectId,
@@ -373,8 +378,22 @@ const CanvasEditor = memo(
           });
       }
 
+      // The table editor may still hold a cell value that was typed but not committed yet (the cell never lost
+      // focus), and its debounced change has not been reported. Flush it now, before the room is left, otherwise
+      // the leave event carries the old content and no content change is broadcast for the new one.
+      let finalCode = code;
+      if (!readOnly && selectedCodeBlockInfo?.language === 'markdownTable') {
+        const latestTableCode = editorRef.current?.getCode?.();
+        if (typeof latestTableCode === 'string' && latestTableCode !== code) {
+          finalCode = latestTableCode;
+          codeRef.current = latestTableCode;
+          setCode(latestTableCode);
+          sendChangeToRemote(selectedCodeBlockInfo?.canvasId, latestTableCode);
+        }
+      }
+
       hasJoinedTheCanvas.current = false;
-      onCloseCanvasEditor(canUndo, code, language);
+      onCloseCanvasEditor(canUndo || finalCode !== code, finalCode, language);
       setCanUndo(false);
       setCanRedo(false);
       stopListenCanvasSyncEvent();
