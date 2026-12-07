@@ -20,6 +20,7 @@ import {
 import {
   AttachmentToolHelpers,
   PipelineToolUsageHelpers,
+  ToolPickerConstants,
   ToolPickerUI,
   usePipelineAttachments,
 } from '@/[fsd]/features/pipelines/tool-picker';
@@ -60,7 +61,8 @@ const BaseToolNode = memo(props => {
   // policy — testid scope is load-bearing).
   const testIdPrefix = TEST_ID_PREFIX_BY_NODE_TYPE[nodeType];
 
-  const { isRunningPipeline, yamlJsonObject, setYamlJsonObject, disabled } = useContext(FlowEditorContext);
+  const { isRunningPipeline, yamlJsonObject, setYamlJsonObject, disabled, draftAttachmentNames } =
+    useContext(FlowEditorContext);
   const yamlNode = useMemo(
     () => yamlJsonObject.nodes?.find(node => node.id === id),
     [id, yamlJsonObject.nodes],
@@ -94,8 +96,14 @@ const BaseToolNode = memo(props => {
     () =>
       usesProjectPicker &&
       Boolean(yamlNode?.toolkit_name) &&
+      !draftAttachmentNames?.has(
+        PipelineToolUsageHelpers.getToolRefKey(
+          ToolPickerConstants.TOOL_REF_KINDS.toolkit,
+          yamlNode.toolkit_name,
+        ),
+      ) &&
       !PipelineToolUsageHelpers.findAttachedToolkit(tools, yamlNode.toolkit_name, getToolkitNameFromSchema),
-    [getToolkitNameFromSchema, tools, usesProjectPicker, yamlNode?.toolkit_name],
+    [draftAttachmentNames, getToolkitNameFromSchema, tools, usesProjectPicker, yamlNode?.toolkit_name],
   );
 
   // Attaching may wait for the toolkit details, so the YAML write must use the YAML as it is by then
