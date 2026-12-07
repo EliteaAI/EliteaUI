@@ -43,7 +43,7 @@ const RunStatusCell = memo(props => {
       title={reason}
       describeChild
       placement="top"
-      slotProps={{ tooltip: { onClick: stopPropagation } }}
+      slotProps={{ popper: { onClick: stopPropagation } }}
     >
       {content}
     </Tooltip>
