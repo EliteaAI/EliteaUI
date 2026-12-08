@@ -81,11 +81,11 @@ const renderModal = (
   authServers = ['https://mcp.example.com'],
   protectedResource,
   handlers,
-) =>
-  render(
+) => {
+  const modal = open => (
     <ThemeProvider theme={theme}>
       <McpAuthModal
-        open
+        open={open}
         serverUrl="https://mcp.example.com"
         tokenStorageKey="cred-1:https://mcp.example.com"
         mcpAuthMetadata={{
@@ -102,8 +102,11 @@ const renderModal = (
         onCancel={vi.fn()}
         {...handlers}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+  const view = render(modal(true));
+  return { setOpen: open => view.rerender(modal(open)) };
+};
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
@@ -490,7 +493,7 @@ describe('McpAuthModal after a popup that cannot finish the sign-in', () => {
 });
 
 describe('McpAuthModal after the user closes the sign-in window', () => {
-  const NOTICE = 'The sign-in window was closed. Click Authorize to try again, or Cancel.';
+  const HINT = 'If you closed the sign-in window, click Cancel and try again.';
   let isClosed;
   let attempts;
   const popup = {
@@ -527,22 +530,54 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     return advance(1000);
   };
 
-  it('shows a notice and enables Authorize, and a late result of the same flow still succeeds', async () => {
-    const onClose = vi.fn();
-    openModal({ onClose });
+  const authorizeAndClose = async handlers => {
+    const view = openModal(handlers);
     await click(authorizeButton());
-
     await closeThePopup();
+    return view;
+  };
 
-    expect(screen.queryByText(NOTICE)).toBeInTheDocument();
-    expect(authorizeButton()).toBeEnabled();
+  it('shows only a hint and keeps waiting, with Cancel enabled and no error', async () => {
+    await authorizeAndClose();
+
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(screen.queryByText(/The sign-in window was closed/)).not.toBeInTheDocument();
+  });
+
+  it('drops the hint and succeeds on a late success of the same flow', async () => {
+    const onClose = vi.fn();
+    await authorizeAndClose({ onClose });
+    expect(screen.getByText(HINT)).toBeInTheDocument();
 
     await act(async () => attempts[0].resolve({}));
 
     expect(screen.getByText(/Authorization successful/)).toBeInTheDocument();
-    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
     await advance(1500);
     expect(onClose).toHaveBeenCalledWith(true);
+  });
+
+  it('drops the hint and enables Authorize on a late error of the same flow', async () => {
+    await authorizeAndClose();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    await act(async () => attempts[0].reject(new Error('denied')));
+
+    expect(screen.getByText('denied')).toBeInTheDocument();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(authorizeButton()).toBeEnabled();
+  });
+
+  it('drops the hint when the dialog opens again', async () => {
+    const { setOpen } = await authorizeAndClose();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    setOpen(false);
+    setOpen(true);
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -550,10 +585,11 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     ['resolve', {}, 1],
   ])('keeps the second attempt running after a late %s of the first', async (outcome, value, saved) => {
     const onSaved = vi.fn();
-    openModal({ onSaved, saveLogin: { configurationUuid: 'u1' } });
-    await click(authorizeButton());
-    await closeThePopup();
-    expect(authorizeButton()).toBeInTheDocument();
+    const { setOpen } = await authorizeAndClose({ onSaved, saveLogin: { configurationUuid: 'u1' } });
+    await click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    setOpen(false);
+    setOpen(true);
     isClosed.mockReturnValue(false);
     await click(authorizeButton());
 
@@ -564,17 +600,17 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     // A login that the first attempt saved is still reported to the page
     expect(onSaved).toHaveBeenCalledTimes(saved);
     await closeThePopup();
-    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
   });
 
-  it('shows no notice when the popup closes after it returned the code', async () => {
+  it('shows no hint when the popup closes after it returned the code', async () => {
     openModal();
     await click(authorizeButton());
     await act(async () => startMcpAuthFlow.mock.lastCall[0].onAuthCode?.());
 
     await closeThePopup();
 
-    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
   });
 

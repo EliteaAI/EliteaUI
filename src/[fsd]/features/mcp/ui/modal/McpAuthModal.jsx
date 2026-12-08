@@ -25,7 +25,7 @@ import OAuthFormFields from './OAuthFormFields';
 const { MCP_OAUTH_FLOWS, MCP_OAUTH_ERRORS } = McpAuthFlowConstants;
 
 const PRE_REGISTERED_APPLICATION_NOTICE = 'This server requires a pre-registered OAuth application.';
-const POPUP_CLOSED_NOTICE = 'The sign-in window was closed. Click Authorize to try again, or Cancel.';
+const POPUP_CLOSED_HINT = 'If you closed the sign-in window, click Cancel and try again.';
 
 // Microsoft credentials sign in with the user's own Entra app; none of them is an MCP server (#7496)
 const MICROSOFT_CREDENTIAL_LABELS = {
@@ -114,6 +114,7 @@ const McpAuthModal = memo(props => {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState(false);
+  const [popupClosedHint, setPopupClosedHint] = useState(false);
   const [saveCredentials, setSaveCredentials] = useState(false);
   const authWindowRef = useRef(null);
   const attemptRef = useRef(0);
@@ -147,6 +148,7 @@ const McpAuthModal = memo(props => {
       setScope(convertScopes(resourceScopes) || convertScopes(scopes));
       setAuthError('');
       setAuthSuccess(false);
+      setPopupClosedHint(false);
     }
   }, [open, storageKey, isPrebuildMcp, toolkitType, scopes, resourceScopes]);
 
@@ -275,6 +277,7 @@ const McpAuthModal = memo(props => {
     setAuthLoading(false);
     setAuthError('');
     setAuthSuccess(false);
+    setPopupClosedHint(false);
     onCancel?.();
   }, [onCancel, onClose]);
 
@@ -294,13 +297,14 @@ const McpAuthModal = memo(props => {
     setAuthLoading(true);
     setAuthError('');
     setAuthSuccess(false);
-    // A closed popup frees the button but the flow keeps waiting, so a newer attempt can overtake it
+    setPopupClosedHint(false);
+    // A cancelled flow keeps waiting, so its late result must not reach a newer attempt
     const attempt = ++attemptRef.current;
     stopPopupWatchRef.current?.();
-    const stopPopupWatch = McpAuthWindowHelpers.watchAuthPopupClosed(authWindow, () => {
-      setAuthLoading(false);
-      setAuthError(POPUP_CLOSED_NOTICE);
-    });
+    // The popup can read closed while the sign-in page is still open, so this only adds a hint
+    const stopPopupWatch = McpAuthWindowHelpers.watchAuthPopupClosed(authWindow, () =>
+      setPopupClosedHint(true),
+    );
     stopPopupWatchRef.current = stopPopupWatch;
     try {
       await McpAuthFlowHelpers.startMcpAuthFlow({
@@ -355,6 +359,7 @@ const McpAuthModal = memo(props => {
       stopPopupWatch();
       authWindowRef.current = null;
       setAuthError('');
+      setPopupClosedHint(false);
       setAuthSuccess(true);
       successTimerRef.current = setTimeout(() => {
         successTimerRef.current = null;
@@ -363,6 +368,7 @@ const McpAuthModal = memo(props => {
     } catch (error) {
       if (attempt !== attemptRef.current) return;
       stopPopupWatch();
+      setPopupClosedHint(false);
       setAuthError(error.message || 'Authorization failed');
       McpAuthWindowHelpers.closeUnusedAuthPopup(authWindowRef.current);
       authWindowRef.current = null;
@@ -506,6 +512,15 @@ const McpAuthModal = memo(props => {
             data-testid="mcp-auth-metadata-unavailable"
           >
             {MCP_OAUTH_ERRORS.AUTH_SERVER_METADATA_UNAVAILABLE}
+          </Typography>
+        )}
+        {popupClosedHint && (
+          <Typography
+            component={'div'}
+            variant="bodyMedium"
+            color="text.secondary"
+          >
+            {POPUP_CLOSED_HINT}
           </Typography>
         )}
         {authError && (
