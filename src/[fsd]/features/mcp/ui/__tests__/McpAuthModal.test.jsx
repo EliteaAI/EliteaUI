@@ -660,6 +660,19 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it('an unmount while the sign-in runs calls nothing after a late success', async () => {
+    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
+    openModal(handlers);
+    await click(authorizeButton());
+
+    cleanup();
+    await act(async () => attempts[0].resolve({}));
+    await advance(1500);
+
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
+
   it('treats a close after the success was reported as a cancel', async () => {
     const { onClose, onCancel } = await reachSuccessText();
     await advance(1500);

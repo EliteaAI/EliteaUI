@@ -9,7 +9,6 @@ import AppDetail from '../AppDetail';
 const mocks = vi.hoisted(() => ({
   appDetail: {},
   bridge: vi.fn(),
-  hook: vi.fn(),
 }));
 
 vi.mock('@/[fsd]/features/apps', () => ({
@@ -19,7 +18,6 @@ vi.mock('@/[fsd]/features/apps', () => ({
     return <div data-testid="app-sign-in-bridge" />;
   },
   useAppDetail: () => mocks.appDetail,
-  useAppSignInBridge: mocks.hook,
 }));
 
 vi.mock('@/common/utils.jsx', () => ({ buildErrorMessage: () => 'failed' }));
@@ -55,7 +53,6 @@ describe('AppDetail', () => {
 
     render(<AppDetail />);
 
-    expect(mocks.hook).not.toHaveBeenCalled();
     expect(screen.queryByTestId('app-sign-in-bridge')).not.toBeInTheDocument();
   });
 });

@@ -123,6 +123,8 @@ const McpAuthModal = memo(props => {
 
   useEffect(
     () => () => {
+      // A flow that still waits must not start the success timer after the dialog is gone
+      attemptRef.current += 1;
       stopPopupWatchRef.current?.();
       clearTimeout(successTimerRef.current);
     },
@@ -519,6 +521,7 @@ const McpAuthModal = memo(props => {
             component={'div'}
             variant="bodyMedium"
             color="text.secondary"
+            sx={styles.hintText}
           >
             {POPUP_CLOSED_HINT}
           </Typography>
@@ -626,6 +629,9 @@ const getModalStyles = () => ({
     color: palette.status.published,
     marginTop: '1rem',
   }),
+  hintText: {
+    marginTop: '1rem',
+  },
   link: {
     textDecoration: 'underline',
     '&:hover': {
