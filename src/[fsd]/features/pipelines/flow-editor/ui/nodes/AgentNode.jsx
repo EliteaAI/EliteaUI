@@ -177,6 +177,20 @@ const AgentNode = memo(props => {
               data-testid={`${AGENT_NODE_TESTID_PREFIX}-not-found`}
             />
           )}
+          <FlowEditorSelect.InputSelect
+            id={id}
+            label={'Input'}
+            inputFieldName={'input'}
+            disabled={isRunningPipeline || disabled}
+            dataTestId={`${AGENT_NODE_TESTID_PREFIX}-input-select`}
+          />
+          <FlowEditorSelect.OutputSelect
+            id={id}
+            label="Output"
+            outputFieldName="output"
+            disabled={isRunningPipeline || disabled}
+            dataTestId={`${AGENT_NODE_TESTID_PREFIX}-output-select`}
+          />
           <ToolPickerUI.ProjectAgentPicker
             tooltip={getAgentFieldInfo(NODE_FIELD_KEYS.agent)}
             value={yamlNode?.tool}
@@ -201,20 +215,6 @@ const AgentNode = memo(props => {
           )}
         </FlowEditorNodePanel.NodeConfigSection>
         <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
-          <FlowEditorSelect.InputSelect
-            id={id}
-            label={'Input'}
-            inputFieldName={'input'}
-            disabled={isRunningPipeline || disabled}
-            dataTestId={`${AGENT_NODE_TESTID_PREFIX}-input-select`}
-          />
-          <FlowEditorSelect.OutputSelect
-            id={id}
-            label="Output"
-            outputFieldName="output"
-            disabled={isRunningPipeline || disabled}
-            dataTestId={`${AGENT_NODE_TESTID_PREFIX}-output-select`}
-          />
           {!isOrphan && (
             <FlowEditorSettings.InputMappingFields
               keys={advancedMappingKeys}

@@ -4,7 +4,6 @@ import { AIAssistantInput } from '@/[fsd]/features/pipelines/ai-assistant/ui';
 import {
   FlowEditorConstants,
   NodeFieldInfoConstants,
-  NodePanelConstants,
 } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { FlowEditorHelpers, NodeFieldInfoHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { useNodeAiAssistantConfig, useNodeOptions } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
@@ -156,6 +155,13 @@ const RouterNode = memo(props => {
         }}
       >
         <FlowEditorNodePanel.NodeConfigSection>
+          <FlowEditorSelect.InputSelect
+            id={id}
+            label="Input"
+            inputFieldName="input"
+            disabled={isRunningPipeline || disabled}
+            dataTestId="pipeline-router-node-input-select"
+          />
           <AIAssistantInput
             disabled={isRunningPipeline || disabled}
             autoComplete="off"
@@ -208,15 +214,6 @@ const RouterNode = memo(props => {
             showBorder
             className="nopan nodrag"
             data-testid="pipeline-router-node-default-output-select"
-          />
-        </FlowEditorNodePanel.NodeConfigSection>
-        <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
-          <FlowEditorSelect.InputSelect
-            id={id}
-            label="Input"
-            inputFieldName="input"
-            disabled={isRunningPipeline || disabled}
-            dataTestId="pipeline-router-node-input-select"
           />
         </FlowEditorNodePanel.NodeConfigSection>
       </FlowEditorNodes.NodeCard>

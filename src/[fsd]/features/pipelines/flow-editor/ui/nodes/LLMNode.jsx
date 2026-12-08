@@ -161,6 +161,35 @@ const LLMNode = memo(props => {
       }}
     >
       <FlowEditorNodePanel.NodeConfigSection>
+        <FlowEditorSelect.InputSelect
+          id={id}
+          label="Input"
+          disabled={isRunningPipeline || disabled}
+          inputFieldName="input"
+          dataTestId="pipeline-llm-node-input-select"
+        />
+        <FlowEditorSelect.OutputSelect
+          id={id}
+          label="Output"
+          outputFieldName="output"
+          disabled={isRunningPipeline || disabled}
+          dataTestId="pipeline-llm-node-output-select"
+        />
+        <FlowEditorSettings.SimpleLLMInputs
+          keys={BASIC_INPUT_KEYS}
+          inputMappings={inputMappings}
+          values={yamlNode?.input_mapping || {}}
+          onChangeMapping={onChangeMapping}
+          defaultValues={defaultValues}
+          disabled={isRunningPipeline || disabled}
+          nodeType={FlowEditorConstants.PipelineNodeTypes.LLM}
+          enableAIAssistant
+          modelConfig={pipelineLLMConfig}
+          gap="1rem"
+          testIdsByKey={LLM_NODE_INPUT_TEST_IDS}
+        />
+      </FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
         <ToolPickerUI.ProjectToolkitsMultiPicker
           tooltip={NodeFieldInfoHelpers.getNodeFieldInfo(
             FlowEditorConstants.PipelineNodeTypes.LLM,
@@ -218,35 +247,6 @@ const LLMNode = memo(props => {
             />
           );
         })}
-        <FlowEditorSettings.SimpleLLMInputs
-          keys={BASIC_INPUT_KEYS}
-          inputMappings={inputMappings}
-          values={yamlNode?.input_mapping || {}}
-          onChangeMapping={onChangeMapping}
-          defaultValues={defaultValues}
-          disabled={isRunningPipeline || disabled}
-          nodeType={FlowEditorConstants.PipelineNodeTypes.LLM}
-          enableAIAssistant
-          modelConfig={pipelineLLMConfig}
-          gap="1rem"
-          testIdsByKey={LLM_NODE_INPUT_TEST_IDS}
-        />
-      </FlowEditorNodePanel.NodeConfigSection>
-      <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
-        <FlowEditorSelect.InputSelect
-          id={id}
-          label="Input"
-          disabled={isRunningPipeline || disabled}
-          inputFieldName="input"
-          dataTestId="pipeline-llm-node-input-select"
-        />
-        <FlowEditorSelect.OutputSelect
-          id={id}
-          label="Output"
-          outputFieldName="output"
-          disabled={isRunningPipeline || disabled}
-          dataTestId="pipeline-llm-node-output-select"
-        />
         <FlowEditorSettings.SimpleLLMInputs
           keys={ADVANCED_INPUT_KEYS}
           inputMappings={inputMappings}

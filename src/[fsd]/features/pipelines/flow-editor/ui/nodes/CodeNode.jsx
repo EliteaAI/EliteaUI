@@ -1,9 +1,6 @@
 import { memo, useContext, useMemo } from 'react';
 
-import {
-  FlowEditorConstants,
-  NodePanelConstants,
-} from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
+import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { useNodeAiAssistantConfig } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
 import {
   FlowEditorNodePanel,
@@ -85,19 +82,6 @@ const CodeNode = memo(props => {
       }}
     >
       <FlowEditorNodePanel.NodeConfigSection>
-        <FlowEditorSettings.SimpleLLMInputs
-          enableAIAssistant
-          inputMappings={inputMappings}
-          values={codeValues}
-          onChangeMapping={onChangeMapping}
-          defaultValues={defaultValues}
-          disabled={isRunningPipeline || disabled}
-          modelConfig={pipelineLLMConfig}
-          testIdsByKey={CODE_NODE_INPUT_TEST_IDS}
-          nodeType={FlowEditorConstants.PipelineNodeTypes.Code}
-        />
-      </FlowEditorNodePanel.NodeConfigSection>
-      <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
         <FlowEditorSelect.InputSelect
           id={id}
           label="Input"
@@ -111,6 +95,17 @@ const CodeNode = memo(props => {
           outputFieldName="output"
           disabled={isRunningPipeline || disabled}
           dataTestId="pipeline-code-node-output-select"
+        />
+        <FlowEditorSettings.SimpleLLMInputs
+          enableAIAssistant
+          inputMappings={inputMappings}
+          values={codeValues}
+          onChangeMapping={onChangeMapping}
+          defaultValues={defaultValues}
+          disabled={isRunningPipeline || disabled}
+          modelConfig={pipelineLLMConfig}
+          testIdsByKey={CODE_NODE_INPUT_TEST_IDS}
+          nodeType={FlowEditorConstants.PipelineNodeTypes.Code}
         />
         <FlowEditorSettings.CommonNodeSettings
           id={id}

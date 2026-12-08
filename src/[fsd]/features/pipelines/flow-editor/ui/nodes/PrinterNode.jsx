@@ -7,11 +7,7 @@ import {
 } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { FlowEditorHelpers, NodeFieldInfoHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { useNodeAiAssistantConfig } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
-import {
-  FlowEditorNodePanel,
-  FlowEditorNodes,
-  FlowEditorSettings,
-} from '@/[fsd]/features/pipelines/flow-editor/ui';
+import { FlowEditorNodes, FlowEditorSettings } from '@/[fsd]/features/pipelines/flow-editor/ui';
 import { FlowEditorContext } from '@/[fsd]/shared/lib/context';
 import usePrinterInputMapping from '@/hooks/pipeline/usePrinterInputMapping';
 import { useEdges } from '@xyflow/react';
@@ -98,49 +94,47 @@ const PrinterNode = memo(props => {
         );
       }}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
-        <FlowEditorSettings.SimpleLLMInputs
-          inputMappings={inputMappings}
-          values={yamlNode?.input_mapping || {}}
-          onChangeMapping={onChangeMapping}
-          defaultValues={defaultValues}
-          disabled={isRunningPipeline || disabled}
-          enableAIAssistant={true}
-          modelConfig={pipelineLLMConfig}
-          testIdsByKey={PRINTER_NODE_INPUT_TEST_IDS}
-          nodeType={FlowEditorConstants.PipelineNodeTypes.Printer}
-        />
-        <AIAssistantInput
-          multiline
-          fullWidth
-          disabled={isRunningPipeline || disabled}
-          autoComplete="off"
-          showexpandicon="true"
-          collapseContent
-          showCopyAction={true}
-          showExpandAction={false}
-          variant="standard"
-          name="final_message"
-          label="Final message"
-          tooltipDescription={NodeFieldInfoHelpers.getNodeFieldInfo(
-            FlowEditorConstants.PipelineNodeTypes.Printer,
-            NodeFieldInfoConstants.NODE_FIELD_KEYS.finalMessage,
-          )}
-          tooltipPinnable
-          placeholder=""
-          value={finalMessageValue}
-          onInput={handleFinalMessageChange}
-          hasActionsToolBar
-          fieldName="Final Message"
-          language="text"
-          containerProps={{
-            marginBottom: '0rem !important',
-            className: 'nowheel',
-          }}
-          modelConfig={pipelineLLMConfig}
-          inputProps={{ 'data-testid': 'pipeline-printer-node-final-message-input' }}
-        />
-      </FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorSettings.SimpleLLMInputs
+        inputMappings={inputMappings}
+        values={yamlNode?.input_mapping || {}}
+        onChangeMapping={onChangeMapping}
+        defaultValues={defaultValues}
+        disabled={isRunningPipeline || disabled}
+        enableAIAssistant={true}
+        modelConfig={pipelineLLMConfig}
+        testIdsByKey={PRINTER_NODE_INPUT_TEST_IDS}
+        nodeType={FlowEditorConstants.PipelineNodeTypes.Printer}
+      />
+      <AIAssistantInput
+        multiline
+        fullWidth
+        disabled={isRunningPipeline || disabled}
+        autoComplete="off"
+        showexpandicon="true"
+        collapseContent
+        showCopyAction={true}
+        showExpandAction={false}
+        variant="standard"
+        name="final_message"
+        label="Final message"
+        tooltipDescription={NodeFieldInfoHelpers.getNodeFieldInfo(
+          FlowEditorConstants.PipelineNodeTypes.Printer,
+          NodeFieldInfoConstants.NODE_FIELD_KEYS.finalMessage,
+        )}
+        tooltipPinnable
+        placeholder=""
+        value={finalMessageValue}
+        onInput={handleFinalMessageChange}
+        hasActionsToolBar
+        fieldName="Final Message"
+        language="text"
+        containerProps={{
+          marginBottom: '0rem !important',
+          className: 'nowheel',
+        }}
+        modelConfig={pipelineLLMConfig}
+        inputProps={{ 'data-testid': 'pipeline-printer-node-final-message-input' }}
+      />
     </FlowEditorNodes.NodeCard>
   );
 });
