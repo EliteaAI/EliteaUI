@@ -646,6 +646,8 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
 
     expect(onClose.mock.calls).toEqual([[true]]);
     await advance(1500);
+    // A parent can remove the dialog in answer to the report
+    cleanup();
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
   });

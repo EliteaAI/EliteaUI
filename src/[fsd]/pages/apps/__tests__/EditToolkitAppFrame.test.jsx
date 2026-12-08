@@ -52,8 +52,9 @@ vi.mock('@/[fsd]/shared/lib/hooks', async importOriginal => ({
 
 vi.mock('@/hooks/useNavBlocker', () => ({ default: () => ({ setBlockNav: vi.fn() }) }));
 
-// The header and the dialogs need the app store and theme; the page and its sign-in bridge stay real
+// The header, tabs and dialogs need the app store and theme; the page and its sign-in bridge stay real
 vi.mock('@/[fsd]/features/apps/ui/AppDetailHeader', () => ({ default: () => null }));
+vi.mock('@/components/StyledTabs.jsx', () => ({ default: () => <div data-testid="toolkit-tabs" /> }));
 vi.mock('@/components/ConfirmRedirectModal', () => ({
   default: () => <div data-testid="redirect-modal" />,
 }));
@@ -63,17 +64,22 @@ vi.mock('@/[fsd]/features/mcp/ui/modal/McpAuthModal', () => ({
 
 const answerOf = value => ({ unwrap: () => Promise.resolve(value) });
 
-const renderToolkitPage = () =>
+const APP_PAGE = { url: '/apps/all/7', path: '/apps/:tab/:appId', element: <EditToolkit /> };
+
+const renderToolkitPage = (page = APP_PAGE) =>
   render(
-    <MemoryRouter initialEntries={['/apps/all/7']}>
+    <MemoryRouter initialEntries={[page.url]}>
       <Routes>
         <Route
-          path="/apps/:tab/:appId"
-          element={<EditToolkit />}
+          path={page.path}
+          element={page.element}
         />
       </Routes>
     </MemoryRouter>,
   );
+
+const messageListenersOf = addEventListener =>
+  addEventListener.mock.calls.filter(([type]) => type === 'message');
 
 const requestSignInFromTheAppFrame = async () => {
   renderToolkitPage();
@@ -102,7 +108,22 @@ describe('the app frame of the toolkit page', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
     mocks.toolkit = mocks.toolkitOfType('iframe');
+  });
+
+  it.each([
+    ['a toolkit page', APP_PAGE],
+    ['an MCP page', { url: '/mcps/all/7', path: '/mcps/:tab/:mcpId', element: <EditToolkit isMCP /> }],
+  ])('listens to no messages and starts no sign-in on %s', (_name, page) => {
+    mocks.toolkit = { id: 7, name: 'Demo toolkit', type: 'github', meta: {} };
+    const addEventListener = vi.spyOn(window, 'addEventListener');
+
+    renderToolkitPage(page);
+
+    expect(screen.getByTestId('toolkit-tabs')).toBeInTheDocument();
+    expect(messageListenersOf(addEventListener)).toEqual([]);
+    expect(mocks.useLazyConfigurations).not.toHaveBeenCalled();
   });
 
   it('runs no sign-in bridge on a page with no app frame', () => {
@@ -116,9 +137,11 @@ describe('the app frame of the toolkit page', () => {
 
   it('answers a sign-in request that comes from its frame', async () => {
     mocks.getConfigurations.mockReturnValue(answerOf({ items: [] }));
+    const addEventListener = vi.spyOn(window, 'addEventListener');
 
     const postMessage = await requestSignInFromTheAppFrame();
 
+    expect(messageListenersOf(addEventListener)).not.toEqual([]);
     expect(postMessage).toHaveBeenCalledWith(
       { type: 'elitea-app:sign-in-accepted', requestId: 'r1' },
       window.location.origin,
