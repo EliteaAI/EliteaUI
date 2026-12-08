@@ -226,6 +226,7 @@ export const BREADCRUMB_REGISTRY = {
   },
 
   [RouteDefinitions.Schedules]: { label: PathSessionMap[RouteDefinitions.Schedules] },
+  [RouteDefinitions.Monitoring]: { label: PathSessionMap[RouteDefinitions.Monitoring] },
   [RouteDefinitions.CreateSchedule]: { parent: RouteDefinitions.Schedules, label: 'New schedule' },
   [RouteDefinitions.ScheduleDetail]: {
     parent: RouteDefinitions.Schedules,

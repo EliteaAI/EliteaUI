@@ -54,6 +54,8 @@ export const useBrowserPageTitle = () => {
         return `MCPs: ${params.tab} - ${projectName}`;
       }
       return `MCPs - ${projectName}`;
+    } else if (location.pathname.startsWith('/monitoring')) {
+      return `Monitoring - ${projectName}`;
     } else if (location.pathname.startsWith('/credentials')) {
       if (params.credential_uid) {
         return `Credential: ${name || params.credential_uid} - ${projectName}`;

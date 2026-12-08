@@ -28,6 +28,7 @@ const ALL_PERMISSIONS = [
   PERMISSIONS.pipelines.list,
   PERMISSIONS.toolkits.list,
   PERMISSIONS.skills.publish,
+  PERMISSIONS.monitoring.read,
 ];
 
 const sectionValues = ({
@@ -43,7 +44,7 @@ const sectionValues = ({
 describe('useExploreSections', () => {
   afterEach(cleanup);
 
-  it('lists every section in order, Credentials last', () => {
+  it('lists every section in order, Monitoring last', () => {
     expect(sectionValues().sections.map(section => section.value)).toEqual([
       'agents',
       'pipelines',
@@ -52,7 +53,14 @@ describe('useExploreSections', () => {
       'mcps',
       'applications',
       'credentials',
+      'monitoring',
     ]);
+  });
+
+  it('shows Monitoring only with its read permission (admins and editors, not viewers)', () => {
+    const permissions = ALL_PERMISSIONS.filter(p => p !== PERMISSIONS.monitoring.read);
+    expect(sectionValues({ permissions }).sections.map(s => s.value)).not.toContain('monitoring');
+    expect(sectionValues({ pathname: '/monitoring' }).selectedSection).toBe('monitoring');
   });
 
   it('hides MCPs when the platform hides them from the menu', () => {
@@ -67,7 +75,7 @@ describe('useExploreSections', () => {
     expect(sectionValues({ permissions }).sections.map(s => s.value)).toContain('skills');
   });
 
-  it('gates agents, pipelines, toolkits, MCPs and credentials by their permission groups', () => {
+  it('gates agents, pipelines, toolkits, MCPs, credentials and monitoring by their permission groups', () => {
     expect(sectionValues({ permissions: [] }).sections.map(s => s.value)).toEqual(['skills', 'applications']);
   });
 

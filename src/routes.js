@@ -66,6 +66,8 @@ const RouteDefinitions = {
   CreateWebhook: `${WEBHOOKS}/create`,
   WebhookDetail: `${WEBHOOKS}/:scheduleId`,
 
+  Monitoring: '/monitoring',
+
   Credentials: '/credentials',
   CredentialsWithTab: '/credentials/:tab',
   CreateCredentialFromMain: '/credentials/create-credential',
@@ -211,6 +213,7 @@ export const PathSessionMap = {
   [RouteDefinitions.Toolkits]: 'Toolkits & Indexes',
   [RouteDefinitions.Apps]: 'Apps',
   [RouteDefinitions.Credentials]: 'Credentials',
+  [RouteDefinitions.Monitoring]: 'Monitoring',
   [RouteDefinitions.HelpCenter]: 'Help Center',
 };
 
