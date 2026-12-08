@@ -154,7 +154,7 @@ const RouterNode = memo(props => {
           );
         }}
       >
-        <FlowEditorNodePanel.NodeConfigSection>
+        <FlowEditorNodePanel.NodeConfigSection mode="normal">
           <FlowEditorSelect.InputSelect
             id={id}
             label="Input"

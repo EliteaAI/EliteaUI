@@ -188,14 +188,14 @@ const HITLNode = memo(props => {
         );
       }}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection mode="normal">
         <FlowEditorSelect.InputSelect
           id={id}
           label="Input"
           inputFieldName="input"
           disabled={isInputSelectDisabled}
           dataTestId="pipeline-hitl-node-input-select"
-          tooltip={isInputSelectDisabledByMessageType ? INPUT_SELECT_TOOLTIP : ''}
+          tooltip={isInputSelectDisabledByMessageType ? INPUT_SELECT_TOOLTIP : undefined}
         />
         <FlowEditorSettings.SimpleLLMInputItem
           variableName="user_message"

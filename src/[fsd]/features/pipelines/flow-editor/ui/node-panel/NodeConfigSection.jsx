@@ -11,7 +11,7 @@ import { BasicAccordion } from '@/[fsd]/shared/ui/accordion';
 const { NODE_CONFIG_SECTIONS } = NodePanelConstants;
 
 const NodeConfigSection = memo(props => {
-  const { section = NODE_CONFIG_SECTIONS.basic, children } = props;
+  const { section = NODE_CONFIG_SECTIONS.basic, children, mode = 'accordion' } = props;
   const { isRunningPipeline, disabled } = useContext(FlowEditorContext);
   const panelContext = useContext(NodeConfigPanelContext);
 
@@ -22,7 +22,7 @@ const NodeConfigSection = memo(props => {
 
   const styles = nodeConfigSectionStyles();
 
-  return (
+  return mode === 'accordion' ? (
     <BasicAccordion
       showMode={AccordionConstants.AccordionShowMode.LeftMode}
       defaultExpanded={isBasic}
@@ -43,6 +43,11 @@ const NodeConfigSection = memo(props => {
         },
       ]}
     />
+  ) : (
+    <Box sx={styles.fields}>
+      {showTrigger && <TriggerTypeSelector disabled={isRunningPipeline || disabled} />}
+      {children}
+    </Box>
   );
 });
 

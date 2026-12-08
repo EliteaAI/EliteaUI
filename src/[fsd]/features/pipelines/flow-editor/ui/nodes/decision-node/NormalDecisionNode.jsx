@@ -119,7 +119,7 @@ const NormalDecisionNode = memo(props => {
       isPerforming={data?.isPerforming}
       id={id}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection mode="normal">
         <FlowEditorSelect.InputSelect
           id={id}
           inputFieldName={'input'}
