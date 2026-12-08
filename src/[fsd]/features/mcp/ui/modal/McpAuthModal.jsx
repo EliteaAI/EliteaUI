@@ -562,9 +562,7 @@ const McpAuthModal = memo(props => {
             component={'div'}
             sx={styles.successText}
           >
-            {isToolkitSignIn
-              ? '✓ Authorization successful! You are signed in.'
-              : '✓ Authorization successful! Your credentials and session have been saved.'}
+            ✓ Authorization successful! You are signed in.
           </Typography>
         )}
       </DialogContent>
