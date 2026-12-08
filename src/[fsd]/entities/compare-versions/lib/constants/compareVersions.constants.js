@@ -70,7 +70,7 @@ export const COMPARE_MESSAGES = {
   skillAttach: 'Attach',
   skillDetach: 'Delete',
   skillUndo: 'Undo',
-  skillEditContent: 'Edit',
+  skillEditContent: 'Edit instructions',
   skillEditTitle: 'Edit skill',
   skillAgentVersion: 'Agent version',
   skillVersion: 'Skill version',

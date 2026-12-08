@@ -27,8 +27,8 @@ const CompareSkillFiles = memo(props => {
   const counterpart = useCompareSkillFiles(other ?? skill);
 
   const scope = useMemo(
-    () => ({ projectId, skillId: skill.skill_id, versionId: skill.version_id, isPublic: skill.isPublic }),
-    [projectId, skill.skill_id, skill.version_id, skill.isPublic],
+    () => ({ projectId, skillId: skill.skill_id, versionId: skill.version_id }),
+    [projectId, skill.skill_id, skill.version_id],
   );
   const treeActions = useSkillFileTreeActions({
     scope,
@@ -46,12 +46,12 @@ const CompareSkillFiles = memo(props => {
     });
     // The version id is part of the path: without it the page opens the skill's default version, not this one
     const versionPath = skill.version_id ? `/${skill.version_id}` : '';
-    const path = `skills/${skill.isPublic ? 'catalog' : 'all'}/${skill.skill_id}${versionPath}`;
+    const path = `skills/all/${skill.skill_id}${versionPath}`;
     window.open(
       `${window.location.protocol}//${window.location.host}${getBasename()}/${path}?${query}`,
       '_blank',
     );
-  }, [skill.isPublic, skill.skill_id, skill.version_id]);
+  }, [skill.skill_id, skill.version_id]);
 
   // Seen from this side, a file only here is new and a file only on the other side is removed
   const summary = useMemo(
@@ -68,7 +68,8 @@ const CompareSkillFiles = memo(props => {
     >
       <SkillFilesBar
         files={own.files}
-        onOpen={handleOpen}
+        // A skill of a published agent is a copy in the public project, which is not opened from here
+        onOpen={skill.isPublic ? undefined : handleOpen}
         onAdd={readOnly ? undefined : treeActions.onAddFiles}
         sx={styles.bar}
       />

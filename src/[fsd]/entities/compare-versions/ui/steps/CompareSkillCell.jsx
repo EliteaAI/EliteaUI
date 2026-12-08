@@ -52,6 +52,8 @@ const CompareSkillCell = memo(props => {
       <ToolItemCard
         item={skill}
         entityType="skill"
+        // A skill of a published version is a copy in the public project: no page to open, as on the agent page
+        openDisabled={Boolean(skill.isPublic)}
         footer={
           <>
             {!showVersionSelect && (

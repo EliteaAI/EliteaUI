@@ -54,6 +54,7 @@ vi.mock('../skill-files/SkillFilesBar', () => ({
       data-testid="files-bar"
       data-files={props.files.map(item => item.path).join(',')}
       data-can-add={String(Boolean(props.onAdd))}
+      data-can-open={String(Boolean(props.onOpen))}
     >
       <button
         type="button"
@@ -208,16 +209,18 @@ describe('CompareSkillContentDiff', () => {
     expect(screen.queryByTestId('compare-skill-files-summary-1')).not.toBeInTheDocument();
   });
 
-  it('opens the Files view of this skill version, with the version in the address', () => {
+  it('opens the Files view of this skill version, with the version in the address, but not for a public skill', () => {
     mocks.stored = { 10: stored('a'), 11: stored('a') };
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderDiff({ skill: skill(10), other: skill(11) });
     fireEvent.click(screen.getByTestId('files-open'));
     expect(open.mock.calls[0][0]).toMatch(/\/skills\/all\/1\/10\?.*view=files/);
-    cleanup();
-    renderDiff({ skill: skill(99, { isPublic: true }), other: skill(10) });
-    fireEvent.click(screen.getByTestId('files-open'));
-    expect(open.mock.calls[1][0]).toMatch(/\/skills\/catalog\/1\/99\?.*view=files/);
     open.mockRestore();
+  });
+
+  it('does not offer to open the files of a skill of a published agent', () => {
+    mocks.stored = { 10: stored('a'), 99: stored('a') };
+    renderDiff({ skill: skill(99, { isPublic: true }), other: skill(10) });
+    expect(screen.getByTestId('files-bar')).toHaveAttribute('data-can-open', 'false');
   });
 });

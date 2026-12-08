@@ -26,7 +26,7 @@ const CompareSkillContentDiff = memo(props => {
     editable = false,
     onChange,
     onEdit,
-    editLabel = 'Edit',
+    editLabel = 'Edit instructions',
     editTestId,
   } = props;
   const styles = compareSkillContentDiffStyles();

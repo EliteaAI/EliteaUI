@@ -9,7 +9,7 @@ import FileIcon from '@/assets/file.svg?react';
 
 /**
  * The line under the instructions in Settings: "Files: References 2 · Scripts 7 · Assets 2" and Open Files.
- * Without files it offers Add files.
+ * Without files it offers Add files. Each action shows only when it can be taken (an Open handler, an Add handler).
  */
 const SkillFilesBar = memo(props => {
   const { files = [], onOpen, onAdd, sx } = props;
@@ -45,7 +45,7 @@ const SkillFilesBar = memo(props => {
         >
           {hasFiles ? describeSkillFiles(files) : 'None yet'}
         </Typography>
-        {(hasFiles || onAdd) && (
+        {(hasFiles ? onOpen : onAdd) && (
           <Button.BaseBtn
             variant={BUTTON_VARIANTS.auxiliary}
             data-testid="skill-files-bar-action"

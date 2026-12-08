@@ -18,7 +18,7 @@ const ENTITY_TYPE_LABELS = {
 
 const ToolItemCard = memo(props => {
   // footer (optional): content shown inside the card, under the row, for example the actions of the item
-  const { item, entityType, footer } = props;
+  const { item, entityType, footer, openDisabled = false } = props;
   const theme = useTheme();
 
   const icon = useMemo(() => {
@@ -33,7 +33,9 @@ const ToolItemCard = memo(props => {
   const typeLabel = ENTITY_TYPE_LABELS[entityType] || entityType;
   const openTooltipText = `Open ${typeLabel.toLowerCase()} in new tab`;
 
-  const isDisabled = item.type === 'application' ? !item.settings?.application_id : !item.id;
+  // openDisabled: the item cannot be opened from here (e.g. a skill of a published agent, which has no page of its own)
+  const isDisabled =
+    openDisabled || (item.type === 'application' ? !item.settings?.application_id : !item.id);
 
   const handleOpenClick = useCallback(
     e => {

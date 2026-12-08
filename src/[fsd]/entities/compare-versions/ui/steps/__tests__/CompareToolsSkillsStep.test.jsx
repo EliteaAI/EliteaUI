@@ -17,7 +17,10 @@ vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
     </div>
   ),
   ToolItemCard: props => (
-    <div>
+    <div
+      data-testid={`card-${props.item.skill_id}`}
+      data-open-disabled={String(Boolean(props.openDisabled))}
+    >
       {props.item.name}
       {props.footer}
     </div>
@@ -181,5 +184,14 @@ describe('CompareToolsSkillsStep skill editing', () => {
     renderStep({ rightData: { tools: [skill(1, 11)] } });
     expect(screen.getByTestId('compare-skill-version-left-skill:1')).toHaveTextContent('v10');
     expect(screen.getByTestId('compare-skill-version-right-skill:1')).toHaveTextContent('v11');
+  });
+
+  it('does not let a skill of a published version be opened in a new tab, but does for one of this project', () => {
+    renderStep({
+      leftData: { tools: [skill(1, 10)] },
+      rightData: { tools: [{ ...skill(1, 11), isPublic: true }] },
+    });
+    const cards = screen.getAllByTestId('card-1');
+    expect(cards.map(card => card.getAttribute('data-open-disabled'))).toEqual(['false', 'true']);
   });
 });
