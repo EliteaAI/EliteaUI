@@ -73,6 +73,7 @@ const PUBLIC_VERSIONS = [
 const MINE = {
   id: 20,
   name: 'v2',
+  status: 'published',
   instructions: 'my instructions',
   welcome_message: 'hi',
   conversation_starters: ['a'],
@@ -204,7 +205,8 @@ describe('useComparePublicAgentVersions', () => {
       const loaded = await result.current.loadVersions(20, 502);
       expect(loaded.leftData.instructions).toBe('my instructions');
       expect(loaded.rightData.instructions).toBe('public instructions');
-      expect(loaded.leftVersionMeta).toMatchObject({ id: 20, name: 'v2' });
+      // The status is what locks the skills of a published version of this project
+      expect(loaded.leftVersionMeta).toMatchObject({ id: 20, name: 'v2', status: 'published' });
       expect(loaded.rightVersionMeta).toMatchObject({ id: 502, name: 'v2' });
     });
 

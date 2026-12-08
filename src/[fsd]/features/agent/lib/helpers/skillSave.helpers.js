@@ -83,11 +83,19 @@ export const applySkillChanges = async ({ api, projectId, versionId, data, edits
     }
   }
 
-  const stored = await api.fetchApplicationSkills({ projectId, appVersionId: versionId }).unwrap();
-  // Compared with a public version, skills pair by name, as the public side has other ids
-  const storedSkills = (stored?.skills ?? [])
-    .map(toCompareSkill)
-    .map(skill => (matchSkillsByName ? { ...skill, matchKey: buildPublicCompareKey(skill) } : skill));
+  // The changes are stored by now: when the server cannot be read back, they are not reported as lost.
+  // The skills that were wanted stand in for what is stored (a skill that failed to change is then shown as wanted).
+  let storedSkills;
+  try {
+    const stored = await api.fetchApplicationSkills({ projectId, appVersionId: versionId }).unwrap();
+    // Compared with a public version, skills pair by name, as the public side has other ids
+    storedSkills = (stored?.skills ?? [])
+      .map(toCompareSkill)
+      .map(skill => (matchSkillsByName ? { ...skill, matchKey: buildPublicCompareKey(skill) } : skill));
+  } catch (error) {
+    failures.push(`The saved skills could not be read again: ${buildErrorMessage(error)}`);
+    storedSkills = isSkillSelectionEdit(selection) ? selection.items : getSavedSkillItems(data);
+  }
 
   return { failures, savedContentKeys, storedSkills };
 };

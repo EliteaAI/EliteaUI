@@ -33,6 +33,8 @@ const pickMeta = detail => ({
   author: detail.author,
   author_name: detail.author_name,
   author_email: detail.author_email,
+  // A published version of this project is locked: its skills cannot be changed
+  status: detail.status,
 });
 
 const getPublicVersionDetail = response => response?.version_details ?? response;

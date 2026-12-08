@@ -24,10 +24,8 @@ import CompareToolCell from './CompareToolCell';
 
 const isLockedVersion = version => version?.status === 'published' || version?.status === 'embedded';
 
-const selectionOf = (data, edits) => {
-  const selection = edits?.[SKILLS_EDIT_KEY];
-  return isSkillSelectionEdit(selection) ? selection.items : getSavedSkillItems(data);
-};
+const selectionOf = (data, staged) =>
+  isSkillSelectionEdit(staged) ? staged.items : getSavedSkillItems(data);
 
 // Agents list tools and skills; pipelines pass their own empty text (they have no skills).
 // With `skillsEditable`, the skills of a side that can be changed are attached, detached, moved to another skill
@@ -79,41 +77,38 @@ const CompareToolsSkillsStep = memo(props => {
   const canEditRight = skillsEditable && !rightReadOnly && !isLockedVersion(rightVersion);
   const hasLockedSide = skillsEditable && (isLockedVersion(leftVersion) || isLockedVersion(rightVersion));
 
+  // The selection is worked out from the edit staged at the time it is applied, so that two changes in a row
+  // (e.g. two attaches that each wait for a lookup) both stay
   const changeSelection = useCallback(
-    (data, edits, onEdit, change) => onEdit(SKILLS_EDIT_KEY, { items: change(selectionOf(data, edits)) }),
+    (data, onEdit, change) =>
+      onEdit(SKILLS_EDIT_KEY, staged => ({ items: change(selectionOf(data, staged)) })),
     [],
   );
 
   const sideHandlers = useCallback(
-    (data, edits, onEdit) => ({
+    (data, onEdit) => ({
       attach: skill => {
         const add = resolved => {
-          if (resolved) changeSelection(data, edits, onEdit, items => attachSkillItem(items, resolved));
+          if (resolved) changeSelection(data, onEdit, items => attachSkillItem(items, resolved));
         };
         if (resolveSkillToAttach) resolveSkillToAttach(skill).then(add);
         else add(skill);
       },
-      restore: skill => changeSelection(data, edits, onEdit, items => restoreSkillItem(items, skill)),
+      restore: skill => changeSelection(data, onEdit, items => restoreSkillItem(items, skill)),
       detach: skill => {
-        changeSelection(data, edits, onEdit, items => detachSkillItem(items, skill.skill_id));
+        changeSelection(data, onEdit, items => detachSkillItem(items, skill.skill_id));
         onEdit(skillContentEditKey(skill.skill_id), undefined);
       },
       switchVersion: (skill, version) => {
-        changeSelection(data, edits, onEdit, items => switchSkillItemVersion(items, skill.skill_id, version));
+        changeSelection(data, onEdit, items => switchSkillItemVersion(items, skill.skill_id, version));
         onEdit(skillContentEditKey(skill.skill_id), undefined);
       },
     }),
     [changeSelection, resolveSkillToAttach],
   );
 
-  const left = useMemo(
-    () => sideHandlers(leftData, leftEdits, onLeftEdit),
-    [sideHandlers, leftData, leftEdits, onLeftEdit],
-  );
-  const right = useMemo(
-    () => sideHandlers(rightData, rightEdits, onRightEdit),
-    [sideHandlers, rightData, rightEdits, onRightEdit],
-  );
+  const left = useMemo(() => sideHandlers(leftData, onLeftEdit), [sideHandlers, leftData, onLeftEdit]);
+  const right = useMemo(() => sideHandlers(rightData, onRightEdit), [sideHandlers, rightData, onRightEdit]);
 
   const renderCell = ({
     row,

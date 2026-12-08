@@ -4,11 +4,13 @@ import { Box, Typography } from '@mui/material';
 
 import StyledTooltip from '@/ComponentsLib/Tooltip';
 import { ToolItemCard } from '@/[fsd]/entities/edit-entity-with-ai';
-import BaseBtn from '@/[fsd]/shared/ui/button/BaseBtn';
+import { Button } from '@/[fsd]/shared/ui';
+import { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import DeleteIcon from '@/assets/delete.svg?react';
 
 import { COMPARE_MESSAGES } from '../../lib/constants/compareVersions.constants';
 import { useCompareSkillControls } from '../../lib/context';
+import { compareIconButtonStyles } from '../../lib/styles';
 import CompareSkillContentModal from './CompareSkillContentModal';
 
 // A skill attached on one side. On a side that can be changed it can be detached, moved to another skill version
@@ -86,11 +88,11 @@ const CompareSkillCell = memo(props => {
                     placement="top"
                   >
                     <Box component="span">
-                      <BaseBtn
-                        variant="elitea"
-                        color="tertiary"
+                      <Button.BaseBtn
+                        variant={BUTTON_VARIANTS.elitea}
+                        color={BUTTON_COLORS.tertiary}
                         aria-label={COMPARE_MESSAGES.skillDetach}
-                        sx={styles.iconButton}
+                        sx={compareIconButtonStyles}
                         onClick={handleDetach}
                         data-testid={`compare-skill-detach-${side}-${rowKey}`}
                         startIcon={<DeleteIcon />}
@@ -159,13 +161,6 @@ const compareSkillCellStyles = () => ({
   versionSelect: {
     flex: '0 1 14rem',
     minWidth: 0,
-  },
-  iconButton: {
-    marginLeft: '0',
-    minWidth: '1rem',
-    width: '1rem',
-    height: '1.75rem',
-    padding: '0',
   },
   actions: {
     display: 'flex',

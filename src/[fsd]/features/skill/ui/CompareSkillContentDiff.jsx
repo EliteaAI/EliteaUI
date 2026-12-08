@@ -3,8 +3,10 @@ import { memo, useCallback } from 'react';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 import StyledTooltip from '@/ComponentsLib/Tooltip';
+import { compareIconButtonStyles } from '@/[fsd]/entities/compare-versions';
 import { TextDiffHighlight } from '@/[fsd]/entities/edit-entity-with-ai';
-import BaseBtn from '@/[fsd]/shared/ui/button/BaseBtn';
+import { Button } from '@/[fsd]/shared/ui';
+import { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import EditIcon from '@/assets/edit.svg?react';
 
 import { buildSkillContentEdit } from '../lib/helpers';
@@ -82,11 +84,11 @@ const CompareSkillContentDiff = memo(props => {
               placement="top"
             >
               <Box component="span">
-                <BaseBtn
-                  variant="elitea"
-                  color="tertiary"
+                <Button.BaseBtn
+                  variant={BUTTON_VARIANTS.elitea}
+                  color={BUTTON_COLORS.tertiary}
                   aria-label={editLabel}
-                  sx={styles.iconButton}
+                  sx={compareIconButtonStyles}
                   onClick={onEdit}
                   data-testid={editTestId}
                   startIcon={<EditIcon />}
@@ -151,13 +153,6 @@ const compareSkillContentDiffStyles = () => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: '0.5rem',
-  },
-  iconButton: {
-    marginLeft: '0',
-    minWidth: '1rem',
-    width: '1rem',
-    height: '1.75rem',
-    padding: '0',
   },
   diff: ({ palette }) => ({
     maxHeight: '12rem',

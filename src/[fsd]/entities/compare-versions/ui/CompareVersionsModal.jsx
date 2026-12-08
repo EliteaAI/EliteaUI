@@ -439,8 +439,15 @@ const CompareVersionsModal = memo(props => {
     handleSaveRightField,
   );
 
-  const onLeftEdit = useCallback((field, val) => setLeftEdits(prev => ({ ...prev, [field]: val })), []);
-  const onRightEdit = useCallback((field, val) => setRightEdits(prev => ({ ...prev, [field]: val })), []);
+  // A value can be a function of the edit staged so far: a change that waits for something (the skill to attach is
+  // looked up first) is then applied to the latest edits, not to the ones of the moment it was started
+  const stageEdit = useCallback(
+    (setEdits, field, val) =>
+      setEdits(prev => ({ ...prev, [field]: typeof val === 'function' ? val(prev[field]) : val })),
+    [],
+  );
+  const onLeftEdit = useCallback((field, val) => stageEdit(setLeftEdits, field, val), [stageEdit]);
+  const onRightEdit = useCallback((field, val) => stageEdit(setRightEdits, field, val), [stageEdit]);
 
   const renderStep = stepKey => {
     if (!leftData || !rightData) return null;

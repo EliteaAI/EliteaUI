@@ -42,6 +42,15 @@ const skill = (id, versionId) => ({
   entityType: 'skill',
 });
 
+// Stages edits the way the modal does: a value can be a function of the edit staged so far
+const stagingEdit = (initial = {}) => {
+  const staged = { ...initial };
+  const onEdit = vi.fn((field, value) => {
+    staged[field] = typeof value === 'function' ? value(staged[field]) : value;
+  });
+  return { staged, onEdit };
+};
+
 const renderStep = extraProps => {
   const {
     renderSkillContentEditor,
@@ -85,19 +94,37 @@ describe('CompareToolsSkillsStep skill editing', () => {
   afterEach(() => cleanup());
 
   it('stages the attach of a skill that is only on the other side', () => {
-    const props = renderStep();
+    const { staged, onEdit } = stagingEdit();
+    renderStep({ onLeftEdit: onEdit });
     fireEvent.click(screen.getByTestId('compare-skill-attach-left-skill:2'));
-    expect(props.onLeftEdit).toHaveBeenCalledWith(
-      'skills',
-      expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ skill_id: 2 })]) }),
+    expect(staged.skills.items.map(item => item.skill_id).sort()).toEqual([1, 2]);
+  });
+
+  it('keeps every skill when several attaches wait for their lookup at the same time', async () => {
+    const { staged, onEdit } = stagingEdit();
+    const lookups = [];
+    const resolveSkillToAttach = vi.fn(
+      candidate => new Promise(resolve => lookups.push(() => resolve({ ...candidate, version_id: 99 }))),
     );
+    renderStep({
+      onLeftEdit: onEdit,
+      resolveSkillToAttach,
+      leftData: { tools: [] },
+      rightData: { tools: [skill(2, 20), skill(3, 30)] },
+    });
+    fireEvent.click(screen.getByTestId('compare-skill-attach-left-skill:2'));
+    fireEvent.click(screen.getByTestId('compare-skill-attach-left-skill:3'));
+    lookups.forEach(resolve => resolve());
+    await waitFor(() => expect(onEdit).toHaveBeenCalledTimes(2));
+    expect(staged.skills.items.map(item => item.skill_id).sort()).toEqual([2, 3]);
   });
 
   it('stages the detach of a skill and drops its content edit', () => {
-    const props = renderStep();
+    const { staged, onEdit } = stagingEdit();
+    renderStep({ onLeftEdit: onEdit });
     fireEvent.click(screen.getByTestId('compare-skill-detach-left-skill:1'));
-    expect(props.onLeftEdit).toHaveBeenCalledWith('skills', { items: [] });
-    expect(props.onLeftEdit).toHaveBeenCalledWith('skill-content:1', undefined);
+    expect(staged.skills).toEqual({ items: [] });
+    expect(onEdit).toHaveBeenCalledWith('skill-content:1', undefined);
   });
 
   it('offers Save skills on each side, titled with the side', () => {
@@ -107,12 +134,10 @@ describe('CompareToolsSkillsStep skill editing', () => {
   });
 
   it('lets a staged detach be undone', () => {
-    const props = renderStep({ leftEdits: { skills: { items: [] } } });
+    const { staged, onEdit } = stagingEdit({ skills: { items: [] } });
+    renderStep({ leftEdits: { skills: { items: [] } }, onLeftEdit: onEdit });
     fireEvent.click(screen.getByTestId('compare-skill-undo-left-skill:1'));
-    expect(props.onLeftEdit).toHaveBeenCalledWith(
-      'skills',
-      expect.objectContaining({ items: [expect.objectContaining({ skill_id: 1 })] }),
-    );
+    expect(staged.skills.items).toEqual([expect.objectContaining({ skill_id: 1 })]);
   });
 
   it('shows no skill controls, and no Save skills, when skills are read only', () => {

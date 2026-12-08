@@ -97,4 +97,13 @@ describe('applySkillChanges', () => {
     expect(storedSkills).toHaveLength(1);
     expect(storedSkills[0]).toMatchObject({ skill_id: 1, matchKey: 'skill:Writer' });
   });
+
+  it('still reports what was stored when the skills cannot be read back', async () => {
+    const api = buildApi({ fetchApplicationSkills: vi.fn(() => fail('offline')) });
+    const wanted = [skill(1, 11)];
+    const result = await run(api, { skills: { items: wanted } }, { tools: [skill(1, 10)] });
+    expect(api.updateSkillRelation).toHaveBeenCalledTimes(2);
+    expect(result.storedSkills).toEqual(wanted);
+    expect(result.failures).toEqual(['The saved skills could not be read again: offline']);
+  });
 });
