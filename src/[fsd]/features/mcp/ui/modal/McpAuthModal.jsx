@@ -78,7 +78,6 @@ const McpAuthModal = memo(props => {
     toolkitId,
     toolkitType, // Pre-built MCP type (e.g., 'mcp_github') - used as storage key
     title, // Optional modal title override (e.g. 'Configuration OAuth')
-    successText, // For a caller that has no message to send again after the sign-in
     saveLogin, // #7643: { configurationUuid } - sign in once for unattended runs; the login stays server-side
     onSaved,
     open,
@@ -563,10 +562,9 @@ const McpAuthModal = memo(props => {
             component={'div'}
             sx={styles.successText}
           >
-            {successText ||
-              (isToolkitSignIn
-                ? '✓ Authorization successful! You are signed in. Please send your message again to use the toolkit.'
-                : '✓ Authorization successful! Your credentials and session have been saved. Please send your message again to use the authorized MCP server.')}
+            {isToolkitSignIn
+              ? '✓ Authorization successful! You are signed in.'
+              : '✓ Authorization successful! Your credentials and session have been saved.'}
           </Typography>
         )}
       </DialogContent>

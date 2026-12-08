@@ -13,8 +13,6 @@ const SIGN_IN_ACCEPTED = 'elitea-app:sign-in-accepted';
 const SIGN_IN_RESULT = 'elitea-app:sign-in-result';
 
 const CREDENTIAL_TYPE = 'sharepoint';
-// The default text of the dialog asks to send a message again, and the app has none
-const SUCCESS_TEXT = '✓ Authorization successful! You are signed in.';
 
 /**
  * Signs the user in to a credential for the app in the iframe, which cannot run the platform sign-in itself.
@@ -145,5 +143,5 @@ export const useAppSignInBridge = iframeRef => {
     finish(shownRequest, false);
   }, [shownRequest, cancelModal, finish]);
 
-  return { ...modalProps, successText: SUCCESS_TEXT, onClose, onCancel };
+  return { ...modalProps, onClose, onCancel };
 };

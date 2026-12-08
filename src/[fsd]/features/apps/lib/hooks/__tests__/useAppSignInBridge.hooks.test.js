@@ -175,14 +175,6 @@ describe('useAppSignInBridge', () => {
     expect(hook.current.open).toBe(false);
   });
 
-  it('returns the neutral success text for the dialog', async () => {
-    const { result: hook } = renderBridge();
-
-    await send(requestOf('r1'));
-
-    expect(hook.current.successText).toBe('✓ Authorization successful! You are signed in.');
-  });
-
   it('answers not ok on Cancel when the only token was stored before the dialog opened', async () => {
     McpAuthHelpers.setAccessToken(`u1:${ENDPOINT}`, 'old-token', 3600);
     const { result: hook } = renderBridge();
