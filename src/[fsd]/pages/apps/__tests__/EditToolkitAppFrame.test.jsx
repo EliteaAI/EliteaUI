@@ -113,7 +113,11 @@ describe('the app frame of the toolkit page', () => {
   });
 
   it.each([
-    ['a toolkit page', APP_PAGE],
+    ['an app with no UI of its own', APP_PAGE],
+    [
+      'a toolkit page',
+      { url: '/toolkits/all/7', path: '/toolkits/:tab/:toolkitId', element: <EditToolkit /> },
+    ],
     ['an MCP page', { url: '/mcps/all/7', path: '/mcps/:tab/:mcpId', element: <EditToolkit isMCP /> }],
   ])('listens to no messages and starts no sign-in on %s', (_name, page) => {
     mocks.toolkit = { id: 7, name: 'Demo toolkit', type: 'github', meta: {} };
