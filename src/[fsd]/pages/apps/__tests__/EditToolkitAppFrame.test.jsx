@@ -6,15 +6,21 @@ import EditToolkit from '@/pages/Toolkits/EditToolkit.jsx';
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({
-  toolkit: {
+const mocks = vi.hoisted(() => {
+  const getConfigurations = vi.fn();
+  const toolkitOfType = type => ({
     id: 7,
     name: 'Demo app',
-    meta: { application: true, interface: { type: 'iframe', app_url: '/ui_host/demo' } },
-  },
-  getConfigurations: vi.fn(),
-  testConnection: vi.fn(),
-}));
+    meta: { application: true, interface: { type, app_url: '/ui_host/demo' } },
+  });
+  return {
+    toolkitOfType,
+    toolkit: toolkitOfType('iframe'),
+    getConfigurations,
+    useLazyConfigurations: vi.fn(() => [getConfigurations]),
+    testConnection: vi.fn(),
+  };
+});
 
 vi.mock('@/api/toolkits.js', async importOriginal => ({
   ...(await importOriginal()),
@@ -23,7 +29,7 @@ vi.mock('@/api/toolkits.js', async importOriginal => ({
 
 vi.mock('@/api/configurations', async importOriginal => ({
   ...(await importOriginal()),
-  useLazyGetConfigurationsByTypeQuery: () => [mocks.getConfigurations],
+  useLazyGetConfigurationsByTypeQuery: mocks.useLazyConfigurations,
   useTestConfigurationConnectionMutation: () => [mocks.testConnection],
 }));
 
@@ -46,15 +52,18 @@ vi.mock('@/[fsd]/shared/lib/hooks', async importOriginal => ({
 
 vi.mock('@/hooks/useNavBlocker', () => ({ default: () => ({ setBlockNav: vi.fn() }) }));
 
-// The header and the dialog need the app store and theme; the page and its sign-in bridge stay real
+// The header and the dialogs need the app store and theme; the page and its sign-in bridge stay real
 vi.mock('@/[fsd]/features/apps/ui/AppDetailHeader', () => ({ default: () => null }));
+vi.mock('@/components/ConfirmRedirectModal', () => ({
+  default: () => <div data-testid="redirect-modal" />,
+}));
 vi.mock('@/[fsd]/features/mcp/ui/modal/McpAuthModal', () => ({
   default: props => (props.open ? <div role="dialog">{props.tokenStorageKey}</div> : null),
 }));
 
 const answerOf = value => ({ unwrap: () => Promise.resolve(value) });
 
-const requestSignInFromTheAppFrame = async () => {
+const renderToolkitPage = () =>
   render(
     <MemoryRouter initialEntries={['/apps/all/7']}>
       <Routes>
@@ -65,6 +74,9 @@ const requestSignInFromTheAppFrame = async () => {
       </Routes>
     </MemoryRouter>,
   );
+
+const requestSignInFromTheAppFrame = async () => {
+  renderToolkitPage();
   // The page remounts the frame once after the first render, so read it after that
   const appWindow = screen.getByTitle('Demo app Custom UI').contentWindow;
   const postMessage = vi.spyOn(appWindow, 'postMessage').mockImplementation(() => {});
@@ -87,7 +99,20 @@ const requestSignInFromTheAppFrame = async () => {
 };
 
 describe('the app frame of the toolkit page', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    mocks.toolkit = mocks.toolkitOfType('iframe');
+  });
+
+  it('runs no sign-in bridge on a page with no app frame', () => {
+    mocks.toolkit = mocks.toolkitOfType('redirect');
+
+    renderToolkitPage();
+
+    expect(screen.getByTestId('redirect-modal')).toBeInTheDocument();
+    expect(mocks.useLazyConfigurations).not.toHaveBeenCalled();
+  });
 
   it('answers a sign-in request that comes from its frame', async () => {
     mocks.getConfigurations.mockReturnValue(answerOf({ items: [] }));
