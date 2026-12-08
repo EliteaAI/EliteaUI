@@ -1,5 +1,7 @@
 import { memo, useCallback, useMemo } from 'react';
 
+import SparkIcon from '@mui/icons-material/AutoAwesomeOutlined';
+
 import DotMenu from '@/components/DotMenu';
 import AgentIcon from '@/components/Icons/ApplicationsIcon';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
@@ -16,11 +18,12 @@ const MENU_BUTTON_PROPS = { 'aria-label': 'Agent actions' };
 // Opening the agent or its run is for everyone who sees the row; Run now, Edit and Remove are for
 // project admins only, the same rule the server applies (require_project_settings_admin).
 const MonitoringRowActions = memo(props => {
-  const { row, canManage, isRunning, onRunNow, onEdit, onRemove } = props;
+  const { row, canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze } = props;
   const applicationId = row.application_id;
 
   const handleRunNow = useCallback(() => onRunNow(applicationId), [onRunNow, applicationId]);
   const handleEdit = useCallback(() => onEdit(applicationId), [onEdit, applicationId]);
+  const handleAnalyze = useCallback(() => onAnalyze?.(row), [onAnalyze, row]);
   const handleRemove = useCallback(() => onRemove(applicationId), [onRemove, applicationId]);
 
   const styles = monitoringRowActionsStyles();
@@ -41,6 +44,16 @@ const MonitoringRowActions = memo(props => {
           tooltip: runOneDisabledReason({ state: row.state, isRunning }) || undefined,
           onClick: handleRunNow,
         },
+        canManage &&
+          onAnalyze && {
+            key: 'monitoring-action-analyze',
+            label: 'Analyze with AI',
+            icon: <SparkIcon sx={ICON_SX} />,
+            // Without a scored result or a Not Evaluated reason the analysis has nothing to read
+            disabled: !row.item_id,
+            tooltip: row.item_id ? undefined : 'Available once the agent has a monitoring result.',
+            onClick: handleAnalyze,
+          },
         {
           key: 'monitoring-action-open-agent',
           label: 'Open agent',
@@ -96,6 +109,9 @@ const MonitoringRowActions = memo(props => {
       applicationId,
       handleRunNow,
       handleEdit,
+      onAnalyze,
+      handleAnalyze,
+      row.item_id,
       handleRemove,
       styles.removeSlotProps,
     ],

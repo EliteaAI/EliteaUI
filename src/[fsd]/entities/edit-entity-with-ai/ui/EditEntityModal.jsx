@@ -45,6 +45,7 @@ const EditEntityModal = memo(props => {
     generateButtonTestId,
     cancelButtonTestId,
     retryButtonTestId,
+    saveButtonTestId,
   } = props;
 
   const generatePromiseRef = useRef(null);
@@ -148,7 +149,12 @@ const EditEntityModal = memo(props => {
     setIsSaving(true);
 
     try {
-      await onSave(draftData);
+      // false keeps the wizard open: the save continues in a dialog of the caller's (a version name)
+      const result = await onSave(draftData);
+      if (result === false) {
+        setIsSaving(false);
+        return;
+      }
       handleClose();
     } catch {
       setIsSaving(false);
@@ -341,6 +347,7 @@ const EditEntityModal = memo(props => {
                 size="small"
                 onClick={handleSave}
                 disabled={isSaveDisabled}
+                data-testid={saveButtonTestId}
               >
                 {isSaving ? savingLabel || 'Saving...' : saveLabel || 'Save'}
               </BaseBtn>

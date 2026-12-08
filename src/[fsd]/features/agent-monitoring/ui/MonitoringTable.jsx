@@ -34,7 +34,18 @@ const COLUMNS = [
 ];
 
 const MonitoringTable = memo(props => {
-  const { rows, isLoading, emptyMessage, toolbar, canManage, isRunning, onRunNow, onEdit, onRemove } = props;
+  const {
+    rows,
+    isLoading,
+    emptyMessage,
+    toolbar,
+    canManage,
+    isRunning,
+    onRunNow,
+    onEdit,
+    onRemove,
+    onAnalyze,
+  } = props;
   const { componentRef, componentWidth } = useGetComponentWidth();
   const containerProps = useMemo(() => ({ ref: componentRef }), [componentRef]);
   const [hoveredRowId, setHoveredRowId] = useState(null);
@@ -56,8 +67,8 @@ const MonitoringTable = memo(props => {
     [],
   );
   const actionsProps = useMemo(
-    () => ({ canManage, isRunning, onRunNow, onEdit, onRemove }),
-    [canManage, isRunning, onRunNow, onEdit, onRemove],
+    () => ({ canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze }),
+    [canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze],
   );
   const handleMouseEnter = useCallback(row => setHoveredRowId(row.application_id), []);
   const handleMouseLeave = useCallback(() => setHoveredRowId(null), []);

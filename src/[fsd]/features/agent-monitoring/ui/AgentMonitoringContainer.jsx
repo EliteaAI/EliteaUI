@@ -12,6 +12,7 @@ import MonitoringFilters from './MonitoringFilters';
 import MonitoringPickerDialog from './MonitoringPickerDialog';
 import MonitoringTable from './MonitoringTable';
 import MonitoringTiles from './MonitoringTiles';
+import { AnalyzeAllDialog, AnalyzeWithAiDialog } from './analyze';
 
 // The project's monitored agents with their latest evaluation: who passes, who regressed, and why
 const AgentMonitoringContainer = memo(() => {
@@ -43,6 +44,19 @@ const AgentMonitoringContainer = memo(() => {
   const openPicker = useCallback(() => setPicker(undefined), []);
   const openEdit = useCallback(applicationId => setPicker(applicationId), []);
   const closePicker = useCallback(() => setPicker(null), []);
+  // The row being analysed, or null
+  const [analyzed, setAnalyzed] = useState(null);
+  const openAnalyze = useCallback(row => setAnalyzed(row), []);
+  const closeAnalyze = useCallback(() => setAnalyzed(null), []);
+  const [isAnalyzingAll, setIsAnalyzingAll] = useState(false);
+  const openAnalyzeAll = useCallback(() => setIsAnalyzingAll(true), []);
+  const closeAnalyzeAll = useCallback(() => setIsAnalyzingAll(false), []);
+  // Review from the overview opens that agent's full analysis (a fresh call, with the apply steps)
+  const reviewFromAll = useCallback(row => {
+    setIsAnalyzingAll(false);
+    setAnalyzed(row);
+  }, []);
+  const analysableCount = rows.filter(row => row.item_id).length;
 
   const styles = agentMonitoringContainerStyles();
   const monitored = view?.tiles?.monitored ?? 0;
@@ -68,6 +82,22 @@ const AgentMonitoringContainer = memo(() => {
             data-testid="monitoring-run-all"
           >
             Run all now
+          </BaseBtn>
+        </Box>
+      </Tooltip>
+      <Tooltip
+        title={analysableCount ? '' : 'Available once a listed agent has a monitoring result.'}
+        placement="bottom"
+      >
+        <Box component="span">
+          <BaseBtn
+            variant={BUTTON_VARIANTS.elitea}
+            color={BUTTON_COLORS.secondary}
+            onClick={openAnalyzeAll}
+            disabled={!analysableCount}
+            data-testid="monitoring-analyze"
+          >
+            {hasFilters ? `Analyze ${analysableCount} with AI` : 'Analyze all with AI'}
           </BaseBtn>
         </Box>
       </Tooltip>
@@ -124,6 +154,7 @@ const AgentMonitoringContainer = memo(() => {
             onRunNow={handleRunOne}
             onEdit={openEdit}
             onRemove={handleRemove}
+            onAnalyze={openAnalyze}
             toolbar={
               <MonitoringFilters
                 value={filters}
@@ -144,6 +175,22 @@ const AgentMonitoringContainer = memo(() => {
           )}
         </Box>
       </DrawerPageBody>
+      {canManage && isAnalyzingAll && (
+        <AnalyzeAllDialog
+          open
+          onClose={closeAnalyzeAll}
+          rows={rows}
+          onReview={reviewFromAll}
+        />
+      )}
+      {canManage && analyzed && (
+        <AnalyzeWithAiDialog
+          open
+          onClose={closeAnalyze}
+          applicationId={analyzed.application_id}
+          agentName={analyzed.agent_name}
+        />
+      )}
       {canManage && picker !== null && (
         <MonitoringPickerDialog
           open

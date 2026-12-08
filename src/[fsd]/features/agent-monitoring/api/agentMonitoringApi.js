@@ -60,11 +60,23 @@ export const agentMonitoringApi = eliteaApi
         }),
         invalidatesTags: (_, _error, { projectId }) => [{ type: TAG_TYPE_AGENT_MONITORING, id: projectId }],
       }),
+      // One sync LLM call over the agent's recent monitoring results; nothing is saved
+      analyzeMonitoredAgent: build.mutation({
+        query: ({ projectId, applicationId, runs }) => ({
+          url: `${apiSlicePath}/analyze_monitoring/prompt_lib/${projectId}`,
+          method: 'POST',
+          body: { application_id: applicationId, ...(runs ? { runs } : {}) },
+        }),
+      }),
       runMonitoredAgentsNow: build.mutation({
-        query: ({ projectId, applicationIds }) => ({
+        // versionId (one agent): evaluate that version live, e.g. the one Analyze with AI forked
+        query: ({ projectId, applicationIds, versionId }) => ({
           url: `${apiSlicePath}/eval_monitoring_run/prompt_lib/${projectId}`,
           method: 'POST',
-          body: applicationIds?.length ? { application_ids: applicationIds } : {},
+          body: {
+            ...(applicationIds?.length ? { application_ids: applicationIds } : {}),
+            ...(versionId != null ? { version_id: versionId } : {}),
+          },
         }),
         invalidatesTags: (_, _error, { projectId }) => [{ type: TAG_TYPE_AGENT_MONITORING, id: projectId }],
       }),
@@ -79,4 +91,5 @@ export const {
   useUpdateMonitoredAgentMutation,
   useRemoveMonitoredAgentMutation,
   useRunMonitoredAgentsNowMutation,
+  useAnalyzeMonitoredAgentMutation,
 } = agentMonitoringApi;

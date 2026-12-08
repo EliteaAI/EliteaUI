@@ -270,9 +270,11 @@ export const evaluationApi = eliteaApi
 
       // ---- Dataset cases ----
       addEvalDatasetCase: build.mutation({
-        query: ({ projectId, datasetId, body }) => ({
+        // agentId scopes the write: the server refuses (404) a dataset the agent does not own
+        query: ({ projectId, datasetId, agentId, body }) => ({
           url: `/elitea_core/eval_dataset_cases/prompt_lib/${projectId}/${datasetId}`,
           method: 'POST',
+          params: agentId != null ? { agent_id: agentId } : undefined,
           body,
         }),
         invalidatesTags: (result, error) => (error ? [] : [TAG_EVAL_DATASET, TAG_EVAL_DATASET_CASE]),

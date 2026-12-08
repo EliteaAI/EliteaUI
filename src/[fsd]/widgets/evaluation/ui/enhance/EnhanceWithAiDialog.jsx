@@ -5,6 +5,7 @@ import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Input, Modal } from '@/[fsd]/shared/ui';
 import { useGetApplicationVersionDetailQuery, useUpdateApplicationVersionMutation } from '@/api/applications';
+import { CollectionStatus } from '@/common/constants';
 
 import {
   useEnhanceFromEvalMutation,
@@ -15,7 +16,7 @@ import {
   useUpdateEvalDimensionMutation,
   useVersionInstructionForkMutation,
 } from '../../api';
-import { ENHANCE_STEP_KEYS, EVAL_FIX_KIND } from '../../lib/constants';
+import { APPLY_TARGET, ENHANCE_STEP_KEYS, EVAL_FIX_KIND } from '../../lib/constants';
 import {
   applyInstructionPatches,
   computeEnhanceSteps,
@@ -24,6 +25,7 @@ import {
   splitEvalFixes,
   toInstructionPatch,
 } from '../../lib/helpers';
+import ApplyTargetChoice from './ApplyTargetChoice';
 import { EnhanceAnalysisStep, EnhanceEvalFixesStep, EnhanceInstructionsStep } from './steps';
 
 const TARGET_PARSE_REGEX = /(>=|<=|==|>|<)\s*([\d.]+)/;
@@ -46,6 +48,7 @@ const EnhanceWithAiDialog = memo(props => {
   const [showVersionModal, setShowVersionModal] = useState(false);
   const [versionName, setVersionName] = useState('');
   const [isSavingAsVersion, setIsSavingAsVersion] = useState(false);
+  const [applyTarget, setApplyTarget] = useState(APPLY_TARGET.fork);
 
   const [enhanceFromEval, { error: generateError, reset: resetGenerate }] = useEnhanceFromEvalMutation();
   const [versionInstructionFork] = useVersionInstructionForkMutation();
@@ -83,6 +86,7 @@ const EnhanceWithAiDialog = memo(props => {
     setShowVersionModal(false);
     setVersionName('');
     setIsSavingAsVersion(false);
+    setApplyTarget(APPLY_TARGET.fork);
   }, [open]);
 
   const agentFixes = useMemo(() => proposal?.agent_fixes || [], [proposal]);
@@ -97,6 +101,9 @@ const EnhanceWithAiDialog = memo(props => {
   );
 
   const currentInstructions = versionDetail?.instructions || '';
+  // A published version is never edited in place: the radio is locked to a new version
+  const isPublished = versionDetail?.status === CollectionStatus.Published;
+  const target = isPublished ? APPLY_TARGET.fork : applyTarget;
 
   const { proposedInstructions, conflictIndex } = useMemo(() => {
     const { text, conflictIndex: patchConflict } = applyInstructionPatches(
@@ -231,9 +238,16 @@ const EnhanceWithAiDialog = memo(props => {
     toastError,
   ]);
 
-  const handleSaveAsVersionClick = useCallback(() => {
-    setShowVersionModal(true);
-  }, []);
+  // One Save for both targets. A fork needs a name first, so it opens the name dialog and leaves the
+  // wizard open: the wizard closes only once the version exists (handleConfirmVersion).
+  const handleSaveClick = useCallback(async () => {
+    if (acceptedPatches.length > 0 && target === APPLY_TARGET.fork) {
+      setShowVersionModal(true);
+      return false;
+    }
+    await handleSave();
+    return true;
+  }, [acceptedPatches.length, target, handleSave]);
 
   const handleCancelVersion = useCallback(() => {
     setShowVersionModal(false);
@@ -305,15 +319,25 @@ const EnhanceWithAiDialog = memo(props => {
           return <EnhanceAnalysisStep proposal={draftData} />;
         case ENHANCE_STEP_KEYS.instructions:
           return (
-            <EnhanceInstructionsStep
-              currentInstructions={currentInstructions}
-              proposedInstructions={proposedInstructions}
-              isLoadingInstructions={isFetchingVersion && !versionDetail}
-              agentFixes={agentFixes}
-              acceptedFlags={acceptedAgentFixes}
-              onToggle={handleToggleAgentFix}
-              conflictIndex={conflictIndex}
-            />
+            <>
+              <EnhanceInstructionsStep
+                currentInstructions={currentInstructions}
+                proposedInstructions={proposedInstructions}
+                isLoadingInstructions={isFetchingVersion && !versionDetail}
+                agentFixes={agentFixes}
+                acceptedFlags={acceptedAgentFixes}
+                onToggle={handleToggleAgentFix}
+                conflictIndex={conflictIndex}
+              />
+              {agentFixes.length > 0 && (
+                <ApplyTargetChoice
+                  value={target}
+                  onChange={setApplyTarget}
+                  versionName={versionDetail?.name}
+                  isPublished={isPublished}
+                />
+              )}
+            </>
           );
         case ENHANCE_STEP_KEYS.dimensions:
           return (
@@ -350,6 +374,8 @@ const EnhanceWithAiDialog = memo(props => {
       acceptedAgentFixes,
       handleToggleAgentFix,
       conflictIndex,
+      target,
+      isPublished,
       dimensionFixes,
       datasetFixes,
       acceptedEvalFixes,
@@ -376,12 +402,11 @@ const EnhanceWithAiDialog = memo(props => {
         onDraftGenerated={handleDraftGenerated}
         steps={steps}
         renderStep={renderStep}
-        onSave={handleSave}
-        onSaveAsVersion={agentFixes.length > 0 ? handleSaveAsVersionClick : undefined}
-        isSavingAsVersion={isSavingAsVersion}
-        saveDisabled={isSaveDisabled}
-        saveAsVersionDisabled={acceptedPatches.length === 0}
-        saveLabel="Save"
+        onSave={handleSaveClick}
+        saveDisabled={isSaveDisabled || isSavingAsVersion}
+        saveLabel={
+          acceptedPatches.length > 0 && target === APPLY_TARGET.fork ? 'Save as new version' : 'Save'
+        }
         savingLabel="Saving..."
         modalTestId="enhance-with-ai-dialog"
         closeButtonTestId="enhance-with-ai-close-button"
