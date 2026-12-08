@@ -19,6 +19,8 @@ vi.mock('../steps', () => {
         data-left-read-only={String(Boolean(props.leftReadOnly))}
         data-right-read-only={String(Boolean(props.rightReadOnly))}
         data-right-note={props.rightNote ?? ''}
+        data-skills-editable={String(Boolean(props.skillsEditable))}
+        data-compare-skill-versions={String(props.compareSkillVersions)}
         data-nested-rows={props.nestedRows ? String(props.nestedRows.length) : ''}
         data-header-save={props.leftHeaderSave ? String(props.leftHeaderSave.isDirty) : ''}
         data-header-save-reason={props.leftHeaderSave?.disabledReason ?? ''}
@@ -539,10 +541,14 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByRole('button', { name: 'Compare' })).toBeDisabled();
   });
 
-  it('shows the agent steps with a Tools step instead of Tools & Skills', async () => {
+  it('shows the same agent steps as comparing two versions', async () => {
     renderPublic();
     await openWizard();
-    expect(stepLabels()).toEqual(['Step 1: Instructions', 'Step 2: User Interaction', 'Step 3: Tools']);
+    expect(stepLabels()).toEqual([
+      'Step 1: Instructions',
+      'Step 2: User Interaction',
+      'Step 3: Tools & Skills',
+    ]);
   });
 
   it('adds a Sub-agents step when either version has sub-agents', async () => {
@@ -553,7 +559,7 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(stepLabels()).toEqual([
       'Step 1: Instructions',
       'Step 2: User Interaction',
-      'Step 3: Tools',
+      'Step 3: Tools & Skills',
       'Step 4: Sub-agents',
     ]);
     fireEvent.click(screen.getByTestId('compare-step-sub-agents'));
@@ -643,14 +649,12 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-right-read-only', 'false');
   });
 
-  it('says on the Tools step that skills are not compared', async () => {
+  it('lets the skills of your own version be changed when comparing with a public version', async () => {
     renderPublic();
     await openWizard();
     fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
-    expect(screen.getByTestId('stub-tools')).toHaveAttribute(
-      'data-right-note',
-      'Attached skills are not compared.',
-    );
+    expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-skills-editable', 'true');
+    expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-compare-skill-versions', 'false');
   });
 
   it('does not add that note to the two version comparison', async () => {

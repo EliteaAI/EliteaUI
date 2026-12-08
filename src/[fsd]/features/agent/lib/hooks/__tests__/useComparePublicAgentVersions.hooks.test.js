@@ -7,6 +7,10 @@ const { mocks } = vi.hoisted(() => ({
   mocks: {
     fetchLocal: vi.fn(),
     fetchPublic: vi.fn(),
+    fetchLocalSkills: vi.fn(),
+    fetchSkillList: vi.fn(),
+    fetchSkillDetails: vi.fn(),
+    toastError: vi.fn(),
     publicQuery: { data: undefined, error: undefined, isFetching: false },
     publicQueryArgs: [],
   },
@@ -20,6 +24,12 @@ vi.mock('@/api/applications', () => ({
     return mocks.publicQuery;
   },
 }));
+vi.mock('@/[fsd]/features/skill', () => ({
+  useLazyGetApplicationSkillsQuery: () => [mocks.fetchLocalSkills],
+  useLazySkillListQuery: () => [mocks.fetchSkillList],
+  useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
+}));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
 vi.mock('@/common/constants', () => ({
   CollectionStatus: { Published: 'published' },
   PUBLIC_PROJECT_ID: 1,
@@ -30,6 +40,7 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
   return {
     COMPARE_MESSAGES: constants.COMPARE_MESSAGES,
     buildLocalNestedFetcher: helpers.buildLocalNestedFetcher,
+    buildPublicCompareKey: helpers.buildPublicCompareKey,
     resolveLinkedPublicVersionName: helpers.resolveLinkedPublicVersionName,
     extractAgentCompareDataForPublic: helpers.extractAgentCompareDataForPublic,
     extractPublicAgentCompareData: helpers.extractPublicAgentCompareData,
@@ -103,6 +114,7 @@ describe('useComparePublicAgentVersions', () => {
     vi.clearAllMocks();
     mocks.publicQueryArgs.length = 0;
     mocks.publicQuery = { data: { versions: PUBLIC_VERSIONS }, error: undefined, isFetching: false };
+    mocks.fetchLocalSkills.mockImplementation(() => unwrapping({ skills: [] }));
     mocks.fetchLocal.mockImplementation(({ versionId }) =>
       unwrapping(
         versionId === 20 ? MINE : { id: versionId, name: 'child', instructions: 'local child', tools: [] },
@@ -187,7 +199,7 @@ describe('useComparePublicAgentVersions', () => {
       expect(mocks.fetchPublic).toHaveBeenCalledWith({ applicationId: 12, versionName: 'v1' }, true);
     });
 
-    it('returns both sides in the shape the wizard reads, without skills', async () => {
+    it('returns both sides in the shape the wizard reads', async () => {
       const { result } = setup();
       const loaded = await result.current.loadVersions(20, 502);
       expect(loaded.leftData.instructions).toBe('my instructions');
@@ -355,5 +367,83 @@ describe('useComparePublicAgentVersions', () => {
     const { result } = setup();
     await result.current.loadVersions(20, 502);
     expect(Object.keys(result.current)).not.toEqual(expect.arrayContaining(['onSaveLeft', 'onSaveRight']));
+  });
+});
+
+describe('useComparePublicAgentVersions skills', () => {
+  const setupSkills = () => {
+    mocks.publicQuery = { data: { versions: PUBLIC_VERSIONS }, error: undefined, isFetching: false };
+    mocks.fetchLocalSkills.mockImplementation(() =>
+      unwrapping({ skills: [{ skill_id: 5, name: 'Writer', version_id: 50, version_name: 'v1' }] }),
+    );
+    mocks.fetchLocal.mockImplementation(() => unwrapping(MINE));
+    mocks.fetchPublic.mockImplementation(({ runtime }) =>
+      unwrapping({
+        version_details: {
+          ...PUBLIC_V2.version_details,
+          ...(runtime
+            ? {
+                attached_skills: [
+                  { skill_id: 900, skill_version_id: 901, name: 'Writer', version_name: 'v3' },
+                ],
+              }
+            : {}),
+        },
+      }),
+    );
+    return renderHook(() =>
+      useComparePublicAgentVersions({
+        projectId: 3,
+        applicationId: 4,
+        versionMeta: { parent_entity_id: 12, parent_project_id: 1 },
+        versions: [],
+        open: true,
+      }),
+    );
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => cleanup());
+
+  it('pairs the skills of both sides by name, whatever their ids', async () => {
+    const { result } = setupSkills();
+    const loaded = await result.current.loadVersions(20, 502);
+    const skillKeys = side => loaded[side].tools.filter(t => t.entityType === 'skill').map(t => t.matchKey);
+    expect(skillKeys('leftData')).toEqual(['skill:Writer']);
+    expect(skillKeys('rightData')).toEqual(['skill:Writer']);
+  });
+
+  it('still compares when the public skills cannot be read', async () => {
+    const { result } = setupSkills();
+    mocks.fetchPublic.mockImplementation(({ runtime }) =>
+      runtime ? unwrapping(new Error('nope')) : unwrapping(PUBLIC_V2),
+    );
+    const loaded = await result.current.loadVersions(20, 502);
+    expect(loaded.rightData.tools.some(t => t.entityType === 'skill')).toBe(false);
+  });
+
+  it('finds the skill of this project with the same name, at the version named like the public one', async () => {
+    const { result } = setupSkills();
+    mocks.fetchSkillList.mockImplementation(() =>
+      unwrapping({ rows: [{ id: 7, name: 'Writer', description: 'd' }] }),
+    );
+    mocks.fetchSkillDetails.mockImplementation(() =>
+      unwrapping({
+        default_version_id: 71,
+        versions: [
+          { id: 71, name: 'latest' },
+          { id: 72, name: 'v3' },
+        ],
+      }),
+    );
+    const resolved = await result.current.resolveLocalSkill({ name: 'Writer', version_name: 'v3' });
+    expect(resolved).toMatchObject({ skill_id: 7, version_id: 72, matchKey: 'skill:Writer' });
+  });
+
+  it('says so when this project has no skill with that name', async () => {
+    const { result } = setupSkills();
+    mocks.fetchSkillList.mockImplementation(() => unwrapping({ rows: [{ id: 8, name: 'Other' }] }));
+    expect(await result.current.resolveLocalSkill({ name: 'Writer' })).toBeNull();
+    expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('Writer'));
   });
 });

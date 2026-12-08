@@ -1,5 +1,7 @@
 import { buildVersionOption, formatVersionMeta } from '@/[fsd]/entities/version';
 
+import { dependencyKey } from './compareSkills.helpers';
+
 export { formatVersionMeta };
 
 const PREFER_CACHED_RESULT = true;
@@ -27,6 +29,9 @@ const toCompareTool = tool => ({
   isAvailable: isToolAvailable(tool),
 });
 
+/** An attached skill as the compare lists it: skills pair by `skill_id`. */
+export const toCompareSkill = skill => ({ ...skill, id: skill.skill_id, entityType: 'skill' });
+
 export const extractAgentCompareData = versionDetail => {
   const vd = versionDetail ?? {};
   return {
@@ -35,7 +40,7 @@ export const extractAgentCompareData = versionDetail => {
     conversation_starters: vd.conversation_starters ?? [],
     tools: [
       ...(vd.tools ?? []).map(t => ({ ...t, id: resolveToolId(t), entityType: resolveToolEntityType(t) })),
-      ...(vd.skills ?? []).map(s => ({ ...s, id: s.skill_id, entityType: 'skill' })),
+      ...(vd.skills ?? []).map(toCompareSkill),
     ],
   };
 };
@@ -62,16 +67,39 @@ export const extractPipelineCompareData = versionDetail => {
  * the public project, and keeps its toolkits as definitions. So tools are matched by what the user sees: an agent or
  * a pipeline by its name, a toolkit by its type and name.
  */
-export const buildPublicCompareKey = tool =>
-  tool.type === 'application'
+export const buildPublicCompareKey = tool => {
+  if (tool.entityType === 'skill') return `skill:${tool.name}`;
+  return tool.type === 'application'
     ? `${resolveToolEntityType(tool)}:${tool.name}`
     : `toolkit:${tool.type}:${tool.name}`;
+};
 
-/** A version of this agent, shaped to be compared with a public version. Skills are left out on both sides. */
+/**
+ * A version of this agent, shaped to be compared with a public version. Its skills pair with the public ones by
+ * name: the ids of a skill and of its public original never agree.
+ */
 export const extractAgentCompareDataForPublic = versionDetail => {
-  const data = extractAgentCompareData({ ...versionDetail, skills: [] });
+  const data = extractAgentCompareData(versionDetail);
   return { ...data, tools: data.tools.map(tool => ({ ...tool, matchKey: buildPublicCompareKey(tool) })) };
 };
+
+/** A skill of the public version: read only, known by name and by the version the public agent links to. */
+export const toPublicCompareSkill = skill => ({
+  skill_id: skill.skill_id,
+  skill_project_id: skill.skill_project_id,
+  id: skill.skill_id,
+  name: skill.name,
+  description: skill.description,
+  icon_meta: skill.icon_meta,
+  version_id: skill.skill_version_id,
+  version_name: skill.version_name,
+  // The public runtime payload carries the content of the skill version
+  instructions: skill.instructions ?? '',
+  run_settings: skill.run_settings,
+  entityType: 'skill',
+  isPublic: true,
+  matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
+});
 
 const toPublicCompareTool = tool => ({
   name: tool.name,
@@ -89,14 +117,17 @@ const toPublicCompareTool = tool => ({
  * A published version of a public agent. Publishing keeps its toolkits as definitions in `meta.fork_toolkits` (without
  * credentials), not in `tools`; only the sub-agents are in `tools`.
  */
-export const extractPublicAgentCompareData = versionDetail => {
+export const extractPublicAgentCompareData = (versionDetail, publicSkills = []) => {
   const vd = versionDetail ?? {};
   const toolkits = Array.isArray(vd.meta?.fork_toolkits) ? vd.meta.fork_toolkits : [];
   return {
     instructions: vd.instructions ?? '',
     welcome_message: vd.welcome_message ?? '',
     conversation_starters: vd.conversation_starters ?? [],
-    tools: [...(vd.tools ?? []), ...toolkits].map(toPublicCompareTool),
+    tools: [
+      ...[...(vd.tools ?? []), ...toolkits].map(toPublicCompareTool),
+      ...publicSkills.map(toPublicCompareSkill),
+    ],
   };
 };
 
@@ -294,8 +325,6 @@ export const buildPipelineRunSettingsRows = runSettings => [
 /** Keys of the rows whose value differs between the two sides (rows are in the same order). */
 export const getChangedRowKeys = (leftRows, rightRows) =>
   new Set(leftRows.filter((row, index) => row.value !== rightRows[index]?.value).map(row => row.key));
-
-const dependencyKey = d => d.matchKey ?? `${d.entityType}:${d.id}`;
 
 export const matchDependencies = (leftTools, rightTools, key = dependencyKey) => {
   const allKeys = [...new Set([...leftTools.map(key), ...rightTools.map(key)])];

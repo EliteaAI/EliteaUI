@@ -15,7 +15,14 @@ import {
   PUBLIC_AGENT_COMPARE_STEPS,
   SKILL_COMPARE_STEPS,
 } from '../lib/constants/compareVersions.constants';
-import { filterEmptyStarters, hasUnsavedEdits, validatePipelineYaml } from '../lib/helpers';
+import { CompareSkillControlsContext } from '../lib/context';
+import {
+  filterEmptyStarters,
+  hasUnsavedEdits,
+  pickUnsavedEdits,
+  splitSkillEdits,
+  validatePipelineYaml,
+} from '../lib/helpers';
 import ComparePublicVersionSelector from './ComparePublicVersionSelector';
 import CompareVersionSelector from './CompareVersionSelector';
 import CompareVersionsStepIndicator from './CompareVersionsStepIndicator';
@@ -60,6 +67,9 @@ const toSavePayload = edits =>
     ? edits
     : { ...edits, conversation_starters: filterEmptyStarters(edits.conversation_starters) };
 
+// Skills are saved with their own button: the other Save buttons leave the staged skill changes alone
+const withoutSkillEdits = edits => splitSkillEdits(edits).fieldEdits;
+
 const PHASES = {
   SELECTION: 'selection',
   LOADING: 'loading',
@@ -91,6 +101,13 @@ const CompareVersionsModal = memo(props => {
     mode = COMPARE_MODES.versions,
     // The user may change their own version (the left side); without it, both sides are read only
     canEditLeft = true,
+    // Skills of an agent can be attached, detached, moved to another version and edited (Compare versions only);
+    // the host supplies the skill-specific controls
+    renderSkillVersionSelect,
+    renderSkillContentEditor,
+    renderSkillContentDiff,
+    // Public comparison: the skill of this project to attach in place of a public one
+    resolveSkillToAttach,
     publicVersions = [],
     isLoadingPublicVersions = false,
     publicLoadError = '',
@@ -98,6 +115,23 @@ const CompareVersionsModal = memo(props => {
   } = props;
 
   const isPublic = mode === COMPARE_MODES.public;
+
+  // Attaching a public skill by its name is for the public comparison only
+  const skillControls = useMemo(
+    () => ({
+      renderSkillVersionSelect,
+      renderSkillContentEditor,
+      renderSkillContentDiff,
+      resolveSkillToAttach: isPublic ? resolveSkillToAttach : undefined,
+    }),
+    [
+      renderSkillVersionSelect,
+      renderSkillContentEditor,
+      renderSkillContentDiff,
+      resolveSkillToAttach,
+      isPublic,
+    ],
+  );
 
   const [phase, setPhase] = useState(PHASES.SELECTION);
   const [localVersionId, setLocalVersionId] = useState(leftVersionId ?? null);
@@ -212,6 +246,17 @@ const CompareVersionsModal = memo(props => {
   const isLeftDirty = useMemo(() => hasUnsavedEdits(leftEdits, leftData), [leftEdits, leftData]);
   const isRightDirty = useMemo(() => hasUnsavedEdits(rightEdits, rightData), [rightEdits, rightData]);
   const isDirty = isLeftDirty || isRightDirty;
+  // What each side's own Save buttons would store: the version fields, and apart from them, the skills
+  const leftFieldEdits = useMemo(() => withoutSkillEdits(leftEdits), [leftEdits]);
+  const rightFieldEdits = useMemo(() => withoutSkillEdits(rightEdits), [rightEdits]);
+  const isLeftFieldsDirty = useMemo(
+    () => hasUnsavedEdits(leftFieldEdits, leftData),
+    [leftFieldEdits, leftData],
+  );
+  const isRightFieldsDirty = useMemo(
+    () => hasUnsavedEdits(rightFieldEdits, rightData),
+    [rightFieldEdits, rightData],
+  );
 
   const handleClose = useCallback(() => {
     if (isDirty) {
@@ -266,10 +311,11 @@ const CompareVersionsModal = memo(props => {
         edits: leftEdits,
         versionId: effectiveLeftId,
         versionName: leftVersion?.name,
+        matchSkillsByName: isPublic,
         setEdits: setLeftEdits,
         setData: setLeftData,
       }),
-    [leftData, leftEdits, effectiveLeftId, leftVersion?.name, onSaveLeft],
+    [leftData, leftEdits, effectiveLeftId, leftVersion?.name, isPublic, onSaveLeft],
   );
 
   const handleSaveRightField = useCallback(
@@ -332,15 +378,15 @@ const CompareVersionsModal = memo(props => {
       isLeftReadOnly
         ? undefined
         : {
-            isDirty: isLeftDirty,
+            isDirty: isLeftFieldsDirty,
             isSaving: Object.keys(savingLeftKeys ?? {}).length > 0,
             disabledReason: leftSaveDisabledReason ?? leftInvalidReason,
-            onSave: () => handleSaveLeftField(toSavePayload(leftEdits)),
+            onSave: () => handleSaveLeftField(toSavePayload(leftFieldEdits)),
           },
     [
       isLeftReadOnly,
-      isLeftDirty,
-      leftEdits,
+      isLeftFieldsDirty,
+      leftFieldEdits,
       savingLeftKeys,
       leftSaveDisabledReason,
       leftInvalidReason,
@@ -353,12 +399,44 @@ const CompareVersionsModal = memo(props => {
       isPublic
         ? undefined
         : {
-            isDirty: isRightDirty,
+            isDirty: isRightFieldsDirty,
             isSaving: Object.keys(savingRightKeys ?? {}).length > 0,
             disabledReason: rightInvalidReason,
-            onSave: () => handleSaveRightField(toSavePayload(rightEdits)),
+            onSave: () => handleSaveRightField(toSavePayload(rightFieldEdits)),
           },
-    [isPublic, isRightDirty, rightEdits, savingRightKeys, rightInvalidReason, handleSaveRightField],
+    [
+      isPublic,
+      isRightFieldsDirty,
+      rightFieldEdits,
+      savingRightKeys,
+      rightInvalidReason,
+      handleSaveRightField,
+    ],
+  );
+
+  // "Save skills <version>": only the staged skill changes that still differ from what is stored
+  const buildSkillsSave = (edits, data, isSaving, disabledReason, onSave) => {
+    const skillEdits = pickUnsavedEdits(splitSkillEdits(edits).skillEdits, data);
+    return {
+      isDirty: Object.keys(skillEdits).length > 0,
+      isSaving,
+      disabledReason,
+      onSave: () => onSave(skillEdits),
+    };
+  };
+  const leftSkillsSave = buildSkillsSave(
+    leftEdits,
+    leftData,
+    Object.keys(savingLeftKeys ?? {}).length > 0,
+    leftSaveDisabledReason,
+    handleSaveLeftField,
+  );
+  const rightSkillsSave = buildSkillsSave(
+    rightEdits,
+    rightData,
+    Object.keys(savingRightKeys ?? {}).length > 0,
+    undefined,
+    handleSaveRightField,
   );
 
   const onLeftEdit = useCallback((field, val) => setLeftEdits(prev => ({ ...prev, [field]: val })), []);
@@ -403,7 +481,10 @@ const CompareVersionsModal = memo(props => {
         return (
           <CompareToolsSkillsStep
             {...stepProps}
-            rightNote={isPublic ? COMPARE_MESSAGES.publicSkillsNote : undefined}
+            skillsEditable
+            compareSkillVersions={!isPublic}
+            leftSkillsSave={leftSkillsSave}
+            rightSkillsSave={rightSkillsSave}
           />
         );
       case 'sub-agents':
@@ -610,7 +691,7 @@ const CompareVersionsModal = memo(props => {
   };
 
   return (
-    <>
+    <CompareSkillControlsContext.Provider value={skillControls}>
       <Modal.BaseModal
         open={open}
         title={isPublic ? COMPARE_MESSAGES.publicTitle : 'Compare versions'}
@@ -637,7 +718,7 @@ const CompareVersionsModal = memo(props => {
         confirmButtonText="Discard and continue"
         alarm
       />
-    </>
+    </CompareSkillControlsContext.Provider>
   );
 });
 

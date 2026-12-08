@@ -6,11 +6,10 @@ export const AGENT_COMPARE_STEPS = [
   { key: 'sub-agents', label: 'Sub-agents' },
 ];
 
-// Comparing with a public version: its attached skills are not compared, so the last step is only about tools
 export const PUBLIC_AGENT_COMPARE_STEPS = [
   { key: 'instructions', label: 'Instructions' },
   { key: 'user-interaction', label: 'User Interaction' },
-  { key: 'tools-skills', label: 'Tools' },
+  { key: 'tools-skills', label: 'Tools & Skills' },
   // Shown only when either agent has sub-agents: the agents and pipelines attached as tools, and theirs in turn
   { key: 'sub-agents', label: 'Sub-agents' },
 ];
@@ -68,6 +67,18 @@ export const COMPARE_MESSAGES = {
   noPipelineTools: 'No toolkits, MCPs, agents or pipelines attached',
   noAgentTools: 'No tools, agents, pipelines or skills attached',
   toolNotAvailable: 'Not available',
+  skillAttach: 'Attach',
+  skillDetach: 'Delete',
+  skillUndo: 'Undo',
+  skillEditContent: 'Edit',
+  skillEditTitle: 'Edit skill',
+  skillAgentVersion: 'Agent version',
+  skillVersion: 'Skill version',
+  skillEditDone: 'Done',
+  skillDetachedHere: 'Detached. Saving removes it from this version.',
+  skillOnlyOtherSide: 'Not attached to this version.',
+  skillVersionsDiffer: 'Attached at a different skill version.',
+  skillsLockedVersion: 'A published version cannot be changed. Skills are read only.',
   noSchedules: 'No schedules run this version.',
   onlyYourSchedules: 'Only your schedules are shown.',
   schedulesFailed: 'Failed to load schedules.',
@@ -80,7 +91,9 @@ export const COMPARE_MESSAGES = {
   publicLoading: 'Loading the public versions...',
   publicNoVersions: 'The public agent has no published version.',
   publicLoadFailed: 'Failed to load the public versions. Please try again.',
-  publicSkillsNote: 'Attached skills are not compared.',
+  publicSkillNoLocalCopy: name =>
+    `This project has no skill named "${name}". Fork or import the public skill first, then attach it.`,
+  publicSkillResolveFailed: 'Failed to look for the skill in this project. Please try again.',
   nestedIntro:
     'Sub-agents are compared by name. The public copies of sub-agents are not listed in the catalog, so they are loaded here.',
   nestedIntroVersions: 'Sub-agents are compared by name, each at the version the compared versions link to.',

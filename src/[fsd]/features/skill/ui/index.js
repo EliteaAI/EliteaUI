@@ -1,5 +1,8 @@
+export { default as CompareSkillContentDiff } from './CompareSkillContentDiff';
 export { default as AIEditSkillButton } from './ai-edit-skill-modal/AIEditSkillButton';
 export { default as ApplicationSkills } from './ApplicationSkills.jsx';
+export { default as CompareSkillContentEditor } from './CompareSkillContentEditor';
+export { default as CompareSkillVersionSelect } from './CompareSkillVersionSelect';
 export { default as CreateSkillForm } from './skill-details/form/CreateSkillForm';
 export { default as CreateSkillTabBar } from './CreateSkillTabBar';
 export { default as DiscardSkillButton } from './DiscardSkillButton';
