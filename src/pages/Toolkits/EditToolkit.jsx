@@ -5,7 +5,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
-import { AppDetailHeader } from '@/[fsd]/features/apps';
+import { AppDetailHeader, AppSignInBridge } from '@/[fsd]/features/apps';
 import { SHARED_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours/lib/constants';
 import { useGetIndexesListQuery } from '@/[fsd]/features/toolkits/indexes/api';
 import { IndexingBlockers } from '@/[fsd]/features/toolkits/indexes/lib/constants';
@@ -371,6 +371,7 @@ const EditToolkit = memo(props => {
           sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-storage-access-by-user-activation"
           onError={handleIframeError}
         />
+        <AppSignInBridge iframeRef={iframeRef} />
       </Box>
     );
   }

@@ -2,7 +2,7 @@ import { memo, useRef } from 'react';
 
 import { Alert, Box, CircularProgress } from '@mui/material';
 
-import { AppDetailHeader, useAppDetail } from '@/[fsd]/features/apps';
+import { AppDetailHeader, AppSignInBridge, useAppDetail } from '@/[fsd]/features/apps';
 import { buildErrorMessage } from '@/common/utils.jsx';
 import EditToolkit from '@/pages/Toolkits/EditToolkit';
 
@@ -16,6 +16,7 @@ const AppDetail = memo(() => {
   const styles = appDetailStyles();
 
   const { appId, appName, isFetching, isError, error, iframeUrl, iframeKey, hasCustomUI } = useAppDetail();
+
   if (isFetching)
     return (
       <Box sx={styles.loadingContainer}>
@@ -45,6 +46,7 @@ const AppDetail = memo(() => {
           title={`${appName} Custom UI`}
           sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
         />
+        <AppSignInBridge iframeRef={iframeRef} />
       </Box>
     );
 

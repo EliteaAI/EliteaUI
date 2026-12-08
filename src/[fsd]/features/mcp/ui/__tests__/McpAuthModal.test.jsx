@@ -8,7 +8,7 @@ import asMetadata6689 from '@/[fsd]/features/mcp/lib/helpers/__fixtures__/asMeta
 import { startMcpAuthFlow } from '@/[fsd]/features/mcp/lib/helpers/mcpAuthFlow.helpers';
 import McpAuthModal from '@/[fsd]/features/mcp/ui/modal/McpAuthModal';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.hoisted(() => {
   const store = new Map();
@@ -80,11 +80,12 @@ const renderModal = (
   formClientId,
   authServers = ['https://mcp.example.com'],
   protectedResource,
-) =>
-  render(
+  handlers,
+) => {
+  const modal = open => (
     <ThemeProvider theme={theme}>
       <McpAuthModal
-        open
+        open={open}
         serverUrl="https://mcp.example.com"
         tokenStorageKey="cred-1:https://mcp.example.com"
         mcpAuthMetadata={{
@@ -99,9 +100,13 @@ const renderModal = (
         toolkitId={1}
         onClose={vi.fn()}
         onCancel={vi.fn()}
+        {...handlers}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+  const view = render(modal(true));
+  return { setOpen: open => view.rerender(modal(open)) };
+};
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
@@ -262,9 +267,43 @@ describe('McpAuthModal for a Default app (admin OAuth app) sign-in (#7474)', () 
 
     fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
 
-    expect(await screen.findByText(/Authorization successful/)).toHaveTextContent('use the toolkit');
+    expect((await screen.findByText(/Authorization successful/)).textContent).toBe(
+      '✓ Authorization successful! You are signed in.',
+    );
     expect(screen.queryByText(/MCP/)).not.toBeInTheDocument();
   });
+});
+
+describe('McpAuthModal success text', () => {
+  it.each([
+    [
+      'toolkit',
+      'Entra v2 tenant',
+      { mcp_client_id: 'admin-client-id', oauth_app_id: 'app-uuid', credential_type: 'sharepoint' },
+      'Toolkit Authorization',
+    ],
+    ['MCP', 'Miro', undefined, 'MCP Authorization'],
+  ])(
+    'titles the dialog by its kind and shows the same success text (%s)',
+    async (_kind, serverName, providedSettings, dialogTitle) => {
+      vi.spyOn(window, 'open').mockReturnValue({
+        closed: false,
+        close: vi.fn(),
+        location: { href: 'about:blank' },
+      });
+      startMcpAuthFlow.mockResolvedValue({});
+      renderModal(findServerMetadata(serverName), providedSettings);
+
+      expect(screen.getByText(dialogTitle)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+      expect((await screen.findByText(/Authorization successful/)).textContent).toBe(
+        '✓ Authorization successful! You are signed in.',
+      );
+      expect(screen.queryByText(/send your message again/)).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('McpAuthModal for a Microsoft credential with its own Entra app (#7496)', () => {
@@ -320,7 +359,9 @@ describe('McpAuthModal for a Microsoft credential with its own Entra app (#7496)
 
     fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
 
-    expect(await screen.findByText(/Authorization successful/)).toHaveTextContent('use the toolkit');
+    expect((await screen.findByText(/Authorization successful/)).textContent).toBe(
+      '✓ Authorization successful! You are signed in.',
+    );
     expect(screen.queryByText(/MCP/)).not.toBeInTheDocument();
     expect(startMcpAuthFlow).toHaveBeenCalledWith(
       expect.objectContaining({ scope: DATAVERSE_SCOPES.join(' '), credentialType: 'dataverse' }),
@@ -464,6 +505,290 @@ describe('McpAuthModal popup after a failed authorization (#6688)', () => {
     await authorizeAndFail(popup);
 
     expect(popup.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('McpAuthModal after a popup that cannot finish the sign-in', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['blocked', null, /Popup blocked\. Please allow popups/],
+    ['closed by the user', { closed: true, close: vi.fn() }, /Authorization window was closed/],
+  ])('stays open with its own message when the popup is %s', async (_label, popup, message) => {
+    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    startMcpAuthFlow.mockRejectedValue(new Error('Authorization window was closed'));
+    renderModal(findServerMetadata('Miro'), undefined, undefined, undefined, undefined, handlers);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('McpAuthModal after the user closes the sign-in window', () => {
+  const HINT = 'If you closed the sign-in window, click Cancel and try again.';
+  let isClosed;
+  let attempts;
+  const popup = {
+    get closed() {
+      return isClosed();
+    },
+    close: vi.fn(),
+    location: { href: 'about:blank' },
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    isClosed = vi.fn(() => false);
+    attempts = [];
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    startMcpAuthFlow.mockImplementation(
+      () => new Promise((resolve, reject) => attempts.push({ resolve, reject })),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const openModal = handlers =>
+    renderModal(findServerMetadata('Miro'), undefined, undefined, undefined, undefined, handlers);
+  const authorizeButton = () => screen.queryByRole('button', { name: 'Authorize' });
+  const click = button => act(async () => fireEvent.click(button));
+  const advance = ms => act(() => vi.advanceTimersByTimeAsync(ms));
+  const closeThePopup = () => {
+    isClosed.mockReturnValue(true);
+    return advance(1000);
+  };
+
+  const authorizeAndClose = async handlers => {
+    const view = openModal(handlers);
+    await click(authorizeButton());
+    await closeThePopup();
+    return view;
+  };
+
+  it('shows only a hint and keeps waiting, with Cancel enabled and no error', async () => {
+    await authorizeAndClose();
+
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(screen.queryByText(/The sign-in window was closed/)).not.toBeInTheDocument();
+  });
+
+  it('drops the hint and succeeds on a late success of the same flow', async () => {
+    const onClose = vi.fn();
+    await authorizeAndClose({ onClose });
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    await act(async () => attempts[0].resolve({}));
+
+    expect(screen.getByText(/Authorization successful/)).toBeInTheDocument();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    await advance(1500);
+    expect(onClose).toHaveBeenCalledWith(true);
+  });
+
+  it('drops the hint and enables Authorize on a late error of the same flow', async () => {
+    await authorizeAndClose();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    await act(async () => attempts[0].reject(new Error('denied')));
+
+    expect(screen.getByText('denied')).toBeInTheDocument();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(authorizeButton()).toBeEnabled();
+  });
+
+  it('drops the hint when the dialog opens again', async () => {
+    const { setOpen } = await authorizeAndClose();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    setOpen(false);
+    setOpen(true);
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['reject', new Error('first attempt failed'), 0],
+    ['resolve', {}, 1],
+  ])('keeps the second attempt running after a late %s of the first', async (outcome, value, saved) => {
+    const onSaved = vi.fn();
+    const { setOpen } = await authorizeAndClose({ onSaved, saveLogin: { configurationUuid: 'u1' } });
+    await click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    setOpen(false);
+    setOpen(true);
+    isClosed.mockReturnValue(false);
+    await click(authorizeButton());
+
+    await act(async () => attempts[0][outcome](value));
+
+    expect(screen.queryByText(/first attempt failed|Authorization successful/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+    // A login that the first attempt saved is still reported to the page
+    expect(onSaved).toHaveBeenCalledTimes(saved);
+    await closeThePopup();
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+  });
+
+  it('shows no hint when the popup closes after it returned the code', async () => {
+    openModal();
+    await click(authorizeButton());
+    await act(async () => startMcpAuthFlow.mock.lastCall[0].onAuthCode?.());
+
+    await closeThePopup();
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+  });
+
+  it('ignores a success that arrives after Cancel', async () => {
+    const onClose = vi.fn();
+    openModal({ onClose });
+    await click(authorizeButton());
+    await click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await act(async () => attempts[0].resolve({}));
+    await advance(1500);
+
+    expect(screen.queryByText(/Authorization successful/)).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  const reachSuccessText = async () => {
+    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
+    openModal(handlers);
+    await click(authorizeButton());
+    await act(async () => attempts[0].resolve({}));
+    expect(screen.getByText(/Authorization successful/)).toBeInTheDocument();
+    return handlers;
+  };
+
+  it.each([
+    ['the X icon', () => fireEvent.click(screen.getByRole('button', { name: 'close' }))],
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })],
+  ])('reports the success once, at once, and no cancel on a close by %s', async (_exit, close) => {
+    const { onClose, onCancel } = await reachSuccessText();
+
+    close();
+
+    expect(onClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    // A parent can remove the dialog in answer to the report
+    cleanup();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('an unmount during the success text reports the success at once', async () => {
+    const { onClose, onCancel } = await reachSuccessText();
+
+    cleanup();
+
+    expect(onClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('an unmount during a running sign-in reports the late success once, at once', async () => {
+    const handlers = { onClose: vi.fn() };
+    const { setOpen } = openModal(handlers);
+    await click(authorizeButton());
+    // The parent can pass a new callback while the flow waits
+    const latestOnClose = vi.fn();
+    handlers.onClose = latestOnClose;
+    setOpen(true);
+
+    cleanup();
+    await act(async () => attempts[0].resolve({}));
+
+    expect(latestOnClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    expect(latestOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a late success after Cancel and an unmount', true, () => attempts[0].resolve({})],
+    ['a late error after an unmount', false, () => attempts[0].reject(new Error('denied'))],
+  ])('%s calls nothing', async (_case, cancelFirst, settle) => {
+    const onClose = vi.fn();
+    openModal({ onClose });
+    await click(authorizeButton());
+    if (cancelFirst) await click(screen.getByRole('button', { name: 'Cancel' }));
+
+    cleanup();
+    await act(async () => settle());
+    await advance(1500);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('an unmount while the popup is still blank closes it', async () => {
+    openModal();
+    await click(authorizeButton());
+
+    cleanup();
+
+    expect(popup.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unmount after the popup navigated leaves it open', async () => {
+    const navigated = { closed: false, close: vi.fn(), location: { href: 'https://login.example.com' } };
+    window.open.mockReturnValue(navigated);
+    openModal();
+    await click(authorizeButton());
+
+    cleanup();
+
+    expect(navigated.close).not.toHaveBeenCalled();
+  });
+
+  it('keeps the success text under StrictMode, which unmounts and mounts once more', async () => {
+    configure({ reactStrictMode: true });
+    try {
+      const { onClose } = await reachSuccessText();
+
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      configure({ reactStrictMode: false });
+    }
+  });
+
+  it('treats a close after the success was reported as a cancel', async () => {
+    const { onClose, onCancel } = await reachSuccessText();
+    await advance(1500);
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['success', () => act(async () => attempts[0].resolve({}))],
+    ['error', () => act(async () => attempts[0].reject(new Error('denied')))],
+    ['Cancel', () => click(screen.getByRole('button', { name: 'Cancel' }))],
+    ['unmount', async () => cleanup()],
+  ])('stops watching the popup on %s', async (_exit, leave) => {
+    openModal();
+    await click(authorizeButton());
+    await advance(1000);
+    expect(isClosed).toHaveBeenCalled();
+
+    await leave();
+    isClosed.mockClear();
+    await advance(3000);
+
+    expect(isClosed).not.toHaveBeenCalled();
   });
 });
 

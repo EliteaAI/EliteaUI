@@ -25,6 +25,7 @@ import OAuthFormFields from './OAuthFormFields';
 const { MCP_OAUTH_FLOWS, MCP_OAUTH_ERRORS } = McpAuthFlowConstants;
 
 const PRE_REGISTERED_APPLICATION_NOTICE = 'This server requires a pre-registered OAuth application.';
+const POPUP_CLOSED_HINT = 'If you closed the sign-in window, click Cancel and try again.';
 
 // Microsoft credentials sign in with the user's own Entra app; none of them is an MCP server (#7496)
 const MICROSOFT_CREDENTIAL_LABELS = {
@@ -113,8 +114,33 @@ const McpAuthModal = memo(props => {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState(false);
+  const [popupClosedHint, setPopupClosedHint] = useState(false);
   const [saveCredentials, setSaveCredentials] = useState(false);
   const authWindowRef = useRef(null);
+  const attemptRef = useRef(0);
+  const stopPopupWatchRef = useRef(null);
+  const successTimerRef = useRef(null);
+  const isGoneRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    // StrictMode runs the cleanup once and mounts again
+    isGoneRef.current = false;
+    return () => {
+      isGoneRef.current = true;
+      stopPopupWatchRef.current?.();
+      McpAuthWindowHelpers.closeUnusedAuthPopup(authWindowRef.current);
+      // A parent can remove the dialog because the sign-in worked, so the success is still reported
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+        onCloseRef.current?.(true);
+      }
+    };
+  }, []);
 
   // Check if this is a pre-built MCP
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
@@ -135,6 +161,7 @@ const McpAuthModal = memo(props => {
       setScope(convertScopes(resourceScopes) || convertScopes(scopes));
       setAuthError('');
       setAuthSuccess(false);
+      setPopupClosedHint(false);
     }
   }, [open, storageKey, isPrebuildMcp, toolkitType, scopes, resourceScopes]);
 
@@ -245,6 +272,16 @@ const McpAuthModal = memo(props => {
   ]);
 
   const handleCancel = useCallback(() => {
+    // The sign-in is already done during the success text, so a close reports it now, not a cancel
+    if (successTimerRef.current) {
+      clearTimeout(successTimerRef.current);
+      successTimerRef.current = null;
+      onClose?.(true);
+      return;
+    }
+    // The cancelled flow keeps waiting, so its late result must not reach the dialog
+    attemptRef.current += 1;
+    stopPopupWatchRef.current?.();
     // Close auth popup window if it's still open
     if (authWindowRef.current && !authWindowRef.current.closed) {
       authWindowRef.current.close();
@@ -253,8 +290,9 @@ const McpAuthModal = memo(props => {
     setAuthLoading(false);
     setAuthError('');
     setAuthSuccess(false);
+    setPopupClosedHint(false);
     onCancel?.();
-  }, [onCancel]);
+  }, [onCancel, onClose]);
 
   const onAuthorize = useCallback(async () => {
     // For pre-built MCPs, serverUrl may not be available (managed by backend)
@@ -272,6 +310,15 @@ const McpAuthModal = memo(props => {
     setAuthLoading(true);
     setAuthError('');
     setAuthSuccess(false);
+    setPopupClosedHint(false);
+    // A cancelled flow keeps waiting, so its late result must not reach a newer attempt
+    const attempt = ++attemptRef.current;
+    stopPopupWatchRef.current?.();
+    // The popup can read closed while the sign-in page is still open, so this only adds a hint
+    const stopPopupWatch = McpAuthWindowHelpers.watchAuthPopupClosed(authWindow, () =>
+      setPopupClosedHint(true),
+    );
+    stopPopupWatchRef.current = stopPopupWatch;
     try {
       await McpAuthFlowHelpers.startMcpAuthFlow({
         serverUrl: storageKey,
@@ -298,6 +345,8 @@ const McpAuthModal = memo(props => {
         // Pass toolkitType for pre-built MCPs so tokens are stored under toolkitType key
         toolkitType: isPrebuildMcp ? toolkitType : undefined,
         saveLogin,
+        // The callback page closes the popup while the token exchange still runs
+        onAuthCode: stopPopupWatch,
       });
       if (saveLogin) onSaved?.();
 
@@ -319,23 +368,29 @@ const McpAuthModal = memo(props => {
         }
       }
 
+      if (attempt !== attemptRef.current) return;
+      if (isGoneRef.current) {
+        onCloseRef.current?.(true);
+        return;
+      }
+      stopPopupWatch();
       authWindowRef.current = null;
+      setAuthError('');
+      setPopupClosedHint(false);
       setAuthSuccess(true);
-      let timer = setTimeout(() => {
-        timer = -1;
+      successTimerRef.current = setTimeout(() => {
+        successTimerRef.current = null;
         onClose?.(true);
       }, 1500);
-      return () => {
-        if (timer !== -1) {
-          clearTimeout(timer);
-        }
-      };
     } catch (error) {
+      if (attempt !== attemptRef.current) return;
+      stopPopupWatch();
+      setPopupClosedHint(false);
       setAuthError(error.message || 'Authorization failed');
       McpAuthWindowHelpers.closeUnusedAuthPopup(authWindowRef.current);
       authWindowRef.current = null;
     } finally {
-      setAuthLoading(false);
+      if (attempt === attemptRef.current) setAuthLoading(false);
     }
   }, [
     storageKey,
@@ -476,6 +531,16 @@ const McpAuthModal = memo(props => {
             {MCP_OAUTH_ERRORS.AUTH_SERVER_METADATA_UNAVAILABLE}
           </Typography>
         )}
+        {popupClosedHint && (
+          <Typography
+            component={'div'}
+            variant="bodyMedium"
+            color="text.secondary"
+            sx={styles.hintText}
+          >
+            {POPUP_CLOSED_HINT}
+          </Typography>
+        )}
         {authError && (
           <Typography
             component={'div'}
@@ -497,9 +562,7 @@ const McpAuthModal = memo(props => {
             component={'div'}
             sx={styles.successText}
           >
-            {isToolkitSignIn
-              ? '✓ Authorization successful! You are signed in. Please send your message again to use the toolkit.'
-              : '✓ Authorization successful! Your credentials and session have been saved. Please send your message again to use the authorized MCP server.'}
+            ✓ Authorization successful! You are signed in.
           </Typography>
         )}
       </DialogContent>
@@ -579,6 +642,9 @@ const getModalStyles = () => ({
     color: palette.status.published,
     marginTop: '1rem',
   }),
+  hintText: {
+    marginTop: '1rem',
+  },
   link: {
     textDecoration: 'underline',
     '&:hover': {
