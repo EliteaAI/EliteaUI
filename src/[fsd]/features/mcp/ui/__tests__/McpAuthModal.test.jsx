@@ -280,24 +280,30 @@ describe('McpAuthModal success text', () => {
       'toolkit',
       'Entra v2 tenant',
       { mcp_client_id: 'admin-client-id', oauth_app_id: 'app-uuid', credential_type: 'sharepoint' },
+      'Toolkit Authorization',
     ],
-    ['MCP', 'Miro', undefined],
-  ])('shows the same success text after every sign-in (%s)', async (_kind, serverName, providedSettings) => {
-    vi.spyOn(window, 'open').mockReturnValue({
-      closed: false,
-      close: vi.fn(),
-      location: { href: 'about:blank' },
-    });
-    startMcpAuthFlow.mockResolvedValue({});
-    renderModal(findServerMetadata(serverName), providedSettings);
+    ['MCP', 'Miro', undefined, 'MCP Authorization'],
+  ])(
+    'titles the dialog by its kind and shows the same success text (%s)',
+    async (_kind, serverName, providedSettings, dialogTitle) => {
+      vi.spyOn(window, 'open').mockReturnValue({
+        closed: false,
+        close: vi.fn(),
+        location: { href: 'about:blank' },
+      });
+      startMcpAuthFlow.mockResolvedValue({});
+      renderModal(findServerMetadata(serverName), providedSettings);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+      expect(screen.getByText(dialogTitle)).toBeInTheDocument();
 
-    expect((await screen.findByText(/Authorization successful/)).textContent).toBe(
-      '✓ Authorization successful! You are signed in.',
-    );
-    expect(screen.queryByText(/send your message again/)).not.toBeInTheDocument();
-  });
+      fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+      expect((await screen.findByText(/Authorization successful/)).textContent).toBe(
+        '✓ Authorization successful! You are signed in.',
+      );
+      expect(screen.queryByText(/send your message again/)).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('McpAuthModal for a Microsoft credential with its own Entra app (#7496)', () => {
