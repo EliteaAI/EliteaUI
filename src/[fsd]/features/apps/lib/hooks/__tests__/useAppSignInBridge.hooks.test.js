@@ -164,15 +164,23 @@ describe('useAppSignInBridge', () => {
     expect(hook.current.open).toBe(false);
   });
 
-  it('answers ok when the dialog is closed after the new token is stored', async () => {
+  it('answers not ok on Cancel even when a token of the credential was stored while the dialog was open', async () => {
     const { result: hook } = renderBridge();
     await send(requestOf('r1'));
     McpAuthHelpers.setAccessToken(`u1:${ENDPOINT}`, 'new-token', 3600);
 
     act(() => hook.current.onCancel());
 
-    expect(answers()).toEqual([accepted('r1'), result('r1', true)]);
+    expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
     expect(hook.current.open).toBe(false);
+  });
+
+  it('returns the neutral success text for the dialog', async () => {
+    const { result: hook } = renderBridge();
+
+    await send(requestOf('r1'));
+
+    expect(hook.current.successText).toBe('✓ Authorization successful! You are signed in.');
   });
 
   it('answers not ok on Cancel when the only token was stored before the dialog opened', async () => {

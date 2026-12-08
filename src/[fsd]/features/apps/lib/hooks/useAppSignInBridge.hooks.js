@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { McpAuthHelpers, useConfigOAuthModal } from '@/[fsd]/features/mcp';
+import { useConfigOAuthModal } from '@/[fsd]/features/mcp';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetConfigurationsByTypeQuery,
@@ -13,6 +13,8 @@ const SIGN_IN_ACCEPTED = 'elitea-app:sign-in-accepted';
 const SIGN_IN_RESULT = 'elitea-app:sign-in-result';
 
 const CREDENTIAL_TYPE = 'sharepoint';
+// The default text of the dialog asks to send a message again, and the app has none
+const SUCCESS_TEXT = '✓ Authorization successful! You are signed in.';
 
 /**
  * Signs the user in to a credential for the app in the iframe, which cannot run the platform sign-in itself.
@@ -83,8 +85,7 @@ export const useAppSignInBridge = iframeRef => {
           // The dialog does not open without auth_metadata, so such an answer ends the request here
           if (signInData?.auth_metadata && pendingRef.current === request) {
             const tokenKey = `${found.uuid}:${endpoint}`;
-            const tokenAtOpen = McpAuthHelpers.getAccessToken(tokenKey);
-            setSignIn({ request, credential: found, tokenKey, tokenAtOpen });
+            setSignIn({ request, credential: found });
             handleConfigAuthRequired(signInData, endpoint, tokenKey);
             return;
           }
@@ -128,7 +129,7 @@ export const useAppSignInBridge = iframeRef => {
   const { onClose: closeModal, onCancel: cancelModal, ...modalProps } = configOAuth.getModalProps();
   const shownRequest = signIn?.request;
 
-  // The dialog reports a success after a delay, so it can call back after Cancel ended its request
+  // When the page closes, the request is answered first, and then the dialog can still report its success
   const onClose = useCallback(
     success => {
       if (pendingRef.current !== shownRequest) return;
@@ -140,11 +141,9 @@ export const useAppSignInBridge = iframeRef => {
 
   const onCancel = useCallback(() => {
     if (pendingRef.current !== shownRequest) return;
-    // The dialog can also be closed while it shows its success text, and then the new token is stored
-    const token = McpAuthHelpers.getAccessToken(signIn.tokenKey);
     cancelModal();
-    finish(shownRequest, Boolean(token) && token !== signIn.tokenAtOpen);
-  }, [signIn, shownRequest, cancelModal, finish]);
+    finish(shownRequest, false);
+  }, [shownRequest, cancelModal, finish]);
 
-  return { ...modalProps, onClose, onCancel };
+  return { ...modalProps, successText: SUCCESS_TEXT, onClose, onCancel };
 };
