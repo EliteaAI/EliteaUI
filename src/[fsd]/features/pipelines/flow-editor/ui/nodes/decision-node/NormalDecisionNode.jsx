@@ -4,7 +4,6 @@ import { AIAssistantInput } from '@/[fsd]/features/pipelines/ai-assistant/ui';
 import {
   FlowEditorConstants,
   NodeFieldInfoConstants,
-  NodePanelConstants,
 } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { FlowEditorHelpers, NodeFieldInfoHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { useNodeAiAssistantConfig } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
@@ -120,7 +119,13 @@ const NormalDecisionNode = memo(props => {
       isPerforming={data?.isPerforming}
       id={id}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection mode="normal">
+        <FlowEditorSelect.InputSelect
+          id={id}
+          inputFieldName={'input'}
+          disabled={isRunningPipeline || disabled}
+          dataTestId="pipeline-decision-node-input-select"
+        />
         <AIAssistantInput
           autoComplete="off"
           showexpandicon="true"
@@ -156,14 +161,6 @@ const NormalDecisionNode = memo(props => {
           id={id}
           value={yamlNode?.default_output || ''}
           disabled={isRunningPipeline || disabled}
-        />
-      </FlowEditorNodePanel.NodeConfigSection>
-      <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
-        <FlowEditorSelect.InputSelect
-          id={id}
-          inputFieldName={'input'}
-          disabled={isRunningPipeline || disabled}
-          dataTestId="pipeline-decision-node-input-select"
         />
       </FlowEditorNodePanel.NodeConfigSection>
     </FlowEditorNodes.NodeCard>

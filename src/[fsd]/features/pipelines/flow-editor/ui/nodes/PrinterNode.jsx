@@ -98,7 +98,7 @@ const PrinterNode = memo(props => {
         );
       }}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection mode="normal">
         <FlowEditorSettings.SimpleLLMInputs
           inputMappings={inputMappings}
           values={yamlNode?.input_mapping || {}}

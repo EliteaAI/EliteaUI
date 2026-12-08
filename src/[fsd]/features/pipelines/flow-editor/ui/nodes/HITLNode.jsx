@@ -2,11 +2,9 @@ import { Fragment, memo, useCallback, useContext, useMemo } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import StyledTooltip from '@/ComponentsLib/Tooltip';
 import {
   FlowEditorConstants,
   NodeFieldInfoConstants,
-  NodePanelConstants,
 } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { FlowEditorHelpers, NodeFieldInfoHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import {
@@ -190,7 +188,15 @@ const HITLNode = memo(props => {
         );
       }}
     >
-      <FlowEditorNodePanel.NodeConfigSection>
+      <FlowEditorNodePanel.NodeConfigSection mode="normal">
+        <FlowEditorSelect.InputSelect
+          id={id}
+          label="Input"
+          inputFieldName="input"
+          disabled={isInputSelectDisabled}
+          dataTestId="pipeline-hitl-node-input-select"
+          tooltip={isInputSelectDisabledByMessageType ? INPUT_SELECT_TOOLTIP : undefined}
+        />
         <FlowEditorSettings.SimpleLLMInputItem
           variableName="user_message"
           variable="user_message"
@@ -266,25 +272,6 @@ const HITLNode = memo(props => {
           ))}
         </Box>
       </FlowEditorNodePanel.NodeConfigSection>
-      <FlowEditorNodePanel.NodeConfigSection section={NodePanelConstants.NODE_CONFIG_SECTIONS.advanced}>
-        <StyledTooltip
-          title={isInputSelectDisabledByMessageType ? INPUT_SELECT_TOOLTIP : ''}
-          placement="top"
-        >
-          <Box
-            component="span"
-            sx={styles.inputSelectTooltipWrapper}
-          >
-            <FlowEditorSelect.InputSelect
-              id={id}
-              label="Input"
-              inputFieldName="input"
-              disabled={isInputSelectDisabled}
-              dataTestId="pipeline-hitl-node-input-select"
-            />
-          </Box>
-        </StyledTooltip>
-      </FlowEditorNodePanel.NodeConfigSection>
     </FlowEditorNodes.NodeCard>
   );
 });
@@ -303,10 +290,6 @@ const hitlNodeStyles = () => ({
     display: 'flex',
     flexDirection: 'column',
     gap: '0.5rem',
-    width: '100%',
-  },
-  inputSelectTooltipWrapper: {
-    display: 'block',
     width: '100%',
   },
   routeSelect: {
