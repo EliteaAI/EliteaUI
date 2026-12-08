@@ -591,6 +591,49 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  const reachSuccessText = async () => {
+    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
+    openModal(handlers);
+    await click(authorizeButton());
+    await act(async () => attempts[0].resolve({}));
+    expect(screen.getByText(/Authorization successful/)).toBeInTheDocument();
+    return handlers;
+  };
+
+  it.each([
+    ['the X icon', () => fireEvent.click(screen.getByRole('button', { name: 'close' }))],
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })],
+  ])('reports the success once, at once, and no cancel on a close by %s', async (_exit, close) => {
+    const { onClose, onCancel } = await reachSuccessText();
+
+    close();
+
+    expect(onClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('calls nothing later after an unmount during the success text', async () => {
+    const { onClose, onCancel } = await reachSuccessText();
+
+    cleanup();
+    await advance(1500);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('treats a close after the success was reported as a cancel', async () => {
+    const { onClose, onCancel } = await reachSuccessText();
+    await advance(1500);
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['success', () => act(async () => attempts[0].resolve({}))],
     ['error', () => act(async () => attempts[0].reject(new Error('denied')))],

@@ -118,8 +118,15 @@ const McpAuthModal = memo(props => {
   const authWindowRef = useRef(null);
   const attemptRef = useRef(0);
   const stopPopupWatchRef = useRef(null);
+  const successTimerRef = useRef(null);
 
-  useEffect(() => () => stopPopupWatchRef.current?.(), []);
+  useEffect(
+    () => () => {
+      stopPopupWatchRef.current?.();
+      clearTimeout(successTimerRef.current);
+    },
+    [],
+  );
 
   // Check if this is a pre-built MCP
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
@@ -250,6 +257,13 @@ const McpAuthModal = memo(props => {
   ]);
 
   const handleCancel = useCallback(() => {
+    // The sign-in is already done during the success text, so a close reports it now, not a cancel
+    if (successTimerRef.current) {
+      clearTimeout(successTimerRef.current);
+      successTimerRef.current = null;
+      onClose?.(true);
+      return;
+    }
     // The cancelled flow keeps waiting, so its late result must not reach the dialog
     attemptRef.current += 1;
     stopPopupWatchRef.current?.();
@@ -262,7 +276,7 @@ const McpAuthModal = memo(props => {
     setAuthError('');
     setAuthSuccess(false);
     onCancel?.();
-  }, [onCancel]);
+  }, [onCancel, onClose]);
 
   const onAuthorize = useCallback(async () => {
     // For pre-built MCPs, serverUrl may not be available (managed by backend)
@@ -342,15 +356,10 @@ const McpAuthModal = memo(props => {
       authWindowRef.current = null;
       setAuthError('');
       setAuthSuccess(true);
-      let timer = setTimeout(() => {
-        timer = -1;
+      successTimerRef.current = setTimeout(() => {
+        successTimerRef.current = null;
         onClose?.(true);
       }, 1500);
-      return () => {
-        if (timer !== -1) {
-          clearTimeout(timer);
-        }
-      };
     } catch (error) {
       if (attempt !== attemptRef.current) return;
       stopPopupWatch();
