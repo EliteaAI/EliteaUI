@@ -112,15 +112,22 @@ describe('the app frame of the toolkit page', () => {
     mocks.toolkit = mocks.toolkitOfType('iframe');
   });
 
+  const plainToolkit = { id: 7, name: 'Demo toolkit', type: 'github', meta: {} };
+
   it.each([
-    ['an app with no UI of its own', APP_PAGE],
+    ['an app with no UI of its own', APP_PAGE, { ...plainToolkit, meta: { application: true } }],
     [
       'a toolkit page',
       { url: '/toolkits/all/7', path: '/toolkits/:tab/:toolkitId', element: <EditToolkit /> },
+      plainToolkit,
     ],
-    ['an MCP page', { url: '/mcps/all/7', path: '/mcps/:tab/:mcpId', element: <EditToolkit isMCP /> }],
-  ])('listens to no messages and starts no sign-in on %s', (_name, page) => {
-    mocks.toolkit = { id: 7, name: 'Demo toolkit', type: 'github', meta: {} };
+    [
+      'an MCP page',
+      { url: '/mcps/all/7', path: '/mcps/:tab/:mcpId', element: <EditToolkit isMCP /> },
+      plainToolkit,
+    ],
+  ])('listens to no messages and starts no sign-in on %s', (_name, page, toolkit) => {
+    mocks.toolkit = toolkit;
     const addEventListener = vi.spyOn(window, 'addEventListener');
 
     renderToolkitPage(page);
