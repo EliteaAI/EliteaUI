@@ -8,7 +8,7 @@ import asMetadata6689 from '@/[fsd]/features/mcp/lib/helpers/__fixtures__/asMeta
 import { startMcpAuthFlow } from '@/[fsd]/features/mcp/lib/helpers/mcpAuthFlow.helpers';
 import McpAuthModal from '@/[fsd]/features/mcp/ui/modal/McpAuthModal';
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.hoisted(() => {
   const store = new Map();
@@ -650,27 +650,79 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('calls nothing later after an unmount during the success text', async () => {
+  it('an unmount during the success text reports the success at once', async () => {
     const { onClose, onCancel } = await reachSuccessText();
 
     cleanup();
-    await advance(1500);
 
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('an unmount while the sign-in runs calls nothing after a late success', async () => {
-    const handlers = { onClose: vi.fn(), onCancel: vi.fn() };
-    openModal(handlers);
+  it('an unmount during a running sign-in reports the late success once, at once', async () => {
+    const handlers = { onClose: vi.fn() };
+    const { setOpen } = openModal(handlers);
     await click(authorizeButton());
+    // The parent can pass a new callback while the flow waits
+    const latestOnClose = vi.fn();
+    handlers.onClose = latestOnClose;
+    setOpen(true);
 
     cleanup();
     await act(async () => attempts[0].resolve({}));
+
+    expect(latestOnClose.mock.calls).toEqual([[true]]);
+    await advance(1500);
+    expect(latestOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a late success after Cancel and an unmount', true, () => attempts[0].resolve({})],
+    ['a late error after an unmount', false, () => attempts[0].reject(new Error('denied'))],
+  ])('%s calls nothing', async (_case, cancelFirst, settle) => {
+    const onClose = vi.fn();
+    openModal({ onClose });
+    await click(authorizeButton());
+    if (cancelFirst) await click(screen.getByRole('button', { name: 'Cancel' }));
+
+    cleanup();
+    await act(async () => settle());
     await advance(1500);
 
-    expect(handlers.onClose).not.toHaveBeenCalled();
-    expect(handlers.onCancel).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('an unmount while the popup is still blank closes it', async () => {
+    openModal();
+    await click(authorizeButton());
+
+    cleanup();
+
+    expect(popup.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unmount after the popup navigated leaves it open', async () => {
+    const navigated = { closed: false, close: vi.fn(), location: { href: 'https://login.example.com' } };
+    window.open.mockReturnValue(navigated);
+    openModal();
+    await click(authorizeButton());
+
+    cleanup();
+
+    expect(navigated.close).not.toHaveBeenCalled();
+  });
+
+  it('keeps the success text under StrictMode, which unmounts and mounts once more', async () => {
+    configure({ reactStrictMode: true });
+    try {
+      const { onClose } = await reachSuccessText();
+
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      configure({ reactStrictMode: false });
+    }
   });
 
   it('treats a close after the success was reported as a cancel', async () => {

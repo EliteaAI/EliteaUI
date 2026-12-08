@@ -120,16 +120,27 @@ const McpAuthModal = memo(props => {
   const attemptRef = useRef(0);
   const stopPopupWatchRef = useRef(null);
   const successTimerRef = useRef(null);
+  const isGoneRef = useRef(false);
+  const onCloseRef = useRef(onClose);
 
-  useEffect(
-    () => () => {
-      // A flow that still waits must not start the success timer after the dialog is gone
-      attemptRef.current += 1;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    // StrictMode runs the cleanup once and mounts again
+    isGoneRef.current = false;
+    return () => {
+      isGoneRef.current = true;
       stopPopupWatchRef.current?.();
-      clearTimeout(successTimerRef.current);
-    },
-    [],
-  );
+      McpAuthWindowHelpers.closeUnusedAuthPopup(authWindowRef.current);
+      // A parent can remove the dialog because the sign-in worked, so the success is still reported
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+        onCloseRef.current?.(true);
+      }
+    };
+  }, []);
 
   // Check if this is a pre-built MCP
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
@@ -358,6 +369,10 @@ const McpAuthModal = memo(props => {
       }
 
       if (attempt !== attemptRef.current) return;
+      if (isGoneRef.current) {
+        onCloseRef.current?.(true);
+        return;
+      }
       stopPopupWatch();
       authWindowRef.current = null;
       setAuthError('');
