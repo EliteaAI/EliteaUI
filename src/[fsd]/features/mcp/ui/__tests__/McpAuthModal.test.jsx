@@ -272,6 +272,46 @@ describe('McpAuthModal for a Default app (admin OAuth app) sign-in (#7474)', () 
   });
 });
 
+describe('McpAuthModal success text', () => {
+  const finishSignIn = async handlers => {
+    vi.spyOn(window, 'open').mockReturnValue({
+      closed: false,
+      close: vi.fn(),
+      location: { href: 'about:blank' },
+    });
+    startMcpAuthFlow.mockResolvedValue({});
+    renderModal(
+      findServerMetadata('Entra v2 tenant'),
+      { mcp_client_id: 'admin-client-id', oauth_app_id: 'app-uuid', credential_type: 'sharepoint' },
+      undefined,
+      undefined,
+      undefined,
+      handlers,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Authorize' }));
+
+    return screen.findByText(/Authorization successful/);
+  };
+
+  it('shows the given success text in place of the default one', async () => {
+    const successText = '✓ Authorization successful! You are signed in.';
+
+    const shown = await finishSignIn({ successText });
+
+    expect(shown.textContent).toBe(successText);
+    expect(screen.queryByText(/send your message again/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the default success text without the prop', async () => {
+    const shown = await finishSignIn();
+
+    expect(shown.textContent).toBe(
+      '✓ Authorization successful! You are signed in. Please send your message again to use the toolkit.',
+    );
+  });
+});
+
 describe('McpAuthModal for a Microsoft credential with its own Entra app (#7496)', () => {
   const DATAVERSE_SCOPES = ['https://org.crm4.dynamics.com/user_impersonation', 'offline_access'];
 
