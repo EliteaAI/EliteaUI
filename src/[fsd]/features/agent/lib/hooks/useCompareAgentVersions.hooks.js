@@ -4,21 +4,30 @@ import { useDispatch } from 'react-redux';
 
 import {
   COMPARE_ENTITY_TYPES,
+  SKILLS_EDIT_KEY,
   buildLocalNestedFetcher,
   extractAgentCompareData,
   extractPipelineCompareData,
   isEditUnsaved,
   loadNestedAgents,
   matchNestedAgents,
+  splitSkillEdits,
 } from '@/[fsd]/entities/compare-versions';
 import { rebuildPipelineSettingsFromYaml } from '@/[fsd]/features/pipelines/lib/helpers/pipelineCanvasSync.helpers';
-import { useLazyGetApplicationSkillsQuery } from '@/[fsd]/features/skill/api';
+import {
+  useLazyGetApplicationSkillsQuery,
+  useLazySkillDetailsQuery,
+  useSkillUpdateMutation,
+  useUpdateSkillRelationMutation,
+} from '@/[fsd]/features/skill';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetApplicationVersionDetailQuery,
   useUpdateApplicationVersionMutation,
 } from '@/api/applications';
 import { eliteaApi } from '@/api/eliteaApi';
+
+import { applySkillChanges } from '../helpers/skillSave.helpers';
 
 // The fields the compare wizard edits; every other field of the version is sent back as stored
 const EDITABLE_FIELDS = ['instructions', 'welcome_message', 'conversation_starters'];
@@ -28,6 +37,7 @@ const pickMeta = detail => ({
   name: detail.name,
   created_at: detail.created_at,
   author: detail.author,
+  status: detail.status,
 });
 
 // Compare and save two versions of an agent or a pipeline (entityType 'agent' or 'pipeline')
@@ -43,6 +53,9 @@ export const useCompareAgentVersions = ({
   const [fetchAgentVersion] = useLazyGetApplicationVersionDetailQuery();
   const [updateAgentVersion] = useUpdateApplicationVersionMutation();
   const [fetchApplicationSkills] = useLazyGetApplicationSkillsQuery();
+  const [updateSkillRelation] = useUpdateSkillRelationMutation();
+  const [fetchSkillDetails] = useLazySkillDetailsQuery();
+  const [updateSkillVersion] = useSkillUpdateMutation();
 
   const versionDetailsRef = useRef({ left: null, right: null });
   const savedLeftFieldsRef = useRef({});
@@ -230,14 +243,85 @@ export const useCompareAgentVersions = ({
     [dispatch, isPipeline, projectId, applicationId],
   );
 
-  const onSaveLeft = useCallback(
-    args => saveVersion({ ...args, setSavingKeys: setSavingLeftKeys }),
-    [saveVersion],
+  // Changes the skills attached to the version (detach first, so a switched version and the skill limit are
+  // fine), then the content of the skill versions that were edited. What is stored is read back afterwards.
+  const saveSkills = useCallback(
+    async ({
+      fieldPayload,
+      data,
+      versionId,
+      versionName,
+      matchSkillsByName,
+      setSavingKeys,
+      setEdits,
+      setData,
+    }) => {
+      const keys = Object.keys(fieldPayload);
+      setSavingKeys(prev => ({ ...prev, ...Object.fromEntries(keys.map(key => [key, true])) }));
+      const side = versionId === versionDetailsRef.current.left?.id ? 'left' : 'right';
+      const save = async () => {
+        try {
+          const { failures, savedContentKeys, storedSkills } = await applySkillChanges({
+            api: { updateSkillRelation, fetchSkillDetails, updateSkillVersion, fetchApplicationSkills },
+            projectId,
+            versionId,
+            data,
+            edits: fieldPayload,
+            matchSkillsByName,
+          });
+          setData(prev => ({
+            ...prev,
+            tools: [...(prev.tools ?? []).filter(tool => tool.entityType !== 'skill'), ...storedSkills],
+          }));
+          setEdits(prev => {
+            const next = { ...prev };
+            savedContentKeys.forEach(key => delete next[key]);
+            if (SKILLS_EDIT_KEY in next && !isEditUnsaved(next[SKILLS_EDIT_KEY], storedSkills)) {
+              delete next[SKILLS_EDIT_KEY];
+            }
+            return next;
+          });
+          if (failures.length) toastError(failures.join(' '));
+          else toastSuccess(`Skills of version "${versionName}" have been updated.`);
+        } catch {
+          toastError('Failed to save the skills. Please try again.');
+        } finally {
+          setSavingKeys(prev => {
+            const next = { ...prev };
+            keys.forEach(key => delete next[key]);
+            return next;
+          });
+        }
+      };
+      saveQueuesRef.current[side] = saveQueuesRef.current[side].then(save);
+      return saveQueuesRef.current[side];
+    },
+    [
+      projectId,
+      updateSkillRelation,
+      fetchSkillDetails,
+      updateSkillVersion,
+      fetchApplicationSkills,
+      toastSuccess,
+      toastError,
+    ],
   );
 
+  // One save can carry both: the version fields and the attached skills are stored by different requests
+  const saveSide = useCallback(
+    async args => {
+      const { skillEdits, fieldEdits } = splitSkillEdits(args.fieldPayload);
+      if (Object.keys(skillEdits).length) await saveSkills({ ...args, fieldPayload: skillEdits });
+      if (Object.keys(fieldEdits).length) await saveVersion({ ...args, fieldPayload: fieldEdits });
+    },
+    [saveSkills, saveVersion],
+  );
+
+  const onSaveLeft = useCallback(args => saveSide({ ...args, setSavingKeys: setSavingLeftKeys }), [saveSide]);
+
   const onSaveRight = useCallback(
-    args => saveVersion({ ...args, setSavingKeys: setSavingRightKeys }),
-    [saveVersion],
+    args => saveSide({ ...args, setSavingKeys: setSavingRightKeys }),
+    [saveSide],
   );
 
   return {

@@ -46,6 +46,11 @@ vi.mock('@/[fsd]/entities/compare-versions', () => ({
     return <div data-testid="compare-public-modal" />;
   },
 }));
+vi.mock('@/[fsd]/features/skill/ui', () => ({
+  CompareSkillContentDiff: () => null,
+  CompareSkillContentEditor: () => null,
+  CompareSkillVersionSelect: () => null,
+}));
 vi.mock('@/[fsd]/entities/schedule', () => ({
   buildScheduleFormLink: vi.fn(),
   useOpenScheduleNested: () => vi.fn(),

@@ -437,14 +437,13 @@ export const apiSlice = eliteaApi
         },
       }),
       publicApplicationDetails: build.query({
-        query: ({ applicationId, versionName }) => {
+        query: ({ applicationId, versionName, runtime }) => {
           let url = apiSlicePath + '/public_application/prompt_lib/' + applicationId;
           if (versionName) {
             url += '/' + versionName;
           }
-          return {
-            url,
-          };
+          // Only the runtime shape of the payload carries the attached skills
+          return runtime ? { url, params: { runtime: true } } : { url };
         },
         providesTags: (result, error) => {
           if (error) {

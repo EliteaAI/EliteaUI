@@ -17,7 +17,8 @@ const ENTITY_TYPE_LABELS = {
 };
 
 const ToolItemCard = memo(props => {
-  const { item, entityType } = props;
+  // footer (optional): content shown inside the card, under the row, for example the actions of the item
+  const { item, entityType, footer, openDisabled = false } = props;
   const theme = useTheme();
 
   const icon = useMemo(() => {
@@ -32,7 +33,9 @@ const ToolItemCard = memo(props => {
   const typeLabel = ENTITY_TYPE_LABELS[entityType] || entityType;
   const openTooltipText = `Open ${typeLabel.toLowerCase()} in new tab`;
 
-  const isDisabled = item.type === 'application' ? !item.settings?.application_id : !item.id;
+  // openDisabled: the item cannot be opened from here (e.g. a skill of a published agent, which has no page of its own)
+  const isDisabled =
+    openDisabled || (item.type === 'application' ? !item.settings?.application_id : !item.id);
 
   const handleOpenClick = useCallback(
     e => {
@@ -67,8 +70,8 @@ const ToolItemCard = memo(props => {
     [entityType, item],
   );
 
-  return (
-    <Box sx={styles.card}>
+  const row = (
+    <>
       <EntityIcon
         icon={icon}
         entityType={resolvedEntityType}
@@ -114,6 +117,15 @@ const ToolItemCard = memo(props => {
       <Box sx={styles.typeBadge}>
         <Typography sx={styles.typeBadgeText}>{typeLabel}</Typography>
       </Box>
+    </>
+  );
+
+  if (!footer) return <Box sx={styles.card}>{row}</Box>;
+
+  return (
+    <Box sx={[styles.card, styles.cardWithFooter]}>
+      <Box sx={styles.cardRow}>{row}</Box>
+      <Box sx={styles.footer}>{footer}</Box>
     </Box>
   );
 });
@@ -141,6 +153,26 @@ const styles = {
       opacity: 1,
     },
   }),
+  cardWithFooter: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: '0.5rem',
+    height: 'auto',
+    minHeight: '3.75rem',
+    padding: '0.5rem 1rem 0.75rem',
+  },
+  cardRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem',
+    minWidth: 0,
+  },
+  footer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+    minWidth: 0,
+  },
   cardContent: {
     display: 'flex',
     flexDirection: 'column',

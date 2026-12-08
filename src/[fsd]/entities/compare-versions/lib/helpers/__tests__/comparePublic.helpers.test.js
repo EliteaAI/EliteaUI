@@ -92,7 +92,7 @@ describe('matchDependencies with a match key', () => {
 });
 
 describe('extractAgentCompareDataForPublic', () => {
-  it('shapes a version of the fork and leaves its skills out', () => {
+  it('shapes a version of the fork, its skills paired by name', () => {
     const result = extractAgentCompareDataForPublic({
       instructions: 'x',
       welcome_message: 'hi',
@@ -101,8 +101,11 @@ describe('extractAgentCompareDataForPublic', () => {
       skills: [{ skill_id: 1, name: 'A skill' }],
     });
     expect(result.instructions).toBe('x');
-    expect(result.tools.map(tool => tool.matchKey)).toEqual(['toolkit:jira:Jira', 'agent:Helper']);
-    expect(result.tools.some(tool => tool.entityType === 'skill')).toBe(false);
+    expect(result.tools.map(tool => tool.matchKey)).toEqual([
+      'toolkit:jira:Jira',
+      'agent:Helper',
+      'skill:A skill',
+    ]);
   });
 
   it('copes with a version that has nothing', () => {

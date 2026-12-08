@@ -24,3 +24,5 @@ export { useSkillFileActions } from './useSkillFileActions.hooks';
 export { useSkillFileTreeActions } from './useSkillFileTreeActions.hooks';
 export { useSkillEditorSearchParams } from './useSkillEditorSearchParams.hooks';
 export { useOpenRunVersion } from './useOpenRunVersion.hooks';
+export { useCompareSkillContent } from './useCompareSkillContent.hooks';
+export { useCompareSkillFiles } from './useCompareSkillFiles.hooks';

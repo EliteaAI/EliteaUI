@@ -15,6 +15,11 @@ import {
   useUnpublishVersionMenu,
 } from '@/[fsd]/entities/version';
 import { useCompareAgentVersions, useComparePublicAgentVersions } from '@/[fsd]/features/agent/lib/hooks';
+import {
+  CompareSkillContentDiff,
+  CompareSkillContentEditor,
+  CompareSkillVersionSelect,
+} from '@/[fsd]/features/skill/ui';
 import { PinEntityConstants, TourTargetConstants } from '@/[fsd]/shared/lib/constants';
 import { useInstructionsInputRefContext } from '@/[fsd]/shared/lib/context';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
@@ -45,6 +50,11 @@ import useIsPipelineYamlCodeDirty from '@/pages/Pipelines/useIsPipelineYamlCodeD
 import RouteDefinitions from '@/routes';
 
 const { AGENT_TOUR_TARGET_IDS } = TourTargetConstants;
+
+// The skill controls of the Tools & Skills step in Compare versions
+const renderSkillVersionSelect = selectProps => <CompareSkillVersionSelect {...selectProps} />;
+const renderSkillContentEditor = editorProps => <CompareSkillContentEditor {...editorProps} />;
+const renderSkillContentDiff = diffProps => <CompareSkillContentDiff {...diffProps} />;
 
 const ApplicationControls = memo(props => {
   const { setBlockNav, onSuccess } = props;
@@ -98,6 +108,7 @@ const ApplicationControls = memo(props => {
     publicVersions,
     isLoadingPublicVersions,
     publicLoadError,
+    resolveLocalSkill,
     loadVersions: loadPublicComparison,
   } = useComparePublicAgentVersions({
     projectId,
@@ -407,6 +418,10 @@ const ApplicationControls = memo(props => {
           savingRightKeys={savingRightKeys}
           onSaveLeft={onSaveLeft}
           resetSavingState={resetSavingState}
+          resolveSkillToAttach={resolveLocalSkill}
+          renderSkillVersionSelect={renderSkillVersionSelect}
+          renderSkillContentEditor={renderSkillContentEditor}
+          renderSkillContentDiff={renderSkillContentDiff}
         />
       )}
       {compareVersionsOpen && (
@@ -427,6 +442,9 @@ const ApplicationControls = memo(props => {
           onSaveLeft={onSaveLeft}
           onSaveRight={onSaveRight}
           resetSavingState={resetSavingState}
+          renderSkillVersionSelect={isFromPipeline ? undefined : renderSkillVersionSelect}
+          renderSkillContentEditor={isFromPipeline ? undefined : renderSkillContentEditor}
+          renderSkillContentDiff={isFromPipeline ? undefined : renderSkillContentDiff}
         />
       )}
     </Box>

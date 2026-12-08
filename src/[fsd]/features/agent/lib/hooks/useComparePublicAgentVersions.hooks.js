@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import {
   COMPARE_MESSAGES,
   buildLocalNestedFetcher,
+  buildPublicCompareKey,
   extractAgentCompareDataForPublic,
   extractPublicAgentCompareData,
   findPublicParentApplicationId,
@@ -10,6 +11,12 @@ import {
   matchNestedAgents,
   resolveLinkedPublicVersionName,
 } from '@/[fsd]/entities/compare-versions';
+import {
+  useLazyGetApplicationSkillsQuery,
+  useLazySkillDetailsQuery,
+  useLazySkillListQuery,
+} from '@/[fsd]/features/skill';
+import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetApplicationVersionDetailQuery,
   useLazyPublicApplicationDetailsQuery,
@@ -26,6 +33,8 @@ const pickMeta = detail => ({
   author: detail.author,
   author_name: detail.author_name,
   author_email: detail.author_email,
+  // A published version of this project is locked: its skills cannot be changed
+  status: detail.status,
 });
 
 const getPublicVersionDetail = response => response?.version_details ?? response;
@@ -61,6 +70,10 @@ export const useComparePublicAgentVersions = ({
 
   const [fetchLocalVersion] = useLazyGetApplicationVersionDetailQuery();
   const [fetchPublicApplication] = useLazyPublicApplicationDetailsQuery();
+  const [fetchLocalSkills] = useLazyGetApplicationSkillsQuery();
+  const [fetchSkillList] = useLazySkillListQuery();
+  const [fetchSkillDetails] = useLazySkillDetailsQuery();
+  const { toastError } = useToast();
 
   const {
     data: publicApplication,
@@ -83,12 +96,25 @@ export const useComparePublicAgentVersions = ({
       const publicVersion = publicVersions.find(version => version.id === rightId);
       if (!publicVersion) throw new Error('The public version is not available');
 
-      const [leftDetail, publicResponse] = await Promise.all([
+      // The attached skills of the public version only come with the runtime payload, which also rewrites the
+      // `~skill` mentions of its instructions: it is read for the skills alone. Without it the rest still compares.
+      const readPublicSkills = () =>
+        fetchPublicApplication(
+          { applicationId: publicApplicationId, versionName: publicVersion.name, runtime: true },
+          PREFER_CACHED_RESULT,
+        )
+          .unwrap()
+          .then(response => getPublicVersionDetail(response)?.attached_skills ?? [])
+          .catch(() => []);
+
+      const [leftDetail, publicResponse, leftSkills, publicSkills] = await Promise.all([
         fetchLocalVersion({ projectId, applicationId, versionId: leftId }, PREFER_CACHED_RESULT).unwrap(),
         fetchPublicApplication(
           { applicationId: publicApplicationId, versionName: publicVersion.name },
           PREFER_CACHED_RESULT,
         ).unwrap(),
+        fetchLocalSkills({ projectId, appVersionId: leftId }).unwrap(),
+        readPublicSkills(),
       ]);
       const rightDetail = getPublicVersionDetail(publicResponse);
       onLeftVersionLoaded?.(leftDetail);
@@ -125,8 +151,8 @@ export const useComparePublicAgentVersions = ({
       ]);
 
       return {
-        leftData: extractAgentCompareDataForPublic(leftDetail),
-        rightData: extractPublicAgentCompareData(rightDetail),
+        leftData: extractAgentCompareDataForPublic({ ...leftDetail, skills: leftSkills?.skills ?? [] }),
+        rightData: extractPublicAgentCompareData(rightDetail, publicSkills),
         leftVersionMeta: pickMeta(leftDetail),
         rightVersionMeta: pickMeta(rightDetail),
         nestedRows: matchNestedAgents(leftNested, rightNested),
@@ -134,6 +160,7 @@ export const useComparePublicAgentVersions = ({
     },
     [
       applicationId,
+      fetchLocalSkills,
       fetchLocalVersion,
       fetchPublicApplication,
       onLeftVersionLoaded,
@@ -143,7 +170,51 @@ export const useComparePublicAgentVersions = ({
     ],
   );
 
+  // The skill of this project to attach in place of a public one: the skill with the same name, at the version named
+  // like the public one, or else at its default version. A project without one has to fork or import it first.
+  const resolveLocalSkill = useCallback(
+    async publicSkill => {
+      try {
+        const list = await fetchSkillList({
+          projectId,
+          params: { query: publicSkill.name },
+        }).unwrap();
+        const local = (list?.rows ?? []).find(row => row.name === publicSkill.name);
+        if (!local) {
+          toastError(COMPARE_MESSAGES.publicSkillNoLocalCopy(publicSkill.name));
+          return null;
+        }
+        const detail = await fetchSkillDetails({ projectId, skillId: local.id }).unwrap();
+        const localVersions = detail?.versions ?? [];
+        const version =
+          localVersions.find(item => item.name === publicSkill.version_name) ??
+          localVersions.find(item => item.id === detail?.default_version_id) ??
+          localVersions[0];
+        if (!version) {
+          toastError(COMPARE_MESSAGES.publicSkillNoLocalCopy(publicSkill.name));
+          return null;
+        }
+        const resolved = {
+          skill_id: local.id,
+          id: local.id,
+          name: local.name,
+          description: local.description,
+          icon_meta: local.icon_meta,
+          version_id: version.id,
+          version_name: version.name,
+          entityType: 'skill',
+        };
+        return { ...resolved, matchKey: buildPublicCompareKey(resolved) };
+      } catch {
+        toastError(COMPARE_MESSAGES.publicSkillResolveFailed);
+        return null;
+      }
+    },
+    [fetchSkillList, fetchSkillDetails, projectId, toastError],
+  );
+
   return {
+    resolveLocalSkill,
     publicApplicationId,
     publicVersions,
     isLoadingPublicVersions,

@@ -8,6 +8,9 @@ const { mocks } = vi.hoisted(() => ({
     fetchVersion: vi.fn(),
     updateVersion: vi.fn(),
     fetchSkills: vi.fn(),
+    updateRelation: vi.fn(),
+    fetchSkillDetails: vi.fn(),
+    updateSkill: vi.fn(),
     dispatch: vi.fn(),
     updateQueryData: vi.fn((endpoint, args, recipe) => ({ type: 'patch', endpoint, args, recipe })),
     toastSuccess: vi.fn(),
@@ -21,9 +24,14 @@ vi.mock('@/api/applications', () => ({
   useLazyGetApplicationVersionDetailQuery: () => [mocks.fetchVersion],
   useUpdateApplicationVersionMutation: () => [mocks.updateVersion],
 }));
-vi.mock('@/[fsd]/features/skill/api', () => ({
+vi.mock('@/[fsd]/features/skill', () => ({
   useLazyGetApplicationSkillsQuery: () => [mocks.fetchSkills],
+  useUpdateSkillRelationMutation: () => [mocks.updateRelation],
+  useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
+  useSkillUpdateMutation: () => [mocks.updateSkill],
+  toRunSettingsPayload: runSettings => runSettings,
 }));
+vi.mock('@/common/utils', () => ({ buildErrorMessage: error => error?.message ?? 'error' }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useToast: () => ({ toastSuccess: mocks.toastSuccess, toastError: mocks.toastError }),
 }));
@@ -35,7 +43,17 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
   const constants = await import('@/[fsd]/entities/compare-versions/lib/constants/compareVersions.constants');
   const helpers = await import('@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers');
   const unsavedEdits = await import('@/[fsd]/entities/compare-versions/lib/helpers/unsavedEdits.helpers');
+  const skills = await import('@/[fsd]/entities/compare-versions/lib/helpers/compareSkills.helpers');
+  const editKinds = await import('@/[fsd]/entities/compare-versions/lib/helpers/editKinds.helpers');
   return {
+    SKILLS_EDIT_KEY: skills.SKILLS_EDIT_KEY,
+    buildPublicCompareKey: helpers.buildPublicCompareKey,
+    diffSkillSelection: skills.diffSkillSelection,
+    getSavedSkillItems: skills.getSavedSkillItems,
+    isSkillContentEdit: skills.isSkillContentEdit,
+    isSkillSelectionEdit: skills.isSkillSelectionEdit,
+    splitSkillEdits: editKinds.splitSkillEdits,
+    toCompareSkill: helpers.toCompareSkill,
     COMPARE_ENTITY_TYPES: constants.COMPARE_ENTITY_TYPES,
     extractAgentCompareData: helpers.extractAgentCompareData,
     extractAgentCompareDataForPublic: helpers.extractAgentCompareDataForPublic,
@@ -402,5 +420,118 @@ describe('useCompareAgentVersions with a version loaded by the public comparison
     });
     expect(result.current.flushLeftSaves(1)).toBeNull();
     expect(mocks.dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCompareAgentVersions saving skills', () => {
+  const skill = (id, versionId) => ({
+    skill_id: id,
+    id,
+    name: `Skill ${id}`,
+    version_id: versionId,
+    entityType: 'skill',
+  });
+  const AGENT = { id: 1, name: 'base', instructions: 'x', tools: [] };
+
+  const renderAgentHook = async () => {
+    mocks.fetchVersion.mockImplementation(() => unwrapping(AGENT));
+    mocks.fetchSkills.mockImplementation(() => unwrapping({ skills: [] }));
+    const hook = renderHook(() => useCompareAgentVersions({ projectId: 3, applicationId: 4 }));
+    await act(async () => {
+      await hook.result.current.loadVersions(1, 2);
+    });
+    return hook;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.updateRelation.mockImplementation(() => unwrapping({}));
+    mocks.updateVersion.mockImplementation(() => unwrapping({}));
+  });
+  afterEach(() => cleanup());
+
+  it('detaches a skill before it attaches the new version of it', async () => {
+    const { result } = await renderAgentHook();
+    mocks.fetchSkills.mockImplementation(() => unwrapping({ skills: [{ skill_id: 1, version_id: 11 }] }));
+    await act(async () => {
+      await result.current.onSaveLeft({
+        fieldPayload: { skills: { items: [skill(1, 11)] } },
+        data: { tools: [skill(1, 10)] },
+        versionId: 1,
+        versionName: 'base',
+        setEdits: vi.fn(),
+        setData: vi.fn(),
+      });
+    });
+    const calls = mocks.updateRelation.mock.calls.map(([arg]) => [arg.has_relation, arg.skill_version_id]);
+    expect(calls).toEqual([
+      [false, undefined],
+      [true, 11],
+    ]);
+    expect(mocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it('does not attach a skill again when it could not be detached', async () => {
+    const { result } = await renderAgentHook();
+    mocks.updateRelation.mockImplementation(() => unwrapping(new Error('locked')));
+    await act(async () => {
+      await result.current.onSaveLeft({
+        fieldPayload: { skills: { items: [skill(1, 11)] } },
+        data: { tools: [skill(1, 10)] },
+        versionId: 1,
+        versionName: 'base',
+        setEdits: vi.fn(),
+        setData: vi.fn(),
+      });
+    });
+    expect(mocks.updateRelation).toHaveBeenCalledTimes(1);
+    expect(mocks.toastError).toHaveBeenCalled();
+  });
+
+  it('stores the fields of the version and the skills with their own requests', async () => {
+    const { result } = await renderAgentHook();
+    await act(async () => {
+      await result.current.onSaveLeft({
+        fieldPayload: { instructions: 'new', skills: { items: [skill(2, 20)] } },
+        data: { instructions: 'x', conversation_starters: [], tools: [] },
+        versionId: 1,
+        versionName: 'base',
+        setEdits: vi.fn(),
+        setData: vi.fn(),
+      });
+    });
+    expect(mocks.updateRelation).toHaveBeenCalledTimes(1);
+    expect(mocks.updateVersion).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores the content of an edited skill version', async () => {
+    const { result } = await renderAgentHook();
+    mocks.fetchSkillDetails.mockImplementation(() =>
+      unwrapping({ version_details: { id: 10, run_settings: { ignore_project_context: false } } }),
+    );
+    mocks.updateSkill.mockImplementation(() => unwrapping({}));
+    await act(async () => {
+      await result.current.onSaveLeft({
+        fieldPayload: {
+          'skill-content:1': {
+            skillId: 1,
+            skillVersionId: 10,
+            name: 'Skill 1',
+            instructions: 'changed',
+            ignoreProjectContext: true,
+            saved: { instructions: 'old', ignoreProjectContext: false },
+          },
+        },
+        data: { tools: [skill(1, 10)] },
+        versionId: 1,
+        versionName: 'base',
+        setEdits: vi.fn(),
+        setData: vi.fn(),
+      });
+    });
+    const sent = mocks.updateSkill.mock.calls[0][0];
+    expect(sent).toMatchObject({ skillId: 1, versionId: 10, instructions: 'changed' });
+    expect(sent.run_settings.ignore_project_context).toBe(true);
+    expect(mocks.updateRelation).not.toHaveBeenCalled();
   });
 });

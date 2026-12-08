@@ -89,3 +89,4 @@ export {
   toFieldText,
   withStoredLineEndings,
 } from './skillCompareFiles.helpers';
+export { buildSkillContentEdit } from './skillCompareEdit.helpers';

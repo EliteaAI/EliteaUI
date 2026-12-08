@@ -1,0 +1,46 @@
+import { useSkillDetailsQuery } from '@/[fsd]/features/skill/api';
+import { isSkillVersionLocked } from '@/[fsd]/features/skill/lib/helpers';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { PUBLIC_PROJECT_ID } from '@/common/constants';
+
+/** The project a compared skill lives in: a public skill is in the public project. */
+export const useCompareSkillOwnerProjectId = skill => {
+  const projectId = useSelectedProjectId();
+  return skill.isPublic ? (skill.skill_project_id ?? PUBLIC_PROJECT_ID) : projectId;
+};
+
+/**
+ * What the compare dialog shows of an attached skill version: its instructions and "Include project context".
+ * A staged edit comes first, then what the public payload carries (instructions), then the stored version, which
+ * is loaded on demand. `ignoreProjectContext` stays undefined when it cannot be known (a public skill whose
+ * details cannot be read). `saved` is what is stored, for the edit to start from; `isLocked`, a published version.
+ */
+export const useCompareSkillContent = (skill, edit) => {
+  const ownerProjectId = useCompareSkillOwnerProjectId(skill);
+
+  const { data: detail, isFetching } = useSkillDetailsQuery(
+    { projectId: ownerProjectId, skillId: skill.skill_id, versionId: skill.version_id },
+    { skip: !ownerProjectId || !skill.skill_id || !skill.version_id },
+  );
+  const stored = detail?.version_details;
+
+  const saved = edit?.saved ?? {
+    instructions: stored?.instructions ?? '',
+    ignoreProjectContext: stored ? Boolean(stored.run_settings?.ignore_project_context) : undefined,
+  };
+
+  let instructions = stored?.instructions ?? '';
+  if (typeof edit?.instructions === 'string') instructions = edit.instructions;
+  else if (skill.isPublic) instructions = skill.instructions ?? '';
+
+  const ignoreProjectContext =
+    typeof edit?.ignoreProjectContext === 'boolean' ? edit.ignoreProjectContext : saved.ignoreProjectContext;
+
+  return {
+    instructions,
+    ignoreProjectContext,
+    saved,
+    isLocked: isSkillVersionLocked(stored?.status),
+    isLoading: isFetching && !detail,
+  };
+};

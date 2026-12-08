@@ -6,7 +6,7 @@ import { formatVersionMeta } from '../lib/helpers/compareVersions.helpers';
 import CompareSaveButton from './CompareSaveButton';
 
 const CompareVersionHeader = memo(props => {
-  const { version, save, saveTestId } = props;
+  const { version, save, saveTestId, saveLabel = 'Save' } = props;
   const meta = useMemo(() => formatVersionMeta(version), [version]);
 
   return (
@@ -31,7 +31,7 @@ const CompareVersionHeader = memo(props => {
       </Box>
       {save && (
         <CompareSaveButton
-          label="Save"
+          label={saveLabel}
           isDirty={save.isDirty}
           isSaving={save.isSaving}
           disabledReason={save.disabledReason}
