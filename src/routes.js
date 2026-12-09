@@ -66,8 +66,6 @@ const RouteDefinitions = {
   CreateWebhook: `${WEBHOOKS}/create`,
   WebhookDetail: `${WEBHOOKS}/:scheduleId`,
 
-  Monitoring: '/monitoring',
-
   Credentials: '/credentials',
   CredentialsWithTab: '/credentials/:tab',
   CreateCredentialFromMain: '/credentials/create-credential',
@@ -119,6 +117,7 @@ const RouteDefinitions = {
   SettingsProjectGeneral: '/settings/project-general',
   SettingsComplexity: '/settings/complexity',
   SettingsComplexityDetail: '/settings/complexity/:entityProjectId/:entityId',
+  Monitoring: '/settings/monitoring',
   CreateConfiguration: '/settings/create-ai-provider',
   CreateConfigurationWithType: '/settings/create-ai-provider/:credentialType',
   CreatePersonalToken: '/settings/create-personal-token',
@@ -213,7 +212,6 @@ export const PathSessionMap = {
   [RouteDefinitions.Toolkits]: 'Toolkits & Indexes',
   [RouteDefinitions.Apps]: 'Apps',
   [RouteDefinitions.Credentials]: 'Credentials',
-  [RouteDefinitions.Monitoring]: 'Monitoring',
   [RouteDefinitions.HelpCenter]: 'Help Center',
 };
 

@@ -11,7 +11,6 @@ import CompassIcon from '@/assets/compass.svg?react';
 import FlowIcon from '@/assets/flow-icon.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
 import MCPIcon from '@/assets/mcp-icon.svg?react';
-import MonitoringIcon from '@/assets/monitoring.svg?react';
 import SkillsIcon from '@/assets/skill-icon.svg?react';
 import ToolIcon from '@/assets/tool-icon.svg?react';
 import ApplicationsIcon from '@/components/Icons/ApplicationsIcon';
@@ -24,7 +23,6 @@ const SECTION_ICONS = {
   mcps: MCPIcon,
   applications: AppsIcon,
   credentials: KeyIcon,
-  monitoring: MonitoringIcon,
 };
 
 // The item ends 1rem before the menu's edge in both states, so the list stands 0.5rem right of the menu

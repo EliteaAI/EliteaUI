@@ -16,10 +16,11 @@ import MonitoringNameCell from './MonitoringNameCell';
 import MonitoringRowActions from './MonitoringRowActions';
 
 const ROW_HEIGHT = '3.5rem';
-// Lower-priority columns give way first on narrow screens
+// Lower-priority columns give way first on narrow screens; the page sits beside the Settings drawer,
+// so Trigger (Manual / Scheduled) outlasts Version
 const COLUMNS = [
   { field: 'name', label: 'Agent', width: 'minmax(10rem, 1.4fr)' },
-  { field: 'version', label: 'Version', width: 'minmax(6rem, 0.8fr)', hideBelow: 1100 },
+  { field: 'version', label: 'Version', width: 'minmax(6rem, 0.8fr)', hideBelow: 1250 },
   { field: 'owner', label: 'Owner', width: '5rem', hideBelow: 1300 },
   { field: 'status', label: 'Status', width: '8.5rem' },
   { field: 'score', label: 'Score', width: '9.5rem' },
@@ -27,7 +28,7 @@ const COLUMNS = [
   { field: 'sample', label: 'Dataset / Sample', width: 'minmax(7rem, 0.9fr)', hideBelow: 1400 },
   { field: 'reason', label: 'Reason', width: 'minmax(7rem, 1fr)' },
   { field: 'mode', label: 'Mode', width: '8.5rem' },
-  { field: 'trigger', label: 'Trigger', width: '6rem', hideBelow: 1300 },
+  { field: 'trigger', label: 'Trigger', width: '6rem', hideBelow: 1050 },
   { field: 'finished', label: 'Finished', width: '8rem', hideBelow: 1000 },
   { field: 'run', label: 'Run', width: '4rem' },
   { field: 'actions', label: '' },

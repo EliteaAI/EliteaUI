@@ -427,13 +427,6 @@ const ProtectedRoutes = memo(() => {
         requiredPermissions: [PERMISSIONS.schedules.details],
       },
 
-      /* monitoring */
-      {
-        path: RouteDefinitions.Monitoring,
-        element: <MonitoringPage />,
-        requiredPermissions: [PERMISSIONS.monitoring.read],
-      },
-
       /* credentials */
       { path: RouteDefinitions.Credentials, element: getIndexElement(CredentialsTabs[0]) },
       { path: RouteDefinitions.CredentialsWithTab, element: <CredentialsPage /> },
@@ -688,6 +681,14 @@ const ProtectedRoutes = memo(() => {
               element={
                 <ProtectedRoute requiredPermissions={[PERMISSIONS.complexity.view]}>
                   <ComplexityDetailContainer />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="monitoring"
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.monitoring.read]}>
+                  <MonitoringPage />
                 </ProtectedRoute>
               }
             />

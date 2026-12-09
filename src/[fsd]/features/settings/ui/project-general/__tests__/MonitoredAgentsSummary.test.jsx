@@ -29,7 +29,7 @@ vi.mock('@/hooks/useCheckPermission', () => ({ default: () => ({ checkPermission
 vi.mock('@/common/constants', () => ({
   PERMISSIONS: { monitoring: { read: 'models.applications.evaluation.monitoring.read' } },
 }));
-vi.mock('@/routes', () => ({ default: { Monitoring: '/monitoring' } }));
+vi.mock('@/routes', () => ({ default: { Monitoring: '/settings/monitoring' } }));
 
 describe('MonitoredAgentsSummary', () => {
   beforeEach(() => {
@@ -43,7 +43,10 @@ describe('MonitoredAgentsSummary', () => {
     render(<MonitoredAgentsSummary />);
     expect(mocks.query).toHaveBeenCalledWith({ projectId: 4, limit: 1 }, { skip: false });
     expect(screen.getByTestId('monitored-agents-summary')).toHaveTextContent('3 monitored');
-    expect(screen.getByTestId('monitored-agents-summary-link')).toHaveAttribute('href', '/monitoring');
+    expect(screen.getByTestId('monitored-agents-summary-link')).toHaveAttribute(
+      'href',
+      '/settings/monitoring',
+    );
   });
 
   it('is hidden, and asks nothing, without the monitoring read permission', () => {

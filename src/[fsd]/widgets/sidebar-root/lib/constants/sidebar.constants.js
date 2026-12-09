@@ -22,6 +22,4 @@ export const ExploreSections = [
     url: RouteDefinitions.Credentials,
     permissionKey: 'credentials',
   },
-  // The project's monitored agents and their latest evaluation
-  { value: 'monitoring', label: 'Monitoring', url: RouteDefinitions.Monitoring, permissionKey: 'monitoring' },
 ];

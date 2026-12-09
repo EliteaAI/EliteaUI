@@ -709,7 +709,6 @@ export const PERMISSION_GROUPS = {
   credentials: [PERMISSIONS.toolkits.list],
   artifacts: [PERMISSIONS.artifacts.view],
   toolkits: [PERMISSIONS.toolkits.list],
-  monitoring: [PERMISSIONS.monitoring.read],
 };
 
 export const AutoSuggestionTypes = ['tag', 'application', 'pipeline', 'toolkit', 'skill'];

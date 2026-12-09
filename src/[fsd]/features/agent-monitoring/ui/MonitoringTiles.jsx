@@ -59,10 +59,12 @@ MonitoringTiles.displayName = 'MonitoringTiles';
 
 /** @type {MuiSx} */
 const monitoringTilesStyles = () => ({
+  // Same side padding as the table below, so the first tile clears the sidebar toggle; fixed-width tiles
   row: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(8rem, 1fr))',
+    display: 'flex',
+    flexWrap: 'wrap',
     gap: '0.75rem',
+    padding: '0 1.5rem',
   },
   tile:
     isActive =>
@@ -71,6 +73,7 @@ const monitoringTilesStyles = () => ({
       flexDirection: 'column',
       alignItems: 'flex-start',
       gap: '0.25rem',
+      width: '10rem',
       padding: '0.75rem 1rem',
       borderRadius: '0.5rem',
       border: `0.0625rem solid ${isActive ? palette.border.hover : palette.border.lines}`,

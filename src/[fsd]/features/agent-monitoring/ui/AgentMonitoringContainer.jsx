@@ -122,7 +122,10 @@ const AgentMonitoringContainer = memo(() => {
       <DrawerPageBody>
         <Box sx={styles.body}>
           {pollExpired && (
-            <Box data-testid="monitoring-refresh-stopped">
+            <Box
+              sx={styles.banner}
+              data-testid="monitoring-refresh-stopped"
+            >
               <Banner.BannerMessage
                 variant="info"
                 message={
@@ -213,6 +216,7 @@ AgentMonitoringContainer.displayName = 'AgentMonitoringContainer';
 const agentMonitoringContainerStyles = () => ({
   actions: { display: 'flex', gap: '0.75rem' },
   body: { display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1, minHeight: 0 },
+  banner: { padding: '0 1.5rem' },
 });
 
 export default AgentMonitoringContainer;
