@@ -10,10 +10,14 @@ const mocks = vi.hoisted(() => ({
   metadata: { authServers: ['https://auth.example'], toolkitId: 12 },
   toastSuccess: vi.fn(),
   modalProps: null,
+  teamLogin: { isBlocked: false, hint: '' },
 }));
 
 vi.mock('@/[fsd]/features/chat', () => ({
   getToolkitAuthorizationContext: () => ({ toolkitName: 'GitHub' }),
+}));
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useTeamLoginAccess: () => mocks.teamLogin,
 }));
 vi.mock('@/[fsd]/features/mcp', () => ({
   extractMcpAuthMetadata: () => mocks.metadata,
@@ -38,6 +42,7 @@ describe('ScheduleRunSignIn', () => {
     cleanup();
     vi.clearAllMocks();
     mocks.metadata = { authServers: ['https://auth.example'], toolkitId: 12 };
+    mocks.teamLogin = { isBlocked: false, hint: '' };
   });
 
   it('opens the sign-in window with the toolkit title', () => {
@@ -85,6 +90,17 @@ describe('ScheduleRunSignIn', () => {
 
   it('disables the button when the sign-in metadata is missing', () => {
     mocks.metadata = null;
+    render(<ScheduleRunSignIn authAction={authAction} />);
+
+    fireEvent.click(signInButton());
+
+    expect(signInButton()).toBeDisabled();
+    expect(screen.queryByTestId('mcp-auth-modal')).not.toBeInTheDocument();
+  });
+
+  // A team credential is one shared account kept up by project admins: nobody else signs in on it
+  it('keeps the button off for a team credential the user may not sign in on', () => {
+    mocks.teamLogin = { isBlocked: true, hint: 'Only project admins can log in or out on a team credential' };
     render(<ScheduleRunSignIn authAction={authAction} />);
 
     fireEvent.click(signInButton());

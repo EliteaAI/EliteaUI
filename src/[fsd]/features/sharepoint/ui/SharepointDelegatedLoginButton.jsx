@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 
 import { Box, Button, Tooltip } from '@mui/material';
 
+import { useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthModal, useConfigOAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp';
 import { useSharepointCheckConnection } from '@/[fsd]/features/sharepoint/lib/hooks/useSharepointCheckConnection.hooks';
 import OfflineIcon from '@/assets/offline-icon.svg?react';
@@ -17,6 +18,12 @@ const SharepointDelegatedLoginButton = memo(props => {
   );
 
   const { isLoggedIn: isOAuthLoggedIn } = useMcpTokenChange({ serverUrl: oauthTokenKey });
+  // Only a project admin signs in on a team credential; the owner of a personal one always may
+  const { isBlocked, hint } = useTeamLoginAccess({
+    toolkitType: oauthEndpoint ? 'sharepoint' : undefined,
+    credentialUuid: spConfig?.configuration_uuid,
+    credentialProjectId: spConfig?.configuration_project_id,
+  });
 
   const configOAuth = useConfigOAuthModal({
     credentials: {
@@ -39,7 +46,9 @@ const SharepointDelegatedLoginButton = memo(props => {
 
   const statusTip = isOAuthLoggedIn
     ? `${toolName || 'SharePoint'} is connected`
-    : `${toolName || 'SharePoint'} is not connected. Log in to use.`;
+    : isBlocked
+      ? `${toolName || 'SharePoint'} is not connected. ${hint}`
+      : `${toolName || 'SharePoint'} is not connected. Log in to use.`;
 
   return (
     <>
@@ -54,7 +63,7 @@ const SharepointDelegatedLoginButton = memo(props => {
               color="tertiary"
               size="small"
               onClick={onLogin}
-              disabled={isRunning}
+              disabled={isRunning || isBlocked}
               sx={styles.loginText}
             >
               Log in

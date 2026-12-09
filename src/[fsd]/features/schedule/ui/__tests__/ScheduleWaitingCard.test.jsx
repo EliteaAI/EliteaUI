@@ -48,6 +48,7 @@ vi.mock('@/[fsd]/features/mcp', () => ({
 }));
 vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
   useChatStoredLogin: () => ({ isEnabled: false, saveLogin: vi.fn() }),
+  useTeamLoginAccess: () => ({ isBlocked: false, hint: '' }),
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => 5,

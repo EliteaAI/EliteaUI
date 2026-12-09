@@ -1,6 +1,9 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 
+import { Box, Tooltip } from '@mui/material';
+
 import { getToolkitAuthorizationContext } from '@/[fsd]/features/chat';
+import { useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthModal, extractMcpAuthMetadata } from '@/[fsd]/features/mcp';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { BaseBtn } from '@/[fsd]/shared/ui/button';
@@ -18,6 +21,13 @@ const ScheduleRunSignIn = memo(props => {
   const mcpAuthMetadata = useMemo(() => extractMcpAuthMetadata(authAction), [authAction]);
   const authContext = useMemo(() => getToolkitAuthorizationContext(authAction), [authAction]);
 
+  const resource = authAction?.toolMeta?.resource_metadata;
+  const { isBlocked, hint } = useTeamLoginAccess({
+    toolkitType: authAction?.toolMeta?.toolkit_type,
+    credentialUuid: resource?.configuration_uuid,
+    credentialProjectId: resource?.configuration_project_id,
+  });
+
   const handleOpen = useCallback(() => setOpen(true), []);
   const handleCancel = useCallback(() => setOpen(false), []);
   const handleClose = useCallback(
@@ -30,15 +40,19 @@ const ScheduleRunSignIn = memo(props => {
 
   return (
     <>
-      <BaseBtn
-        data-testid="schedule-run-sign-in"
-        variant="elitea"
-        color={primary ? 'primary' : 'secondary'}
-        disabled={disabled || !mcpAuthMetadata}
-        onClick={handleOpen}
-      >
-        Sign in
-      </BaseBtn>
+      <Tooltip title={hint}>
+        <Box component="span">
+          <BaseBtn
+            data-testid="schedule-run-sign-in"
+            variant="elitea"
+            color={primary ? 'primary' : 'secondary'}
+            disabled={disabled || !mcpAuthMetadata || isBlocked}
+            onClick={handleOpen}
+          >
+            Sign in
+          </BaseBtn>
+        </Box>
+      </Tooltip>
       {open && mcpAuthMetadata && (
         <McpAuthModal
           open={open}

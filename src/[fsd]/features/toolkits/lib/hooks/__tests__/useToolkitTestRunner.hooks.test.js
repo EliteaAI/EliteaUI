@@ -6,10 +6,22 @@ import { act, renderHook } from '@testing-library/react';
 const handleClearChat = vi.fn();
 const handleClearActiveConversation = vi.fn();
 const getModalProps = vi.fn(() => ({ open: false }));
+const handleMcpAuthRequired = vi.fn();
+const appendAssistantMessage = vi.fn();
 let toolSchema = null;
+let chatOptions = null;
+let loginAccess = { isBlocked: false, hint: '', isChecking: false };
+let accessCalls = [];
 
 vi.mock('@/[fsd]/features/mcp', () => ({
-  useMcpAuthModal: () => ({ handleMcpAuthRequired: vi.fn(), getModalProps }),
+  useMcpAuthModal: () => ({ handleMcpAuthRequired, getModalProps }),
+}));
+
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useTeamLoginAccess: args => {
+    accessCalls.push(args);
+    return loginAccess;
+  },
 }));
 
 vi.mock('@/[fsd]/features/toolkits/lib/constants', () => ({
@@ -31,19 +43,23 @@ vi.mock('@/hooks/toolkit/useGetSelectedToolSchema', () => ({
 }));
 
 vi.mock('../useToolkitChat.hooks', () => ({
-  useToolkitChat: () => ({
-    chatHistory: [{ id: 'welcome_message_id' }],
-    handleRunTool: vi.fn(),
-    handleClearChat,
-    handleClearActiveConversation,
-    isRunning: false,
-    retryLastRun: vi.fn(),
-    modelList: [],
-    onSelectModel: vi.fn(),
-    onSetLLMSettings: vi.fn(),
-    selectedModel: null,
-    llmSettings: {},
-  }),
+  useToolkitChat: options => {
+    chatOptions = options;
+    return {
+      appendAssistantMessage,
+      chatHistory: [{ id: 'welcome_message_id' }],
+      handleRunTool: vi.fn(),
+      handleClearChat,
+      handleClearActiveConversation,
+      isRunning: false,
+      retryLastRun: vi.fn(),
+      modelList: [],
+      onSelectModel: vi.fn(),
+      onSetLLMSettings: vi.fn(),
+      selectedModel: null,
+      llmSettings: {},
+    };
+  },
 }));
 
 const { useToolkitTestRunner } = await import('../useToolkitTestRunner.hooks');
@@ -56,6 +72,9 @@ const selectTool = (result, tool) => act(() => result.current.onChangeTool(tool)
 beforeEach(() => {
   vi.clearAllMocks();
   toolSchema = null;
+  chatOptions = null;
+  accessCalls = [];
+  loginAccess = { isBlocked: false, hint: '', isChecking: false };
 });
 
 describe('useToolkitTestRunner default seeding', () => {
@@ -216,5 +235,60 @@ describe('useToolkitTestRunner clear chat', () => {
     expect(handleClearActiveConversation).toHaveBeenCalledTimes(1);
     expect(result.current.selectedTool).toBe('create_issue');
     expect(result.current.toolInputVariables).toEqual({ status: 'open' });
+  });
+});
+
+describe('useToolkitTestRunner sign-in request', () => {
+  const authMessage = {
+    response_metadata: {
+      resource_metadata: { configuration_uuid: 'cred-1', configuration_project_id: 7 },
+    },
+  };
+  const renderOutlookRunner = () =>
+    renderHook(() => useToolkitTestRunner({ toolkitId: '1', values: { type: 'outlook', settings: {} } }));
+
+  it('opens the login modal when the user may sign in', () => {
+    renderOutlookRunner();
+
+    act(() => chatOptions.onMcpAuthRequired(authMessage));
+
+    expect(handleMcpAuthRequired).toHaveBeenCalledWith(authMessage);
+    expect(appendAssistantMessage).not.toHaveBeenCalled();
+    expect(accessCalls).toContainEqual({
+      toolkitType: 'outlook',
+      credentialUuid: 'cred-1',
+      credentialProjectId: 7,
+    });
+  });
+
+  it('shows the reason in the chat instead of the login modal when the user may not sign in', () => {
+    loginAccess = {
+      isBlocked: true,
+      hint: 'Only project admins can log in or out on a team credential',
+      isChecking: false,
+    };
+    renderOutlookRunner();
+
+    act(() => chatOptions.onMcpAuthRequired(authMessage));
+
+    expect(handleMcpAuthRequired).not.toHaveBeenCalled();
+    expect(appendAssistantMessage).toHaveBeenCalledTimes(1);
+    expect(appendAssistantMessage.mock.calls[0][0]).toContain(
+      'Only project admins can log in or out on a team credential',
+    );
+  });
+
+  it('waits for the credential lookup before deciding', () => {
+    loginAccess = { isBlocked: true, hint: 'blocked', isChecking: true };
+    const { rerender } = renderOutlookRunner();
+
+    act(() => chatOptions.onMcpAuthRequired(authMessage));
+    expect(handleMcpAuthRequired).not.toHaveBeenCalled();
+    expect(appendAssistantMessage).not.toHaveBeenCalled();
+
+    loginAccess = { isBlocked: false, hint: '', isChecking: false };
+    rerender();
+
+    expect(handleMcpAuthRequired).toHaveBeenCalledWith(authMessage);
   });
 });
