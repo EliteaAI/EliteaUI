@@ -47,6 +47,12 @@ vi.mock('@/[fsd]/entities/run-history', async () => ({
   },
 }));
 
+// The hooks barrel also re-exports the transcript hook, which loads the store and the whole API
+vi.mock('@/[fsd]/entities/run-history/lib/hooks', async () => ({
+  useRunAnalyticsLink: (
+    await vi.importActual('@/[fsd]/entities/run-history/lib/hooks/useRunAnalyticsLink.hooks')
+  ).useRunAnalyticsLink,
+}));
 vi.mock('@/[fsd]/features/chat', () => ({ ChatMessageList: () => null }));
 // known: false while settings and permissions load, like the real hook; set() notifies the mounted page
 const complexitySwitch = vi.hoisted(() => {

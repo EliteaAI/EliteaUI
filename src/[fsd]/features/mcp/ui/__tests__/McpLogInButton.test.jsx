@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
 
@@ -66,9 +66,22 @@ const theme = createTheme({
 });
 
 describe('McpLogInButton', () => {
+  // Node 26 ships its own localStorage, which is undefined without --localstorage-file and hides jsdom's;
+  // the logout marker is written there
+  beforeEach(() => {
+    const items = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: key => (items.has(key) ? items.get(key) : null),
+      setItem: (key, value) => items.set(key, String(value)),
+      removeItem: key => items.delete(key),
+      clear: () => items.clear(),
+    });
+  });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('reports the sign-in that hid the button, and opens no dialog after Log out', async () => {
