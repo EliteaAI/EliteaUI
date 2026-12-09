@@ -23,6 +23,17 @@ export const ENTITY_KIND_LABELS = {
   pipeline: 'Pipeline',
 };
 
+// usage_event model_scope: `own` = served by a model integrated in the project, `shared` = provided by the platform
+export const MODEL_SCOPE_LABELS = {
+  own: 'Project',
+  shared: 'Shared',
+};
+
+export const MODEL_SCOPE_DESCRIPTIONS = {
+  own: 'Client model integrated in this project',
+  shared: 'Model provided by the Elitea platform',
+};
+
 // usage_event.trigger_source of every run; `manual` is the legacy value of runs recorded before sources existed
 export const TRIGGER_SOURCE_LABELS = {
   chat: 'Chat',

@@ -8,6 +8,7 @@ import { CHART_COLORS } from '@/[fsd]/shared/config/theme';
 import { useClientSort, useSortedRows } from '@/[fsd]/shared/lib/hooks';
 import { InfoTooltip } from '@/[fsd]/shared/ui/tooltip';
 
+import ModelScopeChip from './ModelScopeChip';
 import {
   analyticsColumnSx,
   analyticsHeaderCellSx,
@@ -19,13 +20,14 @@ import {
 
 const MODEL_COLUMNS = [
   { key: 'model_name', label: 'Model', flex: 3 },
+  { key: 'model_scope', label: 'Source', flex: 1 },
   { key: 'calls', label: 'Calls/Runs', flex: 1, align: 'right' },
   { key: 'users', label: 'Users', flex: 1, align: 'right', personalHide: true },
   { key: 'share', label: 'Share', flex: 2, align: 'right' },
 ];
 
 const INDEX_COLUMN_REM = 2;
-const [MODEL_COLUMN, CALLS_COLUMN, USERS_COLUMN, SHARE_COLUMN] = MODEL_COLUMNS;
+const [MODEL_COLUMN, SOURCE_COLUMN, CALLS_COLUMN, USERS_COLUMN, SHARE_COLUMN] = MODEL_COLUMNS;
 
 const ModelUsageTable = memo(props => {
   const { models = [], totalCalls, isPersonalProject = false } = props;
@@ -45,12 +47,20 @@ const ModelUsageTable = memo(props => {
   const getModelValue = useCallback(
     (row, key) => {
       if (key === 'model_name') return row.display_name || row.model_name || '';
+      if (key === 'model_scope') return AnalyticsCommonConstants.MODEL_SCOPE_LABELS[row.model_scope] ?? null;
       if (key === 'share') return totalCalls > 0 ? row.calls / totalCalls : 0;
       return row[key];
     },
     [totalCalls],
   );
-  const sortedModels = useSortedRows(models, modelSort, getModelValue);
+  // Rows are always handed to the sort in calls order and the sort is stable, so equal values (e.g. the
+  // models of one source) keep their calls ranking. `callsRank` stays tied to calls whatever the sort is.
+  const rankedModels = useMemo(() => [...models].sort((a, b) => (b.calls || 0) - (a.calls || 0)), [models]);
+  const callsRank = useMemo(
+    () => new Map(rankedModels.map((model, index) => [model, index + 1])),
+    [rankedModels],
+  );
+  const sortedModels = useSortedRows(rankedModels, modelSort, getModelValue);
 
   if (!models.length) return null;
 
@@ -123,7 +133,7 @@ const ModelUsageTable = memo(props => {
                   ({ palette }) => ({ color: palette.text.metrics || palette.text.disabled }),
                 ]}
               >
-                {index + 1}
+                {callsRank.get(model)}
               </Typography>
               <Box
                 sx={[
@@ -139,6 +149,9 @@ const ModelUsageTable = memo(props => {
                 >
                   {model.display_name || model.model_name || 'Unknown Model'}
                 </Typography>
+              </Box>
+              <Box sx={[styles.tableCellValue, analyticsColumnSx(SOURCE_COLUMN)]}>
+                <ModelScopeChip scope={model.model_scope} />
               </Box>
               <Typography sx={[styles.tableCellValue, analyticsColumnSx(CALLS_COLUMN), styles.right]}>
                 {AnalyticCommonHelpers.fmtNum(model.calls)}

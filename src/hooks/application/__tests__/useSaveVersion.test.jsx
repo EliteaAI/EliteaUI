@@ -20,6 +20,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const refetchLimit = vi.fn();
+// The helpers barrel also re-exports the skill save, which loads the store and the whole API
+vi.mock('@/[fsd]/features/agent/lib/helpers', async () => ({
+  conversationStartersHelpers: await vi.importActual(
+    '@/[fsd]/features/agent/lib/helpers/conversationStarters.helpers',
+  ),
+}));
 vi.mock('@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks', () => ({
   useRefetchConversationStartersLimit: () => refetchLimit,
 }));
