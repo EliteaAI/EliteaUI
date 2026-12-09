@@ -86,7 +86,8 @@ export const DATASET_TIER_LABELS = {
 export const MONITORING_VIEW_LIMIT = 500;
 
 // Refetch while the project has agents queued or running (the view's `active`): results land as
-// each one settles, and a monitoring job usually takes minutes.
-export const MONITORING_POLL_INTERVAL_MS = 15_000;
+// each one settles, and a monitoring job usually takes minutes. The wait grows while the job stays
+// open (each refresh rebuilds every row), and starts over when it opens again or the admin acts.
+export const MONITORING_POLL_INTERVALS_MS = [15_000, 30_000, 60_000];
 // A monitoring job usually ends in minutes; past this the page stops polling and offers a reload
 export const MONITORING_POLL_MAX_MS = 30 * 60_000;

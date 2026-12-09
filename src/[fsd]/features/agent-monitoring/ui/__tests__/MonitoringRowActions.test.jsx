@@ -85,4 +85,19 @@ describe('MonitoringRowActions', () => {
     expect(screen.queryByTestId('monitoring-action-open-run')).not.toBeInTheDocument();
     expect(screen.getByTestId('monitoring-action-run-now')).toHaveAttribute('data-disabled', 'true');
   });
+
+  it('disables Run now and Analyze while the platform has monitoring off, keeping the links', () => {
+    render(
+      <MonitoringRowActions
+        row={{ ...ROW, item_id: 3 }}
+        canManage
+        monitoringEnabled={false}
+        onAnalyze={() => {}}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByTestId('monitoring-action-run-now')).toHaveAttribute('data-disabled', 'true');
+    expect(screen.getByTestId('monitoring-action-analyze')).toHaveAttribute('data-disabled', 'true');
+    expect(screen.getByTestId('monitoring-action-open-agent')).toBeInTheDocument();
+  });
 });

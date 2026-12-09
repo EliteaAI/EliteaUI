@@ -2,7 +2,11 @@ import { memo } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import { IMPACT_LABELS, coverageLine } from '../../lib/helpers/analyzeMonitoring.helpers';
+import {
+  IMPACT_LABELS,
+  coverageLine,
+  evidenceVersionLine,
+} from '../../lib/helpers/analyzeMonitoring.helpers';
 import AnalyzeCitations from './AnalyzeCitations';
 
 // The diagnosis, what it was based on, and the findings ranked by impact
@@ -30,7 +34,7 @@ const AnalyzeFindingsStep = memo(props => {
         color="text.secondary"
         data-testid="analyze-coverage"
       >
-        {coverageLine(proposal?.coverage)}
+        {[evidenceVersionLine(proposal), coverageLine(proposal?.coverage)].filter(Boolean).join(' ')}
       </Typography>
       {findings.map((finding, index) => (
         <Box

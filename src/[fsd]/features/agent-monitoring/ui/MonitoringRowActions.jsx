@@ -9,7 +9,12 @@ import EditIcon from '@/components/Icons/EditIcon';
 import OpenEyeIcon from '@/components/Icons/OpenEyeIcon';
 import PlayIcon from '@/components/Icons/PlayIcon';
 
-import { agentUrl, runOneDisabledReason, runUrl } from '../lib/helpers/agentMonitoring.helpers';
+import {
+  MONITORING_DISABLED_MESSAGE,
+  agentUrl,
+  runOneDisabledReason,
+  runUrl,
+} from '../lib/helpers/agentMonitoring.helpers';
 
 const ICON_SX = { fontSize: '1rem' };
 // The icon-only menu button needs a name for screen readers
@@ -18,7 +23,21 @@ const MENU_BUTTON_PROPS = { 'aria-label': 'Agent actions' };
 // Opening the agent or its run is for everyone who sees the row; Run now, Edit and Remove are for
 // project admins only, the same rule the server applies (require_project_settings_admin).
 const MonitoringRowActions = memo(props => {
-  const { row, canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze } = props;
+  const {
+    row,
+    canManage,
+    isRunning,
+    monitoringEnabled = true,
+    onRunNow,
+    onEdit,
+    onRemove,
+    onAnalyze,
+  } = props;
+  const runReason = runOneDisabledReason({ state: row.state, isRunning, monitoringEnabled });
+  let analyzeReason = '';
+  if (!monitoringEnabled) analyzeReason = MONITORING_DISABLED_MESSAGE;
+  // Without a scored result or a Not Evaluated reason the analysis has nothing to read
+  else if (!row.item_id) analyzeReason = 'Available once the agent has a monitoring result.';
   const applicationId = row.application_id;
 
   const handleRunNow = useCallback(() => onRunNow(applicationId), [onRunNow, applicationId]);
@@ -40,8 +59,8 @@ const MonitoringRowActions = memo(props => {
               sx={ICON_SX}
             />
           ),
-          disabled: Boolean(runOneDisabledReason({ state: row.state, isRunning })),
-          tooltip: runOneDisabledReason({ state: row.state, isRunning }) || undefined,
+          disabled: Boolean(runReason),
+          tooltip: runReason || undefined,
           onClick: handleRunNow,
         },
         canManage &&
@@ -49,9 +68,8 @@ const MonitoringRowActions = memo(props => {
             key: 'monitoring-action-analyze',
             label: 'Analyze with AI',
             icon: <SparkIcon sx={ICON_SX} />,
-            // Without a scored result or a Not Evaluated reason the analysis has nothing to read
-            disabled: !row.item_id,
-            tooltip: row.item_id ? undefined : 'Available once the agent has a monitoring result.',
+            disabled: Boolean(analyzeReason),
+            tooltip: analyzeReason || undefined,
             onClick: handleAnalyze,
           },
         {
@@ -80,6 +98,7 @@ const MonitoringRowActions = memo(props => {
               sx={ICON_SX}
             />
           ),
+          // Settings can still be changed while monitoring is off: nothing runs until it is on
           onClick: handleEdit,
         },
         canManage && {
@@ -102,8 +121,8 @@ const MonitoringRowActions = memo(props => {
       ].filter(Boolean),
     [
       canManage,
-      isRunning,
-      row.state,
+      runReason,
+      analyzeReason,
       row.eval_run_id,
       row.agent_name,
       applicationId,
@@ -111,7 +130,6 @@ const MonitoringRowActions = memo(props => {
       handleEdit,
       onAnalyze,
       handleAnalyze,
-      row.item_id,
       handleRemove,
       styles.removeSlotProps,
     ],

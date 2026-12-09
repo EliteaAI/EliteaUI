@@ -9,12 +9,11 @@ import AnalyzeWithAiDialog from '../AnalyzeWithAiDialog';
 const mocks = vi.hoisted(() => ({
   analyze: vi.fn(),
   fork: vi.fn(),
-  update: vi.fn(),
+  apply: vi.fn(),
   addCase: vi.fn(),
   createDataset: vi.fn(),
   setDefault: vi.fn(),
   runNow: vi.fn(),
-  versionDetail: { id: 7, name: 'base', instructions: 'You answer in one sentence.', status: 'draft' },
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastWarning: vi.fn(),
@@ -63,13 +62,10 @@ vi.mock('@/[fsd]/widgets/evaluation', () => ({
   useCreateEvalDatasetMutation: () => [mocks.createDataset],
   useSetAgentDefaultEvalDatasetMutation: () => [mocks.setDefault],
   useVersionInstructionForkMutation: () => [mocks.fork],
-}));
-vi.mock('@/api/applications', () => ({
-  useGetApplicationVersionDetailQuery: () => ({ data: mocks.versionDetail }),
-  useUpdateApplicationVersionMutation: () => [mocks.update],
+  useVersionInstructionApplyMutation: () => [mocks.apply],
 }));
 vi.mock('../../../api/agentMonitoringApi', () => ({
-  useAnalyzeMonitoredAgentMutation: () => [mocks.analyze, { error: undefined, reset: vi.fn() }],
+  useAnalyzeMonitoredAgentMutation: () => [mocks.analyze, { error: mocks.generateError, reset: vi.fn() }],
   useRunMonitoredAgentsNowMutation: () => [mocks.runNow, { isLoading: false }],
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
@@ -94,7 +90,15 @@ vi.mock('@/[fsd]/shared/ui', () => ({
     ),
   },
   Modal: {
-    BaseModal: ({ open, onConfirm, onClose, content, confirmButtonTestId, cancelButtonTestId }) =>
+    BaseModal: ({
+      open,
+      onConfirm,
+      onClose,
+      content,
+      confirmButtonTestId,
+      cancelButtonTestId,
+      confirmButtonText,
+    }) =>
       open ? (
         <div data-testid={`modal-${confirmButtonTestId}`}>
           {content}
@@ -102,7 +106,7 @@ vi.mock('@/[fsd]/shared/ui', () => ({
             data-testid={confirmButtonTestId}
             onClick={onConfirm}
           >
-            confirm
+            {confirmButtonText ?? 'confirm'}
           </button>
           <button
             data-testid={cancelButtonTestId}
@@ -119,6 +123,14 @@ vi.mock('@/common/constants', async importOriginal => ({
   CollectionStatus: { Published: 'published' },
 }));
 vi.mock('../AnalyzeFindingsStep', () => ({ default: () => <div data-testid="findings-step" /> }));
+vi.mock('../AnalyzeForkCreated', () => ({
+  default: ({ versionName, refusal }) => (
+    <div>
+      <span data-testid="fork-name">{`"${versionName}" is a draft`}</span>
+      {refusal && <span data-testid="analyze-evaluate-refusal">{refusal}</span>}
+    </div>
+  ),
+}));
 vi.mock('../AnalyzeItemsStep', () => ({
   default: ({ items, onToggle, advisory }) => (
     <div data-testid={advisory ? 'advisory-step' : 'cases-step'}>
@@ -182,8 +194,15 @@ describe('AnalyzeWithAiDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.onClose = vi.fn();
-    mocks.versionDetail = { id: 9, name: 'base', instructions: PROPOSAL.instructions, status: 'draft' };
+    mocks.generateError = undefined;
   });
+
+  // Chat-derived edits start unticked; the step's toggles are not rendered by the mocked step
+  const tickFix = async () => {
+    await act(async () =>
+      mocks.modal.renderStep('instructions', mocks.draft).props.children[0].props.onToggle(0),
+    );
+  };
   afterEach(() => cleanup());
 
   it('asks for the agent and shows a step per kind of item', async () => {
@@ -202,6 +221,7 @@ describe('AnalyzeWithAiDialog', () => {
   it('forks by default: Save asks for a name and keeps the wizard open, then creates the version', async () => {
     mocks.fork.mockImplementation(unwrap({ id: 31, name: 'monitoring-fix' }));
     await renderDialog();
+    await tickFix();
     expect(screen.getByTestId('save-label')).toHaveTextContent('Save as new version');
     let kept;
     await act(async () => {
@@ -227,32 +247,84 @@ describe('AnalyzeWithAiDialog', () => {
         new_version_name: 'monitoring-fix',
       },
     });
-    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.apply).not.toHaveBeenCalled();
     // The dialog stays on a confirmation that offers to evaluate the new version live
     expect(mocks.onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('modal-analyze-evaluate-fork')).toHaveTextContent(
       '"monitoring-fix" is a draft',
     );
-    mocks.runNow.mockImplementation(unwrap({ started: true, counters: { queued: 1 } }));
+    mocks.runNow.mockImplementation(
+      unwrap({ started: true, queued_version_id: 31, counters: { queued: 1 } }),
+    );
     await act(async () => fireEvent.click(screen.getByTestId('analyze-evaluate-fork')));
     expect(mocks.runNow).toHaveBeenCalledWith({ projectId: 4, applicationIds: [9], versionId: 31 });
-    expect(mocks.toastSuccess).toHaveBeenLastCalledWith(expect.stringMatching(/1 agent\(s\) queued/));
+    expect(mocks.toastSuccess).toHaveBeenLastCalledWith(expect.stringMatching(/new version is queued/));
     expect(mocks.onClose).toHaveBeenCalled();
   });
 
-  it('refuses to save in place over instructions changed since the analysis', async () => {
-    mocks.versionDetail = { ...mocks.versionDetail, instructions: 'Edited by someone else.' };
+  const forkThenEvaluate = async runNowImpl => {
+    mocks.fork.mockImplementation(unwrap({ id: 31, name: 'monitoring-fix' }));
     await renderDialog();
+    await tickFix();
+    await act(async () => {
+      await mocks.modal.onSave(PROPOSAL);
+    });
+    fireEvent.change(screen.getByTestId('analyze-version-name'), { target: { value: 'monitoring-fix' } });
+    await act(async () => fireEvent.click(screen.getByTestId('analyze-version-save')));
+    mocks.runNow.mockImplementation(runNowImpl);
+    await act(async () => fireEvent.click(screen.getByTestId('analyze-evaluate-fork')));
+  };
+
+  it('stays open with Retry when the agent is busy in the running job', async () => {
+    await forkThenEvaluate(() => ({
+      unwrap: () => Promise.reject({ status: 409, data: { reason: 'agent_busy', job_id: 52 } }),
+    }));
+    expect(mocks.onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('analyze-evaluate-refusal')).toHaveTextContent(
+      'The agent is already being evaluated in job 52. Try again when it finishes.',
+    );
+    mocks.runNow.mockImplementation(unwrap({ joined: true, queued_version_id: 31, counters: { queued: 1 } }));
+    await act(async () => fireEvent.click(screen.getByTestId('analyze-evaluate-retry')));
+    expect(mocks.onClose).toHaveBeenCalled();
+  });
+
+  it('does not promise a result when the answer did not queue this version', async () => {
+    await forkThenEvaluate(
+      unwrap({ started: false, joined: false, reason: 'already_in_job', already_in_job: [9] }),
+    );
+    expect(mocks.onClose).not.toHaveBeenCalled();
+    expect(mocks.toastSuccess).not.toHaveBeenCalledWith(expect.stringMatching(/queued/));
+    expect(screen.getByTestId('analyze-evaluate-refusal')).toHaveTextContent(/was not queued/);
+  });
+
+  it('shows a refusal other than busy without Retry', async () => {
+    await forkThenEvaluate(() => ({
+      unwrap: () => Promise.reject({ status: 429, data: { reason: 'daily_limit', retry_after: 3600 } }),
+    }));
+    expect(screen.getByTestId('analyze-evaluate-refusal')).toHaveTextContent(/daily limit/);
+    expect(screen.queryByTestId('analyze-evaluate-retry')).toBeNull();
+    expect(mocks.onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows one error when the server refuses an in-place save over changed instructions', async () => {
+    mocks.apply.mockImplementation(() => ({
+      unwrap: () =>
+        Promise.reject({ status: 409, data: { error: 'The instructions changed since they were read.' } }),
+    }));
+    await renderDialog();
+    await tickFix();
     fireEvent.click(screen.getByText('in place'));
     await act(async () => {
       await mocks.modal.onSave(PROPOSAL).catch(() => {});
     });
-    expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(/changed after the analysis/));
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'The instructions changed since they were read. Create a new version instead, or analyze again.',
+    );
   });
 
   it("puts cases in a new dataset when the default one is another agent's (404 to this agent)", async () => {
-    mocks.update.mockImplementation(unwrap({}));
+    mocks.apply.mockImplementation(unwrap({}));
     mocks.createDataset.mockImplementation(unwrap({ id: 77 }));
     mocks.setDefault.mockImplementation(unwrap({}));
     mocks.addCase
@@ -282,23 +354,29 @@ describe('AnalyzeWithAiDialog', () => {
     expect(screen.getByText('in place')).toBeDisabled();
   });
 
-  it('updates in place only when the admin picks it, sending the whole version back', async () => {
-    mocks.update.mockImplementation(unwrap({}));
+  it('updates in place only when the admin picks it, as one patch against the analysed hash', async () => {
+    mocks.apply.mockImplementation(unwrap({}));
     await renderDialog();
+    await tickFix();
     fireEvent.click(screen.getByText('in place'));
     expect(screen.getByTestId('save-label')).toHaveTextContent('Save');
     await act(async () => mocks.modal.onSave(PROPOSAL));
     expect(mocks.fork).not.toHaveBeenCalled();
-    expect(mocks.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 9,
-        name: 'base',
-        projectId: 4,
-        applicationId: 9,
-        versionId: 9,
-        instructions: 'You are a science helper. Answer science questions in one sentence.',
-      }),
-    );
+    expect(mocks.apply).toHaveBeenCalledWith({
+      projectId: 4,
+      applicationId: 9,
+      versionId: 9,
+      body: {
+        expected_instructions_sha256: PROPOSAL.instructions_sha256,
+        patches: [
+          {
+            old_text: 'Answer in one sentence.',
+            replacement: 'Answer science questions in one sentence.',
+            replace_all: false,
+          },
+        ],
+      },
+    });
   });
 
   it('never edits a published version in place', async () => {
@@ -314,7 +392,7 @@ describe('AnalyzeWithAiDialog', () => {
     mocks.createDataset.mockImplementation(unwrap({ id: 55 }));
     mocks.setDefault.mockImplementation(unwrap({}));
     mocks.addCase.mockImplementation(unwrap({ id: 1 }));
-    mocks.update.mockImplementation(unwrap({}));
+    mocks.apply.mockImplementation(unwrap({}));
     await renderDialog();
     fireEvent.click(screen.getByText('in place'));
     fireEvent.click(screen.getByText('tick case 0'));
@@ -334,12 +412,28 @@ describe('AnalyzeWithAiDialog', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith("1 case(s) added to the agent's evaluation dataset.");
   });
 
-  it('saves nothing until something is ticked', async () => {
+  it('starts with every chat-derived edit unticked, so nothing is saved until the admin picks one', async () => {
     await renderDialog();
-    // The instruction edit starts ticked; untick it and no case is ticked: nothing to save
-    await act(async () => {
-      mocks.draft = mocks.modal.onDraftGenerated({ ...PROPOSAL, agent_fixes: [] });
-    });
     expect(screen.getByTestId('save-disabled')).toHaveTextContent('true');
+    await tickFix();
+    expect(screen.getByTestId('save-disabled')).toHaveTextContent('false');
+  });
+
+  it('words a rate-limited analysis for the admin', async () => {
+    mocks.generateError = {
+      status: 429,
+      data: { reason: 'rate_limited', retry_after: 240, error: 'rate_limited' },
+    };
+    render(
+      <AnalyzeWithAiDialog
+        open
+        onClose={mocks.onClose}
+        applicationId={9}
+        agentName="H-NoSuite"
+      />,
+    );
+    expect(mocks.modal.generateError.data.error).toBe(
+      'Too many analyses in this project; try again in 4 min.',
+    );
   });
 });

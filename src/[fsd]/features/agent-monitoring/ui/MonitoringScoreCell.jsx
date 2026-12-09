@@ -1,8 +1,8 @@
 import { memo } from 'react';
 
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Tooltip, Typography, useTheme } from '@mui/material';
 
-import { buildScorePath, formatDelta, formatScore } from '../lib/helpers/agentMonitoring.helpers';
+import { buildScorePath, deltaHint, formatDelta, formatScore } from '../lib/helpers/agentMonitoring.helpers';
 import { EMPTY_CELL } from './MonitoringCellText';
 
 // The latest score with the last results drawn on the 0-100 scale, and the change since the one before
@@ -12,6 +12,7 @@ const MonitoringScoreCell = memo(props => {
   const points = trend?.points ?? [];
   const path = points.length > 1 ? buildScorePath(points) : '';
   const delta = formatDelta(trend?.delta);
+  const hint = deltaHint(trend?.delta_mode);
   const styles = monitoringScoreCellStyles(trend?.delta);
 
   if (!Number.isFinite(score)) {
@@ -58,14 +59,20 @@ const MonitoringScoreCell = memo(props => {
         </Box>
       )}
       {delta && (
-        <Typography
-          variant="bodySmall"
-          component="span"
-          sx={styles.delta}
-          aria-label={`Change since the previous result: ${delta}`}
+        <Tooltip
+          title={hint}
+          placement="top"
         >
-          {delta}
-        </Typography>
+          <Typography
+            variant="bodySmall"
+            component="span"
+            sx={styles.delta}
+            data-delta-mode={trend?.delta_mode ?? ''}
+            aria-label={`Change since the previous result: ${delta}${hint ? `, ${hint}` : ''}`}
+          >
+            {delta}
+          </Typography>
+        </Tooltip>
       )}
     </Box>
   );

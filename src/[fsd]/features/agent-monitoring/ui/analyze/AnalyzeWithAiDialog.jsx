@@ -14,22 +14,23 @@ import {
   useAddEvalDatasetCaseMutation,
   useCreateEvalDatasetMutation,
   useSetAgentDefaultEvalDatasetMutation,
+  useVersionInstructionApplyMutation,
   useVersionInstructionForkMutation,
 } from '@/[fsd]/widgets/evaluation';
-import { useGetApplicationVersionDetailQuery, useUpdateApplicationVersionMutation } from '@/api/applications';
 import { CollectionStatus } from '@/common/constants';
 
 import {
   useAnalyzeMonitoredAgentMutation,
   useRunMonitoredAgentsNowMutation,
 } from '../../api/agentMonitoringApi';
-import { runNowErrorMessage, runNowMessage } from '../../lib/helpers/agentMonitoring.helpers';
+import { analyzeErrorMessage, evaluateForkOutcome } from '../../lib/helpers/agentMonitoring.helpers';
 import {
   ANALYZE_STEP_KEYS,
   computeAnalyzeSteps,
   toDatasetCaseBody,
 } from '../../lib/helpers/analyzeMonitoring.helpers';
 import AnalyzeFindingsStep from './AnalyzeFindingsStep';
+import AnalyzeForkCreated from './AnalyzeForkCreated';
 import AnalyzeItemsStep from './AnalyzeItemsStep';
 
 const NEW_DATASET_NAME = 'Monitoring cases';
@@ -55,10 +56,12 @@ const AnalyzeWithAiDialog = memo(props => {
   const [isForking, setIsForking] = useState(false);
   // The version a fork created: the dialog then offers to evaluate it before it is made the default
   const [forkedVersion, setForkedVersion] = useState(null);
+  // Why "Evaluate the new version now" did not queue it ({message, canRetry}), shown in that dialog
+  const [evaluateRefusal, setEvaluateRefusal] = useState(null);
 
   const [analyze, { error: generateError, reset: resetGenerate }] = useAnalyzeMonitoredAgentMutation();
   const [versionInstructionFork] = useVersionInstructionForkMutation();
-  const [updateApplicationVersion] = useUpdateApplicationVersionMutation();
+  const [versionInstructionApply] = useVersionInstructionApplyMutation();
   const [addDatasetCase] = useAddEvalDatasetCaseMutation();
   const [createDataset] = useCreateEvalDatasetMutation();
   const [setDefaultDataset] = useSetAgentDefaultEvalDatasetMutation();
@@ -75,14 +78,8 @@ const AnalyzeWithAiDialog = memo(props => {
     setVersionName('');
     setIsForking(false);
     setForkedVersion(null);
+    setEvaluateRefusal(null);
   }, [open]);
-
-  // The version PUT replaces the whole version: send it back with only the instructions changed, as
-  // Enhance with AI does
-  const { data: versionDetail } = useGetApplicationVersionDetailQuery(
-    { projectId, applicationId, versionId: proposal?.version_id },
-    { skip: !open || !projectId || !applicationId || !proposal?.version_id },
-  );
 
   const agentFixes = useMemo(() => proposal?.agent_fixes ?? [], [proposal]);
   const datasetCases = useMemo(() => proposal?.dataset_cases ?? [], [proposal]);
@@ -106,6 +103,13 @@ const AnalyzeWithAiDialog = memo(props => {
     };
   }, [currentInstructions, acceptedPatches]);
 
+  // A rate limit or the platform switch gets its own wording; the modal shows the body's `error`
+  const shownGenerateError = useMemo(
+    () =>
+      generateError ? { ...generateError, data: { error: analyzeErrorMessage(generateError) } } : undefined,
+    [generateError],
+  );
+
   const handleGenerate = useCallback(
     () => analyze({ projectId, applicationId }),
     [analyze, projectId, applicationId],
@@ -113,8 +117,9 @@ const AnalyzeWithAiDialog = memo(props => {
   const handleDraftGenerated = useCallback(result => {
     setProposal(result);
     setSteps(computeAnalyzeSteps(result));
-    // Edits start ticked, as in Enhance; dataset cases start unticked (they write immediately)
-    setAcceptedFixes((result.agent_fixes ?? []).map(() => true));
+    // Everything starts unticked: the edits are drawn from real chat text, which a user may have
+    // written to steer them, so each one is a deliberate choice (Enhance's suite-based edits start ticked)
+    setAcceptedFixes((result.agent_fixes ?? []).map(() => false));
     setAcceptedCases((result.dataset_cases ?? []).map(() => false));
     return result;
   }, []);
@@ -209,37 +214,33 @@ const AnalyzeWithAiDialog = memo(props => {
       throw new Error('instruction patch conflict');
     }
     try {
-      if (!versionDetail) throw new Error('version not loaded');
-      // The edits were made against the analysed text. If the version changed since, saving would
-      // overwrite those changes: refuse and offer a new version instead.
-      if ((versionDetail.instructions ?? '') !== currentInstructions) {
-        toastError(
-          `Version "${proposal.version_name}" changed after the analysis. Create a new version instead, or analyze again.`,
-        );
-        throw new Error('instructions changed since the analysis');
-      }
-      await updateApplicationVersion({
-        ...versionDetail,
+      // One server-side write against the analysed text's hash: refused (409) when the version
+      // changed after the analysis, so an edit made meanwhile is never overwritten
+      await versionInstructionApply({
         projectId,
         applicationId,
         versionId: proposal.version_id,
-        instructions: proposedInstructions,
+        body: {
+          expected_instructions_sha256: proposal.instructions_sha256,
+          patches: acceptedPatches.map(({ fix }) => toInstructionPatch(fix)),
+        },
       }).unwrap();
       toastSuccess(`Instructions updated in version "${proposal.version_name}".`);
     } catch (err) {
-      toastError(parseEvalError(err, 'The instructions could not be updated.'));
+      toastError(
+        err?.status === 409
+          ? `${parseEvalError(err, 'The version changed after the analysis.')} Create a new version instead, or analyze again.`
+          : parseEvalError(err, 'The instructions could not be updated.'),
+      );
       throw err;
     }
   }, [
-    acceptedPatches.length,
+    acceptedPatches,
     conflictIndex,
-    updateApplicationVersion,
-    versionDetail,
-    currentInstructions,
+    versionInstructionApply,
     projectId,
     applicationId,
     proposal,
-    proposedInstructions,
     toastSuccess,
     toastError,
   ]);
@@ -290,19 +291,28 @@ const AnalyzeWithAiDialog = memo(props => {
     addAcceptedCases,
     toastError,
   ]);
+  // Closes only once the answer confirms this version was queued; any other answer stays in the
+  // dialog, so it never promises a result that is not coming
   const handleEvaluateFork = useCallback(async () => {
+    setEvaluateRefusal(null);
+    let outcome;
     try {
       const result = await runNow({
         projectId,
         applicationIds: [applicationId],
         versionId: forkedVersion.id,
       }).unwrap();
-      toastSuccess(`${runNowMessage(result)} The result shows in the agent's row when it finishes.`);
-      onClose();
+      outcome = evaluateForkOutcome({ result, versionId: forkedVersion.id });
     } catch (err) {
-      toastError(runNowErrorMessage(err));
+      outcome = evaluateForkOutcome({ error: err, versionId: forkedVersion.id });
     }
-  }, [runNow, projectId, applicationId, forkedVersion, toastSuccess, toastError, onClose]);
+    if (outcome.queued) {
+      toastSuccess(outcome.message);
+      onClose();
+    } else {
+      setEvaluateRefusal(outcome);
+    }
+  }, [runNow, projectId, applicationId, forkedVersion, toastSuccess, onClose]);
   const handleCancelVersion = useCallback(() => {
     setShowVersionModal(false);
     setVersionName('');
@@ -385,20 +395,14 @@ const AnalyzeWithAiDialog = memo(props => {
         skipPrompt
         loadingText="Reading the agent's recent monitoring results…"
         onGenerate={handleGenerate}
-        generateError={generateError}
+        generateError={shownGenerateError}
         resetGenerate={resetGenerate}
         onDraftGenerated={handleDraftGenerated}
         steps={steps}
         renderStep={renderStep}
         onSave={handleSave}
         saveButtonTestId="analyze-save"
-        saveDisabled={
-          !hasSomethingToSave ||
-          conflictIndex !== -1 ||
-          isForking ||
-          // In place needs the full version to send back
-          (acceptedPatches.length > 0 && target === APPLY_TARGET.inPlace && !versionDetail)
-        }
+        saveDisabled={!hasSomethingToSave || conflictIndex !== -1 || isForking}
         saveLabel={saveLabel}
         savingLabel="Saving…"
         modalTestId="analyze-dialog"
@@ -415,13 +419,18 @@ const AnalyzeWithAiDialog = memo(props => {
         title="Version created"
         onClose={onClose}
         onConfirm={handleEvaluateFork}
-        confirmButtonText="Evaluate the new version now"
+        confirmButtonText={evaluateRefusal?.canRetry ? 'Retry' : 'Evaluate the new version now'}
         cancelButtonText="Later"
         confirming={isEvaluating}
-        confirmButtonTestId="analyze-evaluate-fork"
+        confirmButtonTestId={evaluateRefusal?.canRetry ? 'analyze-evaluate-retry' : 'analyze-evaluate-fork'}
         cancelButtonTestId="analyze-evaluate-later"
         data-testid="analyze-fork-created"
-        content={`"${forkedVersion?.name}" is a draft with the accepted edits; the agent keeps its default version. Evaluate it now (a live run) to compare, then make it the default to monitor it.`}
+        content={
+          <AnalyzeForkCreated
+            versionName={forkedVersion?.name}
+            refusal={evaluateRefusal?.message}
+          />
+        }
       />
       <Modal.BaseModal
         open={showVersionModal}

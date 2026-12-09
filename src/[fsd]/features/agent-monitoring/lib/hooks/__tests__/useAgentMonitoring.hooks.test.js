@@ -104,6 +104,44 @@ describe('useAgentMonitoring', () => {
     }
   });
 
+  it('backs off while the job stays open (15 s, 30 s, 60 s) and starts over after a Run now', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.useAgentMonitoringViewQuery.mockReturnValue({
+        currentData: { ...VIEW, active: true },
+        isFetching: false,
+        isError: false,
+        refetch: mocks.refetch,
+      });
+      const { result } = renderHook(() => useAgentMonitoring());
+      const polling = () => mocks.useAgentMonitoringViewQuery.mock.calls.at(-1)[1].pollingInterval;
+      expect(polling()).toBe(15_000);
+      act(() => vi.advanceTimersByTime(15_000));
+      expect(polling()).toBe(30_000);
+      act(() => vi.advanceTimersByTime(30_000));
+      expect(polling()).toBe(60_000);
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(polling()).toBe(60_000);
+      mocks.runNow.mockImplementation(unwrapping({ joined: true, counters: { queued: 1 } }));
+      await act(() => result.current.handleRunOne(5));
+      expect(polling()).toBe(15_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads the platform switch, treating an older server that omits it as on', () => {
+    const { result, rerender } = renderHook(() => useAgentMonitoring());
+    expect(result.current.monitoringEnabled).toBe(true);
+    mocks.useAgentMonitoringViewQuery.mockReturnValue({
+      currentData: { ...VIEW, monitoring_enabled: false },
+      isFetching: false,
+      isError: false,
+    });
+    rerender();
+    expect(result.current.monitoringEnabled).toBe(false);
+  });
+
   it('keeps the same empty selection across renders while it loads', () => {
     mocks.useMonitoredAgentsQuery.mockReturnValue({ currentData: undefined });
     const { result, rerender } = renderHook(() => useAgentMonitoring());
@@ -168,6 +206,26 @@ describe('useAgentMonitoring', () => {
     expect(mocks.toastError).toHaveBeenLastCalledWith(
       'These agents ran less than 5 minutes ago. Try again in about 2 min.',
     );
+  });
+
+  it.each([
+    [
+      { status: 409, data: { reason: 'job_full', deferred: [5, 9] } },
+      /already running is full: 2 agent\(s\) were not added/,
+    ],
+    [{ status: 409, data: { reason: 'agent_busy', job_id: 52 } }, /already being evaluated in job 52/],
+    [{ status: 409, data: { reason: 'monitoring_disabled' } }, /turned off by the platform administrator/],
+    [
+      { status: 409, data: { reason: 'project_excluded' } },
+      /^The platform administrator excluded this project from agent evaluation\.$/,
+    ],
+    [{ status: 429, data: { reason: 'daily_limit', retry_after: 90 } }, /daily limit .* about 2 min/],
+    [{ status: 400, data: { error: 'application_ids must not be empty' } }, /must not be empty/],
+  ])('explains the Run now refusal %o', async (error, message) => {
+    const { result } = renderHook(() => useAgentMonitoring());
+    mocks.runNow.mockImplementation(rejecting(error));
+    await act(() => result.current.handleRunAll());
+    expect(mocks.toastError).toHaveBeenLastCalledWith(expect.stringMatching(message));
   });
 
   it('removes an agent and reports a failed removal', async () => {

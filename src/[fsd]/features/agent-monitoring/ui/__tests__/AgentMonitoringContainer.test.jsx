@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ThemeProvider, createTheme } from '@mui/material';
+
+import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
 
 import AgentMonitoringContainer from '../AgentMonitoringContainer';
 
 const mocks = vi.hoisted(() => ({ state: {} }));
+
+const render = ui =>
+  rtlRender(<ThemeProvider theme={createTheme({ palette: lightPalette })}>{ui}</ThemeProvider>);
 
 vi.mock('../../lib/hooks/useAgentMonitoring.hooks', () => ({
   useAgentMonitoring: () => mocks.state,
@@ -69,6 +75,7 @@ const base = overrides => ({
   selection: [],
   limit: 25,
   historyConsent: true,
+  monitoringEnabled: true,
   filters: { search: '', status: '', reason: '', mode: '' },
   hasFilters: false,
   setFilters: vi.fn(),
@@ -90,6 +97,7 @@ describe('AgentMonitoringContainer', () => {
   it('gives a project admin Run all and Manage agents', () => {
     render(<AgentMonitoringContainer />);
     expect(screen.getByTestId('monitoring-page')).toBeInTheDocument();
+    expect(screen.queryByTestId('monitoring-disabled-banner')).not.toBeInTheDocument();
     expect(screen.getByTestId('monitoring-run-all')).toBeEnabled();
     fireEvent.click(screen.getByTestId('monitoring-run-all'));
     expect(mocks.state.handleRunAll).toHaveBeenCalled();
@@ -112,6 +120,23 @@ describe('AgentMonitoringContainer', () => {
     expect(screen.getByTestId('table')).toHaveAttribute('data-can-manage', 'false');
     fireEvent.click(screen.getByText('edit 5'));
     expect(screen.queryByTestId('picker')).not.toBeInTheDocument();
+  });
+
+  it('says monitoring is off and disables every action that would run or analyse', () => {
+    mocks.state = base({ monitoringEnabled: false, rows: [{ application_id: 5, item_id: 3 }] });
+    render(<AgentMonitoringContainer />);
+    expect(screen.getByTestId('monitoring-disabled-banner')).toHaveTextContent(
+      'Agent monitoring is turned off by the platform administrator.',
+    );
+    expect(screen.getByTestId('monitoring-run-all')).toBeDisabled();
+    expect(screen.getByTestId('monitoring-analyze')).toBeDisabled();
+    expect(screen.getByTestId('monitoring-manage-agents')).toBeDisabled();
+  });
+
+  it('shows an editor the banner too when monitoring is off', () => {
+    mocks.state = base({ canManage: false, monitoringEnabled: false });
+    render(<AgentMonitoringContainer />);
+    expect(screen.getByTestId('monitoring-disabled-banner')).toBeInTheDocument();
   });
 
   it('disables Run all with nothing monitored', () => {

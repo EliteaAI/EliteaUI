@@ -60,6 +60,13 @@ export const formatScore = score => (Number.isFinite(score) ? score.toFixed(1) :
 
 export const formatPercent = value => (Number.isFinite(value) ? `${Math.round(value)}%` : '');
 
+// The delta's tooltip: which earlier result it is measured against (the server compares the newest
+// result with the previous one of the same mode, so a live fork is not read against a history score)
+export const deltaHint = deltaMode => {
+  const label = MONITORING_MODE_LABELS[deltaMode];
+  return label ? `vs previous ${label.toLowerCase()} run` : '';
+};
+
 // "+7.5" / "−3.0" / "±0.0"; empty without two scored results.
 export const formatDelta = delta => {
   if (!Number.isFinite(delta)) return '';
@@ -91,16 +98,70 @@ export const runNowMessage = result => {
   return parts.join(' ') || 'Nothing to run.';
 };
 
+const minutesFrom = seconds => Math.max(1, Math.ceil((seconds ?? 60) / 60));
+
+export const MONITORING_DISABLED_MESSAGE =
+  'Agent monitoring is turned off by the platform administrator. Picks are kept; nothing is evaluated or analysed.';
+
 // Run now refusals the server answers with a non-2xx status (eval_monitoring_run.py).
 export const runNowErrorMessage = error => {
   const data = error?.data ?? {};
-  if (data.reason === 'cooldown') {
-    const minutes = Math.max(1, Math.ceil((data.retry_after ?? 60) / 60));
-    return `These agents ran less than 5 minutes ago. Try again in about ${minutes} min.`;
+  switch (data.reason) {
+    case 'cooldown':
+      return `These agents ran less than 5 minutes ago. Try again in about ${minutesFrom(data.retry_after)} min.`;
+    case 'daily_limit':
+      return `The daily limit of version evaluations is reached for this agent. Try again in about ${minutesFrom(data.retry_after)} min.`;
+    case 'agent_busy':
+      return `The agent is already being evaluated${data.job_id ? ` in job ${data.job_id}` : ''}. Try again when it finishes.`;
+    case 'job_full': {
+      const count = data.deferred?.length ?? 0;
+      return `The evaluation already running is full${count ? `: ${count} agent(s) were not added` : ''}. Try again when it finishes.`;
+    }
+    case 'monitoring_disabled':
+      return MONITORING_DISABLED_MESSAGE;
+    case 'project_excluded':
+      return 'The platform administrator excluded this project from agent evaluation.';
+    case 'nothing_monitored':
+      return 'No monitored agent can be evaluated right now.';
+    case 'maintenance':
+      return 'The platform is in maintenance; try again later.';
+    default:
+      return data.error ?? 'The evaluation could not be started.';
   }
-  if (data.reason === 'nothing_monitored') return 'No monitored agent can be evaluated right now.';
-  if (data.reason === 'maintenance') return 'The platform is in maintenance; try again later.';
-  return data.error ?? 'The evaluation could not be started.';
+};
+
+// "Evaluate the new version now": queued only when the answer names this version. A 200 without it
+// (the agent was already in the job for another version) is a refusal like the 4xx ones.
+export const evaluateForkOutcome = ({ result, error, versionId }) => {
+  if (error) {
+    return {
+      queued: false,
+      message: runNowErrorMessage(error),
+      canRetry: error?.data?.reason === 'agent_busy',
+    };
+  }
+  if ((result?.started || result?.joined) && result?.queued_version_id === versionId) {
+    return {
+      queued: true,
+      message: "The new version is queued; its result shows in the agent's row when it finishes.",
+    };
+  }
+  return {
+    queued: false,
+    message:
+      'The new version was not queued: the agent is already in the evaluation running now. Try again when it finishes.',
+    canRetry: true,
+  };
+};
+
+// Analyze with AI refusals worth their own wording; anything else uses the server's message.
+export const analyzeErrorMessage = (error, fallback = 'The analysis failed.') => {
+  const data = error?.data ?? {};
+  if (error?.status === 429 || data.reason === 'rate_limited') {
+    return `Too many analyses in this project; try again in ${minutesFrom(data.retry_after)} min.`;
+  }
+  if (data.reason === 'monitoring_disabled') return MONITORING_DISABLED_MESSAGE;
+  return data.error ?? fallback;
 };
 
 // Body for a picked agent; settings the admin left on "environment default" are not sent.
@@ -137,13 +198,15 @@ export const fromSelectionItem = item => ({
   versionTag: item.version_tag ?? '',
 });
 
-export const runAllDisabledReason = ({ monitored, isRunning }) => {
+export const runAllDisabledReason = ({ monitored, isRunning, monitoringEnabled = true }) => {
+  if (!monitoringEnabled) return MONITORING_DISABLED_MESSAGE;
   if (isRunning) return 'Starting the evaluation…';
   if (!monitored) return 'Add agents to monitoring first.';
   return '';
 };
 
-export const runOneDisabledReason = ({ state, isRunning }) => {
+export const runOneDisabledReason = ({ state, isRunning, monitoringEnabled = true }) => {
+  if (!monitoringEnabled) return MONITORING_DISABLED_MESSAGE;
   if (state === 'running') return 'This agent is being evaluated now.';
   if (state) return 'This agent is already queued for evaluation.';
   if (isRunning) return 'Starting the evaluation…';

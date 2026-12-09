@@ -4,7 +4,7 @@ import { EditEntityModal } from '@/[fsd]/entities/edit-entity-with-ai';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Input, Modal } from '@/[fsd]/shared/ui';
-import { useGetApplicationVersionDetailQuery, useUpdateApplicationVersionMutation } from '@/api/applications';
+import { useGetApplicationVersionDetailQuery } from '@/api/applications';
 import { CollectionStatus } from '@/common/constants';
 
 import {
@@ -14,6 +14,7 @@ import {
   useUpdateEvalBindingMutation,
   useUpdateEvalDatasetCaseMutation,
   useUpdateEvalDimensionMutation,
+  useVersionInstructionApplyMutation,
   useVersionInstructionForkMutation,
 } from '../../api';
 import { APPLY_TARGET, ENHANCE_STEP_KEYS, EVAL_FIX_KIND } from '../../lib/constants';
@@ -52,7 +53,7 @@ const EnhanceWithAiDialog = memo(props => {
 
   const [enhanceFromEval, { error: generateError, reset: resetGenerate }] = useEnhanceFromEvalMutation();
   const [versionInstructionFork] = useVersionInstructionForkMutation();
-  const [updateApplicationVersion] = useUpdateApplicationVersionMutation();
+  const [versionInstructionApply] = useVersionInstructionApplyMutation();
   const [updateEvalDimension] = useUpdateEvalDimensionMutation();
   const [updateEvalDatasetCase] = useUpdateEvalDatasetCaseMutation();
   const [updateEvalBinding] = useUpdateEvalBindingMutation();
@@ -209,12 +210,16 @@ const EnhanceWithAiDialog = memo(props => {
       }
 
       try {
-        await updateApplicationVersion({
-          ...(versionDetail ?? {}),
+        // One server-side write against the hash the proposal was made on: refused (409) when the
+        // instructions changed since, so an edit made meanwhile is never overwritten
+        await versionInstructionApply({
           projectId,
           applicationId,
           versionId,
-          instructions: proposedInstructions,
+          body: {
+            expected_instructions_sha256: proposal?.instructions_sha256,
+            patches: acceptedPatches.map(({ fix }) => toInstructionPatch(fix)),
+          },
         }).unwrap();
         toastSuccess(`Instructions updated in version "${versionDetail?.name}".`);
       } catch (err) {
@@ -231,8 +236,8 @@ const EnhanceWithAiDialog = memo(props => {
     projectId,
     applicationId,
     versionId,
-    proposedInstructions,
-    updateApplicationVersion,
+    proposal,
+    versionInstructionApply,
     applyEvalFixes,
     toastSuccess,
     toastError,

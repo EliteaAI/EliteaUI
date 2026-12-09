@@ -42,6 +42,7 @@ const MonitoringTable = memo(props => {
     toolbar,
     canManage,
     isRunning,
+    monitoringEnabled,
     onRunNow,
     onEdit,
     onRemove,
@@ -68,8 +69,8 @@ const MonitoringTable = memo(props => {
     [],
   );
   const actionsProps = useMemo(
-    () => ({ canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze }),
-    [canManage, isRunning, onRunNow, onEdit, onRemove, onAnalyze],
+    () => ({ canManage, isRunning, monitoringEnabled, onRunNow, onEdit, onRemove, onAnalyze }),
+    [canManage, isRunning, monitoringEnabled, onRunNow, onEdit, onRemove, onAnalyze],
   );
   const handleMouseEnter = useCallback(row => setHoveredRowId(row.application_id), []);
   const handleMouseLeave = useCallback(() => setHoveredRowId(null), []);

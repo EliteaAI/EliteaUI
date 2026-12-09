@@ -11,7 +11,7 @@ import {
   useRunMonitoredAgentsNowMutation,
 } from '../../api/agentMonitoringApi';
 import {
-  MONITORING_POLL_INTERVAL_MS,
+  MONITORING_POLL_INTERVALS_MS,
   MONITORING_POLL_MAX_MS,
   MONITORING_VIEW_LIMIT,
 } from '../constants/agentMonitoring.constants';
@@ -63,12 +63,26 @@ export const useAgentMonitoring = () => {
     return () => clearTimeout(timer);
   }, [isActive]);
   const shouldPoll = isActive && isPageVisible && !pollExpired;
+  // Backoff: each refresh that finds the job still open moves to the next, longer interval
+  const [pollStep, setPollStep] = useState(0);
+  const resetPolling = useCallback(() => setPollStep(0), []);
+  useEffect(() => {
+    if (!isActive) setPollStep(0);
+  }, [isActive]);
+  useEffect(() => {
+    if (!shouldPoll) return undefined;
+    const timer = setTimeout(
+      () => setPollStep(step => Math.min(step + 1, MONITORING_POLL_INTERVALS_MS.length - 1)),
+      MONITORING_POLL_INTERVALS_MS[pollStep],
+    );
+    return () => clearTimeout(timer);
+  }, [shouldPoll, pollStep]);
   // The same args share one cache entry; this subscription only adds the polling.
   // skipPollingIfUnfocused takes effect only once the store calls setupListeners; isPageVisible above
   // is what stops the poll in a hidden tab today.
   useAgentMonitoringViewQuery(viewArgs, {
     skip: !projectId,
-    pollingInterval: shouldPoll ? MONITORING_POLL_INTERVAL_MS : 0,
+    pollingInterval: shouldPoll ? MONITORING_POLL_INTERVALS_MS[pollStep] : 0,
     skipPollingIfUnfocused: true,
   });
 
@@ -87,6 +101,7 @@ export const useAgentMonitoring = () => {
 
   const handleRunNow = useCallback(
     async applicationIds => {
+      resetPolling();
       try {
         const result = await runNow({ projectId, applicationIds }).unwrap();
         const message = runNowMessage(result);
@@ -96,7 +111,7 @@ export const useAgentMonitoring = () => {
         toastError(runNowErrorMessage(runError));
       }
     },
-    [runNow, projectId, toastSuccess, toastInfo, toastError],
+    [runNow, projectId, toastSuccess, toastInfo, toastError, resetPolling],
   );
   const handleRunOne = useCallback(applicationId => handleRunNow([applicationId]), [handleRunNow]);
   const handleRunAll = useCallback(() => handleRunNow(), [handleRunNow]);
@@ -118,8 +133,9 @@ export const useAgentMonitoring = () => {
   const handleSelectStatus = useCallback(status => setFilters(prev => ({ ...prev, status })), []);
   const handleReload = useCallback(() => {
     setPollExpired(false);
+    resetPolling();
     refetch();
-  }, [refetch]);
+  }, [refetch, resetPolling]);
 
   return {
     projectId,
@@ -132,6 +148,9 @@ export const useAgentMonitoring = () => {
     selectionLoaded: Boolean(selection),
     limit: view?.limit ?? selection?.limit ?? 0,
     historyConsent: Boolean(view?.history_consent),
+    // The platform's switch for every monitoring path; an older server that does not send it is on
+    monitoringEnabled: view?.monitoring_enabled !== false,
+    pollIntervalMs: shouldPoll ? MONITORING_POLL_INTERVALS_MS[pollStep] : 0,
     // Agents still run but the page stopped refreshing (MONITORING_POLL_MAX_MS)
     pollExpired: isActive && pollExpired,
     handleReload,

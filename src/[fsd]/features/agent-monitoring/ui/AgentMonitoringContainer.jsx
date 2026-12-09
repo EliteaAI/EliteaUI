@@ -6,7 +6,7 @@ import { DrawerPage, DrawerPageBody, DrawerPageHeader } from '@/[fsd]/features/s
 import { Banner } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
-import { runAllDisabledReason } from '../lib/helpers/agentMonitoring.helpers';
+import { MONITORING_DISABLED_MESSAGE, runAllDisabledReason } from '../lib/helpers/agentMonitoring.helpers';
 import { useAgentMonitoring } from '../lib/hooks/useAgentMonitoring.hooks';
 import MonitoringFilters from './MonitoringFilters';
 import MonitoringPickerDialog from './MonitoringPickerDialog';
@@ -29,6 +29,7 @@ const AgentMonitoringContainer = memo(() => {
     selection,
     limit,
     historyConsent,
+    monitoringEnabled,
     filters,
     hasFilters,
     setFilters,
@@ -60,7 +61,11 @@ const AgentMonitoringContainer = memo(() => {
 
   const styles = agentMonitoringContainerStyles();
   const monitored = view?.tiles?.monitored ?? 0;
-  const runAllReason = runAllDisabledReason({ monitored, isRunning });
+  const runAllReason = runAllDisabledReason({ monitored, isRunning, monitoringEnabled });
+  let analyzeAllReason = '';
+  if (!monitoringEnabled) analyzeAllReason = MONITORING_DISABLED_MESSAGE;
+  else if (!analysableCount) analyzeAllReason = 'Available once a listed agent has a monitoring result.';
+  const manageReason = monitoringEnabled ? '' : MONITORING_DISABLED_MESSAGE;
 
   let emptyMessage = 'No agents are monitored in this project.';
   if (hasFilters) emptyMessage = 'No monitored agents match the filters.';
@@ -86,7 +91,7 @@ const AgentMonitoringContainer = memo(() => {
         </Box>
       </Tooltip>
       <Tooltip
-        title={analysableCount ? '' : 'Available once a listed agent has a monitoring result.'}
+        title={analyzeAllReason}
         placement="bottom"
       >
         <Box component="span">
@@ -94,21 +99,29 @@ const AgentMonitoringContainer = memo(() => {
             variant={BUTTON_VARIANTS.elitea}
             color={BUTTON_COLORS.secondary}
             onClick={openAnalyzeAll}
-            disabled={!analysableCount}
+            disabled={Boolean(analyzeAllReason)}
             data-testid="monitoring-analyze"
           >
             {hasFilters ? `Analyze ${analysableCount} with AI` : 'Analyze all with AI'}
           </BaseBtn>
         </Box>
       </Tooltip>
-      <BaseBtn
-        variant={BUTTON_VARIANTS.elitea}
-        color={BUTTON_COLORS.primary}
-        onClick={openPicker}
-        data-testid="monitoring-manage-agents"
+      <Tooltip
+        title={manageReason}
+        placement="bottom"
       >
-        Manage agents
-      </BaseBtn>
+        <Box component="span">
+          <BaseBtn
+            variant={BUTTON_VARIANTS.elitea}
+            color={BUTTON_COLORS.primary}
+            onClick={openPicker}
+            disabled={Boolean(manageReason)}
+            data-testid="monitoring-manage-agents"
+          >
+            Manage agents
+          </BaseBtn>
+        </Box>
+      </Tooltip>
     </Box>
   );
 
@@ -121,6 +134,17 @@ const AgentMonitoringContainer = memo(() => {
       />
       <DrawerPageBody>
         <Box sx={styles.body}>
+          {!monitoringEnabled && (
+            <Box
+              sx={styles.banner}
+              data-testid="monitoring-disabled-banner"
+            >
+              <Banner.BannerMessage
+                variant="info"
+                message={MONITORING_DISABLED_MESSAGE}
+              />
+            </Box>
+          )}
           {pollExpired && (
             <Box
               sx={styles.banner}
@@ -154,6 +178,7 @@ const AgentMonitoringContainer = memo(() => {
             emptyMessage={emptyMessage}
             canManage={canManage}
             isRunning={isRunning}
+            monitoringEnabled={monitoringEnabled}
             onRunNow={handleRunOne}
             onEdit={openEdit}
             onRemove={handleRemove}

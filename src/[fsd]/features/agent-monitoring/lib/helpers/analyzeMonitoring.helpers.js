@@ -60,3 +60,7 @@ export const coverageLine = coverage => {
   const dropped = discarded ? ` ${discarded} suggestion(s) without valid evidence were dropped.` : '';
   return `Based on ${runs} and ${turns}.${hidden}${dropped}`;
 };
+
+// The version whose results the analysis read (the one its fixes target)
+export const evidenceVersionLine = proposal =>
+  proposal?.evidence_version_name ? `Based on results of version "${proposal.evidence_version_name}".` : '';

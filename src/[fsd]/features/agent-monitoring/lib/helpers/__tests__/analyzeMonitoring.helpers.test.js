@@ -6,6 +6,7 @@ import {
   citationUrl,
   computeAnalyzeSteps,
   coverageLine,
+  evidenceVersionLine,
   toDatasetCaseBody,
 } from '../analyzeMonitoring.helpers';
 
@@ -60,5 +61,12 @@ describe('analyzeMonitoring.helpers', () => {
         'cannot open were left out. 1 suggestion(s) without valid evidence were dropped.',
     );
     expect(coverageLine(undefined)).toBe('');
+  });
+
+  it('names the version whose results were read', () => {
+    expect(evidenceVersionLine({ evidence_version_name: 'base' })).toBe(
+      'Based on results of version "base".',
+    );
+    expect(evidenceVersionLine({})).toBe('');
   });
 });

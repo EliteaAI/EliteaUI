@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   agentUrl,
+  analyzeErrorMessage,
   buildScorePath,
+  deltaHint,
+  evaluateForkOutcome,
   formatDelta,
   formatScore,
   fromSelectionItem,
@@ -91,6 +94,52 @@ describe('agentMonitoring.helpers labels', () => {
   it('links the agent and its run to their pages', () => {
     expect(agentUrl(5)).toBe('/agents/all/5');
     expect(runUrl(5, 68)).toBe('/agents/all/5/evaluate/history?run=68');
+  });
+});
+
+describe('agentMonitoring.helpers evaluating a forked version', () => {
+  it('counts it queued only when the answer names that version', () => {
+    expect(
+      evaluateForkOutcome({ result: { started: true, queued_version_id: 31 }, versionId: 31 }).queued,
+    ).toBe(true);
+    expect(
+      evaluateForkOutcome({ result: { joined: true, queued_version_id: 30 }, versionId: 31 }).queued,
+    ).toBe(false);
+    expect(
+      evaluateForkOutcome({ result: { reason: 'already_in_job', already_in_job: [9] }, versionId: 31 }),
+    ).toEqual(expect.objectContaining({ queued: false, canRetry: true }));
+    const busy = evaluateForkOutcome({
+      error: { status: 409, data: { reason: 'agent_busy', job_id: 5 } },
+      versionId: 31,
+    });
+    expect(busy).toEqual({
+      queued: false,
+      canRetry: true,
+      message: 'The agent is already being evaluated in job 5. Try again when it finishes.',
+    });
+    const limited = evaluateForkOutcome({
+      error: { status: 429, data: { reason: 'cooldown' } },
+      versionId: 31,
+    });
+    expect(limited.canRetry).toBe(false);
+  });
+
+  it('words an Analyze rate limit and the platform switch', () => {
+    expect(analyzeErrorMessage({ status: 429, data: { retry_after: 61 } })).toBe(
+      'Too many analyses in this project; try again in 2 min.',
+    );
+    expect(analyzeErrorMessage({ status: 409, data: { reason: 'monitoring_disabled' } })).toMatch(
+      /turned off/,
+    );
+    expect(analyzeErrorMessage({ status: 500, data: { error: 'LLM analysis failed' } })).toBe(
+      'LLM analysis failed',
+    );
+  });
+
+  it('names the earlier result a delta is measured against', () => {
+    expect(deltaHint('live')).toBe('vs previous live run');
+    expect(deltaHint('history')).toBe('vs previous history run');
+    expect(deltaHint(null)).toBe('');
   });
 });
 
