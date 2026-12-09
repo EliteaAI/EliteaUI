@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   isAdmin: false,
   personalItems: [],
   isFetching: false,
+  permissionsLoaded: true,
   lookup: vi.fn(),
 }));
 
@@ -18,6 +19,7 @@ vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { pers
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
     checkPermission: permission => permission === 'configuration.users.users.edit' && mocks.isAdmin,
+    permissionsLoaded: mocks.permissionsLoaded,
   }),
 }));
 vi.mock('@/api/configurations', () => ({
@@ -38,6 +40,7 @@ describe('useTeamLoginAccess', () => {
     mocks.isAdmin = false;
     mocks.personalItems = [];
     mocks.isFetching = false;
+    mocks.permissionsLoaded = true;
     mocks.lookup.mockClear();
   });
 
@@ -109,5 +112,27 @@ describe('useTeamLoginAccess', () => {
       isBlocked: true,
       isChecking: true,
     });
+  });
+
+  it('reports it is still checking while the permission list loads, so an admin is not judged early', () => {
+    mocks.permissionsLoaded = false;
+    const result = run({ toolkitType: 'outlook', credentialUuid: 'uuid-1', credentialProjectId: 596 });
+
+    expect(result.isChecking).toBe(true);
+    expect(mocks.lookup).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ skip: false }),
+    );
+  });
+
+  it('is done checking once permissions are loaded and the credential project is known', () => {
+    expect(
+      run({ toolkitType: 'outlook', credentialUuid: 'uuid-1', credentialProjectId: 596 }).isChecking,
+    ).toBe(false);
+  });
+
+  it('never reports checking for a credential type that has no stored login', () => {
+    mocks.permissionsLoaded = false;
+    expect(run({ toolkitType: 'jira', credentialUuid: 'uuid-1' }).isChecking).toBe(false);
   });
 });

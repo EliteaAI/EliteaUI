@@ -22,17 +22,19 @@ const CREDENTIAL_LOOKUP_LIMIT = 500;
  * @param {string} [options.toolkitType] - credential type, e.g. 'outlook'. Other types are never blocked
  * @param {string} [options.credentialUuid] - the credential the sign-in is for. Without one nothing is blocked
  * @param {number|string} [options.credentialProjectId] - the project the credential lives in, when known
- * @returns {{ isBlocked: boolean, hint: string }}
+ * @returns {{ isBlocked: boolean, hint: string, isChecking: boolean }} `isChecking` is true while permissions
+ *   or the credential lookup are still loading, so the block is not final yet
  */
 export const useTeamLoginAccess = ({ toolkitType, credentialUuid, credentialProjectId } = {}) => {
   const { personal_project_id } = useSelector(state => state.user);
-  const { checkPermission } = useCheckPermission();
+  const { checkPermission, permissionsLoaded } = useCheckPermission();
 
   const configurationType = StoredLoginHelpers.getStoredLoginConfig(toolkitType)?.configurationType;
   const appliesToCredential = Boolean(configurationType && credentialUuid);
   const canManageLogin = checkPermission(PERMISSIONS.users.edit);
   const projectIsKnown = credentialProjectId !== undefined && credentialProjectId !== null;
-  const needsLookup = appliesToCredential && !canManageLogin && !projectIsKnown;
+  // Until the permission list loads an admin reads as denied, so there is nothing to look up yet
+  const needsLookup = appliesToCredential && permissionsLoaded && !canManageLogin && !projectIsKnown;
 
   const { data, isFetching } = useGetConfigurationsByTypeQuery(
     { projectId: personal_project_id, type: configurationType, pageSize: CREDENTIAL_LOOKUP_LIMIT },
@@ -47,11 +49,12 @@ export const useTeamLoginAccess = ({ toolkitType, credentialUuid, credentialProj
 
   return useMemo(() => {
     const isBlocked = appliesToCredential && !canManageLogin && !isOwnCredential;
-    // The answer of a lookup in flight is not final: stay blocked rather than let a team credential through
+    // Neither answer is final while permissions or the lookup are loading: stay blocked rather than let a
+    // team credential through, and tell callers to wait before they act on the block
     return {
       isBlocked,
       hint: isBlocked ? StoredLoginHelpers.MANAGE_LOGIN_HINT : '',
-      isChecking: needsLookup && isFetching,
+      isChecking: appliesToCredential && (!permissionsLoaded || (needsLookup && isFetching)),
     };
-  }, [appliesToCredential, canManageLogin, isOwnCredential, needsLookup, isFetching]);
+  }, [appliesToCredential, canManageLogin, isOwnCredential, needsLookup, isFetching, permissionsLoaded]);
 };
