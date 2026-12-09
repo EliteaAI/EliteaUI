@@ -4,14 +4,13 @@ import { FormikContext } from 'formik';
 
 import { Box, Tooltip, Typography } from '@mui/material';
 
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useStoredOAuthLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthModal, McpLogoutModal } from '@/[fsd]/features/mcp';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
-
-const MANAGE_LOGIN_HINT = 'Only project admins can log in or out on a team credential';
 
 // A toolkit-page "Connected / Login" bar for credentials that keep a Microsoft login in the vault.
 // `credentialRef` ({ elitea_title, private }) lets it work outside the toolkit form, e.g. the Connections panel.
@@ -67,7 +66,7 @@ const StoredLoginStatus = memo(props => {
         </Box>
         <Tooltip
           arrow
-          title={canManageLogin ? '' : MANAGE_LOGIN_HINT}
+          title={canManageLogin ? '' : StoredLoginHelpers.MANAGE_LOGIN_HINT}
         >
           <Box component="span">
             <Button.BaseBtn

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import { useMcpAuthModal } from '@/[fsd]/features/mcp';
 import { ToolkitChatModesEnum } from '@/[fsd]/features/toolkits/lib/constants';
 import { ToolkitChatHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
@@ -61,8 +62,10 @@ export const useToolkitTestRunner = ({ toolkitId, values, index, adjustSchema })
 
   // Stable ref wrapper to break the circular dependency between useToolkitChat and useMcpAuthModal.
   const mcpAuthRequiredRef = useRef(null);
+  // The sign-in request waits here until we know whether this user may sign in on its credential
+  const [pendingAuthMessage, setPendingAuthMessage] = useState(null);
   const onMcpAuthRequiredStable = useCallback(message => {
-    mcpAuthRequiredRef.current?.(message);
+    setPendingAuthMessage(message);
   }, []);
 
   const resolvedToolSchema = useGetSelectedToolSchema({
@@ -92,6 +95,7 @@ export const useToolkitTestRunner = ({ toolkitId, values, index, adjustSchema })
     handleClearActiveConversation,
     isRunning,
     retryLastRun,
+    appendAssistantMessage,
     modelList,
     onSelectModel,
     onSetLLMSettings,
@@ -119,6 +123,28 @@ export const useToolkitTestRunner = ({ toolkitId, values, index, adjustSchema })
   // Assigned during render on purpose: an authorization message arriving before an effect could
   // flush would otherwise be dropped and the modal would never open.
   mcpAuthRequiredRef.current = handleMcpAuthRequired;
+
+  // Only project admins sign in on a team credential: anyone else gets the reason in the chat, not the login
+  const pendingResource = pendingAuthMessage?.response_metadata?.resource_metadata;
+  const {
+    isBlocked: isLoginBlocked,
+    hint: loginBlockedHint,
+    isChecking: isCheckingLoginAccess,
+  } = useTeamLoginAccess({
+    toolkitType: values?.type,
+    credentialUuid: pendingResource?.configuration_uuid,
+    credentialProjectId: pendingResource?.configuration_project_id,
+  });
+
+  useEffect(() => {
+    if (!pendingAuthMessage || isCheckingLoginAccess) return;
+    setPendingAuthMessage(null);
+    if (isLoginBlocked) {
+      appendAssistantMessage(`❌ ${loginBlockedHint}.`);
+      return;
+    }
+    mcpAuthRequiredRef.current?.(pendingAuthMessage);
+  }, [pendingAuthMessage, isCheckingLoginAccess, isLoginBlocked, loginBlockedHint, appendAssistantMessage]);
 
   const onChangeInputVariables = useCallback(inputVariables => {
     setToolInputVariables(inputVariables);

@@ -1,12 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Box, Typography } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 
 import {
   buildToolkitAuthorizationMessage,
   getToolkitAuthorizationContext,
 } from '@/[fsd]/features/chat/lib/helpers/mcpAuthorization.helpers';
-import { useChatStoredLogin } from '@/[fsd]/features/credentials/lib/hooks';
+import { useChatStoredLogin, useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import {
   McpAuthHelpers,
   McpAuthModal,
@@ -63,6 +63,14 @@ const ChatContinue = memo(props => {
     toolkitType: authRequiredAction?.toolMeta?.toolkit_type,
     resourceMetadata: authRequiredAction?.toolMeta?.resource_metadata,
     tokenKey: modalTokenStorageKey,
+  });
+
+  // Only a project admin signs in on a team credential; a personal credential stays its owner's to sign in
+  const authorizationResource = authRequiredAction?.toolMeta?.resource_metadata;
+  const { isBlocked: authorizeBlocked, hint: authorizeHint } = useTeamLoginAccess({
+    toolkitType: authRequiredAction?.toolMeta?.toolkit_type,
+    credentialUuid: authorizationResource?.configuration_uuid,
+    credentialProjectId: authorizationResource?.configuration_project_id,
   });
 
   useEffect(() => {
@@ -163,16 +171,20 @@ const ChatContinue = memo(props => {
           detailRows={detailRows}
           defaultExpanded={detailsExpanded}
         >
-          <BaseBtn
-            data-testid="toolkit-authorization-authorize-button"
-            {...authorizeProps}
-            sx={styles.button}
-            startIcon={<CheckedIcon />}
-            onClick={handleAuthorize}
-            disabled={disabled}
-          >
-            Authorize
-          </BaseBtn>
+          <Tooltip title={authorizeHint}>
+            <Box component="span">
+              <BaseBtn
+                data-testid="toolkit-authorization-authorize-button"
+                {...authorizeProps}
+                sx={styles.button}
+                startIcon={<CheckedIcon />}
+                onClick={handleAuthorize}
+                disabled={disabled || authorizeBlocked}
+              >
+                Authorize
+              </BaseBtn>
+            </Box>
+          </Tooltip>
           {!hideContinue && (
             <BaseBtn
               data-testid="toolkit-authorization-skip-button"

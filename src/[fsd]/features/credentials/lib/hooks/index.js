@@ -13,3 +13,4 @@ export { useCredentialPageStoredLogin } from './useCredentialPageStoredLogin.hoo
 export * from './useOAuthAppSubsections.hooks';
 export { useChatStoredLogin } from './useChatStoredLogin.hooks.js';
 export { useSaveLoginAfterCreate } from './useSaveLoginAfterCreate.hooks.js';
+export { useTeamLoginAccess } from './useTeamLoginAccess.hooks.js';
