@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   signedIn: false,
   toastSuccess: vi.fn(),
   modalProps: null,
+  teamLogin: { isBlocked: false, hint: '' },
   rowActions: { onPause: vi.fn(), onResume: vi.fn(), onRun: vi.fn(), isBusy: false },
   testRun: { start: vi.fn(), pending: false },
   ownerDialog: null,
@@ -48,6 +49,9 @@ vi.mock('../ChangeOwnerDialog', () => ({
     mocks.ownerDialog = props;
     return <div data-testid="change-owner-dialog" />;
   },
+}));
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useTeamLoginAccess: () => mocks.teamLogin,
 }));
 vi.mock('@/[fsd]/features/mcp', () => ({
   extractMcpAuthMetadata: () => ({ authServers: ['https://auth.example'] }),
