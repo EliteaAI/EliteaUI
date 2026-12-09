@@ -645,8 +645,14 @@ export const useToolkitChat = props => {
     setProgressingIndexHistoryRecovered(false);
   }, [setProgressingIndexHistoryRecovered]);
 
+  // Adds an assistant message to the chat, e.g. to explain why a run could not start
+  const appendAssistantMessage = useCallback(text => {
+    setChatHistory(prev => [...prev, generateMockMessageTemplate(text, 'toolkit')]);
+  }, []);
+
   return {
     activeConversation,
+    appendAssistantMessage,
     chatHistory,
     isIndexing,
     isFullScreenChat,

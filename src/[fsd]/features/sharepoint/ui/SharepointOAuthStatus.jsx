@@ -4,6 +4,7 @@ import { useFormikContext } from 'formik';
 
 import { Box, Tooltip, Typography } from '@mui/material';
 
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useStoredOAuthLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import {
   McpAuthHelpers,
@@ -20,8 +21,6 @@ import { Button } from '@/[fsd]/shared/ui';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
 const getAuthority = credential => credential.data?.oauth_discovery_endpoint;
-const MANAGE_LOGIN_HINT = 'Only project admins can log in or out on a team credential';
-
 const SharepointOAuthStatus = memo(props => {
   const { onLoginChange, loginExpired } = props;
   const { values } = useFormikContext();
@@ -119,7 +118,7 @@ const SharepointOAuthStatus = memo(props => {
         </Box>
         <Tooltip
           arrow
-          title={canManageLogin ? '' : MANAGE_LOGIN_HINT}
+          title={canManageLogin ? '' : StoredLoginHelpers.MANAGE_LOGIN_HINT}
         >
           <Box component="span">
             <Button.BaseBtn

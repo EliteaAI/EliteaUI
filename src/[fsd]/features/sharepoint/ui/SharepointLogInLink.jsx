@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 
-import { Typography } from '@mui/material';
+import { Tooltip, Typography } from '@mui/material';
 
+import { useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import {
   McpAuthHelpers,
   McpAuthModal,
@@ -26,6 +27,13 @@ const SharepointLogInLink = memo(props => {
   );
 
   const { isLoggedIn } = useMcpTokenChange({ serverUrl: connectionTokenKey });
+  // Only a project admin signs in on a team credential. A token this browser already holds can still be cleared.
+  const { isBlocked, hint } = useTeamLoginAccess({
+    toolkitType: oauthEndpoint ? 'sharepoint' : undefined,
+    credentialUuid: spConfig?.configuration_uuid,
+    credentialProjectId: spConfig?.configuration_project_id,
+  });
+  const loginBlocked = isBlocked && !isLoggedIn;
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const configOAuth = useConfigOAuthModal({
@@ -56,9 +64,10 @@ const SharepointLogInLink = memo(props => {
   const onLogin = useCallback(
     e => {
       e.stopPropagation();
+      if (loginBlocked) return;
       runCheck(configOAuth.handleConfigAuthRequired, connectionTokenKey);
     },
-    [runCheck, configOAuth.handleConfigAuthRequired, connectionTokenKey],
+    [loginBlocked, runCheck, configOAuth.handleConfigAuthRequired, connectionTokenKey],
   );
 
   const onLogout = useCallback(e => {
@@ -76,17 +85,19 @@ const SharepointLogInLink = memo(props => {
 
   return (
     <>
-      <Typography
-        variant="bodySmall"
-        onClick={isLoggedIn ? onLogout : onLogin}
-        onMouseDown={stopPropagation}
-        onMouseEnter={stopPropagation}
-        onMouseLeave={stopPropagation}
-        disabled={isRunning}
-        sx={styles.linkText}
-      >
-        {isLoggedIn ? 'Log out.' : isRunning ? 'Logging in...' : 'Log in.'}
-      </Typography>
+      <Tooltip title={loginBlocked ? hint : ''}>
+        <Typography
+          variant="bodySmall"
+          onClick={isLoggedIn ? onLogout : onLogin}
+          onMouseDown={stopPropagation}
+          onMouseEnter={stopPropagation}
+          onMouseLeave={stopPropagation}
+          disabled={isRunning || loginBlocked}
+          sx={[styles.linkText, loginBlocked && styles.linkTextBlocked]}
+        >
+          {isLoggedIn ? 'Log out.' : isRunning ? 'Logging in...' : 'Log in.'}
+        </Typography>
+      </Tooltip>
       <McpAuthModal {...authModalProps} />
       <McpLogoutModal
         serverUrl={connectionTokenKey}
@@ -111,6 +122,13 @@ const styles = {
     display: 'inline',
     '&:hover': {
       color: 'primary.dark',
+    },
+  }),
+  linkTextBlocked: ({ palette }) => ({
+    color: palette.text.disabled,
+    cursor: 'not-allowed',
+    '&:hover': {
+      color: palette.text.disabled,
     },
   }),
 };

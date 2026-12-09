@@ -28,6 +28,10 @@ vi.mock('@/hooks/toolkit/useGetSelectedToolSchema', () => ({
   }),
 }));
 
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useTeamLoginAccess: () => ({ isBlocked: false, hint: '', isChecking: false }),
+}));
+
 vi.mock('@/[fsd]/features/mcp', () => ({
   useMcpAuthModal: () => ({ handleMcpAuthRequired: () => {}, getModalProps: () => ({}) }),
 }));
