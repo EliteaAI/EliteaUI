@@ -124,7 +124,7 @@ export const useToolkitTestRunner = ({ toolkitId, values, index, adjustSchema })
   // flush would otherwise be dropped and the modal would never open.
   mcpAuthRequiredRef.current = handleMcpAuthRequired;
 
-  // Only project admins sign in on a team credential: anyone else gets the reason in the chat, not the login
+  // Viewers cannot sign in on a team credential: they get the reason in the chat, not the login
   const pendingResource = pendingAuthMessage?.response_metadata?.resource_metadata;
   const {
     isBlocked: isLoginBlocked,

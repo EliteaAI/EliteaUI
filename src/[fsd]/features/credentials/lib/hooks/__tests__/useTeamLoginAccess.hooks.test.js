@@ -5,7 +5,7 @@ import { renderHook } from '@testing-library/react';
 
 import { useTeamLoginAccess } from '../useTeamLoginAccess.hooks';
 
-// A team credential is one shared account kept up by project admins, so only they sign in or out of it.
+// A team credential is one shared account kept up by project editors and admins, so Viewers cannot sign in or out of it.
 // The owner of a personal credential always may.
 const mocks = vi.hoisted(() => ({
   isAdmin: false,
@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 77 } }) }));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
-    checkPermission: permission => permission === 'configuration.users.users.edit' && mocks.isAdmin,
+    checkPermission: permission => permission === 'configurations.configuration.update' && mocks.isAdmin,
     permissionsLoaded: mocks.permissionsLoaded,
   }),
 }));
@@ -32,7 +32,7 @@ vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
   StoredLoginHelpers: await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers'),
 }));
 
-const HINT = 'Only project admins can log in or out on a team credential';
+const HINT = 'Viewers cannot log in or out on a team credential';
 const run = options => renderHook(() => useTeamLoginAccess(options)).result.current;
 
 describe('useTeamLoginAccess', () => {

@@ -111,15 +111,12 @@ describe('useSaveLoginAfterCreate', () => {
 
   it('drops the orphan browser token and warns when the login save fails', async () => {
     mocks.updateConfiguration.mockReturnValue({
-      unwrap: () =>
-        Promise.reject({ data: { error: 'Only project admins can log in or out on a team credential' } }),
+      unwrap: () => Promise.reject({ data: { error: 'Viewers cannot log in or out on a team credential' } }),
     });
     await run(CREATED);
 
     expect(mocks.moveToken).not.toHaveBeenCalled();
     expect(mocks.removeToken).toHaveBeenCalledWith(AUTHORITY);
-    expect(mocks.toastError).toHaveBeenCalledWith(
-      'Only project admins can log in or out on a team credential',
-    );
+    expect(mocks.toastError).toHaveBeenCalledWith('Viewers cannot log in or out on a team credential');
   });
 });

@@ -11,8 +11,8 @@ import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
-const LOCKED_CONNECTED = 'Login managed by a project admin';
-const LOCKED_DISCONNECTED = 'Not connected, ask a project admin to log in';
+const LOCKED_CONNECTED = 'Login managed by a project editor or admin';
+const LOCKED_DISCONNECTED = 'Not connected, ask a project editor or admin to log in';
 
 // #7643 bar on an MCP toolkit with a saved login: one admin sign-in serves schedules, webhooks and chats
 const McpSavedLoginStatus = memo(props => {

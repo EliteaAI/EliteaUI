@@ -58,7 +58,7 @@ describe('SharepointDelegatedLoginButton', () => {
   });
 
   it('keeps Log in off for a team credential the user may not sign in on', () => {
-    mocks.teamLogin = { isBlocked: true, hint: 'Only project admins can log in or out on a team credential' };
+    mocks.teamLogin = { isBlocked: true, hint: 'Viewers cannot log in or out on a team credential' };
     const { getByText, getByRole } = render(
       <ThemeProvider theme={theme}>
         <SharepointDelegatedLoginButton

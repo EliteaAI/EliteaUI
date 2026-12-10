@@ -27,7 +27,7 @@ const SharepointLogInLink = memo(props => {
   );
 
   const { isLoggedIn } = useMcpTokenChange({ serverUrl: connectionTokenKey });
-  // Only a project admin signs in on a team credential. A token this browser already holds can still be cleared.
+  // A Viewer cannot sign in on a team credential. A token this browser already holds can still be cleared.
   const { isBlocked, hint } = useTeamLoginAccess({
     toolkitType: oauthEndpoint ? 'sharepoint' : undefined,
     credentialUuid: spConfig?.configuration_uuid,

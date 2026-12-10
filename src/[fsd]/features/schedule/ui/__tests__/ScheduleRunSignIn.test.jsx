@@ -98,9 +98,9 @@ describe('ScheduleRunSignIn', () => {
     expect(screen.queryByTestId('mcp-auth-modal')).not.toBeInTheDocument();
   });
 
-  // A team credential is one shared account kept up by project admins: nobody else signs in on it
+  // A team credential is one shared account kept up by editors and admins: a Viewer cannot sign in on it
   it('keeps the button off for a team credential the user may not sign in on', () => {
-    mocks.teamLogin = { isBlocked: true, hint: 'Only project admins can log in or out on a team credential' };
+    mocks.teamLogin = { isBlocked: true, hint: 'Viewers cannot log in or out on a team credential' };
     render(<ScheduleRunSignIn authAction={authAction} />);
 
     fireEvent.click(signInButton());
