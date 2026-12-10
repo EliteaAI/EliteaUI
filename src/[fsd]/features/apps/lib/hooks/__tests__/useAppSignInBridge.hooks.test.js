@@ -393,7 +393,7 @@ describe('useAppSignInBridge', () => {
       const authMetadata = {
         ...AUTH_METADATA,
         server_url: 'https://other.example',
-        authorization_servers: ['https://other.example/tenant'],
+        authorization_servers: ['https://login.example/another-tenant'],
         resource_metadata: { ...AUTH_METADATA.resource_metadata, configuration_uuid: 'other-uuid' },
       };
 
@@ -516,6 +516,15 @@ describe('useAppSignInBridge', () => {
       return data;
     };
 
+    // The credential signs in at login.example, so data that points elsewhere is not used
+    const withOtherOrigin = key => {
+      const data = JSON.parse(JSON.stringify(AUTH_METADATA));
+      if (key === 'authorization_servers') data.authorization_servers = ['https://evil.example/tenant'];
+      else if (key === 'resource_metadata_url') data.resource_metadata_url = 'https://evil.example/x';
+      else data.resource_metadata.oauth_authorization_server[key] = 'https://evil.example/token';
+      return data;
+    };
+
     const unusable = [
       ['an array', [AUTH_METADATA]],
       ['a string', 'text'],
@@ -531,6 +540,12 @@ describe('useAppSignInBridge', () => {
       ],
       ['a server_url that is not https', { ...AUTH_METADATA, server_url: 'http://graph.example' }],
       ['authorization_servers that is a string', { ...AUTH_METADATA, authorization_servers: 'x' }],
+      ['an authorization server on another origin', withOtherOrigin('authorization_servers')],
+      ['a resource_metadata_url on another origin', withOtherOrigin('resource_metadata_url')],
+      ['a token_endpoint on another origin', withOtherOrigin('token_endpoint')],
+      ['a secret name in another spelling', withSecret(['provided_settings'], 'clientSecret')],
+      ['a key with no value', { server_url: undefined }],
+      ['a server_url that has no host', { ...AUTH_METADATA, server_url: 'https://' }],
     ];
 
     it.each(unusable)(
