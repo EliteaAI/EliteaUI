@@ -19,8 +19,9 @@ const CREDENTIAL_TYPE = 'sharepoint';
 /**
  * Signs the user in to a credential for the app in the iframe, which cannot run the platform sign-in itself.
  * After "accepted" the app waits with no time limit, so every way a request ends must answer it.
- * The dialog data comes from the request when the app sends it. Otherwise the connection check gives it,
- * and it gives none when the platform already counts the credential as connected.
+ * The dialog data comes from the request when the app sends it and its addresses match the credential.
+ * Otherwise the connection check gives it, and it gives none when the platform already counts the
+ * credential as connected.
  *
  * @param {{ current: HTMLIFrameElement | null }} iframeRef - the app frame; no other window is served
  * @returns {Object} props for McpAuthModal
@@ -55,7 +56,7 @@ export const useAppSignInBridge = iframeRef => {
   }, []);
 
   const startSignIn = useCallback(
-    async (request, eliteaTitle, requestAuthMetadata) => {
+    async (request, eliteaTitle, rawAuthMetadata) => {
       try {
         const response = await getConfigurations({
           projectId,
@@ -67,6 +68,8 @@ export const useAppSignInBridge = iframeRef => {
         const endpoint = found?.data?.oauth_discovery_endpoint;
 
         if (endpoint && pendingRef.current === request) {
+          // The data of the request must point at the sign-in host of this credential, or it is not used
+          const requestAuthMetadata = readSignInAuthMetadata(rawAuthMetadata, endpoint);
           // The platform check is skipped: it can pass while the browser holds no token to sync with
           const signInData = requestAuthMetadata
             ? { auth_metadata: requestAuthMetadata }
@@ -122,7 +125,7 @@ export const useAppSignInBridge = iframeRef => {
         return;
       }
       pendingRef.current = request;
-      startSignIn(request, eliteaTitle, readSignInAuthMetadata(authMetadata));
+      startSignIn(request, eliteaTitle, authMetadata);
     };
 
     window.addEventListener('message', handleMessage);

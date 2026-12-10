@@ -10,18 +10,24 @@ const ALLOWED_KEYS = [
   'provided_settings',
 ];
 
-// has_mcp_client_secret is a flag the dialog reads and is not in this list
+// Key names are compared with no case, "_" or "-", so clientSecret and client-secret match client_secret.
+// The names that hold "secret" or "password" are refused too. A name that only holds "token"
+// (token_endpoint, id_token_signing_alg_values_supported) is part of the discovery data and stays allowed
 const SECRET_KEYS = new Set([
-  'access_token',
+  'accesstoken',
+  'apikey',
   'authorization',
-  'client_secret',
-  'id_token',
-  'mcp_client_secret',
-  'mcp_tokens',
-  'password',
-  'refresh_token',
+  'clientsecret',
+  'idtoken',
+  'mcpclientsecret',
+  'mcptokens',
+  'privatekey',
+  'refreshtoken',
   'token',
 ]);
+const SECRET_KEY_PARTS = ['secret', 'password'];
+// A flag the dialog reads, not a secret
+const ALLOWED_FLAG_KEYS = new Set(['hasmcpclientsecret']);
 
 const OAUTH_SERVER_URL_KEYS = [
   'authorization_endpoint',
@@ -30,36 +36,55 @@ const OAUTH_SERVER_URL_KEYS = [
   'revocation_endpoint',
 ];
 
+// The prototype check refuses class instances and other non-plain objects that a message can carry
 const isPlainObject = value => {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };
 
-const isHttpsUrl = value => typeof value === 'string' && /^https:\/\//i.test(value);
+// An https address with a host, as a URL object, or null
+const parseHttpsUrl = value => {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname ? url : null;
+  } catch {
+    return null;
+  }
+};
 
-const isHttpsList = value => Array.isArray(value) && value.every(isHttpsUrl);
+const isSecretKey = key => {
+  const name = key.toLowerCase().replace(/[_-]/g, '');
+  if (ALLOWED_FLAG_KEYS.has(name)) return false;
+  return SECRET_KEYS.has(name) || SECRET_KEY_PARTS.some(part => name.includes(part));
+};
 
-// The token exchange goes to these addresses, so a plain http address is refused
-const hasValidAddresses = metadata => {
+// The user is sent to these addresses and the token exchange goes to them, so each one is https
+// and has the origin of the credential. Another host would open a sign-in page the platform did not choose
+const hasValidAddresses = (metadata, origin) => {
+  const isSignInAddress = value => parseHttpsUrl(value)?.origin === origin;
+  const isSignInList = value => Array.isArray(value) && value.every(isSignInAddress);
+
   const {
     server_url: serverUrl,
     resource_metadata_url: resourceUrl,
     authorization_servers: servers,
   } = metadata;
-  if (serverUrl !== undefined && !isHttpsUrl(serverUrl)) return false;
-  if (resourceUrl !== undefined && !isHttpsUrl(resourceUrl)) return false;
-  if (servers !== undefined && !isHttpsList(servers)) return false;
+  // The server URL is the resource, not a sign-in address, so only its scheme is checked
+  if (serverUrl !== undefined && !parseHttpsUrl(serverUrl)) return false;
+  if (resourceUrl !== undefined && !isSignInAddress(resourceUrl)) return false;
+  if (servers !== undefined && !isSignInList(servers)) return false;
 
   const resource = metadata.resource_metadata;
   if (resource === undefined) return true;
-  if (resource.authorization_servers !== undefined && !isHttpsList(resource.authorization_servers)) {
+  if (resource.authorization_servers !== undefined && !isSignInList(resource.authorization_servers)) {
     return false;
   }
   const oauthServer = resource.oauth_authorization_server;
   if (oauthServer === undefined || oauthServer === null) return true;
   if (!isPlainObject(oauthServer)) return false;
-  return OAUTH_SERVER_URL_KEYS.every(key => oauthServer[key] == null || isHttpsUrl(oauthServer[key]));
+  return OAUTH_SERVER_URL_KEYS.every(key => oauthServer[key] == null || isSignInAddress(oauthServer[key]));
 };
 
 const hasValidTypes = metadata =>
@@ -71,9 +96,7 @@ const hasSecretKey = (value, level) => {
   if (value === null || typeof value !== 'object') return false;
   if (level > MAX_AUTH_METADATA_DEPTH) return true;
   const items = Array.isArray(value) ? value : Object.values(value);
-  if (!Array.isArray(value) && Object.keys(value).some(key => SECRET_KEYS.has(key.toLowerCase()))) {
-    return true;
-  }
+  if (!Array.isArray(value) && Object.keys(value).some(isSecretKey)) return true;
   return items.some(item => hasSecretKey(item, level + 1));
 };
 
@@ -81,12 +104,15 @@ const hasSecretKey = (value, level) => {
  * Reads the sign-in data that the app sends with its sign-in request.
  * The data comes from a frame, so it is checked before the dialog uses it.
  * An unusable value gives null, and the caller then asks the platform check for the data.
+ * The sign-in addresses must have the origin of the credential's discovery endpoint.
  *
  * @param {unknown} value - the authMetadata field of the message
+ * @param {unknown} discoveryEndpoint - oauth_discovery_endpoint of the credential that was found
  * @returns {Object | null} a copy with the allowed keys only, or null
  */
-export const readSignInAuthMetadata = value => {
-  if (!isPlainObject(value)) return null;
+export const readSignInAuthMetadata = (value, discoveryEndpoint) => {
+  const origin = parseHttpsUrl(discoveryEndpoint)?.origin;
+  if (!origin || !isPlainObject(value)) return null;
 
   let text;
   try {
@@ -99,10 +125,11 @@ export const readSignInAuthMetadata = value => {
 
   const kept = {};
   ALLOWED_KEYS.forEach(key => {
-    if (Object.hasOwn(value, key)) kept[key] = value[key];
+    // A key with no value is no data: JSON would drop it, and an empty copy must not open the dialog
+    if (Object.hasOwn(value, key) && value[key] !== undefined) kept[key] = value[key];
   });
   if (!Object.keys(kept).length) return null;
-  if (!hasValidTypes(kept) || !hasValidAddresses(kept) || hasSecretKey(kept, 1)) return null;
+  if (!hasValidTypes(kept) || !hasValidAddresses(kept, origin) || hasSecretKey(kept, 1)) return null;
 
   // The copy drops what JSON cannot hold and shares nothing with the message
   return JSON.parse(JSON.stringify(kept));
