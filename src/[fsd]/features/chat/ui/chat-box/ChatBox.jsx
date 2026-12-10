@@ -45,6 +45,7 @@ import {
 import * as NewConversationHelpers from '@/[fsd]/features/chat/lib/helpers/newConversation.helpers';
 import {
   useBudgetWarning,
+  useChatRecap,
   useChatRights,
   useChatSkillMention,
   useDeleteMessageAlert,
@@ -80,6 +81,7 @@ import {
 import { ChatMessageList } from '@/[fsd]/features/chat/ui/chat-box';
 import ChatConversationStarters from '@/[fsd]/features/chat/ui/chat-conversation-starters/ChatConversationStarters';
 import NewChatInput from '@/[fsd]/features/chat/ui/chat-input/NewChatInput';
+import { ChatRecapBar } from '@/[fsd]/features/chat/ui/chat-recap-bar';
 import RecommendationList from '@/[fsd]/features/chat/ui/recommendations/RecommendationList';
 import SearchResultList from '@/[fsd]/features/chat/ui/recommendations/SearchResultList';
 import { ScheduleRunNotice } from '@/[fsd]/features/chat/ui/schedule-run-notice';
@@ -828,6 +830,10 @@ const ChatBox = memo(
       chatHistory: chat_history,
       conversationUuid: activeConversation?.uuid,
       getInputContent: () => chatInput.current?.getInputContent(),
+    });
+    const chatRecap = useChatRecap({
+      conversationUuid: activeConversation?.uuid,
+      storedRecap: activeConversation?.meta?.recap,
     });
 
     const handleSuggestionSelect = useCallback(
@@ -3166,6 +3172,7 @@ const ChatBox = memo(
               conversation_starters={hasStarterBeenSent || isTheUserChattingNow ? [] : conversationStarters}
             />
           )}
+          <ChatRecapBar recap={chatRecap} />
           {showPlayer && <VoiceMiniPlayer {...voicePlayerProps} />}
           <Box sx={styles.inputWrapper}>
             {showRecommendationList && (

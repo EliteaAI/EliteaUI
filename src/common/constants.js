@@ -1031,6 +1031,7 @@ export const sioEvents = {
 
   // Next-input suggestion (ephemeral, per-sid ghost-text hint)
   next_input_suggestion_ready: 'next_input_suggestion_ready',
+  chat_recap_ready: 'chat_recap_ready',
 };
 
 export const ToolActionStatus = {
