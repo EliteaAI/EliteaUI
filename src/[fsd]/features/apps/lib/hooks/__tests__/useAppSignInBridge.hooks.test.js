@@ -45,6 +45,32 @@ const CREDENTIAL = {
 };
 const SIGN_IN_DATA = { requires_authorization: true, auth_metadata: { server_url: 'https://site.example' } };
 
+// The shape of a real sign-in answer of the platform
+const AUTH_METADATA = {
+  server_url: 'https://graph.example',
+  resource_metadata_url: 'https://login.example/tenant/v2.0/.well-known/openid-configuration',
+  authorization_servers: ['https://login.example/tenant'],
+  resource_metadata: {
+    resource_name: 'SharePoint',
+    authorization_servers: ['https://login.example/tenant'],
+    oauth_authorization_server: {
+      issuer: 'https://login.example/tenant',
+      authorization_endpoint: 'https://login.example/tenant/oauth2/authorize',
+      token_endpoint: 'https://login.example/tenant/oauth2/token',
+      registration_endpoint: null,
+    },
+    scopes_supported: ['offline_access', 'Sites.Read.All'],
+    provided_settings: { scopes: ['offline_access', 'Sites.Read.All'] },
+  },
+  provided_settings: { oauth_app_id: 'app-1', credential_type: 'sharepoint', has_mcp_client_secret: true },
+};
+
+const cyclic = () => {
+  const data = { ...AUTH_METADATA, resource_metadata: { ...AUTH_METADATA.resource_metadata } };
+  data.resource_metadata.self = data;
+  return data;
+};
+
 const listOf = response => ({ unwrap: () => Promise.resolve(response) });
 const failWith = error => ({ unwrap: () => Promise.reject(error) });
 
@@ -199,10 +225,18 @@ describe('useAppSignInBridge', () => {
   });
 
   it.each([
-    ['another origin', requestOf('r1'), () => ({ origin: 'https://other.example' })],
-    ['another window', requestOf('r1'), () => ({ source: otherFrame.contentWindow })],
-    ['no window', requestOf('r1'), () => ({ source: null })],
-    ['another message type', { type: 'html-preview-link' }, () => ({})],
+    [
+      'another origin',
+      requestOf('r1', { authMetadata: AUTH_METADATA }),
+      () => ({ origin: 'https://other.example' }),
+    ],
+    [
+      'another window',
+      requestOf('r1', { authMetadata: AUTH_METADATA }),
+      () => ({ source: otherFrame.contentWindow }),
+    ],
+    ['no window', requestOf('r1', { authMetadata: AUTH_METADATA }), () => ({ source: null })],
+    ['another message type', { type: 'html-preview-link', authMetadata: AUTH_METADATA }, () => ({})],
     ['a message with no data', null, () => ({})],
   ])('ignores %s', async (_name, data, from) => {
     renderBridge();
@@ -309,5 +343,218 @@ describe('useAppSignInBridge', () => {
 
     expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
     expect(mocks.testConnection).not.toHaveBeenCalled();
+  });
+
+  describe('with sign-in data in the request', () => {
+    const requestWithData = (requestId, fields) =>
+      requestOf(requestId, { authMetadata: AUTH_METADATA, ...fields });
+
+    beforeEach(() => {
+      // The platform check says "connected", so only the request can open the dialog
+      mocks.testConnection.mockReturnValue(listOf({ success: true }));
+    });
+
+    it('opens the dialog from the request data when the connection check would pass', async () => {
+      const { result: hook } = renderBridge();
+
+      await send(requestWithData('r1'));
+
+      expect(answers()).toEqual([accepted('r1')]);
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+      expect(hook.current).toMatchObject({
+        open: true,
+        serverUrl: ENDPOINT,
+        tokenStorageKey: `u1:${ENDPOINT}`,
+        formClientId: 'client-1',
+        oauthAppId: 'app-1',
+        credentialRef: { configurationUuid: 'u1', configurationProjectId: 5, credentialType: 'sharepoint' },
+      });
+      expect(hook.current.mcpAuthMetadata).toMatchObject({
+        authServers: ['https://login.example/tenant'],
+        oauthMetadata: { token_endpoint: 'https://login.example/tenant/oauth2/token' },
+        providedSettings: AUTH_METADATA.provided_settings,
+      });
+    });
+
+    it('still reads the credential by its title', async () => {
+      renderBridge();
+
+      await send(requestWithData('r1'));
+
+      expect(mocks.getConfigurations).toHaveBeenCalledWith({
+        projectId: 5,
+        type: 'sharepoint',
+        params: { include_shared: true, elitea_title: 'sp' },
+      });
+    });
+
+    it('takes the token key and the server from the found credential, not from the request data', async () => {
+      const { result: hook } = renderBridge();
+      const authMetadata = {
+        ...AUTH_METADATA,
+        server_url: 'https://other.example',
+        authorization_servers: ['https://other.example/tenant'],
+        resource_metadata: { ...AUTH_METADATA.resource_metadata, configuration_uuid: 'other-uuid' },
+      };
+
+      await send(requestWithData('r1', { authMetadata }));
+
+      expect(hook.current.open).toBe(true);
+      expect(hook.current.serverUrl).toBe(ENDPOINT);
+      expect(hook.current.tokenStorageKey).toBe(`u1:${ENDPOINT}`);
+    });
+
+    it('opens the dialog from the data of a shared credential and keeps the key of that credential', async () => {
+      const shared = { ...CREDENTIAL, uuid: 'u2', project_id: 1, elitea_title: 'Сайт İ' };
+      mocks.getConfigurations.mockReturnValue(listOf({ items: [CREDENTIAL], shared: { items: [shared] } }));
+      const { result: hook } = renderBridge();
+
+      await send(requestWithData('r1', { eliteaTitle: 'Сайт İ' }));
+
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+      expect(hook.current.open).toBe(true);
+      expect(hook.current.tokenStorageKey).toBe(`u2:${ENDPOINT}`);
+      expect(hook.current.credentialRef.configurationProjectId).toBe(1);
+    });
+
+    it('answers ok after a successful sign-in and takes the next request', async () => {
+      const { result: hook } = renderBridge();
+      await send(requestWithData('r1'));
+
+      act(() => hook.current.onClose(true));
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', true)]);
+      expect(hook.current.open).toBe(false);
+
+      await send(requestWithData('r2'));
+      expect(hook.current.open).toBe(true);
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Cancel', hook => hook.onCancel()],
+      ['a close without success', hook => hook.onClose(false)],
+    ])('answers not ok once on %s and starts no second request', async (_name, close) => {
+      const { result: hook } = renderBridge();
+      await send(requestWithData('r1'));
+
+      act(() => close(hook.current));
+      act(() => hook.current.onCancel());
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
+      expect(hook.current.open).toBe(false);
+      expect(mocks.getConfigurations).toHaveBeenCalledTimes(1);
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+    });
+
+    it('answers a second request not ok while the dialog is open', async () => {
+      const { result: hook } = renderBridge();
+      await send(requestWithData('r1'));
+
+      await send(requestWithData('r2'));
+      act(() => hook.current.onClose(true));
+
+      expect(answers()).toEqual([accepted('r1'), accepted('r2'), result('r2', false), result('r1', true)]);
+    });
+
+    it('answers not ok when the page closes with the dialog open', async () => {
+      const { unmount } = renderBridge();
+      await send(requestWithData('r1'));
+
+      unmount();
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
+    });
+
+    it('answers once and opens no dialog when the page closes during the lookup', async () => {
+      let resolveLookup;
+      mocks.getConfigurations.mockReturnValue({
+        unwrap: () => new Promise(resolve => (resolveLookup = resolve)),
+      });
+      const { result: hook, unmount } = renderBridge();
+      await send(requestWithData('r1'));
+
+      unmount();
+      await act(async () => resolveLookup({ items: [CREDENTIAL] }));
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+      expect(hook.current.open).toBe(false);
+    });
+
+    it.each([
+      ['no credential in either list', () => listOf({ items: [], shared: { items: [] } })],
+      ['a credential with no sign-in endpoint', () => listOf({ items: [{ ...CREDENTIAL, data: {} }] })],
+      ['a failed lookup', () => failWith({ status: 500 })],
+    ])('answers not ok with no dialog for %s', async (_name, lookup) => {
+      mocks.getConfigurations.mockReturnValue(lookup());
+      const { result: hook } = renderBridge();
+
+      await send(requestWithData('r1'));
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
+      expect(mocks.testConnection).not.toHaveBeenCalled();
+      expect(hook.current.open).toBe(false);
+    });
+
+    it('runs no check and shows the dialog when the data holds text that is not ASCII', async () => {
+      const authMetadata = { ...AUTH_METADATA, provided_settings: { oauth_app_id: 'Сайт İ' } };
+      const { result: hook } = renderBridge();
+
+      await send(requestWithData('r1', { authMetadata }));
+
+      expect(hook.current.open).toBe(true);
+      expect(hook.current.mcpAuthMetadata.providedSettings).toEqual({ oauth_app_id: 'Сайт İ' });
+    });
+  });
+
+  describe('with sign-in data in the request that cannot be used', () => {
+    const tooLarge = { ...AUTH_METADATA, provided_settings: { note: 'a'.repeat(20000) } };
+    const withSecret = (path, key) => {
+      const data = JSON.parse(JSON.stringify(AUTH_METADATA));
+      path.reduce((node, step) => node[step], data)[key] = 'x';
+      return data;
+    };
+
+    const unusable = [
+      ['an array', [AUTH_METADATA]],
+      ['a string', 'text'],
+      ['a number', 5],
+      ['null', null],
+      ['an empty object', {}],
+      ['data over the size limit', tooLarge],
+      ['data that has a loop', cyclic()],
+      ['a client secret in the settings', withSecret(['provided_settings'], 'client_secret')],
+      [
+        'a token in the nested settings',
+        withSecret(['resource_metadata', 'provided_settings'], 'access_token'),
+      ],
+      ['a server_url that is not https', { ...AUTH_METADATA, server_url: 'http://graph.example' }],
+      ['authorization_servers that is a string', { ...AUTH_METADATA, authorization_servers: 'x' }],
+    ];
+
+    it.each(unusable)(
+      'runs the connection check and opens the dialog from it for %s',
+      async (_name, data) => {
+        mocks.testConnection.mockReturnValue(failWith({ status: 401, data: SIGN_IN_DATA }));
+        const { result: hook } = renderBridge();
+
+        await send(requestOf('r1', { authMetadata: data }));
+
+        expect(mocks.testConnection).toHaveBeenCalledTimes(1);
+        expect(hook.current.open).toBe(true);
+        expect(hook.current.tokenStorageKey).toBe(`u1:${ENDPOINT}`);
+      },
+    );
+
+    it.each(unusable)('answers not ok when the check passes too, for %s', async (_name, data) => {
+      mocks.testConnection.mockReturnValue(listOf({ success: true }));
+      const { result: hook } = renderBridge();
+
+      await send(requestOf('r1', { authMetadata: data }));
+
+      expect(answers()).toEqual([accepted('r1'), result('r1', false)]);
+      expect(hook.current.open).toBe(false);
+    });
   });
 });
