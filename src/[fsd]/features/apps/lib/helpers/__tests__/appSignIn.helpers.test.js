@@ -37,6 +37,12 @@ const withEndpoint = (key, value) => {
   return metadata;
 };
 
+const withResource = value => {
+  const metadata = buildMetadata();
+  metadata.resource_metadata.resource = value;
+  return metadata;
+};
+
 const withResourceServers = list => {
   const metadata = buildMetadata();
   metadata.resource_metadata.authorization_servers = list;
@@ -188,6 +194,11 @@ describe('readSignInAuthMetadata', () => {
       ['token_endpoint', withEndpoint('token_endpoint', 'http://login.example/t')],
       ['registration_endpoint', withEndpoint('registration_endpoint', 'http://login.example/r')],
       ['a token_endpoint that is not a string', withEndpoint('token_endpoint', 5)],
+      ['issuer', withEndpoint('issuer', 'http://login.example/tenant')],
+      ['userinfo_endpoint', withEndpoint('userinfo_endpoint', 'http://login.example/userinfo')],
+      ['resource in resource_metadata', withResource('http://graph.example')],
+      ['a javascript URL in the resource of resource_metadata', withResource('javascript:alert(1)')],
+      ['a resource that is not a string', withResource(5)],
     ])('returns null for a non-https %s', (_name, input) => {
       expect(read(input)).toBeNull();
     });
@@ -198,6 +209,7 @@ describe('readSignInAuthMetadata', () => {
       ['an item of authorization_servers in resource_metadata', withResourceServers(['https://'])],
       ['resource_metadata_url', withKey('resource_metadata_url', 'https://')],
       ['token_endpoint', withEndpoint('token_endpoint', 'https://')],
+      ['resource in resource_metadata', withResource('https://')],
     ])('returns null when %s is only the scheme', (_name, input) => {
       expect(read(input)).toBeNull();
     });
@@ -232,6 +244,8 @@ describe('readSignInAuthMetadata', () => {
       ['token_endpoint', withEndpoint('token_endpoint', 'https://evil.example/token')],
       ['registration_endpoint', withEndpoint('registration_endpoint', 'https://evil.example/register')],
       ['revocation_endpoint', withEndpoint('revocation_endpoint', 'https://evil.example/revoke')],
+      ['issuer', withEndpoint('issuer', 'https://evil.example/tenant')],
+      ['userinfo_endpoint', withEndpoint('userinfo_endpoint', 'https://evil.example/userinfo')],
       [
         'a host that starts with the host of the credential',
         withEndpoint('token_endpoint', 'https://login.example.evil.example/t'),
@@ -265,6 +279,31 @@ describe('readSignInAuthMetadata', () => {
       const input = withKey('server_url', 'https://other.example');
 
       expect(read(input)).toEqual(input);
+    });
+
+    it('accepts userinfo_endpoint on the origin of the credential', () => {
+      const input = withEndpoint('userinfo_endpoint', `${TENANT}/userinfo`);
+
+      expect(read(input)).toEqual(input);
+    });
+
+    it('accepts an issuer or a userinfo_endpoint that is null', () => {
+      expect(read(withEndpoint('issuer', null))).toEqual(withEndpoint('issuer', null));
+      expect(read(withEndpoint('userinfo_endpoint', null))).toEqual(withEndpoint('userinfo_endpoint', null));
+    });
+
+    it('does not pin the resource of resource_metadata, which is the resource and not a sign-in address', () => {
+      const input = withResource('https://other.example');
+
+      expect(read(input)).toEqual(input);
+    });
+
+    it('accepts resource_metadata with no resource or a null resource', () => {
+      const metadata = buildMetadata();
+      delete metadata.resource_metadata.resource;
+
+      expect(read(metadata)).toEqual(metadata);
+      expect(read(withResource(null))).toEqual(withResource(null));
     });
 
     it('accepts an endpoint that is null', () => {
@@ -342,6 +381,61 @@ describe('readSignInAuthMetadata', () => {
       metadata.resource_metadata.provided_settings.list = [{ id_token: 'x' }];
 
       expect(read(metadata)).toBeNull();
+    });
+
+    it.each([
+      'x-api-key',
+      'my_private_key',
+      'bearer_token',
+      'oauth_token',
+      'auth_token',
+      'session_token',
+      'credentials',
+      'auth_tokens',
+      'X-Api-Key',
+    ])('returns null for the prefixed name %s in provided_settings', key => {
+      expect(read(withSecret(key, ['provided_settings']))).toBeNull();
+    });
+
+    it('returns null for a prefixed secret name in the server data', () => {
+      expect(
+        read(withSecret('bearer_token', ['resource_metadata', 'oauth_authorization_server'])),
+      ).toBeNull();
+    });
+
+    it.each([
+      'token_endpoint',
+      'token_endpoint_auth_methods_supported',
+      'id_token_signing_alg_values_supported',
+      'credential_type',
+      'authorization_servers',
+      'authorization_endpoint',
+    ])('accepts the discovery name %s in provided_settings', key => {
+      const metadata = buildMetadata();
+      metadata.provided_settings[key] = 'x';
+
+      expect(read(metadata)).toEqual(metadata);
+    });
+
+    it.each([
+      ['a string', 's3cr3t'],
+      ['the text true', 'true'],
+      ['a number', 1],
+      ['null', null],
+      ['an object', { value: true }],
+      ['a list', [true]],
+    ])('returns null when has_mcp_client_secret is %s', (_name, value) => {
+      const metadata = buildMetadata();
+      metadata.provided_settings.has_mcp_client_secret = value;
+
+      expect(read(metadata)).toBeNull();
+    });
+
+    it('accepts the flag has_mcp_client_secret set to false', () => {
+      const metadata = buildMetadata();
+      metadata.provided_settings.has_mcp_client_secret = false;
+
+      expect(read(metadata)).toEqual(metadata);
     });
 
     it('accepts the flag has_mcp_client_secret', () => {
