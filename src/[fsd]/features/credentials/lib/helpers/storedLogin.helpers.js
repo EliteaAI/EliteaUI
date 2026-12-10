@@ -70,12 +70,14 @@ const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
 export const isLoginExpired = errorMessage =>
   typeof errorMessage === 'string' && LOGIN_REQUIRED_PATTERN.test(errorMessage);
 
-// Team credentials are one shared account (a bot login) kept up by project admins; everyone else uses a personal credential
-export const MANAGE_LOGIN_HINT = 'Only project admins can log in or out on a team credential';
+// Team credentials are one shared account (a bot login) kept up by project editors and admins; Viewers uses a personal credential
+export const MANAGE_LOGIN_HINT = 'Viewers cannot log in or out on a team credential';
 
 // Hover hint for a member who cannot change a team credential's login
 export const getLockedLoginHint = isConnected =>
-  isConnected ? 'Login managed by a project admin' : 'Not connected, ask a project admin to log in';
+  isConnected
+    ? 'Login managed by a project editor or admin'
+    : 'Not connected, ask a project editor or admin to log in';
 
 // PUT replaces data wholesale, so leaving refresh_token out is what removes a saved login
 export const buildStoredLoginBody = (data, refreshToken) => {

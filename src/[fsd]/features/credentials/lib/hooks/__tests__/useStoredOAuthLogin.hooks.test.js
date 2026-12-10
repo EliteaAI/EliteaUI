@@ -25,7 +25,7 @@ vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
 
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
-    checkPermission: permission => permission === 'configuration.users.users.edit' && mocks.isAdmin,
+    checkPermission: permission => permission === 'configurations.configuration.update' && mocks.isAdmin,
   }),
 }));
 

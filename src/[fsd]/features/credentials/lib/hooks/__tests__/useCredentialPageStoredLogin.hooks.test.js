@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
-    checkPermission: permission => permission === 'configuration.users.users.edit' && mocks.isAdmin,
+    checkPermission: permission => permission === 'configurations.configuration.update' && mocks.isAdmin,
   }),
 }));
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 77 } }) }));
@@ -121,14 +121,11 @@ describe('useCredentialPageStoredLogin', () => {
 
   it('shows the server refusal when the save is rejected', async () => {
     mocks.updateConfiguration.mockReturnValue({
-      unwrap: () =>
-        Promise.reject({ data: { error: 'Only project admins can log in or out on a team credential' } }),
+      unwrap: () => Promise.reject({ data: { error: 'Viewers cannot log in or out on a team credential' } }),
     });
     const result = render(TEAMS);
     await act(async () => result.current.saveLogin());
-    expect(mocks.toastError).toHaveBeenCalledWith(
-      'Only project admins can log in or out on a team credential',
-    );
+    expect(mocks.toastError).toHaveBeenCalledWith('Viewers cannot log in or out on a team credential');
   });
 
   it.each([

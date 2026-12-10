@@ -86,8 +86,8 @@ describe('storedLogin helpers', () => {
   });
 
   it('tells a member who manages a team login, connected or not', () => {
-    expect(getLockedLoginHint(true)).toBe('Login managed by a project admin');
-    expect(getLockedLoginHint(false)).toBe('Not connected, ask a project admin to log in');
+    expect(getLockedLoginHint(true)).toBe('Login managed by a project editor or admin');
+    expect(getLockedLoginHint(false)).toBe('Not connected, ask a project editor or admin to log in');
   });
 
   // Dataverse credentials have tenant_id and no oauth_discovery_endpoint, so the credential page built an

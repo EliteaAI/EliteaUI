@@ -225,7 +225,10 @@ describe('CredentialForm stored Microsoft login', () => {
 
     const logout = screen.getByText('Logout');
     expect(logout).toBeDisabled();
-    expect(logout.closest('[data-hint]')).toHaveAttribute('data-hint', 'Login managed by a project admin');
+    expect(logout.closest('[data-hint]')).toHaveAttribute(
+      'data-hint',
+      'Login managed by a project editor or admin',
+    );
   });
 
   it('a member sees a disabled Login asking a project admin when nothing is stored', () => {
@@ -236,7 +239,7 @@ describe('CredentialForm stored Microsoft login', () => {
     expect(login).toBeDisabled();
     expect(login.closest('[data-hint]')).toHaveAttribute(
       'data-hint',
-      'Not connected, ask a project admin to log in',
+      'Not connected, ask a project editor or admin to log in',
     );
   });
 
@@ -251,7 +254,7 @@ describe('CredentialForm stored Microsoft login', () => {
     act(() => onConfigAuthRequired({ requires_authorization: true }, 'https://x', 'uuid-17:https://x'));
 
     expect(mocks.handleConfigAuthRequired).not.toHaveBeenCalled();
-    expect(setApiError).toHaveBeenCalledWith('Not connected, ask a project admin to log in');
+    expect(setApiError).toHaveBeenCalledWith('Not connected, ask a project editor or admin to log in');
   });
 
   it('an admin still gets the sign-in from Test connection', () => {
@@ -276,7 +279,7 @@ describe('CredentialForm stored Microsoft login', () => {
     expect(login).toBeDisabled();
     expect(login.closest('[data-hint]')).toHaveAttribute(
       'data-hint',
-      'Not connected, ask a project admin to log in',
+      'Not connected, ask a project editor or admin to log in',
     );
     expect(screen.queryByText('Logout')).toBeNull();
   });

@@ -65,7 +65,7 @@ const ChatContinue = memo(props => {
     tokenKey: modalTokenStorageKey,
   });
 
-  // Only a project admin signs in on a team credential; a personal credential stays its owner's to sign in
+  // A Viewer cannot sign in on a team credential; a personal credential stays its owner's to sign in
   const authorizationResource = authRequiredAction?.toolMeta?.resource_metadata;
   const { isBlocked: authorizeBlocked, hint: authorizeHint } = useTeamLoginAccess({
     toolkitType: authRequiredAction?.toolMeta?.toolkit_type,
