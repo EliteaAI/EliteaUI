@@ -1,15 +1,29 @@
 import { memo, useCallback, useState } from 'react';
 
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
-const ChatRecapBar = memo(({ recap }) => {
+import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
+
+const ChatRecapBar = memo(props => {
+  const { recap } = props;
+
   const [collapsed, setCollapsed] = useState(true);
 
   const toggle = useCallback(() => setCollapsed(prev => !prev), []);
 
-  if (!recap?.text) return null;
+  // The button sits inside the clickable header: stop the bubble so one click toggles once
+  const stopAndToggle = useCallback(
+    event => {
+      event.stopPropagation();
+      toggle();
+    },
+    [toggle],
+  );
+
   const styles = chatRecapBarStyles(collapsed);
+
+  if (!recap?.text) return null;
 
   return (
     <Box
@@ -19,6 +33,7 @@ const ChatRecapBar = memo(({ recap }) => {
       <Box
         sx={styles.header}
         onClick={toggle}
+        data-testid="chat-recap-header"
       >
         <Typography
           variant="labelSmall"
@@ -34,13 +49,14 @@ const ChatRecapBar = memo(({ recap }) => {
             {recap.text}
           </Typography>
         )}
-        <IconButton
-          size="small"
+        <BaseBtn
+          variant={BUTTON_VARIANTS.tertiary}
+          onClick={stopAndToggle}
           sx={styles.toggle}
           aria-label={collapsed ? 'Expand recap' : 'Collapse recap'}
-        >
-          <ExpandMoreIcon fontSize="small" />
-        </IconButton>
+          aria-expanded={!collapsed}
+          startIcon={<ExpandMoreIcon />}
+        />
       </Box>
       {!collapsed && (
         <Typography
@@ -56,6 +72,7 @@ const ChatRecapBar = memo(({ recap }) => {
 
 ChatRecapBar.displayName = 'ChatRecapBar';
 
+/** @type {MuiSx} */
 const chatRecapBarStyles = collapsed => ({
   container: ({ palette }) => ({
     alignSelf: 'stretch',
@@ -66,8 +83,8 @@ const chatRecapBarStyles = collapsed => ({
     px: '0.75rem',
     py: '0.375rem',
     borderRadius: '0.5rem',
-    border: `1px solid ${palette.border.lines}`,
-    background: palette.background.default.secondary,
+    border: `0.0625rem solid ${palette.border.lines}`,
+    backgroundColor: palette.background.default.secondary,
   }),
   header: { display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', minWidth: 0 },
   label: ({ palette }) => ({ color: palette.text.metrics, flexShrink: 0 }),
@@ -82,9 +99,10 @@ const chatRecapBarStyles = collapsed => ({
   }),
   toggle: {
     ml: 'auto',
-    p: '0.125rem',
-    transform: collapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-    transition: 'transform 0.2s',
+    '& .MuiButton-startIcon': {
+      transform: collapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+      transition: 'transform 0.2s',
+    },
   },
   text: ({ palette }) => ({ color: palette.text.secondary, mt: '0.25rem', whiteSpace: 'pre-wrap' }),
 });

@@ -3172,7 +3172,10 @@ const ChatBox = memo(
               conversation_starters={hasStarterBeenSent || isTheUserChattingNow ? [] : conversationStarters}
             />
           )}
-          <ChatRecapBar recap={chatRecap} />
+          <ChatRecapBar
+            key={activeConversation?.uuid}
+            recap={chatRecap}
+          />
           {showPlayer && <VoiceMiniPlayer {...voicePlayerProps} />}
           <Box sx={styles.inputWrapper}>
             {showRecommendationList && (
