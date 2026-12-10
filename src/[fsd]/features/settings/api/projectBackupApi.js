@@ -29,8 +29,9 @@ const projectBackupApi = eliteaApi
             ...(includeSkillFiles ? { include_skill_files: includeSkillFiles } : {}),
           },
           responseHandler: async response => {
-            // fetchBaseQuery rejects non-ok responses on its own via .unwrap(), surfacing
-            // the JSON error body as err.data — only the success path needs handling here.
+            // fetchBaseQuery runs this handler for error responses too and its result becomes err.data:
+            // read the JSON error body; a non-JSON body (e.g. a gateway page) becomes a PARSING_ERROR
+            if (!response.ok) return response.json();
             const contentDisposition = response.headers.get('content-disposition') || '';
             const fallbackName =
               includeChats === CHATS_OPTION.withAttachments
