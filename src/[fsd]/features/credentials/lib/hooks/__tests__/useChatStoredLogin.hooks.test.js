@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
-    checkPermission: permission => permission === 'configuration.users.users.edit' && mocks.isAdmin,
+    checkPermission: permission => permission === 'configurations.configuration.update' && mocks.isAdmin,
   }),
 }));
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 77 } }) }));
