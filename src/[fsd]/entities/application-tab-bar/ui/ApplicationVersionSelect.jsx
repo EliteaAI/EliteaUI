@@ -118,28 +118,6 @@ const ApplicationVersionSelect = memo(props => {
     return hasMatchingOption ? currentVersionId : null;
   }, [currentVersionId, defaultVersionID, enableVersionListAvatar, versions]);
 
-  const handleVersionChange = useCallback(
-    async newVersionId => {
-      // Custom logic for Applications version change
-      const result = await getVersionDetail({
-        projectId: formik.values?.owner_id,
-        applicationId,
-        versionId: newVersionId,
-      });
-
-      dispatch(
-        eliteaApi.util.updateQueryData(
-          viewMode === ViewMode.Public ? 'publicApplicationDetails' : 'applicationDetails',
-          { applicationId, projectId: formik.values?.owner_id },
-          details => {
-            details.version_details = result.data;
-          },
-        ),
-      );
-    },
-    [getVersionDetail, dispatch, viewMode, applicationId, formik.values?.owner_id],
-  );
-
   const stripIsFromCreation = useCallback(() => {
     setSearchParams(
       prev => {
@@ -251,7 +229,6 @@ const ApplicationVersionSelect = memo(props => {
         getVersionDetailQuery={getVersionDetail}
         entityId={applicationId}
         formikVersionData={formikVersionData}
-        onVersionChange={handleVersionChange}
         defaultVersionID={defaultVersionID}
         handleSetDefaultVersion={handleSetDefaultVersion}
         errorVersionName={errorVersionName}
