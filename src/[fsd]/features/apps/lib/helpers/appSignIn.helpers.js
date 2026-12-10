@@ -26,7 +26,10 @@ const SECRET_KEYS = new Set([
   'token',
 ]);
 const SECRET_KEY_PARTS = ['secret', 'password'];
-// A flag the dialog reads, not a secret
+// A prefix does not hide a secret: x-api-key, bearer_token, my_private_key and credentials end like one.
+// Only the end of the name counts, so token_endpoint and credential_type stay allowed
+const SECRET_KEY_ENDINGS = ['token', 'tokens', 'apikey', 'privatekey', 'credentials'];
+// A flag the dialog reads, not a secret. It is a flag only while its value is a boolean
 const ALLOWED_FLAG_KEYS = new Set(['hasmcpclientsecret']);
 
 const OAUTH_SERVER_URL_KEYS = [
@@ -34,6 +37,8 @@ const OAUTH_SERVER_URL_KEYS = [
   'token_endpoint',
   'registration_endpoint',
   'revocation_endpoint',
+  'issuer',
+  'userinfo_endpoint',
 ];
 
 // The prototype check refuses class instances and other non-plain objects that a message can carry
@@ -54,10 +59,14 @@ const parseHttpsUrl = value => {
   }
 };
 
-const isSecretKey = key => {
+const isSecretKey = (key, value) => {
   const name = key.toLowerCase().replace(/[_-]/g, '');
-  if (ALLOWED_FLAG_KEYS.has(name)) return false;
-  return SECRET_KEYS.has(name) || SECRET_KEY_PARTS.some(part => name.includes(part));
+  if (ALLOWED_FLAG_KEYS.has(name) && typeof value === 'boolean') return false;
+  return (
+    SECRET_KEYS.has(name) ||
+    SECRET_KEY_PARTS.some(part => name.includes(part)) ||
+    SECRET_KEY_ENDINGS.some(ending => name.endsWith(ending))
+  );
 };
 
 // The user is sent to these addresses and the token exchange goes to them, so each one is https
@@ -81,6 +90,8 @@ const hasValidAddresses = (metadata, origin) => {
   if (resource.authorization_servers !== undefined && !isSignInList(resource.authorization_servers)) {
     return false;
   }
+  // Like server_url, this is the resource and not a sign-in address, so only its scheme is checked
+  if (resource.resource != null && !parseHttpsUrl(resource.resource)) return false;
   const oauthServer = resource.oauth_authorization_server;
   if (oauthServer === undefined || oauthServer === null) return true;
   if (!isPlainObject(oauthServer)) return false;
@@ -96,7 +107,9 @@ const hasSecretKey = (value, level) => {
   if (value === null || typeof value !== 'object') return false;
   if (level > MAX_AUTH_METADATA_DEPTH) return true;
   const items = Array.isArray(value) ? value : Object.values(value);
-  if (!Array.isArray(value) && Object.keys(value).some(isSecretKey)) return true;
+  if (!Array.isArray(value) && Object.entries(value).some(([key, item]) => isSecretKey(key, item))) {
+    return true;
+  }
   return items.some(item => hasSecretKey(item, level + 1));
 };
 
