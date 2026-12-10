@@ -12,11 +12,9 @@ import {
 } from '@/[fsd]/features/chat/lib/helpers/artifactFiles.helpers';
 import { useArtifactFilesAvailability } from '@/[fsd]/features/chat/lib/hooks/useArtifactFilesAvailability.hooks';
 import { useArtifactFilesPayload } from '@/[fsd]/features/chat/lib/hooks/useArtifactFilesPayload.hooks';
-import { buildArtifactViewerUrl } from '@/[fsd]/shared/lib/helpers/link.helpers';
+import { buildArtifactViewerUrl, buildArtifactsBucketUrl } from '@/[fsd]/shared/lib/helpers/link.helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
-import { SearchParams } from '@/common/constants';
 import { downloadFileFromArtifact } from '@/common/utils';
-import RouteDefinitions, { getBasename } from '@/routes';
 
 import ArtifactFileTile from './ArtifactFileTile';
 import ArtifactFilesMoreTile from './ArtifactFilesMoreTile';
@@ -61,9 +59,7 @@ const ArtifactFileTiles = memo(props => {
   const { truncated } = payload;
   const untiledError = getUntiledError(payload);
   const sharedBucket = getSharedBucket(files);
-  const artifactsUrl = sharedBucket
-    ? `${getBasename()}${RouteDefinitions.Artifacts}?${SearchParams.Bucket}=${encodeURIComponent(sharedBucket)}`
-    : `${getBasename()}${RouteDefinitions.Artifacts}`;
+  const artifactsUrl = buildArtifactsBucketUrl({ bucket: sharedBucket });
 
   // Nothing to show and nothing wrong: the model's own text already says no files matched
   if (!files.length && !untiledError) return null;

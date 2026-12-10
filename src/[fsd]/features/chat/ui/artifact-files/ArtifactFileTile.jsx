@@ -1,7 +1,6 @@
 import { memo, useCallback } from 'react';
 
 import { Box, ButtonBase, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 
 import {
   formatFileModified,
@@ -22,7 +21,6 @@ const getAriaLabel = (file, isOpenable, isDownloadable) => {
 const ArtifactFileTile = memo(props => {
   const { file, onOpen } = props;
 
-  const theme = useTheme();
   const FileTypeIcon = getArtifactFileIcon(file);
   const fileError = getFileError(file);
   const isFailed = isTileFailed(file);
@@ -53,7 +51,7 @@ const ArtifactFileTile = memo(props => {
       aria-label={getAriaLabel(file, isOpenable, isDownloadable)}
     >
       <Box sx={styles.icon}>
-        <FileTypeIcon color={theme.palette.icon.default} />
+        <FileTypeIcon />
       </Box>
       <Box sx={styles.text}>
         <Text.EllipsisTypography
@@ -112,11 +110,12 @@ const artifactFileTileStyles = (isClickable, hasError) => ({
     backgroundColor: palette.background.interactiveItem.hover,
     cursor: isClickable ? 'pointer' : 'default',
   }),
-  icon: {
+  icon: ({ palette }) => ({
     width: '1rem',
     height: '1rem',
     flexShrink: 0,
-  },
+    color: palette.icon.default,
+  }),
   text: {
     flex: 1,
     minWidth: 0,

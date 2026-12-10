@@ -56,11 +56,12 @@ const FilePreviewCanvas = memo(props => {
   const { checkPermission } = useCheckPermission();
   const { isPrivate } = useProjectType();
   const canEditArtifact = isPrivate || checkPermission(PERMISSIONS.artifacts.edit);
-  // Editing needs write access to the file's bucket; until the bucket is known the file stays read-only
+  // A bucket the list does not report (request failed, still loading) is treated as writable: the backend checks
+  // write access on save anyway
   const { data: bucketsData } = useBucketListQuery({ projectId }, { skip: !projectId });
   const hasWriteAccess = useMemo(() => {
     const bucketInfo = bucketsData?.buckets?.find(item => item.name === bucket);
-    return Boolean(bucketInfo) && BucketAccessHelpers.hasBucketWriteAccess(bucketInfo.permissions);
+    return !bucketInfo || BucketAccessHelpers.hasBucketWriteAccess(bucketInfo.permissions);
   }, [bucketsData, bucket]);
   const [deleteArtifact] = useDeleteArtifactMutation();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);

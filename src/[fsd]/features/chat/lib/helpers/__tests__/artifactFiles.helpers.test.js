@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { FileLoadErrorHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
+
 import {
   ARTIFACT_FILES_PAYLOAD_TYPE,
-  FILE_DELETED_MESSAGE,
-  FILE_NO_ACCESS_MESSAGE,
   applyUnavailableFiles,
   findArtifactFilesActions,
   formatFileModified,
@@ -270,7 +270,10 @@ describe('applyUnavailableFiles', () => {
     const [first, second] = applyUnavailableFiles([kept, gone], { 'docs/b.html': 'not_found' });
 
     expect(first).toBe(kept);
-    expect(second).toMatchObject({ error: FILE_DELETED_MESSAGE, error_code: 'not_found' });
+    expect(second).toMatchObject({
+      error: FileLoadErrorHelpers.FILE_DELETED_MESSAGE,
+      error_code: 'not_found',
+    });
     expect(isTileFailed(second)).toBe(true);
     expect(isTileOpenable(second)).toBe(false);
     expect(isTileDownloadable(second)).toBe(false);
@@ -279,7 +282,10 @@ describe('applyUnavailableFiles', () => {
   it('marks a file the user can no longer read with the permission message', () => {
     const [tile] = applyUnavailableFiles([file()], { 'docs/reports/summary.html': 'forbidden' });
 
-    expect(tile).toMatchObject({ error: FILE_NO_ACCESS_MESSAGE, error_code: 'permission_denied' });
+    expect(tile).toMatchObject({
+      error: FileLoadErrorHelpers.NO_PERMISSION_MESSAGE,
+      error_code: 'permission_denied',
+    });
     expect(isTileFailed(tile)).toBe(true);
   });
 

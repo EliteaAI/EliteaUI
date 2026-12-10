@@ -14,6 +14,8 @@ const ArtifactFilesMoreTile = memo(props => {
     <ButtonBase
       component="a"
       href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       data-testid="artifact-file-tiles-truncation"
       aria-label="View all in Artifacts"
       sx={styles.root}

@@ -1,5 +1,5 @@
-const FILE_DELETED_MESSAGE = 'The file has been deleted, it is unavailable anymore.';
-const NO_PERMISSION_MESSAGE = 'You do not have permission to open this file.';
+export const FILE_DELETED_MESSAGE = 'The file has been deleted, it is unavailable anymore.';
+export const NO_PERMISSION_MESSAGE = 'You do not have permission to open this file.';
 const GENERIC_MESSAGE = 'The file could not be loaded. Please try again later.';
 
 /** The artifacts API answers a missing file with HTTP 400 and `{ "error": "File was not found" }`. */

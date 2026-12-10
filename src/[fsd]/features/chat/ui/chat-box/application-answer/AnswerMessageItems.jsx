@@ -111,7 +111,6 @@ const AnswerMessageItems = memo(props => {
         <ArtifactFileTiles
           key={action.id}
           action={action}
-          isStreaming={isStreaming || isRegenerating}
           onOpenArtifactPreview={onOpenArtifactPreview}
         />
       ))}

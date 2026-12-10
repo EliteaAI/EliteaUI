@@ -1,9 +1,11 @@
+import { BUCKET_ACCESS } from '../constants/bucketAccess.constants';
+
 export const getAccessValue = (bucketPermissions, bucket) => {
   if (!bucketPermissions || Object.keys(bucketPermissions).length === 0) return '';
   if (!(bucket in bucketPermissions)) return '';
   const perms = bucketPermissions[bucket];
   if (!perms || perms.length === 0) return 'no_access';
-  if (perms.includes('write')) return 'read_write';
+  if (perms.includes(BUCKET_ACCESS.write)) return 'read_write';
   return 'read';
 };
 
@@ -30,4 +32,4 @@ export const buildBucketPermissions = (accessValue, bucket, existingPerms) => {
 
 /** Whether the bucket allows writing; a bucket that reports no permission list is not restricted. */
 export const hasBucketWriteAccess = permissions =>
-  !Array.isArray(permissions) || permissions.includes('write');
+  !Array.isArray(permissions) || permissions.includes(BUCKET_ACCESS.write);

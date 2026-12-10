@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 
+import { FileLoadErrorHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
 import {
   ARTIFACT_FILE_ICONS,
   DEFAULT_ARTIFACT_FILE_ICON,
@@ -63,12 +64,9 @@ export const getUntiledError = payload => {
   return tileCarriesIt ? null : { message: payload.error, code: payload.errorCode };
 };
 
-export const FILE_DELETED_MESSAGE = 'The file has been deleted, it is unavailable anymore.';
-export const FILE_NO_ACCESS_MESSAGE = 'You do not have permission to open this file.';
-
 const UNAVAILABLE_FILE_ERRORS = {
-  not_found: { error: FILE_DELETED_MESSAGE, error_code: 'not_found' },
-  forbidden: { error: FILE_NO_ACCESS_MESSAGE, error_code: 'permission_denied' },
+  not_found: { error: FileLoadErrorHelpers.FILE_DELETED_MESSAGE, error_code: 'not_found' },
+  forbidden: { error: FileLoadErrorHelpers.NO_PERMISSION_MESSAGE, error_code: 'permission_denied' },
 };
 
 /**
