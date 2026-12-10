@@ -25,6 +25,7 @@ export { useDeleteMessageAlert } from './useDeleteMessageAlert.hooks';
 export { useEveryoneMentionIds } from './useEveryoneMentionIds.hooks';
 export { useIsMidturnInjectionAvailable, useIsMidturnInjectionEnabled } from './useMidturnInjection.hooks';
 export { useNextInputSuggestion } from './useNextInputSuggestion.hooks';
+export { useChatRecap } from './useChatRecap.hooks';
 export { useRejectedSendRecovery } from './useRejectedSendRecovery.hooks';
 export { useApplyChatSendFailures, useChatSendOutcomeTracker } from './useChatSendFailures.hooks';
 export { useCreatedAwayConversationName } from './useCreatedAwayConversationName.hooks';
