@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { Box, useTheme } from '@mui/material';
 
-import { BucketAccessConstants } from '@/[fsd]/features/artifacts/lib/constants';
+import { BucketAccessHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useProjectType, useSelectedProjectId, useShareLink } from '@/[fsd]/shared/lib/hooks';
 import { AppLink, Button, Tooltip } from '@/[fsd]/shared/ui';
@@ -21,8 +21,6 @@ import EditIcon from '@/components/Icons/EditIcon';
 import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions, { getBasename } from '@/routes';
 import { generateBucketShareUrl } from '@/utils/shareUtils';
-
-const { BUCKET_ACCESS } = BucketAccessConstants;
 
 // Controls inside the row must neither select the bucket nor follow the row's link. The prevent runs in the
 // capture phase because some of them (the menu button) stop propagation themselves.
@@ -58,7 +56,7 @@ export const BucketItem = forwardRef((props, ref) => {
   const [showMenu, setShowMenu] = useState(false);
 
   const isPersonalProject = projectId === personal_project_id;
-  const hasBucketWriteAccess = !Array.isArray(permissions) || permissions.includes(BUCKET_ACCESS.write);
+  const hasBucketWriteAccess = BucketAccessHelpers.hasBucketWriteAccess(permissions);
   const canUpdate =
     hasBucketWriteAccess &&
     (isPrivate ||

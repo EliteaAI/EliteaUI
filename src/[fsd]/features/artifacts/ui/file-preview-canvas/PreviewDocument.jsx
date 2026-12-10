@@ -7,7 +7,7 @@ import '@eigenpal/docx-js-editor/styles.css';
 
 const PreviewDocument = memo(
   forwardRef((props, ref) => {
-    const { documentBuffer, onChange, onError, onFontsLoaded } = props;
+    const { documentBuffer, readOnly = false, onChange, onError, onFontsLoaded } = props;
 
     const docxEditorRef = useRef(null);
 
@@ -36,6 +36,7 @@ const PreviewDocument = memo(
           showZoomControl
           ref={docxEditorRef}
           documentBuffer={documentBuffer}
+          readOnly={readOnly}
           onChange={onChange}
           onError={onError}
           onFontsLoaded={onFontsLoaded}

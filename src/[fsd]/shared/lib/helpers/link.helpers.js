@@ -57,6 +57,15 @@ export const buildArtifactViewerUrl = ({ bucket, file }) =>
   `${getBasename()}${RouteDefinitions.Artifacts}?${SearchParams.Bucket}=${encodeURIComponent(bucket)}&file=${encodeURIComponent(file)}`;
 
 /**
+ * Builds the Artifacts page URL, on the given bucket when there is one.
+ *
+ * @param {{bucket?: string}} [artifact]
+ * @returns {string}
+ */
+export const buildArtifactsBucketUrl = ({ bucket } = {}) =>
+  `${getBasename()}${RouteDefinitions.Artifacts}${bucket ? `?${SearchParams.Bucket}=${encodeURIComponent(bucket)}` : ''}`;
+
+/**
  * Converts an artifact storage path href into a navigable URL. Any other href is returned unchanged.
  *
  * @param {string} href

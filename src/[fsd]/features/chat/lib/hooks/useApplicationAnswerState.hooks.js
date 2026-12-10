@@ -11,6 +11,10 @@ import {
   itemToSpeakableText,
 } from '@/[fsd]/features/chat/lib/helpers/applicationAnswer.helpers.js';
 import {
+  findArtifactFilesActions,
+  isCompleteAction,
+} from '@/[fsd]/features/chat/lib/helpers/artifactFiles.helpers';
+import {
   getActionOwnerPath,
   normalizeExecutionHierarchy,
 } from '@/[fsd]/features/chat/lib/helpers/executionHierarchy.helpers.js';
@@ -371,12 +375,19 @@ export const useApplicationAnswerState = props => {
     };
   }, [visibleHitlInterrupts, subAgentTypeByName, toolActions]);
 
+  const hasArtifactFilesTiles = useMemo(
+    () => findArtifactFilesActions(toolActions).some(isCompleteAction),
+    [toolActions],
+  );
+
   const shouldRenderAnswerBlock = useMemo(() => {
     const hasRenderableMessageItems =
       message_items?.length && canRenderContent && (!!nonAttachmentItems?.length || hasAttachments);
     return (
       !!answer ||
       hasRenderableMessageItems ||
+      // file tiles of the Artifact Files tool (elitea_issues#7590) are content even when the agent wrote no text
+      (canRenderContent && hasArtifactFilesTiles) ||
       !!exception ||
       (authRequiredActions.length > 0 && !!onContinueMcpExecution) ||
       (requiresConfirmation && !!onContinueTokenLimitExecution) ||
@@ -388,6 +399,7 @@ export const useApplicationAnswerState = props => {
     nonAttachmentItems?.length,
     hasAttachments,
     canRenderContent,
+    hasArtifactFilesTiles,
     exception,
     authRequiredActions.length,
     onContinueMcpExecution,

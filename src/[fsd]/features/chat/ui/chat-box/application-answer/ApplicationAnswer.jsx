@@ -4,6 +4,7 @@ import { Box, List, ListItem, ListItemText, Typography } from '@mui/material';
 
 import { ANSWERLESS_REPLY_TEXT } from '@/[fsd]/features/chat/lib/helpers/applicationAnswer.helpers.js';
 import { useApplicationAnswerState } from '@/[fsd]/features/chat/lib/hooks/useApplicationAnswerState.hooks';
+import { useAutoOpenCanvasFile } from '@/[fsd]/features/chat/lib/hooks/useAutoOpenCanvasFile.hooks';
 import { ChatContinue, GeneratedEntityChip } from '@/[fsd]/features/chat/ui';
 import { BasicAccordion } from '@/[fsd]/shared/ui/accordion';
 import Markdown, { UntrustedMarkdownBoundary } from '@/[fsd]/shared/ui/markdown';
@@ -136,6 +137,14 @@ const ApplicationAnswer = memo(
       subAgentTypeByName,
     });
 
+    // elitea_issues#7590: the agent opened a file in the Canvas; fires as soon as the tool finishes, with or without
+    // answer text, and only while the run streams (a reloaded conversation never opens it)
+    useAutoOpenCanvasFile({
+      toolActions,
+      isStreaming: Boolean(isStreaming || isRegenerating),
+      onOpen: onOpenArtifactPreview,
+    });
+
     const isToolkitParticipant = participant?.entity_name === ChatParticipantType.Toolkits;
     const isApplicationParticipant = participant?.entity_name === ChatParticipantType.Applications;
     const hasToolActionsOrException = nonSwarmChildActions.length || swarmChildActions.length || exception;
@@ -229,6 +238,7 @@ const ApplicationAnswer = memo(
                       messageItemOffsets={messageItemOffsets}
                       toolActions={toolActions}
                       realAnswer={realAnswer}
+                      onOpenArtifactPreview={onOpenArtifactPreview}
                     />
                   </UntrustedMarkdownBoundary>
                 )}

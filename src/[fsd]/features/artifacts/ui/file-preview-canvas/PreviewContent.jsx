@@ -55,6 +55,7 @@ const PreviewContent = memo(
       handleImageError,
       onContentChange,
       canEdit,
+      hasWriteAccess,
     } = props;
 
     const styles = previewContentStyles();
@@ -277,6 +278,7 @@ const PreviewContent = memo(
                   key={docxResetKey}
                   ref={documentReaderRef}
                   documentBuffer={documentBuffer}
+                  readOnly={!hasWriteAccess}
                   onChange={onContentChange}
                 />
               );
