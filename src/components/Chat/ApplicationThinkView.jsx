@@ -7,6 +7,7 @@ import {
   ExecutionHierarchyHelpers,
   SubAgentGroupingHelpers,
 } from '@/[fsd]/features/chat/lib/helpers';
+import { isMetaToolAction } from '@/[fsd]/features/chat/lib/helpers/discoveryTools.helpers';
 import { parseGovernanceRefusal } from '@/[fsd]/features/chat/lib/helpers/refusal.helpers';
 import { ContinuationError, ErrorTrace } from '@/[fsd]/features/chat/ui/error-trace';
 import { SubAgentAccordion } from '@/[fsd]/features/chat/ui/sub-agent-section';
@@ -381,12 +382,6 @@ const ApplicationThinkView = memo(props => {
   // SwarmChild actions should be shown separately with full content
   const isSwarmChildAction = useCallback(action => action.type === TOOL_ACTION_TYPES.SwarmChild, []);
 
-  // Meta-tools that should be hidden when followed by actual tool calls
-  const isMetaTool = useCallback(
-    action => action.name?.includes('invoke_tool') || action.name?.includes('list_toolkits'),
-    [],
-  );
-
   // Helper to group actions into "turns" - each turn has optional reasoning text followed by tool badges
   // Also extracts SwarmChild actions to render separately with full content
   const groupActions = useCallback(
@@ -443,11 +438,11 @@ const ApplicationThinkView = memo(props => {
       // Filter out meta-tools (like invoke_tool) when actual tools are present in the same group
       const filteredGroups = groups.map(group => {
         if (group.tools.length > 1) {
-          const hasRealTools = group.tools.some(t => !isMetaTool(t));
+          const hasRealTools = group.tools.some(t => !isMetaToolAction(t));
           if (hasRealTools) {
             return {
               ...group,
-              tools: group.tools.filter(t => !isMetaTool(t)),
+              tools: group.tools.filter(t => !isMetaToolAction(t)),
             };
           }
         }
@@ -456,7 +451,7 @@ const ApplicationThinkView = memo(props => {
 
       return { groups: filteredGroups, swarmChildren };
     },
-    [isReasoningAction, isMetaTool, isSwarmChildAction],
+    [isReasoningAction, isSwarmChildAction],
   );
 
   // The sub-agent an action originated from — drives whether the action lands in

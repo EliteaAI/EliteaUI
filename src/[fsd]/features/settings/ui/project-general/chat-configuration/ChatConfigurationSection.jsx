@@ -14,10 +14,10 @@ import useCheckPermission from '@/hooks/useCheckPermission';
 import useNavBlocker from '@/hooks/useNavBlocker';
 
 import AutoRoutingSettings from './AutoRoutingSettings';
+import CapabilityDiscoverySettings from './CapabilityDiscoverySettings';
 import ChatTemplateEditor from './ChatTemplateEditor';
 import ChatTemplateList from './ChatTemplateList';
 import MidturnInjection from './MidturnInjection';
-import ProjectSkillsSettings from './ProjectSkillsSettings';
 
 const ChatConfigurationSection = memo(() => {
   const styles = chatConfigurationSectionStyles();
@@ -117,7 +117,7 @@ const ChatConfigurationSection = memo(() => {
 
       <AutoRoutingSettings />
 
-      <ProjectSkillsSettings />
+      <CapabilityDiscoverySettings />
 
       <Modal.BaseModal
         open={!!templateToDelete}

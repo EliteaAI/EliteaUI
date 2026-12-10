@@ -11,6 +11,7 @@ import RejectIcon from '@/assets/reject.svg?react';
 import BlockWithCommentControl from './BlockWithCommentControl';
 import BuilderChangesetControl from './BuilderChangesetControl';
 import ClarifyingQuestionControl from './ClarifyingQuestionControl';
+import CredentialConsentDetails from './CredentialConsentDetails';
 import CredentialFormControl from './CredentialFormControl';
 import EditControl from './EditControl';
 import SensitiveToolParams from './SensitiveToolParams';
@@ -107,6 +108,69 @@ const ChatHitlActions = memo(props => {
     );
   }
 
+  if (isSensitiveTool && hitlInterrupt.credential_consent) {
+    const consent = hitlInterrupt.credential_consent;
+    return (
+      <Box
+        data-testid="credential-consent-panel"
+        sx={styles.sensitiveContainer}
+      >
+        <Typography
+          variant="labelMedium"
+          sx={styles.sensitiveTitle}
+        >
+          ⚠️ Allow use of your personal credential?
+        </Typography>
+        <Box sx={styles.sensitiveActionBlock}>
+          <Typography
+            variant="labelMedium"
+            sx={styles.sensitiveActionLabel}
+          >
+            {`Discovered by the model — ${consent.kind} (${consent.ref})`}
+          </Typography>
+          <Typography
+            variant="labelMedium"
+            sx={styles.sensitiveActionName}
+            data-testid="credential-consent-capability"
+          >
+            {consent.name}
+          </Typography>
+        </Box>
+        <CredentialConsentDetails consent={consent} />
+        {hitlInterrupt.policy_message && (
+          <Typography
+            variant="labelMedium"
+            sx={styles.sensitivePolicy}
+          >
+            {hitlInterrupt.policy_message}
+          </Typography>
+        )}
+        <Box sx={styles.buttonContainer}>
+          <BaseBtn
+            data-testid="credential-consent-allow-button"
+            variant="positive"
+            startIcon={<CheckedIcon />}
+            onClick={handleApprove}
+            disabled={disabled}
+            sx={styles.buttonIcon}
+          >
+            Allow
+          </BaseBtn>
+          <BaseBtn
+            data-testid="credential-consent-decline-button"
+            variant="alarm"
+            startIcon={<RejectIcon />}
+            onClick={handleReject}
+            disabled={disabled}
+            sx={styles.buttonIcon}
+          >
+            Don&apos;t allow
+          </BaseBtn>
+        </Box>
+      </Box>
+    );
+  }
+
   if (isSensitiveTool) {
     return (
       <Box
@@ -133,6 +197,15 @@ const ChatHitlActions = memo(props => {
             {hitlInterrupt.action_label || hitlInterrupt.tool_name || 'Unknown action'}
           </Typography>
         </Box>
+        {hitlInterrupt.discovered && (
+          <Typography
+            variant="labelMedium"
+            sx={styles.sensitiveActionLabel}
+            data-testid="sensitive-action-discovered-line"
+          >
+            {`Discovered by the model — ${hitlInterrupt.toolkit_name || hitlInterrupt.toolkit_type || 'toolkit'} (${hitlInterrupt.capability_ref})`}
+          </Typography>
+        )}
         {hitlInterrupt.tool_args && <SensitiveToolParams toolArgs={hitlInterrupt.tool_args} />}
         {hitlInterrupt.policy_message && (
           <Typography

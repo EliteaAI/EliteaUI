@@ -41,6 +41,40 @@ export const getInterruptIdentity = interrupt => {
   return JSON.stringify([threadId, toolCallId]);
 };
 
+const textOf = value => (typeof value === 'string' ? value : '');
+
+const totalOf = (value, shown) => (Number.isInteger(value) && value > shown ? value : shown);
+
+const normalizeConsentToolkit = toolkit => {
+  const destinations = Array.isArray(toolkit?.destinations)
+    ? toolkit.destinations
+        .map(destination => ({ key: textOf(destination?.key), value: textOf(destination?.value) }))
+        .filter(destination => destination.key)
+    : [];
+  return {
+    ref: textOf(toolkit?.ref),
+    name: textOf(toolkit?.name),
+    toolkit_type: textOf(toolkit?.toolkit_type),
+    author: textOf(toolkit?.author),
+    own: toolkit?.own === true,
+    credentials: Array.isArray(toolkit?.credentials) ? toolkit.credentials.map(textOf).filter(Boolean) : [],
+    destinations,
+    destinations_total: totalOf(toolkit?.destinations_total, destinations.length),
+  };
+};
+
+const normalizeCredentialConsent = consent => {
+  if (!consent || typeof consent !== 'object') return null;
+  const toolkits = Array.isArray(consent.toolkits) ? consent.toolkits.map(normalizeConsentToolkit) : [];
+  return {
+    ref: textOf(consent.ref),
+    kind: textOf(consent.kind),
+    name: textOf(consent.name),
+    toolkits,
+    toolkits_total: totalOf(consent.toolkits_total, toolkits.length),
+  };
+};
+
 export const normalizeHitlInterrupt = (raw = {}, overlay = {}) => {
   const hierarchy = normalizeExecutionHierarchy(raw, overlay);
   const runtimeResumeStrategy = nonEmpty(overlay.resume_strategy);
@@ -70,6 +104,9 @@ export const normalizeHitlInterrupt = (raw = {}, overlay = {}) => {
     questions: raw.questions ?? overlay.questions ?? [],
     tool_args: raw.tool_args ?? overlay.tool_args ?? null,
     policy_message: raw.policy_message || overlay.policy_message || '',
+    discovered: (raw.discovered ?? overlay.discovered) === true,
+    capability_ref: raw.capability_ref || overlay.capability_ref || '',
+    credential_consent: normalizeCredentialConsent(raw.credential_consent ?? overlay.credential_consent),
     interrupt_id: nonEmpty(raw.interrupt_id) || nonEmpty(overlay.interrupt_id) || '',
     tool_call_id: nonEmpty(raw.tool_call_id) || nonEmpty(overlay.tool_call_id) || '',
     child_thread_id: childThreadId,
