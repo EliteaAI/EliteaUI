@@ -3,11 +3,10 @@ import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useLazyGetConfigurationsByTypeQuery, useUpdateConfigurationMutation } from '@/api/configurations';
-import { PERMISSIONS } from '@/common/constants';
-import useCheckPermission from '@/hooks/useCheckPermission';
 
 // Enough to find any credential of one type in a project; the list has no uuid filter
 const CREDENTIAL_LOOKUP_LIMIT = 500;
@@ -16,7 +15,7 @@ const CREDENTIAL_LOOKUP_LIMIT = 500;
 export const useChatStoredLogin = ({ toolkitType, resourceMetadata, tokenKey }) => {
   const { personal_project_id } = useSelector(state => state.user);
   const { toastSuccess, toastError, toastInfo } = useToast();
-  const { checkPermission } = useCheckPermission();
+  const { canManageTeamLogin } = useCanManageTeamLogin();
   const selectedProjectId = useSelectedProjectId();
   const [getConfigurations] = useLazyGetConfigurationsByTypeQuery();
   const [updateConfiguration] = useUpdateConfigurationMutation();
@@ -35,7 +34,7 @@ export const useChatStoredLogin = ({ toolkitType, resourceMetadata, tokenKey }) 
       // are those of the selected project; for a credential of another project the server decides.
       const isPrivate = credProjectId === personal_project_id;
       const canPrecheck = !isPrivate && String(credProjectId) === String(selectedProjectId);
-      if (canPrecheck && !checkPermission(PERMISSIONS.configuration.update)) {
+      if (canPrecheck && !canManageTeamLogin) {
         toastInfo(
           'Signed in for this chat. Ask a project admin to log in on the credential for scheduled runs.',
         );
@@ -70,7 +69,7 @@ export const useChatStoredLogin = ({ toolkitType, resourceMetadata, tokenKey }) 
     tokenKey,
     personal_project_id,
     selectedProjectId,
-    checkPermission,
+    canManageTeamLogin,
     getConfigurations,
     updateConfiguration,
     toastSuccess,

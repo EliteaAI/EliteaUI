@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthHelpers, useConfigOAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
@@ -10,8 +11,6 @@ import {
   useTestConfigurationConnectionMutation,
   useUpdateConfigurationMutation,
 } from '@/api/configurations';
-import { PERMISSIONS } from '@/common/constants';
-import useCheckPermission from '@/hooks/useCheckPermission';
 
 /**
  * Login bar logic for toolkits whose credential keeps a Microsoft refresh token in the vault, so runs
@@ -38,14 +37,14 @@ export const useStoredOAuthLogin = ({
 }) => {
   const { personal_project_id } = useSelector(state => state.user);
   const { toastSuccess, toastError } = useToast();
-  const { checkPermission } = useCheckPermission();
+  const { canManageTeamLogin } = useCanManageTeamLogin();
   const [isBusy, setIsBusy] = useState(false);
   const tokenKeyRef = useRef('');
 
   const eliteaTitle = credentialRef?.elitea_title;
   const credProjectId = credentialRef?.private ? personal_project_id : projectId;
-  // Everyone runs on a team credential's login, so only admins may log in or out (the server enforces it)
-  const canManageLogin = Boolean(credentialRef?.private) || checkPermission(PERMISSIONS.configuration.update);
+  // Everyone runs on a team credential's login, so Viewers may not log in or out (the server enforces it)
+  const canManageLogin = Boolean(credentialRef?.private) || canManageTeamLogin;
 
   const { data } = useGetConfigurationsByTypeQuery(
     { projectId: credProjectId, type: configurationType },

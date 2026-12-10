@@ -3,9 +3,8 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { useGetConfigurationsByTypeQuery } from '@/api/configurations';
-import { PERMISSIONS } from '@/common/constants';
-import useCheckPermission from '@/hooks/useCheckPermission';
 
 // Enough to find any credential of one type in the personal project; the list has no uuid filter
 const CREDENTIAL_LOOKUP_LIMIT = 500;
@@ -27,11 +26,10 @@ const CREDENTIAL_LOOKUP_LIMIT = 500;
  */
 export const useTeamLoginAccess = ({ toolkitType, credentialUuid, credentialProjectId } = {}) => {
   const { personal_project_id } = useSelector(state => state.user);
-  const { checkPermission, permissionsLoaded } = useCheckPermission();
+  const { canManageTeamLogin: canManageLogin, permissionsLoaded } = useCanManageTeamLogin();
 
   const configurationType = StoredLoginHelpers.getStoredLoginConfig(toolkitType)?.configurationType;
   const appliesToCredential = Boolean(configurationType && credentialUuid);
-  const canManageLogin = checkPermission(PERMISSIONS.configuration.update);
   const projectIsKnown = credentialProjectId !== undefined && credentialProjectId !== null;
   // Until the permission list loads an admin reads as denied, so there is nothing to look up yet
   const needsLookup = appliesToCredential && permissionsLoaded && !canManageLogin && !projectIsKnown;

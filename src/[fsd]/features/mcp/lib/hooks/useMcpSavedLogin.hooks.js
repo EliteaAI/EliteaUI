@@ -2,13 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
 
+import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
 import { McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import { useGetConfigurationsByTypeQuery } from '@/api/configurations';
 import { useLogoutMcpSavedLoginMutation } from '@/api/mcpOAuth';
-import { PERMISSIONS } from '@/common/constants';
-import useCheckPermission from '@/hooks/useCheckPermission';
 
 import { useMcpAuthCheck } from './useMcpAuthCheck.hooks';
 import { extractMcpAuthMetadata } from './useMcpAuthModal.hooks';
@@ -17,13 +16,13 @@ import { extractMcpAuthMetadata } from './useMcpAuthModal.hooks';
 export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
   const { personal_project_id } = useSelector(state => state.user);
   const { toastSuccess, toastError } = useToast();
-  const { checkPermission } = useCheckPermission();
+  const { canManageTeamLogin } = useCanManageTeamLogin();
   const [authMetadata, setAuthMetadata] = useState(null);
   const loginRef = values?.settings?.mcp_login_configuration;
   const serverUrl = values?.settings?.url;
-  // A private login lives in the user's personal project; a team one is shared, so admin-only (server-enforced)
+  // A private login lives in the user's personal project; a team one is shared, so Viewers may not change it (server-enforced)
   const credProjectId = loginRef?.private ? personal_project_id : projectId;
-  const canManageLogin = Boolean(loginRef?.private) || checkPermission(PERMISSIONS.configuration.update);
+  const canManageLogin = Boolean(loginRef?.private) || canManageTeamLogin;
 
   const { data, refetch, isLoading } = useGetConfigurationsByTypeQuery(
     // Exact title lookup: a project can hold more mcp_login credentials than one page
