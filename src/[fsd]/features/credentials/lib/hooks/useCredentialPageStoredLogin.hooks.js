@@ -25,7 +25,7 @@ export const useCredentialPageStoredLogin = ({ credential, tokenKey }) => {
   const isSaved = Boolean(credential?.id && credential?.project_id);
   const isPrivate = Boolean(personal_project_id) && credential?.project_id === personal_project_id;
   // Everyone runs on a team credential's login, so only admins may log in or out (the server enforces it)
-  const canManageLogin = isPrivate || checkPermission(PERMISSIONS.users.edit);
+  const canManageLogin = isPrivate || checkPermission(PERMISSIONS.configuration.update);
   const enabled = isStoredLoginType && isSaved;
   const hasStoredLogin = enabled && Boolean(credential?.data?.refresh_token);
 

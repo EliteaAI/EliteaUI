@@ -45,7 +45,7 @@ export const useStoredOAuthLogin = ({
   const eliteaTitle = credentialRef?.elitea_title;
   const credProjectId = credentialRef?.private ? personal_project_id : projectId;
   // Everyone runs on a team credential's login, so only admins may log in or out (the server enforces it)
-  const canManageLogin = Boolean(credentialRef?.private) || checkPermission(PERMISSIONS.users.edit);
+  const canManageLogin = Boolean(credentialRef?.private) || checkPermission(PERMISSIONS.configuration.update);
 
   const { data } = useGetConfigurationsByTypeQuery(
     { projectId: credProjectId, type: configurationType },

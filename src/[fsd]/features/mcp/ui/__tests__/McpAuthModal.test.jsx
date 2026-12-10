@@ -415,6 +415,25 @@ describe('McpAuthModal without usable authorization server metadata (#6689)', ()
     expectDiscoveryErrorInsteadOfCredentialForm();
   });
 
+  it('shows no discovery error while the dialog fades out after the metadata is cleared', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <McpAuthModal
+          open
+          serverUrl=""
+          tokenStorageKey=""
+          mcpAuthMetadata={null}
+          projectId={2}
+          toolkitId={1}
+          onClose={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByTestId('mcp-auth-metadata-unavailable')).not.toBeInTheDocument();
+  });
+
   it('keeps the credential form and no discovery error when metadata has both endpoints', () => {
     renderModal(findServerMetadata('Box'));
 

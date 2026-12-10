@@ -264,7 +264,7 @@ describe('useToolkitTestRunner sign-in request', () => {
   it('shows the reason in the chat instead of the login modal when the user may not sign in', () => {
     loginAccess = {
       isBlocked: true,
-      hint: 'Only project admins can log in or out on a team credential',
+      hint: 'Viewers cannot log in or out on a team credential',
       isChecking: false,
     };
     renderOutlookRunner();
@@ -274,7 +274,7 @@ describe('useToolkitTestRunner sign-in request', () => {
     expect(handleMcpAuthRequired).not.toHaveBeenCalled();
     expect(appendAssistantMessage).toHaveBeenCalledTimes(1);
     expect(appendAssistantMessage.mock.calls[0][0]).toContain(
-      'Only project admins can log in or out on a team credential',
+      'Viewers cannot log in or out on a team credential',
     );
   });
 

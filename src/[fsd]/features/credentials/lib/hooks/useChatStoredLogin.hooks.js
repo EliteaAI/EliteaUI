@@ -35,7 +35,7 @@ export const useChatStoredLogin = ({ toolkitType, resourceMetadata, tokenKey }) 
       // are those of the selected project; for a credential of another project the server decides.
       const isPrivate = credProjectId === personal_project_id;
       const canPrecheck = !isPrivate && String(credProjectId) === String(selectedProjectId);
-      if (canPrecheck && !checkPermission(PERMISSIONS.users.edit)) {
+      if (canPrecheck && !checkPermission(PERMISSIONS.configuration.update)) {
         toastInfo(
           'Signed in for this chat. Ask a project admin to log in on the credential for scheduled runs.',
         );

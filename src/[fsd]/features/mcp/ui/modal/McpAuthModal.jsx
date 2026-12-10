@@ -467,14 +467,17 @@ const McpAuthModal = memo(props => {
             scopeLocked={isScopeLocked}
           />
         ) : (
-          <Typography
-            component={'div'}
-            variant="bodyMedium"
-            sx={styles.errorText}
-            data-testid="mcp-auth-metadata-unavailable"
-          >
-            {MCP_OAUTH_ERRORS.AUTH_SERVER_METADATA_UNAVAILABLE}
-          </Typography>
+          // Closing clears the metadata while the dialog is still fading out: that is not a discovery failure
+          mcpAuthMetadata && (
+            <Typography
+              component={'div'}
+              variant="bodyMedium"
+              sx={styles.errorText}
+              data-testid="mcp-auth-metadata-unavailable"
+            >
+              {MCP_OAUTH_ERRORS.AUTH_SERVER_METADATA_UNAVAILABLE}
+            </Typography>
+          )
         )}
         {authError && (
           <Typography

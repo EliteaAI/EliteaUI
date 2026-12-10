@@ -23,7 +23,7 @@ export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
   const serverUrl = values?.settings?.url;
   // A private login lives in the user's personal project; a team one is shared, so admin-only (server-enforced)
   const credProjectId = loginRef?.private ? personal_project_id : projectId;
-  const canManageLogin = Boolean(loginRef?.private) || checkPermission(PERMISSIONS.users.edit);
+  const canManageLogin = Boolean(loginRef?.private) || checkPermission(PERMISSIONS.configuration.update);
 
   const { data, refetch, isLoading } = useGetConfigurationsByTypeQuery(
     // Exact title lookup: a project can hold more mcp_login credentials than one page

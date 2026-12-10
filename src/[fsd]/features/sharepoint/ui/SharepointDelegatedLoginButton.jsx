@@ -18,7 +18,7 @@ const SharepointDelegatedLoginButton = memo(props => {
   );
 
   const { isLoggedIn: isOAuthLoggedIn } = useMcpTokenChange({ serverUrl: oauthTokenKey });
-  // Only a project admin signs in on a team credential; the owner of a personal one always may
+  // A Viewer cannot sign in on a team credential; the owner of a personal one always may
   const { isBlocked, hint } = useTeamLoginAccess({
     toolkitType: oauthEndpoint ? 'sharepoint' : undefined,
     credentialUuid: spConfig?.configuration_uuid,

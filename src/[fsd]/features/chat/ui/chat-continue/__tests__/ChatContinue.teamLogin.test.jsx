@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import ChatContinue from '../ChatContinue';
 
-// A team credential is one shared account kept up by project admins, so the Authorize button of a sign-in
+// A team credential is one shared account kept up by editors and admins, so the Authorize button of a sign-in
 // card must stay off for anyone else. The owner of a personal credential keeps it.
 const mocks = vi.hoisted(() => ({
   teamLogin: { isBlocked: false, hint: '' },
@@ -97,7 +97,7 @@ describe('ChatContinue team credential sign-in', () => {
   });
 
   it('keeps Authorize off for a team credential the user may not sign in on', () => {
-    mocks.teamLogin = { isBlocked: true, hint: 'Only project admins can log in or out on a team credential' };
+    mocks.teamLogin = { isBlocked: true, hint: 'Viewers cannot log in or out on a team credential' };
     renderCard();
 
     fireEvent.click(authorizeButton());
