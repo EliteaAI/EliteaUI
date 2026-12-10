@@ -176,6 +176,15 @@ export const artifactsApi = eliteaApi
         },
         invalidatesTags: [TAG_ARTIFACTS, TAG_BUCKETS],
       }),
+      // Asks the server which of the given { bucket, path } files still exist, without listing their buckets
+      checkArtifactsExist: build.mutation({
+        query: ({ projectId, files }) => ({
+          url: `/artifacts/artifact_exists/default/${projectId}`,
+          method: 'POST',
+          headers,
+          body: { files },
+        }),
+      }),
       createS3Credentials: build.mutation({
         query: ({ projectId, ...body }) => ({
           url: `/artifacts/s3_credentials/default/${projectId}`,
@@ -205,6 +214,7 @@ export const artifactsApi = eliteaApi
 
 export const {
   useBucketListQuery,
+  useCheckArtifactsExistMutation,
   useCreateS3CredentialsMutation,
   useListBucketPermissionsQuery,
   useSetBucketPermissionsMutation,

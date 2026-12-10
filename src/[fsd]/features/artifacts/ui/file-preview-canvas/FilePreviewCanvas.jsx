@@ -4,13 +4,14 @@ import { Box } from '@mui/material';
 
 import { useTrackEvent } from '@/GA';
 import { FilePreviewCanvasConstants } from '@/[fsd]/features/artifacts/lib/constants';
-import { ArtifactParserHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
+import { ArtifactParserHelpers, BucketAccessHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
 import { useArtifactContentFetch } from '@/[fsd]/features/artifacts/lib/hooks';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
 import { CodeMirrorLinterHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useIsFrom, useIsSmallWindow, useProjectType, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Modal } from '@/[fsd]/shared/ui';
 import {
+  useBucketListQuery,
   useCreateArtifactMutation,
   useDeleteArtifactMutation,
   useRenameArtifactMutation,
@@ -55,6 +56,12 @@ const FilePreviewCanvas = memo(props => {
   const { checkPermission } = useCheckPermission();
   const { isPrivate } = useProjectType();
   const canEditArtifact = isPrivate || checkPermission(PERMISSIONS.artifacts.edit);
+  // Editing needs write access to the file's bucket; until the bucket is known the file stays read-only
+  const { data: bucketsData } = useBucketListQuery({ projectId }, { skip: !projectId });
+  const hasWriteAccess = useMemo(() => {
+    const bucketInfo = bucketsData?.buckets?.find(item => item.name === bucket);
+    return Boolean(bucketInfo) && BucketAccessHelpers.hasBucketWriteAccess(bucketInfo.permissions);
+  }, [bucketsData, bucket]);
   const [deleteArtifact] = useDeleteArtifactMutation();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
@@ -241,8 +248,8 @@ const FilePreviewCanvas = memo(props => {
   }, []);
 
   const canEdit = useMemo(
-    () => renderMode === RenderModeOptionsEnum.CODE && !isImageFileType && fileContent,
-    [renderMode, isImageFileType, fileContent],
+    () => hasWriteAccess && renderMode === RenderModeOptionsEnum.CODE && !isImageFileType && fileContent,
+    [hasWriteAccess, renderMode, isImageFileType, fileContent],
   );
 
   const hasUnsavedChanges = useMemo(
@@ -541,6 +548,7 @@ const FilePreviewCanvas = memo(props => {
         contentToDisplay={contentToDisplay}
         isChatPage={isChatPage}
         canPreview={canPreview}
+        hasWriteAccess={hasWriteAccess}
       />
 
       <Box sx={styles.contentWrapper}>
@@ -575,6 +583,7 @@ const FilePreviewCanvas = memo(props => {
             handleImageError={handleImageError}
             onContentChange={handleContentChange}
             canEdit={canEdit}
+            hasWriteAccess={hasWriteAccess}
           />
         )}
       </Box>

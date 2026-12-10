@@ -27,3 +27,7 @@ export const buildBucketPermissions = (accessValue, bucket, existingPerms) => {
   }
   return updated;
 };
+
+/** Whether the bucket allows writing; a bucket that reports no permission list is not restricted. */
+export const hasBucketWriteAccess = permissions =>
+  !Array.isArray(permissions) || permissions.includes('write');

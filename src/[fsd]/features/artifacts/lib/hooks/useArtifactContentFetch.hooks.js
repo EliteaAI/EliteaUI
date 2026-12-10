@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { AvailableFormatsEnum } from '@/[fsd]/features/artifacts/lib/constants/filePreviewCanvas.constants';
-import { PathValidationHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
+import { FileLoadErrorHelpers, PathValidationHelpers } from '@/[fsd]/features/artifacts/lib/helpers';
 import { DEV, VITE_DEV_TOKEN, VITE_SERVER_URL } from '@/common/constants';
 import { clearBaseUrlPrefix } from '@/common/utils';
 import { isImageFile } from '@/utils/filePreview';
@@ -84,7 +84,10 @@ export const useArtifactContentFetch = ({
         credentials: 'include', // Include cookies for authentication
       });
 
-      if (!response.ok) throw new Error(`Failed to fetch file: ${response.status} ${response.statusText}`);
+      if (!response.ok) {
+        const serverError = await FileLoadErrorHelpers.readFileLoadServerError(response);
+        throw new Error(FileLoadErrorHelpers.getFileLoadErrorMessage(response.status, serverError));
+      }
 
       if (isImageFile(file)) {
         const blob = await response.blob();

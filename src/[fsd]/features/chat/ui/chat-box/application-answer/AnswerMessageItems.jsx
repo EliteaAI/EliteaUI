@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react';
 
+import * as ArtifactFilesHelpers from '@/[fsd]/features/chat/lib/helpers/artifactFiles.helpers';
 import { AskUserAnswerSummary } from '@/[fsd]/features/chat/ui';
+import { ArtifactFileTiles } from '@/[fsd]/features/chat/ui/artifact-files';
 import Canvas from '@/[fsd]/features/chat/ui/canvas';
 import { formatJsonBlock } from '@/[fsd]/shared/lib/utils';
 import Markdown from '@/[fsd]/shared/ui/markdown';
@@ -21,7 +23,17 @@ const AnswerMessageItems = memo(props => {
     messageItemOffsets,
     toolActions,
     realAnswer,
+    onOpenArtifactPreview,
   } = props;
+
+  // Completed artifact-file lookups render as clickable tiles; a still-running call has nothing to show yet
+  const artifactFilesActions = useMemo(
+    () =>
+      ArtifactFilesHelpers.findArtifactFilesActions(toolActions).filter(
+        ArtifactFilesHelpers.isCompleteAction,
+      ),
+    [toolActions],
+  );
 
   // Formatting is O(size of the item) and this component re-renders on every
   // streamed chunk and on every spoken-word highlight, so doing it inline in the
@@ -39,7 +51,6 @@ const AnswerMessageItems = memo(props => {
   return (
     <>
       {toolActions?.length > 0 && <AskUserAnswerSummary toolActions={toolActions} />}
-
       {!isNullOrUndefined(answer) && !message_items?.length && (
         <Markdown
           interaction_uuid={interaction_uuid}
@@ -96,6 +107,14 @@ const AnswerMessageItems = memo(props => {
               return null;
           }
         })}
+      {artifactFilesActions.map(action => (
+        <ArtifactFileTiles
+          key={action.id}
+          action={action}
+          isStreaming={isStreaming || isRegenerating}
+          onOpenArtifactPreview={onOpenArtifactPreview}
+        />
+      ))}
     </>
   );
 });

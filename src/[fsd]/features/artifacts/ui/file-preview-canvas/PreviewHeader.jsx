@@ -50,6 +50,7 @@ const PreviewHeader = memo(props => {
     contentToDisplay,
     isChatPage = false,
     canPreview = false,
+    hasWriteAccess = false,
   } = props;
 
   const trackEvent = useTrackEvent();
@@ -217,7 +218,7 @@ const PreviewHeader = memo(props => {
         </Box>
 
         <Box sx={styles.canvasControlsWrapper}>
-          {canPreview && !isImageFileType && (
+          {canPreview && !isImageFileType && hasWriteAccess && (
             <>
               <Button.BaseBtn
                 variant={BUTTON_VARIANTS.elitea}
