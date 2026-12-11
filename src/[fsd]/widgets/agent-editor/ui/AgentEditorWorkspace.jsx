@@ -187,6 +187,7 @@ const AgentEditorWorkspace = memo(props => {
             setActiveConversation={setActiveConversation}
             isFullScreen={isFullScreen}
             setIsFullScreen={setIsFullScreen}
+            isFullScreenDisabled={isCanvasOpen}
             isClearDisabled={isClearDisabled}
             onClear={handleClearChat}
             onShowHistory={applicationId ? goToRunHistory : undefined}

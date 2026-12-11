@@ -7,6 +7,7 @@ import { useRestoredConversation, useSelectedProjectId } from '@/[fsd]/shared/li
 import { isTestChatClearDisabled } from '@/[fsd]/widgets/entity-test-panel';
 import useChatInteractionUUID from '@/hooks/chat/useChatInteractionUUID';
 import useEditCanvas from '@/hooks/chat/useEditCanvas';
+import useEditingCanvasNavBlocker from '@/hooks/chat/useEditingCanvasNavBlocker';
 import useUploadAttachments from '@/hooks/chat/useUploadAttachments';
 
 // The Test panel has no participants sidebar to collapse while a canvas is open
@@ -101,15 +102,26 @@ export const useAgentTestChat = ({ applicationId, unsavedLLMSettings, setUnsaved
     canvasEditorRef,
   } = useEditCanvas({ setCollapsedParticipants: noop, setChatHistory });
 
+  // Unsaved canvas edits block navigation, as in the chat page
+  useEditingCanvasNavBlocker(!!selectedCodeBlockInfo);
+
+  // Same as the chat page: with a canvas already open, save it first and let the user open the next one
   const onEditCanvas = useCallback(
-    (message, data) => onShowCanvasEditor({ message, ...data }),
-    [onShowCanvasEditor],
+    (message, data) => {
+      if (selectedCodeBlockInfo) {
+        canvasEditorRef.current?.save?.();
+        return;
+      }
+      onShowCanvasEditor({ message, ...data });
+    },
+    [selectedCodeBlockInfo, canvasEditorRef, onShowCanvasEditor],
   );
 
-  // A canvas belongs to its conversation: close it when the conversation is switched or cleared
+  // A canvas belongs to its conversation: save and close it when the conversation is switched or cleared
   useEffect(() => {
+    canvasEditorRef.current?.save?.();
     setSelectedCodeBlockInfo();
-  }, [activeConversation?.id, setSelectedCodeBlockInfo]);
+  }, [activeConversation?.id, canvasEditorRef, setSelectedCodeBlockInfo]);
 
   const { uploadAttachments, isUploading: isUploadingAttachments, uploadProgress } = useUploadAttachments();
 
