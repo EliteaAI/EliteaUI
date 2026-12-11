@@ -53,6 +53,7 @@ const ScheduleDetailPage = ChunkHelpers.lazyWithRetry(() =>
 const CreateSchedulePage = ChunkHelpers.lazyWithRetry(() =>
   import('@/[fsd]/pages/schedules').then(module => ({ default: module.CreateSchedulePage })),
 );
+const MonitoringPage = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/monitoring'));
 const Resources = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/resources'));
 const Settings = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/settings'));
 const AIConfiguration = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/settings/AIProviders'));
@@ -680,6 +681,14 @@ const ProtectedRoutes = memo(() => {
               element={
                 <ProtectedRoute requiredPermissions={[PERMISSIONS.complexity.view]}>
                   <ComplexityDetailContainer />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="monitoring"
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.monitoring.read]}>
+                  <MonitoringPage />
                 </ProtectedRoute>
               }
             />

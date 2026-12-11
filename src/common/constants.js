@@ -637,6 +637,10 @@ export const PERMISSIONS = {
   complexity: {
     view: 'models.monitoring.complexity.view',
   },
+  // The project Monitoring page: admins and editors; managing it also needs the project admin role
+  monitoring: {
+    read: 'models.applications.evaluation.monitoring.read',
+  },
   projectContext: {
     view: 'models.project_context.view',
     edit: 'models.project_context.edit',

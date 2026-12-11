@@ -117,6 +117,7 @@ const RouteDefinitions = {
   SettingsProjectGeneral: '/settings/project-general',
   SettingsComplexity: '/settings/complexity',
   SettingsComplexityDetail: '/settings/complexity/:entityProjectId/:entityId',
+  Monitoring: '/settings/monitoring',
   CreateConfiguration: '/settings/create-ai-provider',
   CreateConfigurationWithType: '/settings/create-ai-provider/:credentialType',
   CreatePersonalToken: '/settings/create-personal-token',

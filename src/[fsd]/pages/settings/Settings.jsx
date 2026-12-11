@@ -14,6 +14,7 @@ import CoinIcon from '@/assets/coin-icon.svg?react';
 import ConfigurationIcon from '@/assets/configuration-icon.svg?react';
 import EnvironmentIcon from '@/assets/environment-icon.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
+import MonitoringIcon from '@/assets/monitoring.svg?react';
 import PersonalizationIcon from '@/assets/personalization-icon.svg?react';
 import PieChartIcon from '@/assets/pie-chart-icon.svg?react';
 import ReasonIcon from '@/assets/reason-icon.svg?react';
@@ -43,6 +44,7 @@ const VALID_TAB_IDS = [
   'analytics',
   'usage',
   'complexity',
+  'monitoring',
   'profile',
   'preferences',
   'ai-personality',
@@ -130,6 +132,13 @@ const SETTINGS_TABS_CONFIG = [
         label: 'Complexity',
         icon: <PieChartIcon />,
         permission: PERMISSIONS.complexity.view,
+      },
+      {
+        // The project's monitored agents and their latest evaluation (admins and editors)
+        id: 'monitoring',
+        label: 'Monitoring',
+        icon: <MonitoringIcon />,
+        permission: PERMISSIONS.monitoring.read,
       },
     ],
   },

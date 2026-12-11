@@ -7,6 +7,7 @@ import DrawerPageHeader from '@/[fsd]/features/settings/ui/drawer-page/DrawerPag
 import DefaultModulesSettings from '@/[fsd]/features/settings/ui/project-general/DefaultModulesSettings';
 import EvaluationSettings from '@/[fsd]/features/settings/ui/project-general/EvaluationSettings';
 import HistoryEvaluationConsent from '@/[fsd]/features/settings/ui/project-general/HistoryEvaluationConsent';
+import MonitoredAgentsSummary from '@/[fsd]/features/settings/ui/project-general/MonitoredAgentsSummary';
 import WebSearchSettings from '@/[fsd]/features/settings/ui/project-general/WebSearchSettings';
 import { ProjectBackupRestore } from '@/[fsd]/features/settings/ui/project-general/backup-restore';
 import { ProjectDataDelete } from '@/[fsd]/features/settings/ui/project-general/delete-project-data';
@@ -149,6 +150,7 @@ const ProjectGeneralContent = memo(() => {
                     <Box sx={styles.stackedStyles}>
                       <EvaluationSettings />
                       <HistoryEvaluationConsent />
+                      <MonitoredAgentsSummary />
                     </Box>
                   ),
                 },

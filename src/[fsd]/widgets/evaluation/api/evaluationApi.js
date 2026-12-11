@@ -270,9 +270,11 @@ export const evaluationApi = eliteaApi
 
       // ---- Dataset cases ----
       addEvalDatasetCase: build.mutation({
-        query: ({ projectId, datasetId, body }) => ({
+        // agentId scopes the write: the server refuses (404) a dataset the agent does not own
+        query: ({ projectId, datasetId, agentId, body }) => ({
           url: `/elitea_core/eval_dataset_cases/prompt_lib/${projectId}/${datasetId}`,
           method: 'POST',
+          params: agentId != null ? { agent_id: agentId } : undefined,
           body,
         }),
         invalidatesTags: (result, error) => (error ? [] : [TAG_EVAL_DATASET, TAG_EVAL_DATASET_CASE]),
@@ -520,6 +522,16 @@ export const evaluationApi = eliteaApi
         }),
         invalidatesTags: (result, error) => (error ? [] : [TAG_TYPE_APPLICATION_DETAILS]),
       }),
+      // Applies accepted instruction patches to the version itself, in one server-side write that
+      // is refused (409) when the instructions changed since the proposal was made
+      versionInstructionApply: build.mutation({
+        query: ({ projectId, applicationId, versionId, body }) => ({
+          url: `/elitea_core/version_instruction_apply/prompt_lib/${projectId}/${applicationId}/${versionId}`,
+          method: 'POST',
+          body,
+        }),
+        invalidatesTags: (result, error) => (error ? [] : [TAG_TYPE_APPLICATION_DETAILS]),
+      }),
     }),
   });
 
@@ -572,4 +584,5 @@ export const {
   useWriteEvalHumanScoreMutation,
   useEnhanceFromEvalMutation,
   useVersionInstructionForkMutation,
+  useVersionInstructionApplyMutation,
 } = evaluationApi;

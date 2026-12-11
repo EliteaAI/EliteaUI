@@ -101,6 +101,12 @@ export const ENHANCE_STEP_KEYS = {
   datasetCases: 'dataset_cases',
 };
 
+// Where accepted instruction edits are saved; a new version is the default (non-destructive)
+export const APPLY_TARGET = {
+  fork: 'fork',
+  inPlace: 'in_place',
+};
+
 // Importance levels for dimension weighting
 export const IMPORTANCE = {
   low: 'low',

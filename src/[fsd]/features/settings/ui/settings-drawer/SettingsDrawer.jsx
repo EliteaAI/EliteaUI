@@ -14,6 +14,7 @@ import CompassIcon from '@/assets/compass.svg?react';
 import ConfigurationIcon from '@/assets/configuration-icon.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
 import ModelIcon from '@/assets/model-icon.svg?react';
+import MonitoringIcon from '@/assets/monitoring.svg?react';
 import EnvironmentIcon from '@/assets/new-environment-icon.svg?react';
 import PersonalizationIcon from '@/assets/personalization-icon.svg?react';
 import PromptIcon from '@/assets/prompt.svg?react';
@@ -39,6 +40,7 @@ const ICON_COMPONENTS = {
   users: UsersIcon,
   analytics: AnalyticsIcon,
   usage: CoinIcon,
+  monitoring: MonitoringIcon,
   preferences: PersonalizationIcon,
   'ai-personality': ReasonIcon,
   memory: BrainIcon,
@@ -111,6 +113,7 @@ const SettingsDrawer = memo(props => {
               <Box
                 key={tab.id}
                 onClick={() => handleItemClick(tab.id)}
+                data-testid={`settings-tab-${tab.id}`}
                 aria-current={isActive ? 'page' : undefined}
                 sx={styles.menuItem(isActive)}
               >
