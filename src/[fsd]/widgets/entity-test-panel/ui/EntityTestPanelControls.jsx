@@ -10,7 +10,7 @@ import TestPanelCloseButton from './TestPanelCloseButton';
 const NO_CONTEXT_STRATEGY = {};
 
 /**
- * Test panel toolbar. Full Screen, Clear and Close always render; optional parts:
+ * Test panel toolbar. Full Screen, Clear and Close always render (`isFullScreenDisabled` greys out Full Screen); optional parts:
  * - context budget pill — needs both `activeConversation` (with `id`) and `setActiveConversation`
  * - Run History button — needs `onShowHistory`
  */
@@ -20,6 +20,7 @@ const EntityTestPanelControls = memo(props => {
     setActiveConversation,
     isFullScreen,
     setIsFullScreen,
+    isFullScreenDisabled = false,
     isClearDisabled,
     onClear,
     onShowHistory,
@@ -41,6 +42,7 @@ const EntityTestPanelControls = memo(props => {
       <FullScreenToggle
         isFullScreenChat={isFullScreen}
         setIsFullScreenChat={setIsFullScreen}
+        disabled={isFullScreenDisabled}
       />
       <ChatButton.ClearChatButton
         disabled={isClearDisabled}

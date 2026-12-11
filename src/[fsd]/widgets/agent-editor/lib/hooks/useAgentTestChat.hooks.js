@@ -1,11 +1,17 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { useFormikContext } from 'formik';
 
 import { useApplicationChat } from '@/[fsd]/features/agent/lib/hooks';
 import { useRestoredConversation, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { isTestChatClearDisabled } from '@/[fsd]/widgets/entity-test-panel';
+import useChatInteractionUUID from '@/hooks/chat/useChatInteractionUUID';
+import useEditCanvas from '@/hooks/chat/useEditCanvas';
+import useEditingCanvasNavBlocker from '@/hooks/chat/useEditingCanvasNavBlocker';
 import useUploadAttachments from '@/hooks/chat/useUploadAttachments';
+
+// The Test panel has no participants sidebar to collapse while a canvas is open
+const noop = () => {};
 
 /**
  * Chat state of the agent Test panel: the conversation, ChatBox settings and the model settings bridge
@@ -87,6 +93,36 @@ export const useAgentTestChat = ({ applicationId, unsavedLLMSettings, setUnsaved
     },
   });
 
+  const interaction_uuid = useChatInteractionUUID(activeConversation?.id);
+  const {
+    selectedCodeBlockInfo,
+    setSelectedCodeBlockInfo,
+    onCloseCanvasEditor,
+    onShowCanvasEditor,
+    canvasEditorRef,
+  } = useEditCanvas({ setCollapsedParticipants: noop, setChatHistory });
+
+  // Unsaved canvas edits block navigation, as in the chat page
+  useEditingCanvasNavBlocker(!!selectedCodeBlockInfo);
+
+  // Same as the chat page: with a canvas already open, save it first and let the user open the next one
+  const onEditCanvas = useCallback(
+    (message, data) => {
+      if (selectedCodeBlockInfo) {
+        canvasEditorRef.current?.save?.();
+        return;
+      }
+      onShowCanvasEditor({ message, ...data });
+    },
+    [selectedCodeBlockInfo, canvasEditorRef, onShowCanvasEditor],
+  );
+
+  // A canvas belongs to its conversation: save and close it when the conversation is switched or cleared
+  useEffect(() => {
+    canvasEditorRef.current?.save?.();
+    setSelectedCodeBlockInfo();
+  }, [activeConversation?.id, canvasEditorRef, setSelectedCodeBlockInfo]);
+
   const { uploadAttachments, isUploading: isUploadingAttachments, uploadProgress } = useUploadAttachments();
 
   const llmSettings = useMemo(
@@ -134,6 +170,9 @@ export const useAgentTestChat = ({ applicationId, unsavedLLMSettings, setUnsaved
       uploadProgress,
       unsavedLLMSettings,
       setUnsavedLLMSettings,
+      onEditCanvas,
+      selectedCodeBlockInfo,
+      interaction_uuid,
     }),
     [
       version_details?.conversation_starters,
@@ -164,6 +203,9 @@ export const useAgentTestChat = ({ applicationId, unsavedLLMSettings, setUnsaved
       uploadProgress,
       unsavedLLMSettings,
       setUnsavedLLMSettings,
+      onEditCanvas,
+      selectedCodeBlockInfo,
+      interaction_uuid,
     ],
   );
 
@@ -171,6 +213,7 @@ export const useAgentTestChat = ({ applicationId, unsavedLLMSettings, setUnsaved
 
   return {
     settings,
+    canvas: { selectedCodeBlockInfo, onCloseCanvasEditor, canvasEditorRef, interaction_uuid },
     activeConversation,
     activeParticipant,
     setActiveConversation,

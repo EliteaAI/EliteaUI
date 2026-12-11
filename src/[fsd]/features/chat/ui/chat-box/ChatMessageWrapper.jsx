@@ -45,6 +45,7 @@ const ChatMessageWrapper = memo(props => {
     spokenRange,
     onEntityCreated,
     onDeleteEntity,
+    editable = true,
   } = props;
 
   const isLastMessage = chat_history.length - 1 === index;
@@ -170,7 +171,7 @@ const ChatMessageWrapper = memo(props => {
           ? onDelete
           : undefined
       }
-      onEdit={onCanvasEdit}
+      onEdit={editable ? onCanvasEdit : undefined}
       selectedCodeBlockInfo={
         selectedCodeBlockInfo?.selectedMessage?.id === message.id ? selectedCodeBlockInfo : undefined
       }

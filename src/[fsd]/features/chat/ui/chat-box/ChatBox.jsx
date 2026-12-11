@@ -235,6 +235,9 @@ const ChatBox = memo(
       onEntityCreated: onEntityCreatedProp,
       onEntityDeleted: onEntityDeletedProp,
       isReadOnly = false,
+
+      // Allow editing code blocks, tables and diagrams in AI answers; the host must also provide onEditCanvas
+      allowEditingChatMessages = !isAgentsPage,
     } = props;
 
     const styles = chatBoxStyles();
@@ -3164,6 +3167,7 @@ const ChatBox = memo(
               onRemovePendingInjection={onRemovePendingInjection}
               showParticipantsWelcome={showParticipantsWelcome}
               activeParticipant={activeParticipant}
+              editable={allowEditingChatMessages}
             />
           </SelectedChatModelContext.Provider>
           {displayConversationStarters && (

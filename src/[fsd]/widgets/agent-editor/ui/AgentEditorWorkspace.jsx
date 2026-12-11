@@ -60,11 +60,14 @@ const AgentEditorWorkspace = memo(props => {
     entityId: applicationId,
     historyRoute: RouteDefinitions.ApplicationsRunHistory,
   });
-  const { settings, activeConversation, setActiveConversation, isClearDisabled } = useAgentTestChat({
+  const { settings, canvas, activeConversation, setActiveConversation, isClearDisabled } = useAgentTestChat({
     applicationId,
     unsavedLLMSettings,
     setUnsavedLLMSettings,
   });
+
+  // While a canvas is open the configuration is hidden and the Test panel widens, like full screen
+  const isCanvasOpen = !!canvas.selectedCodeBlockInfo;
 
   const handleClearChat = useCallback(() => {
     chatBoxRef.current?.onClear();
@@ -174,7 +177,7 @@ const AgentEditorWorkspace = memo(props => {
       <EntityTestPanelUI.EntityEditorWorkspace
         renderConfig={renderConfig}
         isTestPanelOpen={isTestPanelOpen}
-        isFullScreen={isFullScreen}
+        isFullScreen={isFullScreen || isCanvasOpen}
         testIdPrefix={TEST_ID_PREFIX}
         toolbarActions={toolbarActions}
         testButton={testButton}
@@ -184,6 +187,7 @@ const AgentEditorWorkspace = memo(props => {
             setActiveConversation={setActiveConversation}
             isFullScreen={isFullScreen}
             setIsFullScreen={setIsFullScreen}
+            isFullScreenDisabled={isCanvasOpen}
             isClearDisabled={isClearDisabled}
             onClear={handleClearChat}
             onShowHistory={applicationId ? goToRunHistory : undefined}
@@ -195,6 +199,7 @@ const AgentEditorWorkspace = memo(props => {
           <AgentTestChat
             ref={chatBoxRef}
             settings={settings}
+            canvas={canvas}
           />
         }
       />

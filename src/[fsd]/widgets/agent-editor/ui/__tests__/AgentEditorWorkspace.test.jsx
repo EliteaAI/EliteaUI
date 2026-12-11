@@ -52,14 +52,17 @@ vi.mock('@/[fsd]/shared/ui', async () => ({
 }));
 vi.mock('@/[fsd]/widgets/entity-test-panel', () => ({
   EntityTestPanelUI: {
-    EntityEditorWorkspace: ({ renderConfig, toolbarActions, testButton }) => (
-      <>
+    EntityEditorWorkspace: ({ renderConfig, toolbarActions, testButton, isFullScreen }) => (
+      <div
+        data-testid="editor-workspace"
+        data-full-screen={String(isFullScreen)}
+      >
         <div data-testid="toolbar">
           {toolbarActions}
           {testButton}
         </div>
         {renderConfig({ isConfigStacked: false, toolbar: <span data-testid="inline-toolbar" /> })}
-      </>
+      </div>
     ),
     TestEntityButton: ({ label, onClick, testId }) => (
       <button
@@ -99,8 +102,9 @@ vi.mock('@/pages/Applications/Components/Applications/ApplicationInformation', (
   default: section('information'),
 }));
 vi.mock('@/routes', () => ({ default: { ApplicationsRunHistory: '/agents/:tab/:agentId/history' } }));
+const canvas = { selectedCodeBlockInfo: undefined };
 vi.mock('../../lib/hooks', () => ({
-  useAgentTestChat: () => ({ settings: { onSend }, isClearDisabled: true }),
+  useAgentTestChat: () => ({ settings: { onSend }, canvas, isClearDisabled: true }),
 }));
 vi.mock('../AgentTestChat', () => ({ default: () => null }));
 
@@ -108,18 +112,19 @@ const { default: AgentEditorWorkspace } = await import('../AgentEditorWorkspace'
 
 const theme = createTheme({ palette: darkPalette });
 
-const renderWorkspace = () =>
-  render(
-    <ThemeProvider theme={theme}>
-      <AgentEditorWorkspace
-        applicationId={7}
-        viewMode="owner"
-        isTestPanelOpen={false}
-        onOpenTestPanel={openTestPanel}
-        onCloseTestPanel={vi.fn()}
-      />
-    </ThemeProvider>,
-  );
+const workspaceElement = (isTestPanelOpen = false) => (
+  <ThemeProvider theme={theme}>
+    <AgentEditorWorkspace
+      applicationId={7}
+      viewMode="owner"
+      isTestPanelOpen={isTestPanelOpen}
+      onOpenTestPanel={openTestPanel}
+      onCloseTestPanel={vi.fn()}
+    />
+  </ThemeProvider>
+);
+
+const renderWorkspace = () => render(workspaceElement());
 
 const childTestIds = columnTestId =>
   [...screen.getByTestId(columnTestId).querySelectorAll('[data-default-expanded]')].map(
@@ -127,8 +132,25 @@ const childTestIds = columnTestId =>
   );
 
 describe('AgentEditorWorkspace', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    canvas.selectedCodeBlockInfo = undefined;
+  });
   afterEach(() => cleanup());
+
+  it('widens the Test panel and hides the configuration while a canvas is open', () => {
+    const isFullScreen = () => screen.getByTestId('editor-workspace').dataset.fullScreen;
+    const { rerender } = render(workspaceElement(true));
+    expect(isFullScreen()).toBe('false');
+
+    canvas.selectedCodeBlockInfo = { blockId: 'b1' };
+    rerender(workspaceElement(true));
+    expect(isFullScreen()).toBe('true');
+
+    canvas.selectedCodeBlockInfo = undefined;
+    rerender(workspaceElement(true));
+    expect(isFullScreen()).toBe('false');
+  });
 
   it('lays out the left panel sections in order', () => {
     renderWorkspace();

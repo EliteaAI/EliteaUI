@@ -75,6 +75,7 @@ const IndexChatContainer = memo(props => {
             questionItemRef={questionItemRef}
             onRegenerateAnswer={() => null}
             onCopyToClipboard={onCopyToClipboard}
+            editable={false}
             {...(isHistoryMode
               ? {
                   chat_history: historyMessages,
