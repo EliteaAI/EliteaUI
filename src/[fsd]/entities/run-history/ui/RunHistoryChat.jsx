@@ -192,6 +192,7 @@ const RunHistoryChat = memo(props => {
             onRegenerateAnswer={() => null}
             onCopyToClipboard={onCopyToClipboard}
             onHitlResume={canResume ? handleHitlResume : undefined}
+            editable={false}
           />
         </ChatBodyContainer>
       )}

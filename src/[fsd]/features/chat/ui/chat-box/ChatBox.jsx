@@ -3164,6 +3164,7 @@ const ChatBox = memo(
               onRemovePendingInjection={onRemovePendingInjection}
               showParticipantsWelcome={showParticipantsWelcome}
               activeParticipant={activeParticipant}
+              editable={!isAgentsPage}
             />
           </SelectedChatModelContext.Provider>
           {displayConversationStarters && (

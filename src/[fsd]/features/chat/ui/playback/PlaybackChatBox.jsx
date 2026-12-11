@@ -215,6 +215,7 @@ const PlaybackChatBox = memo(
               chat_history={messageList}
               activeConversation={conversation}
               externalEndRef={messagesEndRef}
+              editable={false}
             />
             <PlaybackToolBar
               onForward={onForward}

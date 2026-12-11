@@ -55,6 +55,7 @@ const ChatMessageList = memo(props => {
     onRemovePendingInjection,
     showParticipantsWelcome = false,
     activeParticipant,
+    editable,
   } = props;
   const dispatch = useDispatch();
   const listRef = useRef();
@@ -300,6 +301,7 @@ const ChatMessageList = memo(props => {
             spokenRange={spokenRange}
             onEntityCreated={onEntityCreated}
             onDeleteEntity={onDeleteEntity}
+            editable={editable}
           />
         ))}
         <PendingInjectionList

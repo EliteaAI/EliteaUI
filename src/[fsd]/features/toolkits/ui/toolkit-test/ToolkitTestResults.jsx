@@ -41,6 +41,7 @@ const ToolkitTestResults = memo(props => {
           askingQuestionId=""
           questionItemRef={questionItemRef}
           onCopyToClipboard={onCopyToClipboard}
+          editable={false}
         />
       </Box>
     </UntrustedMarkdownBoundary>

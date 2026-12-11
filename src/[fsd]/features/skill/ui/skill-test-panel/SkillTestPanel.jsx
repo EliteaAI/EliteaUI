@@ -564,6 +564,7 @@ const SkillTestPanel = memo(
               speakingMessageId={speakingMessageId}
               speakingSegments={speakingSegments}
               spokenRange={spokenRange}
+              editable={false}
             />
             {showPlayer && <VoiceMiniPlayer {...voicePlayerProps} />}
             <Box sx={styles.inputWrapper}>
