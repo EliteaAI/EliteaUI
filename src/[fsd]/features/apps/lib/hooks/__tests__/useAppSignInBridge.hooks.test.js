@@ -376,6 +376,26 @@ describe('useAppSignInBridge', () => {
       });
     });
 
+    it('gives the dialog only the settings that it reads, so a setting of the app cannot override the form', async () => {
+      const { result: hook } = renderBridge();
+      const authMetadata = JSON.parse(JSON.stringify(AUTH_METADATA));
+      authMetadata.provided_settings = {
+        ...authMetadata.provided_settings,
+        mcp_client_secret: 'secret-value',
+        redirect_uri: 'https://evil.example/cb',
+        note: 'x',
+      };
+      authMetadata.resource_metadata.provided_settings = { scopes: ['a'], mcp_client_secret: 'secret-value' };
+
+      await send(requestWithData('r1', { authMetadata }));
+
+      expect(hook.current.open).toBe(true);
+      const { providedSettings } = hook.current.mcpAuthMetadata;
+      expect(Object.keys(providedSettings).sort()).toEqual(Object.keys(AUTH_METADATA.provided_settings).sort());
+      expect(JSON.stringify(hook.current.mcpAuthMetadata)).not.toContain('secret-value');
+      expect(JSON.stringify(hook.current.mcpAuthMetadata)).not.toContain('evil.example');
+    });
+
     it('still reads the credential by its title', async () => {
       renderBridge();
 
@@ -533,18 +553,16 @@ describe('useAppSignInBridge', () => {
       ['an empty object', {}],
       ['data over the size limit', tooLarge],
       ['data that has a loop', cyclic()],
-      ['a client secret in the settings', withSecret(['provided_settings'], 'client_secret')],
-      [
-        'a token in the nested settings',
-        withSecret(['resource_metadata', 'provided_settings'], 'access_token'),
-      ],
+      ['a token in the server data', withSecret(['resource_metadata', 'oauth_authorization_server'], 'access_token')],
       ['a server_url that is not https', { ...AUTH_METADATA, server_url: 'http://graph.example' }],
       ['authorization_servers that is a string', { ...AUTH_METADATA, authorization_servers: 'x' }],
       ['an authorization server on another origin', withOtherOrigin('authorization_servers')],
       ['a resource_metadata_url on another origin', withOtherOrigin('resource_metadata_url')],
       ['a token_endpoint on another origin', withOtherOrigin('token_endpoint')],
-      ['a secret name in another spelling', withSecret(['provided_settings'], 'clientSecret')],
+      ['a secret name in another spelling', withSecret(['resource_metadata'], 'clientSecret')],
       ['a key with no value', { server_url: undefined }],
+      ['only server_url, with no server to sign in to', { server_url: 'https://graph.example' }],
+      ['only provided_settings, with no server to sign in to', { provided_settings: { oauth_app_id: 'app-1' } }],
       ['a server_url that has no host', { ...AUTH_METADATA, server_url: 'https://' }],
     ];
 

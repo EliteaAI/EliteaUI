@@ -32,13 +32,24 @@ const SECRET_KEY_ENDINGS = ['token', 'tokens', 'apikey', 'privatekey', 'credenti
 // A flag the dialog reads, not a secret. It is a flag only while its value is a boolean
 const ALLOWED_FLAG_KEYS = new Set(['hasmcpclientsecret']);
 
+// userinfo_endpoint is not pinned: the dialog never reads it, and Microsoft v2.0 serves it from
+// graph.microsoft.com, so a pin would refuse real data
 const OAUTH_SERVER_URL_KEYS = [
   'authorization_endpoint',
   'token_endpoint',
   'registration_endpoint',
   'revocation_endpoint',
   'issuer',
-  'userinfo_endpoint',
+];
+
+// The settings the dialog reads. A dialog setting can override the form values, so nothing else passes
+const ALLOWED_SETTINGS_KEYS = [
+  'mcp_client_id',
+  'scopes',
+  'oauth_app_id',
+  'credential_type',
+  'has_mcp_client_secret',
+  'has_pat',
 ];
 
 // The prototype check refuses class instances and other non-plain objects that a message can carry
@@ -102,8 +113,28 @@ const hasValidTypes = metadata =>
   (metadata.resource_metadata === undefined || isPlainObject(metadata.resource_metadata)) &&
   (metadata.provided_settings === undefined || isPlainObject(metadata.provided_settings));
 
+const pickSettings = settings =>
+  Object.fromEntries(
+    ALLOWED_SETTINGS_KEYS.filter(key => settings[key] !== undefined).map(key => [key, settings[key]]),
+  );
+
+// The dialog signs in only with an authorization server, an authorization endpoint and a token endpoint
+const hasSignInServer = metadata => {
+  const resource = metadata.resource_metadata;
+  const servers = resource?.authorization_servers?.length
+    ? resource.authorization_servers
+    : metadata.authorization_servers;
+  const oauthServer = resource?.oauth_authorization_server;
+  return Boolean(
+    servers?.length &&
+    isPlainObject(oauthServer) &&
+    oauthServer.authorization_endpoint &&
+    oauthServer.token_endpoint,
+  );
+};
+
 // The first level is the object itself
-const hasSecretKey = (value, level) => {
+const hasSecretKey =(value, level) => {
   if (value === null || typeof value !== 'object') return false;
   if (level > MAX_AUTH_METADATA_DEPTH) return true;
   const items = Array.isArray(value) ? value : Object.values(value);
@@ -142,7 +173,17 @@ export const readSignInAuthMetadata = (value, discoveryEndpoint) => {
     if (Object.hasOwn(value, key) && value[key] !== undefined) kept[key] = value[key];
   });
   if (!Object.keys(kept).length) return null;
-  if (!hasValidTypes(kept) || !hasValidAddresses(kept, origin) || hasSecretKey(kept, 1)) return null;
+  if (!hasValidTypes(kept)) return null;
+  // Only the settings of the dialog stay, at both places, so the secret-name check is not the only guard
+  if (kept.provided_settings) kept.provided_settings = pickSettings(kept.provided_settings);
+  const nested = kept.resource_metadata?.provided_settings;
+  if (nested !== undefined) {
+    if (!isPlainObject(nested)) return null;
+    kept.resource_metadata.provided_settings = pickSettings(nested);
+  }
+  if (!hasValidAddresses(kept, origin) || hasSecretKey(kept, 1)) return null;
+  // Data without a server to sign in to would open a dialog that cannot sign in. The caller then runs the check
+  if (!hasSignInServer(kept)) return null;
 
   // The copy drops what JSON cannot hold and shares nothing with the message
   return JSON.parse(JSON.stringify(kept));
