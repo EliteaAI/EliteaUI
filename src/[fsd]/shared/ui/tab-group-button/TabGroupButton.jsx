@@ -43,7 +43,7 @@ const TabGroupButton = memo(
     const {
       arrayBtn = exampleArrayBtn,
       onChange,
-      size = 'small',
+      size = TAB_GROUP_SIZES.small,
       value: controlledValue,
       defaultValue,
       customSx,
@@ -66,7 +66,8 @@ const TabGroupButton = memo(
 
     const styles = tabGroupButtonStyle();
     // MUI has no xsmall size: the group renders as small and each button adds the compact padding
-    const muiSize = size === TAB_GROUP_SIZES.xsmall ? TAB_GROUP_SIZES.small : size;
+    const isCompact = size === TAB_GROUP_SIZES.xsmall;
+    const muiSize = isCompact ? TAB_GROUP_SIZES.small : size;
 
     const handleChangeValue = useCallback(
       (event, newValue) => {
@@ -101,7 +102,7 @@ const TabGroupButton = memo(
             customSx={customSx}
             theme={theme}
             disableTooltip={disableTooltip}
-            compact={size === TAB_GROUP_SIZES.xsmall}
+            compact={isCompact}
           />
         ))}
       </ToggleButtonGroup>
