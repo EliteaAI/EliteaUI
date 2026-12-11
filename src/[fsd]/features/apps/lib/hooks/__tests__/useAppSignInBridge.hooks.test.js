@@ -391,7 +391,9 @@ describe('useAppSignInBridge', () => {
 
       expect(hook.current.open).toBe(true);
       const { providedSettings } = hook.current.mcpAuthMetadata;
-      expect(Object.keys(providedSettings).sort()).toEqual(Object.keys(AUTH_METADATA.provided_settings).sort());
+      expect(Object.keys(providedSettings).sort()).toEqual(
+        Object.keys(AUTH_METADATA.provided_settings).sort(),
+      );
       expect(JSON.stringify(hook.current.mcpAuthMetadata)).not.toContain('secret-value');
       expect(JSON.stringify(hook.current.mcpAuthMetadata)).not.toContain('evil.example');
     });
@@ -553,7 +555,10 @@ describe('useAppSignInBridge', () => {
       ['an empty object', {}],
       ['data over the size limit', tooLarge],
       ['data that has a loop', cyclic()],
-      ['a token in the server data', withSecret(['resource_metadata', 'oauth_authorization_server'], 'access_token')],
+      [
+        'a token in the server data',
+        withSecret(['resource_metadata', 'oauth_authorization_server'], 'access_token'),
+      ],
       ['a server_url that is not https', { ...AUTH_METADATA, server_url: 'http://graph.example' }],
       ['authorization_servers that is a string', { ...AUTH_METADATA, authorization_servers: 'x' }],
       ['an authorization server on another origin', withOtherOrigin('authorization_servers')],
@@ -562,7 +567,10 @@ describe('useAppSignInBridge', () => {
       ['a secret name in another spelling', withSecret(['resource_metadata'], 'clientSecret')],
       ['a key with no value', { server_url: undefined }],
       ['only server_url, with no server to sign in to', { server_url: 'https://graph.example' }],
-      ['only provided_settings, with no server to sign in to', { provided_settings: { oauth_app_id: 'app-1' } }],
+      [
+        'only provided_settings, with no server to sign in to',
+        { provided_settings: { oauth_app_id: 'app-1' } },
+      ],
       ['a server_url that has no host', { ...AUTH_METADATA, server_url: 'https://' }],
     ];
 

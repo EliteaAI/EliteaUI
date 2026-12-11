@@ -309,7 +309,9 @@ describe('readSignInAuthMetadata', () => {
     });
 
     it('accepts an endpoint that is null and that the dialog does not need', () => {
-      expect(read(withEndpoint('revocation_endpoint', null))).toEqual(withEndpoint('revocation_endpoint', null));
+      expect(read(withEndpoint('revocation_endpoint', null))).toEqual(
+        withEndpoint('revocation_endpoint', null),
+      );
     });
 
     it.each([
@@ -388,26 +390,35 @@ describe('readSignInAuthMetadata', () => {
     it.each([
       ['only server_url', { server_url: 'https://graph.example' }],
       ['only provided_settings', { provided_settings: { oauth_app_id: 'app-1' } }],
-      ['no authorization server', (() => {
-        const input = buildMetadata();
-        delete input.authorization_servers;
-        delete input.resource_metadata.authorization_servers;
-        return input;
-      })()],
-      ['an empty list of authorization servers', (() => {
-        const input = buildMetadata();
-        input.authorization_servers = [];
-        input.resource_metadata.authorization_servers = [];
-        return input;
-      })()],
+      [
+        'no authorization server',
+        (() => {
+          const input = buildMetadata();
+          delete input.authorization_servers;
+          delete input.resource_metadata.authorization_servers;
+          return input;
+        })(),
+      ],
+      [
+        'an empty list of authorization servers',
+        (() => {
+          const input = buildMetadata();
+          input.authorization_servers = [];
+          input.resource_metadata.authorization_servers = [];
+          return input;
+        })(),
+      ],
       ['no authorization_endpoint', withEndpoint('authorization_endpoint', undefined)],
       ['a null token_endpoint', withEndpoint('token_endpoint', null)],
       ['no server data', withKey('resource_metadata', { resource: 'https://graph.example' })],
-      ['no resource_metadata', (() => {
-        const input = buildMetadata();
-        delete input.resource_metadata;
-        return input;
-      })()],
+      [
+        'no resource_metadata',
+        (() => {
+          const input = buildMetadata();
+          delete input.resource_metadata;
+          return input;
+        })(),
+      ],
     ])('returns null for %s', (_name, input) => {
       expect(read(input)).toBeNull();
     });
