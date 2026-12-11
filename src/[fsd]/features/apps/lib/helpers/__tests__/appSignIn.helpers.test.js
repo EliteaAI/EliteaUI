@@ -75,7 +75,8 @@ describe('readSignInAuthMetadata', () => {
   });
 
   it('does not copy a key named __proto__', () => {
-    const polluted = JSON.parse(JSON.stringify(buildMetadata()).replace('{', '{"__proto__":{"polluted":true},'));
+    // JSON.parse makes an own key named __proto__, and the spread keeps it
+    const polluted = { ...buildMetadata(), ...JSON.parse('{"__proto__":{"polluted":true}}') };
 
     const result = read(polluted);
 
