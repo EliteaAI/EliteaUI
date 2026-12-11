@@ -350,6 +350,10 @@ export const convertToAIAnswer = (message_group, message_groups, participants, t
           agent_type: step.tool_meta?.metadata?.agent_type,
           via_code_mode:
             step.metadata?.via_code_mode === true || step.tool_meta?.metadata?.via_code_mode === true,
+          personal_credential:
+            step.metadata?.personal_credential === true ||
+            step.tool_meta?.metadata?.personal_credential === true,
+          discovered_ref: step.metadata?.discovered_ref || step.tool_meta?.metadata?.discovered_ref,
           ...hierarchy,
         },
         created_at: step.timestamp_start || convertTime(created_at),

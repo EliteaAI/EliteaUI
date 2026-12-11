@@ -5,6 +5,11 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Box, Collapse, Tooltip, Typography, useTheme } from '@mui/material';
 
 import { useSelectedChatModelContext } from '@/[fsd]/features/chat/lib/context/SelectedChatModelContext';
+import {
+  PERSONAL_CREDENTIAL_LABEL,
+  getDiscoveryToolTitle,
+  usesPersonalCredential,
+} from '@/[fsd]/features/chat/lib/helpers/discoveryTools.helpers';
 import { isUnappliedSkillLoad } from '@/[fsd]/features/chat/lib/helpers/mentionSkillTrace.helpers';
 import { resolveModelChipLabel } from '@/[fsd]/features/chat/lib/helpers/modelChip.helpers';
 import { DurationLabel } from '@/[fsd]/features/chat/ui/duration-label';
@@ -232,6 +237,9 @@ const ActionView = memo(props => {
         return `Skill${separator}${loadedSkillName}`;
       }
 
+      const discoveryToolTitle = getDiscoveryToolTitle(action, separator);
+      if (discoveryToolTitle) return discoveryToolTitle;
+
       let title = resolvedToolkitName || '';
 
       // Determine if tool name should be appended
@@ -250,15 +258,7 @@ const ActionView = memo(props => {
 
       return title;
     },
-    [
-      loadedSkillName,
-      resolvedToolkitName,
-      toolName,
-      action.parent_agent_name,
-      action.type,
-      originalToolName,
-      onlyShowToolkit,
-    ],
+    [loadedSkillName, resolvedToolkitName, toolName, action, originalToolName, onlyShowToolkit],
   );
 
   // Badge title uses ": " separator and respects onlyShowToolkit mode
@@ -457,6 +457,15 @@ const ActionView = memo(props => {
                   includesApprovalWait={durationMs != null && DurationHelpers.includesApprovalWait(action)}
                   testId="chat-answer-chip-duration"
                 />
+                {usesPersonalCredential(action) && (
+                  <Typography
+                    variant="bodySmall2"
+                    sx={styles.personalCredentialLabel}
+                    data-testid="chat-answer-chip-personal-credential"
+                  >
+                    {PERSONAL_CREDENTIAL_LABEL}
+                  </Typography>
+                )}
                 {isViaCodeMode && (
                   <Box
                     component={CodeIcon}
@@ -679,6 +688,11 @@ const actionViewStyles = () => ({
     borderStyle: 'dashed',
     opacity: 0.85,
   },
+  personalCredentialLabel: ({ palette }) => ({
+    flexShrink: 0,
+    color: palette.text.secondary,
+    fontStyle: 'italic',
+  }),
   codeModeIcon: ({ palette }) => ({
     width: '0.75rem',
     height: '0.75rem',
