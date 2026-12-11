@@ -128,6 +128,47 @@ describe('consent to use a personal credential', () => {
     expect(shown).toHaveTextContent('Your credential: my billing key, my proxy');
   });
 
+  it('leaves out the credential line of a toolkit whose credentials are all unusable', () => {
+    const [billing, github] = consent.credential_consent.toolkits;
+    renderCard({
+      ...consent,
+      credential_consent: {
+        ...consent.credential_consent,
+        toolkits: [{ ...billing, credentials: [42, ''] }, github],
+      },
+    });
+    const [shown] = screen.getAllByTestId('credential-consent-toolkit');
+    expect(shown).toHaveTextContent('Billing API (openapi)');
+    expect(shown).not.toHaveTextContent('Your credential:');
+  });
+
+  it('shows every toolkit and address when refs and address labels repeat', () => {
+    const [billing] = consent.credential_consent.toolkits;
+    const twoUrls = {
+      ...billing,
+      ref: undefined,
+      destinations: [
+        { key: 'url', value: 'https://a.example.com' },
+        { key: 'url', value: 'https://b.example.com' },
+      ],
+    };
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderCard({
+      ...consent,
+      credential_consent: {
+        ...consent.credential_consent,
+        toolkits: [twoUrls, { ...twoUrls, name: 'Second API' }],
+      },
+    });
+    const shown = screen.getAllByTestId('credential-consent-toolkit');
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toHaveTextContent('Second API');
+    expect(shown[0]).toHaveTextContent('url: https://a.example.com');
+    expect(shown[0]).toHaveTextContent('url: https://b.example.com');
+    expect(errors.mock.calls.filter(([text]) => String(text).includes('same key'))).toEqual([]);
+    errors.mockRestore();
+  });
+
   it('shows neither the fingerprint nor the sensitive-action card', () => {
     renderCard(consent);
     expect(screen.getByTestId('credential-consent-panel')).not.toHaveTextContent('a1a1');

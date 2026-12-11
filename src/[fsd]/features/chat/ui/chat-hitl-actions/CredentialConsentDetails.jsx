@@ -10,9 +10,9 @@ const CredentialConsentDetails = memo(props => {
       data-testid="credential-consent-details"
       sx={styles.wrapper}
     >
-      {consent.toolkits.map(toolkit => (
+      {consent.toolkits.map((toolkit, toolkitIndex) => (
         <Box
-          key={toolkit.ref}
+          key={toolkit.ref || toolkitIndex}
           data-testid="credential-consent-toolkit"
           sx={styles.toolkit}
         >
@@ -28,15 +28,18 @@ const CredentialConsentDetails = memo(props => {
           >
             {toolkit.own ? 'Set up by: you' : `Set up by: ${toolkit.author}`}
           </Typography>
-          <Typography
-            variant="labelSmall"
-            sx={styles.row}
-          >
-            {`Your credential: ${toolkit.credentials.join(', ')}`}
-          </Typography>
-          {toolkit.destinations.map(destination => (
+          {toolkit.credentials.length > 0 && (
             <Typography
-              key={destination.key}
+              variant="labelSmall"
+              data-testid="credential-consent-credentials"
+              sx={styles.row}
+            >
+              {`Your credential: ${toolkit.credentials.join(', ')}`}
+            </Typography>
+          )}
+          {toolkit.destinations.map((destination, destinationIndex) => (
+            <Typography
+              key={`${destination.key}:${destinationIndex}`}
               variant="labelSmall"
               sx={styles.row}
             >

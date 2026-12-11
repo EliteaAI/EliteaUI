@@ -237,19 +237,7 @@ const ActionView = memo(props => {
         return `Skill${separator}${loadedSkillName}`;
       }
 
-      const discoveryToolTitle = getDiscoveryToolTitle(
-        {
-          type: action.type,
-          name: action.name,
-          original_name: action.original_name,
-          toolMeta: {
-            display_name: action.toolMeta?.display_name,
-            toolkit_name: action.toolMeta?.toolkit_name,
-            discovered_ref: action.toolMeta?.discovered_ref,
-          },
-        },
-        separator,
-      );
+      const discoveryToolTitle = getDiscoveryToolTitle(action, separator);
       if (discoveryToolTitle) return discoveryToolTitle;
 
       let title = resolvedToolkitName || '';
@@ -270,20 +258,7 @@ const ActionView = memo(props => {
 
       return title;
     },
-    [
-      loadedSkillName,
-      resolvedToolkitName,
-      toolName,
-      action.type,
-      action.name,
-      action.original_name,
-      action.toolMeta?.display_name,
-      action.toolMeta?.toolkit_name,
-      action.toolMeta?.discovered_ref,
-      action.parent_agent_name,
-      originalToolName,
-      onlyShowToolkit,
-    ],
+    [loadedSkillName, resolvedToolkitName, toolName, action, originalToolName, onlyShowToolkit],
   );
 
   // Badge title uses ": " separator and respects onlyShowToolkit mode

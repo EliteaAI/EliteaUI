@@ -2,6 +2,7 @@ import { memo, useCallback } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
+import { discoveredByModelLabel } from '@/[fsd]/features/chat/lib/helpers/discoveryTools.helpers';
 import { HitlGuardrailConstants } from '@/[fsd]/shared/lib/constants';
 import BaseBtn from '@/[fsd]/shared/ui/button/BaseBtn';
 import Markdown from '@/[fsd]/shared/ui/markdown';
@@ -11,10 +12,11 @@ import RejectIcon from '@/assets/reject.svg?react';
 import BlockWithCommentControl from './BlockWithCommentControl';
 import BuilderChangesetControl from './BuilderChangesetControl';
 import ClarifyingQuestionControl from './ClarifyingQuestionControl';
-import CredentialConsentDetails from './CredentialConsentDetails';
+import CredentialConsentPanel from './CredentialConsentPanel';
 import CredentialFormControl from './CredentialFormControl';
 import EditControl from './EditControl';
 import SensitiveToolParams from './SensitiveToolParams';
+import { sensitiveCardStyles } from './sensitiveCard.styles';
 
 const BLOCK_WITH_COMMENT_ACTION = 'block_with_comment';
 const DEFAULT_HITL_MESSAGE = 'Here are some results. Choose the action to proceed.';
@@ -109,65 +111,13 @@ const ChatHitlActions = memo(props => {
   }
 
   if (isSensitiveTool && hitlInterrupt.credential_consent) {
-    const consent = hitlInterrupt.credential_consent;
     return (
-      <Box
-        data-testid="credential-consent-panel"
-        sx={styles.sensitiveContainer}
-      >
-        <Typography
-          variant="labelMedium"
-          sx={styles.sensitiveTitle}
-        >
-          ⚠️ Allow use of your personal credential?
-        </Typography>
-        <Box sx={styles.sensitiveActionBlock}>
-          <Typography
-            variant="labelMedium"
-            sx={styles.sensitiveActionLabel}
-          >
-            {`Discovered by the model — ${consent.kind} (${consent.ref})`}
-          </Typography>
-          <Typography
-            variant="labelMedium"
-            sx={styles.sensitiveActionName}
-            data-testid="credential-consent-capability"
-          >
-            {consent.name}
-          </Typography>
-        </Box>
-        <CredentialConsentDetails consent={consent} />
-        {hitlInterrupt.policy_message && (
-          <Typography
-            variant="labelMedium"
-            sx={styles.sensitivePolicy}
-          >
-            {hitlInterrupt.policy_message}
-          </Typography>
-        )}
-        <Box sx={styles.buttonContainer}>
-          <BaseBtn
-            data-testid="credential-consent-allow-button"
-            variant="positive"
-            startIcon={<CheckedIcon />}
-            onClick={handleApprove}
-            disabled={disabled}
-            sx={styles.buttonIcon}
-          >
-            Allow
-          </BaseBtn>
-          <BaseBtn
-            data-testid="credential-consent-decline-button"
-            variant="alarm"
-            startIcon={<RejectIcon />}
-            onClick={handleReject}
-            disabled={disabled}
-            sx={styles.buttonIcon}
-          >
-            Don&apos;t allow
-          </BaseBtn>
-        </Box>
-      </Box>
+      <CredentialConsentPanel
+        hitlInterrupt={hitlInterrupt}
+        onApprove={handleApprove}
+        onReject={handleReject}
+        disabled={disabled}
+      />
     );
   }
 
@@ -203,7 +153,10 @@ const ChatHitlActions = memo(props => {
             sx={styles.sensitiveActionLabel}
             data-testid="sensitive-action-discovered-line"
           >
-            {`Discovered by the model — ${hitlInterrupt.toolkit_name || hitlInterrupt.toolkit_type || 'toolkit'} (${hitlInterrupt.capability_ref})`}
+            {discoveredByModelLabel(
+              hitlInterrupt.toolkit_name || hitlInterrupt.toolkit_type || 'toolkit',
+              hitlInterrupt.capability_ref,
+            )}
           </Typography>
         )}
         {hitlInterrupt.tool_args && <SensitiveToolParams toolArgs={hitlInterrupt.tool_args} />}
@@ -304,6 +257,7 @@ ChatHitlActions.displayName = 'ChatHitlActions';
 
 /** @type {MuiSx} */
 const getStyles = () => ({
+  ...sensitiveCardStyles,
   container: ({ palette }) => ({
     width: '100%',
     display: 'flex',
@@ -321,62 +275,12 @@ const getStyles = () => ({
     gap: '0.75rem',
     alignItems: 'flex-start',
   },
-  sensitiveContainer: ({ palette }) => ({
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    padding: '0.625rem 0.75rem',
-    gap: '0.375rem',
-    borderRadius: '0.625rem',
-    background: palette.background.surface.interactive.active,
-    border: `0.0625rem solid ${palette.warning.main}`,
-    alignItems: 'flex-start',
-  }),
-  sensitiveTitle: ({ palette }) => ({
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    lineHeight: '1.25rem',
-    color: palette.warning.main,
-  }),
-  sensitiveActionBlock: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.125rem',
-  },
-  sensitiveActionLabel: ({ palette }) => ({
-    fontSize: '0.75rem',
-    fontWeight: 400,
-    color: palette.text.secondary,
-  }),
-  sensitiveActionName: ({ palette }) => ({
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    color: palette.text.primary,
-  }),
-  sensitivePolicy: ({ palette }) => ({
-    fontSize: '0.8125rem',
-    fontWeight: 400,
-    lineHeight: '1.25rem',
-    color: palette.text.secondary,
-    fontStyle: 'italic',
-  }),
   message: ({ palette }) => ({
     fontSize: '0.875rem',
     fontWeight: 400,
     lineHeight: '1.25rem',
     color: palette.text.secondary,
   }),
-  buttonContainer: {
-    display: 'flex',
-    gap: '0.625rem',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-  },
-  buttonIcon: {
-    '& .MuiButton-startIcon': {
-      color: 'white',
-    },
-  },
 });
 
 export default ChatHitlActions;

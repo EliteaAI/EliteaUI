@@ -6,8 +6,8 @@ import {
   ChatHelpers,
   ExecutionHierarchyHelpers,
   SubAgentGroupingHelpers,
+  isMetaToolAction,
 } from '@/[fsd]/features/chat/lib/helpers';
-import { isMetaToolAction } from '@/[fsd]/features/chat/lib/helpers/discoveryTools.helpers';
 import { parseGovernanceRefusal } from '@/[fsd]/features/chat/lib/helpers/refusal.helpers';
 import { ContinuationError, ErrorTrace } from '@/[fsd]/features/chat/ui/error-trace';
 import { SubAgentAccordion } from '@/[fsd]/features/chat/ui/sub-agent-section';
