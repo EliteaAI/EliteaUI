@@ -134,7 +134,7 @@ const hasSignInServer = metadata => {
 };
 
 // The first level is the object itself
-const hasSecretKey =(value, level) => {
+const hasSecretKey = (value, level) => {
   if (value === null || typeof value !== 'object') return false;
   if (level > MAX_AUTH_METADATA_DEPTH) return true;
   const items = Array.isArray(value) ? value : Object.values(value);
