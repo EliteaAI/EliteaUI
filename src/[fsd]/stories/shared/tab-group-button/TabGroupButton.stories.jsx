@@ -22,7 +22,7 @@ export default {
   argTypes: {
     size: {
       control: { type: 'select' },
-      options: ['small', 'medium', 'large'],
+      options: ['xsmall', 'small', 'medium', 'large'],
     },
     disabled: { control: 'boolean' },
     onChange: { action: 'changed' },
@@ -131,6 +131,18 @@ TwoButtonsLabelsOnly.args = {
 export const ThreeButtonsLabelsOnly = Template.bind({});
 ThreeButtonsLabelsOnly.args = {
   arrayBtn: threeButtonsLabels,
+};
+
+export const ThreeButtonsLabelsXSmall = Template.bind({});
+ThreeButtonsLabelsXSmall.args = {
+  arrayBtn: threeButtonsLabels,
+  size: 'xsmall',
+};
+
+export const ThreeButtonsIconsXSmall = Template.bind({});
+ThreeButtonsIconsXSmall.args = {
+  arrayBtn: threeButtonsIcons,
+  size: 'xsmall',
 };
 
 const StaticTabGroup = ({ arrayBtn, stateOverride, size = 'small' }) => {

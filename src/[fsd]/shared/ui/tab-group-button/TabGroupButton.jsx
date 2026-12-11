@@ -10,6 +10,12 @@ const TAB_GROUP_BUTTON = {
   elitea: 'elitea',
 };
 
+// xsmall is the compact switch for cards and tables: 24 px high, 11 px text
+const TAB_GROUP_SIZES = {
+  xsmall: 'xsmall',
+  small: 'small',
+};
+
 const exampleArrayBtn = [
   {
     value: 'elitea',
@@ -59,6 +65,8 @@ const TabGroupButton = memo(
     const theme = useTheme();
 
     const styles = tabGroupButtonStyle();
+    // MUI has no xsmall size: the group renders as small and each button adds the compact padding
+    const muiSize = size === TAB_GROUP_SIZES.xsmall ? TAB_GROUP_SIZES.small : size;
 
     const handleChangeValue = useCallback(
       (event, newValue) => {
@@ -76,7 +84,7 @@ const TabGroupButton = memo(
       <ToggleButtonGroup
         key={arrayBtn}
         orientation="horizontal"
-        size={size}
+        size={muiSize}
         ref={ref}
         value={valueTab}
         exclusive
@@ -93,6 +101,7 @@ const TabGroupButton = memo(
             customSx={customSx}
             theme={theme}
             disableTooltip={disableTooltip}
+            compact={size === TAB_GROUP_SIZES.xsmall}
           />
         ))}
       </ToggleButtonGroup>

@@ -284,6 +284,8 @@ const darkPalette = {
     primary: gray10,
     secondary: white,
     error: dangerRed,
+    // error text that must stand out, such as numbers: dangerRed reads too dark on the dark ground
+    errorStrong: '#FF5959',
     info: skyBlue,
     tips: veryLightBlue,
     attention: lightOrange,

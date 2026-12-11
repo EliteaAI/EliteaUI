@@ -5,8 +5,8 @@ import { Box, ToggleButton, Typography } from '@mui/material';
 import Tooltip from '@/ComponentsLib/Tooltip';
 
 const TabButtonItem = memo(props => {
-  const { item, borderRadius, customSx, theme, disableTooltip } = props;
-  const styles = tabButtonItemStyles(item);
+  const { item, borderRadius, customSx, theme, disableTooltip, compact } = props;
+  const styles = tabButtonItemStyles(item, compact);
 
   const button = (
     <ToggleButton
@@ -22,7 +22,7 @@ const TabButtonItem = memo(props => {
       {item.label && (
         <Typography
           variant="labelSmall"
-          sx={styles.toggleLabel}
+          sx={[styles.toggleLabel, compact && styles.compactLabel]}
         >
           {item.label}
         </Typography>
@@ -53,14 +53,17 @@ const TabButtonItem = memo(props => {
 TabButtonItem.displayName = 'TabButtonItem';
 
 /** @type {MuiSx} */
-const tabButtonItemStyles = item => ({
+const tabButtonItemStyles = (item, compact) => ({
   toggleButtonRadius: borderRadius => ({
     borderRadius,
   }),
-  toggleButton: {
-    ...(item.label ? { padding: '0.375rem 1rem' } : {}),
-  },
+  toggleButton: compact
+    ? { padding: item.label ? '0.25rem 0.75rem' : '0.25rem 0.375rem' }
+    : item.label
+      ? { padding: '0.375rem 1rem' }
+      : {},
   toggleLabel: { ml: item.icon ? 0.5 : 0 },
+  compactLabel: { fontSize: '0.6875rem' },
 });
 
 export default TabButtonItem;
