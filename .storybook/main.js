@@ -37,6 +37,12 @@ const CONCEPT_SWAPS = [
     source: 'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantWarning',
     to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantWarning.swap.jsx',
   },
+  // analytics: Settings › Analytics with a new Overview and Costs
+  {
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/features/settings/ui/analytics/AnalyticsContainer',
+    to: 'src/[fsd]/stories/concepts/analytics/swaps/AnalyticsContainer.swap.jsx',
+  },
 ];
 
 // A one-line change to a team file, seen only by the listed importer: the import gets its own patched copy of the
