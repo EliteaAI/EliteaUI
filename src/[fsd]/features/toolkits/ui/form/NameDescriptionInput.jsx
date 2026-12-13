@@ -2,6 +2,9 @@ import { memo, useCallback } from 'react';
 
 import { Box } from '@mui/material';
 
+import { useDiscoveryCheckQuery } from '@/[fsd]/features/settings/api/discoveryCheckApi';
+import { DiscoverabilityConstants } from '@/[fsd]/features/settings/lib/constants';
+import DiscoveryCheckNotice from '@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckNotice';
 import { useToolkitNameProp } from '@/[fsd]/features/toolkits/lib/hooks';
 import { useFieldFocus, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Input, Text } from '@/[fsd]/shared/ui';
@@ -27,6 +30,9 @@ const NameDescriptionInput = memo(props => {
     configuration_title = '',
     isMCP = false,
     disabled,
+    toolkitId,
+    showDiscoveryCheck = false,
+    discoveryCheckRefreshKey,
   } = props;
 
   const styles = nameDescriptionInputStyles();
@@ -42,6 +48,14 @@ const NameDescriptionInput = memo(props => {
   );
   const iconMeta = useIconMetaTooltipType(type, isMCP, meta);
 
+  const isDiscoveryCheckShown = showDiscoveryCheck && Boolean(toolkitId) && Boolean(selectedProjectId);
+  const { currentData: discoveryCheck, isError: isDiscoveryCheckFailed } = useDiscoveryCheckQuery(
+    { projectId: selectedProjectId, entityType: 'toolkit', entityId: toolkitId },
+    { skip: !isDiscoveryCheckShown },
+  );
+  const needsRework =
+    !isDiscoveryCheckFailed && discoveryCheck?.state === DiscoverabilityConstants.CHECK_STATES.needsRework;
+
   //@todo: need to consider the condition to show and not to show for credentials
   if (showOnlyConfigurationFields) {
     return null;
@@ -50,7 +64,8 @@ const NameDescriptionInput = memo(props => {
   //@todo: need to check the condition for all the tools
   const isToolNameVisible =
     !hideNameInput && (showOnlyRequiredFields ? nameIsRequired : nameIsRequired || !toolkitNameProp);
-  const isDescriptionVisible = showOnlyRequiredFields ? descriptionIsRequired : !toolkitNameProp;
+  const isDescriptionVisible =
+    needsRework || (showOnlyRequiredFields ? descriptionIsRequired : !toolkitNameProp);
   const nameValue = nameIsRequired ? name : toolkitName || name || configuration_title;
 
   return (
@@ -126,6 +141,15 @@ const NameDescriptionInput = memo(props => {
             />
           )}
         </Box>
+      )}
+
+      {isDiscoveryCheckShown && (
+        <DiscoveryCheckNotice
+          projectId={selectedProjectId}
+          entityType="toolkit"
+          entityId={toolkitId}
+          refreshKey={discoveryCheckRefreshKey}
+        />
       )}
     </>
   );

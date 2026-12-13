@@ -9,10 +9,11 @@ import {
 import { useCanManageProjectSettings } from '@/[fsd]/features/settings/lib/hooks';
 import { projectConfigCardStyles as styles } from '@/[fsd]/features/settings/ui/project-general/chat-configuration/projectConfigCard.styles';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
-import { Switch } from '@/[fsd]/shared/ui';
+import { AppLink, Switch } from '@/[fsd]/shared/ui';
 import InfoTooltip from '@/[fsd]/shared/ui/tooltip/InfoTooltip';
 import { PERMISSIONS } from '@/common/constants';
 import useCheckPermission from '@/hooks/useCheckPermission';
+import RouteDefinitions from '@/routes';
 
 const CAPABILITY_DISCOVERY_TOOLTIP =
   "Lets chats use every skill in this project, not only the skills added to the chat. In chats with no agent selected, the model can also find and use this project's agents, pipelines and toolkits on its own, without adding them to the conversation.";
@@ -24,6 +25,7 @@ const CapabilityDiscoverySettings = memo(() => {
   const { toastError } = useToast();
   const { data: settings } = useCapabilityDiscoverySettingsQuery({ projectId }, { skip: !projectId });
   const [setEnabled, { isLoading: saving }] = useSetCapabilityDiscoveryEnabledMutation();
+  const linkStyles = capabilityDiscoverySettingsStyles();
 
   const saveEnabled = useCallback(
     async enabled => {
@@ -39,6 +41,7 @@ const CapabilityDiscoverySettings = memo(() => {
   if (!settings) return null;
 
   const isAvailable = settings.available === true;
+  const isEnabled = isAvailable && settings.enabled !== false;
   const disabled =
     !isAvailable || !checkPermission(PERMISSIONS.configuration.update) || !canManageSettings || saving;
 
@@ -76,9 +79,18 @@ const CapabilityDiscoverySettings = memo(() => {
             Turned off for the whole environment by platform administrators.
           </Typography>
         )}
+        {isEnabled && (
+          <AppLink
+            to={RouteDefinitions.SettingsDiscoverability}
+            sx={linkStyles.link}
+            data-testid="capability-discovery-rework-link"
+          >
+            <Typography variant="bodySmall">See which entities need rework</Typography>
+          </AppLink>
+        )}
       </Box>
       <Switch.BaseSwitch
-        value={isAvailable && settings.enabled !== false}
+        value={isEnabled}
         onChange={saveEnabled}
         disabled={disabled}
       />
@@ -87,5 +99,14 @@ const CapabilityDiscoverySettings = memo(() => {
 });
 
 CapabilityDiscoverySettings.displayName = 'CapabilityDiscoverySettings';
+
+/** @type {MuiSx} */
+const capabilityDiscoverySettingsStyles = () => ({
+  link: ({ palette }) => ({
+    alignSelf: 'flex-start',
+    color: palette.primary.main,
+    textDecoration: 'underline',
+  }),
+});
 
 export default CapabilityDiscoverySettings;

@@ -641,6 +641,9 @@ export const PERMISSIONS = {
   monitoring: {
     read: 'models.applications.evaluation.monitoring.read',
   },
+  discoverability: {
+    view: 'models.applications.applications.list',
+  },
   projectContext: {
     view: 'models.project_context.view',
     edit: 'models.project_context.edit',
