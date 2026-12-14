@@ -150,6 +150,7 @@ import { actions as chatActions } from '@/slices/chat';
 const { DEFAULT_MAX_TOKENS, DEFAULT_STEPS_LIMIT, DEFAULT_TEMPERATURE } = LLMSettingsConstants;
 
 const EMPTY_LLM_SETTINGS = Object.freeze({});
+const EMPTY_USERS = [];
 
 const ChatBox = memo(
   forwardRef((props, boxRef) => {
@@ -243,6 +244,7 @@ const ChatBox = memo(
     } = props;
 
     const styles = chatBoxStyles();
+    const allowUserMentions = Boolean(fromTheChat && !isAgentsPage);
 
     const chatInput = useRef(null);
     const setActiveConversationRef = useRef(setActiveConversation);
@@ -1448,7 +1450,7 @@ const ChatBox = memo(
     const onCopyToClipboard = useCopyChatMessage(chat_history);
 
     const onRegenerateAnswer = useCallback(
-      async (uuid, messageParticipant, updatedItems, newAttachmentItems) => {
+      async (uuid, messageParticipant, updatedItems, newAttachmentItems, mentionedUserIds) => {
         stopTTS();
         chatInput.current?.pauseSpeakingMode?.();
         setChatHistory(prevMessages => {
@@ -1485,6 +1487,7 @@ const ChatBox = memo(
         payload.stream_id = uuid;
         if (updatedItems?.length) {
           payload.updated_items = updatedItems;
+          if (mentionedUserIds !== undefined) payload.mentioned_user_ids = mentionedUserIds;
         }
         setTimeout(() => {
           setStreamingInfo(question_id);
@@ -2399,6 +2402,7 @@ const ChatBox = memo(
       atAnchorRef,
     } = useNewInputKeyDownHandler({
       disableHashtagDetection: isAgentsPage,
+      disableUserMentions: !allowUserMentions,
     });
 
     const combinedKeyDown = useCallback(
@@ -2541,7 +2545,7 @@ const ChatBox = memo(
         const participant = ChatHelpers.getParticipantById(activeConversation, participant_id);
 
         if (answerId) {
-          onRegenerateAnswer(answerId, participant, updatedItems, newAttachmentItems);
+          onRegenerateAnswer(answerId, participant, updatedItems, newAttachmentItems, mentionedUserIds);
         }
         return true;
       },
@@ -3125,6 +3129,14 @@ const ChatBox = memo(
       [isMentioningEveryone, selectedUsers.length, isStreamingNow, isUploadingAttachments],
     );
 
+    const mentionContext = useMemo(
+      () =>
+        allowUserMentions
+          ? { projectId, isWholeTeamChat, participants: activeConversation?.participants, userId }
+          : undefined,
+      [allowUserMentions, projectId, isWholeTeamChat, activeConversation?.participants, userId],
+    );
+
     if (hidden) return null;
 
     return (
@@ -3151,12 +3163,7 @@ const ChatBox = memo(
               onEditCanvas={onEditCanvas}
               selectedCodeBlockInfo={selectedCodeBlockInfo}
               onSubmitEditedMessage={onSubmitEditedMessage}
-              mentionContext={{
-                projectId,
-                isWholeTeamChat,
-                participants: activeConversation?.participants,
-                userId,
-              }}
+              mentionContext={mentionContext}
               onAddEditAttachment={onAddEditAttachment}
               onScrollToTop={onLoadMoreMessages}
               onSelectParticipant={onSelectParticipant}
@@ -3200,7 +3207,7 @@ const ChatBox = memo(
                 onClose={onShowParticipantsList}
               />
             )}
-            {isProcessingAtSymbol && (hasOtherUsers || isWholeTeamChat) && (
+            {allowUserMentions && isProcessingAtSymbol && (hasOtherUsers || isWholeTeamChat) && (
               <UserMentionList
                 users={users}
                 query={atQuery}
@@ -3306,7 +3313,7 @@ const ChatBox = memo(
               onInject={onInjectMessage}
               onStopGeneration={handleStopStreaming}
               disableSwitchingParticipant={shouldDisableSwitchingParticipant}
-              users={users}
+              users={allowUserMentions ? users : EMPTY_USERS}
               onMentionChange={onMentionChange}
               isEditingAgent={isEditingAgent}
               onShowAgentEditor={onShowAgentEditor}

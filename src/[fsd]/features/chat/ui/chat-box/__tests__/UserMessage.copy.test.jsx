@@ -25,6 +25,7 @@ vi.mock('../MessageMentionInput', async () => {
       useImperativeHandle(ref, () => ({ getMentionedUserIds: () => [] }));
       return (
         <input
+          data-testid="mention-input"
           value={value}
           onChange={event => onChange(event.target.value)}
         />
@@ -81,5 +82,22 @@ describe('UserMessage copy actions (#5838)', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save and apply' })).not.toBeDisabled());
     expect(screen.getByRole('textbox')).toHaveValue('Edited');
+  });
+
+  it('treats @ text as plain text when user mentions are unavailable', async () => {
+    const onSubmit = vi.fn();
+    renderMessage({
+      onSubmit,
+      message_items: [{ uuid: 'text-1', item_type: 'text_message', item_details: { content: 'Hello' } }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the message and regenerate answer' }));
+    expect(screen.queryByTestId('mention-input')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hello @Ben' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and apply' }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      'm1',
+      [{ uuid: 'text-1', content: 'Hello @Ben', item_type: 'text_message' }],
+      [],
+    );
   });
 });

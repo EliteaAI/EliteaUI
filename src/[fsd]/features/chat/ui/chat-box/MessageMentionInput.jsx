@@ -12,8 +12,10 @@ import { UserMentionList } from '@/[fsd]/features/chat/ui/user-mention-list';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import { StyledTextField } from '@/components/Chat/StyledComponents';
 
+const EMPTY_PARTICIPANTS = [];
+
 const MessageMentionInput = forwardRef(({ value, onChange, mentionContext, disabled, sx }, ref) => {
-  const { projectId, isWholeTeamChat, participants = [], userId } = mentionContext;
+  const { projectId, isWholeTeamChat, participants = EMPTY_PARTICIPANTS, userId } = mentionContext;
   const [query, setQuery] = useState(null);
   const [selectedParticipants, setSelectedParticipants] = useState([]);
   const inputRef = useRef(null);
