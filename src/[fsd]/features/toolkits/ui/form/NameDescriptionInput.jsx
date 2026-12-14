@@ -2,9 +2,9 @@ import { memo, useCallback } from 'react';
 
 import { Box } from '@mui/material';
 
-import { useDiscoveryCheckQuery } from '@/[fsd]/features/settings/api/discoveryCheckApi';
+import { useDiscoveryCheckQuery } from '@/[fsd]/features/settings/api';
 import { DiscoverabilityConstants } from '@/[fsd]/features/settings/lib/constants';
-import DiscoveryCheckNotice from '@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckNotice';
+import { DiscoveryCheckNotice } from '@/[fsd]/features/settings/ui/discoverability';
 import { useToolkitNameProp } from '@/[fsd]/features/toolkits/lib/hooks';
 import { useFieldFocus, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Input, Text } from '@/[fsd]/shared/ui';

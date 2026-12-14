@@ -93,7 +93,7 @@ describe('a pending discovery check', () => {
     vi.restoreAllMocks();
   });
 
-  it('re-reads only its own endpoint after about 3, 6 and 12 seconds, then leaves it', async () => {
+  it('re-reads only its own endpoint after about 3, 6 and 12 seconds, then every 6 seconds for a minute', async () => {
     checkStates = [];
     renderNotice();
     await advance(STORE_NOTIFY_MS);
@@ -113,9 +113,15 @@ describe('a pending discovery check', () => {
     await advance(1200);
     expect(fetchSpy).toHaveBeenCalledTimes(4);
 
-    await advance(60000);
-    expect(fetchSpy).toHaveBeenCalledTimes(4);
-    expect(requestedUrls()).toEqual([CHECK_URL, CHECK_URL, CHECK_URL, CHECK_URL]);
+    // One step per re-read: React applies the update that schedules the next one between the steps
+    for (let fetchCount = 5; fetchCount <= 12; fetchCount += 1) {
+      await advance(6100);
+      expect(fetchSpy).toHaveBeenCalledTimes(fetchCount);
+    }
+
+    await advance(120000);
+    expect(fetchSpy).toHaveBeenCalledTimes(12);
+    expect(new Set(requestedUrls())).toEqual(new Set([CHECK_URL]));
     expect(screen.getByTestId('discovery-check-pending')).toBeInTheDocument();
   });
 

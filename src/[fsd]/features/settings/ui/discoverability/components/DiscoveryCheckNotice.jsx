@@ -9,15 +9,8 @@ import { DiscoverabilityHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import DiscoveryDuplicatesHint from './DiscoveryDuplicatesHint';
 
-const {
-  CHECK_STATES,
-  KEY_WORDS_SENTENCE,
-  PENDING_REREAD_DELAYS_MS,
-  PENDING_TITLE,
-  REWORK_REQUIREMENTS,
-  REWORK_TITLE,
-  STALLED_NOTE,
-} = DiscoverabilityConstants;
+const { CHECK_STATES, KEY_WORDS_SENTENCE, PENDING_TITLE, REWORK_REQUIREMENTS, REWORK_TITLE, STALLED_NOTE } =
+  DiscoverabilityConstants;
 
 const DiscoveryCheckNotice = memo(props => {
   const { projectId, entityType, entityId, refreshKey } = props;
@@ -52,13 +45,13 @@ const DiscoveryCheckNotice = memo(props => {
   }, [refreshKey, isUnsaved, refetch]);
 
   useEffect(() => {
-    if (checkState !== CHECK_STATES.pending || isFetching) return undefined;
-    if (pendingRereadCount >= PENDING_REREAD_DELAYS_MS.length) return undefined;
+    const rereadDelay = DiscoverabilityHelpers.getPendingRereadDelay(pendingRereadCount);
+    if (checkState !== CHECK_STATES.pending || isFetching || rereadDelay === null) return undefined;
 
     const rereadTimer = setTimeout(() => {
       setPendingRereadCount(count => count + 1);
       refetch();
-    }, PENDING_REREAD_DELAYS_MS[pendingRereadCount]);
+    }, rereadDelay);
     return () => clearTimeout(rereadTimer);
   }, [checkState, isFetching, pendingRereadCount, refetch]);
 

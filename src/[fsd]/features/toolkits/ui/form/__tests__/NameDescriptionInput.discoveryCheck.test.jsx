@@ -13,15 +13,15 @@ const api = vi.hoisted(() => ({
   queryOptions: undefined,
 }));
 
-vi.mock('@/[fsd]/features/settings/api/discoveryCheckApi', () => ({
+vi.mock('@/[fsd]/features/settings/api', () => ({
   useDiscoveryCheckQuery: (queryArgs, queryOptions) => {
     api.queryArgs = queryArgs;
     api.queryOptions = queryOptions;
     return { currentData: api.check, isError: api.isError };
   },
 }));
-vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckNotice', () => ({
-  default: props => (
+vi.mock('@/[fsd]/features/settings/ui/discoverability', () => ({
+  DiscoveryCheckNotice: props => (
     <div
       data-testid="discovery-check-notice"
       data-entity-type={props.entityType}

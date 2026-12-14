@@ -85,5 +85,8 @@ export const DUPLICATES_ADVICE = "Describe this one differently, or delete copie
 
 export const MAX_LISTED_DUPLICATES = 5;
 
-// Waits between re-reads of a pending check: about 3, 6 and 12 seconds after it was first seen
+// Waits between re-reads of a pending check: about 3, 6 and 12 seconds after it was first seen, then every 6
+// seconds for as long as the notice says a check usually takes
 export const PENDING_REREAD_DELAYS_MS = [3000, 3000, 6000];
+
+export const PENDING_REREAD_WINDOW_MS = 60000;

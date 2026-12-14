@@ -12,6 +12,8 @@ import {
   KIND_LABELS,
   KIND_WORDS,
   LIST_SEARCH_PARAMS,
+  PENDING_REREAD_DELAYS_MS,
+  PENDING_REREAD_WINDOW_MS,
   ROWS_PER_PAGE_OPTIONS,
   SORT_KEYS,
 } from '../constants/discoverability.constants.js';
@@ -88,4 +90,11 @@ export const readListState = searchParams => {
     page: toNonNegativeInt(searchParams.get(LIST_SEARCH_PARAMS.page), 0),
     rowsPerPage: ROWS_PER_PAGE_OPTIONS.includes(rows) ? rows : ROWS_PER_PAGE_OPTIONS[1],
   };
+};
+
+export const getPendingRereadDelay = rereadCount => {
+  const delayAt = index => PENDING_REREAD_DELAYS_MS[Math.min(index, PENDING_REREAD_DELAYS_MS.length - 1)];
+  let waitedMs = 0;
+  for (let index = 0; index < rereadCount; index += 1) waitedMs += delayAt(index);
+  return waitedMs < PENDING_REREAD_WINDOW_MS ? delayAt(rereadCount) : null;
 };
