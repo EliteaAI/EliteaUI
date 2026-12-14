@@ -130,15 +130,11 @@ const UserMessage = memo(
       const updatedItems = questionItem
         ? [{ uuid: questionItem.uuid, content: value, item_type: 'text_message' }]
         : [];
-      if (!mentionContext) {
-        setIsEditing(false);
-        setEditAttachments([]);
-        onSubmit(messageId, updatedItems, editAttachments);
-        return;
-      }
       setIsSaving(true);
       try {
-        const result = await onSubmit(messageId, updatedItems, editAttachments, mentionedUserIds);
+        const result = mentionContext
+          ? await onSubmit(messageId, updatedItems, editAttachments, mentionedUserIds)
+          : await onSubmit(messageId, updatedItems, editAttachments);
         if (result !== false) {
           setIsEditing(false);
           setEditAttachments([]);

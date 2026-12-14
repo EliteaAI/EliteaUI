@@ -48,7 +48,11 @@ const MessageMentionInput = forwardRef(({ value, onChange, mentionContext, disab
     ref,
     () => ({
       getMentionedUserIds: () => {
-        if (isFetchingEveryoneIds || !canSendToEveryone()) return null;
+        if (isFetchingEveryoneIds) {
+          toastError('Project members are still loading. Please try again.');
+          return null;
+        }
+        if (!canSendToEveryone()) return null;
         if (isMentioningEveryone && isWholeTeamChat && !everyoneMemberIds) {
           toastError('Project members are still loading. Please try again.');
           return null;

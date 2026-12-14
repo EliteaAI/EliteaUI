@@ -100,4 +100,18 @@ describe('UserMessage copy actions (#5838)', () => {
       [],
     );
   });
+
+  it('keeps a failed edit open when user mentions are unavailable', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(false);
+    renderMessage({
+      onSubmit,
+      message_items: [{ uuid: 'text-1', item_type: 'text_message', item_details: { content: 'Hello' } }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the message and regenerate answer' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Edited' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and apply' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and apply' })).not.toBeDisabled());
+    expect(screen.getByRole('textbox')).toHaveValue('Edited');
+  });
 });

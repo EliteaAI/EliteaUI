@@ -10,7 +10,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import MessageMentionInput from '../MessageMentionInput';
 
-const state = vi.hoisted(() => ({ members: [], everyoneIds: [1, 2, 3], fetching: false }));
+const state = vi.hoisted(() => ({
+  members: [],
+  everyoneIds: [1, 2, 3],
+  fetching: false,
+  toastError: vi.fn(),
+}));
 vi.mock('@/[fsd]/features/chat/participants/lib/hooks', () => ({
   useWholeTeamMentionMembers: () => state.members,
 }));
@@ -21,7 +26,7 @@ vi.mock('@/[fsd]/features/chat/lib/hooks/useEveryoneMentionIds.hooks', () => ({
     canSendToEveryone: () => true,
   }),
 }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: vi.fn() }) }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: state.toastError }) }));
 vi.mock('@/components/UserAvatar', () => ({ default: () => null }));
 
 const participant = (id, name) => ({
@@ -53,6 +58,7 @@ describe('message edit mentions', () => {
     cleanup();
     state.members = [];
     state.fetching = false;
+    state.toastError.mockClear();
   });
 
   it('does not mention a participant whose name is only a substring', () => {
@@ -83,5 +89,6 @@ describe('message edit mentions', () => {
     state.fetching = true;
     rerender(<Fixture inputRef={ref} />);
     expect(ref.current.getMentionedUserIds()).toBeNull();
+    expect(state.toastError).toHaveBeenCalledWith('Project members are still loading. Please try again.');
   });
 });
