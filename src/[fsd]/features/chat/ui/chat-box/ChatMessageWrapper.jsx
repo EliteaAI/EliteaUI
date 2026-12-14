@@ -46,6 +46,7 @@ const ChatMessageWrapper = memo(props => {
     onEntityCreated,
     onDeleteEntity,
     editable = true,
+    mentionContext,
   } = props;
 
   const isLastMessage = chat_history.length - 1 === index;
@@ -145,6 +146,7 @@ const ChatMessageWrapper = memo(props => {
         onAddEditAttachment={onAddEditAttachment}
         onRemoveAttachment={onRemoveAttachment}
         inputGuardrail={message.inputGuardrail}
+        mentionContext={mentionContext}
       />
     );
 

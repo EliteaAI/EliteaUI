@@ -36,6 +36,7 @@ export {
   useUploadAttachmentsMutation,
   useRemoveAttachmentsMutation,
   useUpdateMessageMetaMutation,
+  useEditMessageMutation,
   useConversationImportCommitMutation,
   useConversationImportCancelMutation,
   TAG_TYPE_CONVERSATION_DETAILS,

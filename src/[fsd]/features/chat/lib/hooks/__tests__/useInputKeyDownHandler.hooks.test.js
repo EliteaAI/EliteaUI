@@ -97,6 +97,15 @@ describe('useNewInputKeyDownHandler', () => {
     expect(result.current.atQuery).toBe('@');
   });
 
+  it('ignores user mentions when disabled without disabling participant mentions', () => {
+    const { result } = renderHook(() => useNewInputKeyDownHandler({ disableUserMentions: true }));
+
+    press(result, '@');
+    expect(result.current.isProcessingAtSymbol).toBe(false);
+    press(result, '#');
+    expect(result.current.isProcessingSymbols).toBe(true);
+  });
+
   it.each(['#', '&'])('ignores "%s" when hashtag detection is disabled', trigger => {
     const { result } = renderHook(() => useNewInputKeyDownHandler({ disableHashtagDetection: true }));
 

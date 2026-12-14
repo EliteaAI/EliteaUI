@@ -62,8 +62,8 @@ import { sendFailuresActions } from '@/[fsd]/features/chat/model';
 import {
   MENTION_EVERYONE_USER,
   areDetailsOfParticipant,
+  areSameMentionSelections,
   buildMentionableUsers,
-  getEveryoneUserIds,
   getSkillUnavailableReason,
   isSavedConversation,
 } from '@/[fsd]/features/chat/participants/lib/helpers';
@@ -111,6 +111,7 @@ import {
 import { Modal } from '@/[fsd]/shared/ui';
 import {
   useConversationEditMutation,
+  useEditMessageMutation,
   useInjectMessageMutation,
   useRegenerateMutation,
   useRemoveAttachmentsMutation,
@@ -145,9 +146,12 @@ import useChatStreaming from '@/hooks/chat/useChatStreaming';
 import useLoadMoreMessages from '@/hooks/chat/useLoadMoreMessages';
 import { actions as chatActions } from '@/slices/chat';
 
+import { getSavedEditContent, resolveMessageMentions, saveChatEdit } from './chatEdit.helpers';
+
 const { DEFAULT_MAX_TOKENS, DEFAULT_STEPS_LIMIT, DEFAULT_TEMPERATURE } = LLMSettingsConstants;
 
 const EMPTY_LLM_SETTINGS = Object.freeze({});
+const EMPTY_USERS = [];
 
 const ChatBox = memo(
   forwardRef((props, boxRef) => {
@@ -241,6 +245,7 @@ const ChatBox = memo(
     } = props;
 
     const styles = chatBoxStyles();
+    const allowUserMentions = Boolean(fromTheChat && !isAgentsPage);
 
     const chatInput = useRef(null);
     const setActiveConversationRef = useRef(setActiveConversation);
@@ -281,6 +286,7 @@ const ChatBox = memo(
       useUpdateParticipantLlmSettingsMutation();
 
     const { name, id: userId, avatar } = useSelector(state => state.user);
+    const sessionExpired = useSelector(state => state.settings?.sessionExpired);
 
     const { chat_history, pendingHitlMessage } = useMemo(() => {
       const history = activeConversation?.chat_history || [];
@@ -576,19 +582,31 @@ const ChatBox = memo(
     );
 
     const getPayload = useCallback(
-      ({ question, question_id, participant, conversationUuid, attachmentList, everyoneUserIds }) => {
+      ({
+        question,
+        question_id,
+        participant,
+        conversationUuid,
+        attachmentList,
+        everyoneUserIds,
+        mentionedUserIds,
+      }) => {
+        const isEditRetry = mentionedUserIds !== undefined;
+        const targetParticipant = isEditRetry ? participant : activeParticipant;
         // For published agent/pipeline participants on the Chat page, use their entity_settings.llm_settings
         // as fallback so the predict payload carries the correct model override
         const isPublishedAgentParticipant =
           !isAgentsPage &&
-          activeParticipant?.entity_meta?.project_id === PUBLIC_PROJECT_ID &&
-          (activeParticipant?.entity_name === ChatParticipantType.Applications ||
-            activeParticipant?.entity_name === ChatParticipantType.Pipelines);
+          targetParticipant?.entity_meta?.project_id === PUBLIC_PROJECT_ID &&
+          (targetParticipant?.entity_name === ChatParticipantType.Applications ||
+            targetParticipant?.entity_name === ChatParticipantType.Pipelines);
         const participantLlmSettings = isPublishedAgentParticipant
-          ? activeParticipant?.entity_settings?.llm_settings
+          ? targetParticipant?.entity_settings?.llm_settings
           : undefined;
 
-        const isSendingToUser = Boolean(isMentioningEveryone || selectedUsers.length);
+        const isSendingToUser = isEditRetry
+          ? mentionedUserIds.length > 0
+          : Boolean(isMentioningEveryone || selectedUsers.length);
 
         return generateMessagePayload({
           attachmentList,
@@ -596,15 +614,20 @@ const ChatBox = memo(
           question_id,
           participant: isSendingToUser ? null : participant,
           conversation_uuid: conversationUuid || activeConversation?.uuid,
-          activeParticipant: isSendingToUser ? null : activeParticipant,
+          activeParticipant: isSendingToUser ? null : targetParticipant,
           interaction_uuid,
           projectId,
           selectedModel,
           isSendingToUser,
           // Project user ids, not participant ids: a member who never opened the chat has no participant yet
-          mentionedUserIds: isMentioningEveryone
-            ? getEveryoneUserIds({ everyoneUserIds, participants: activeConversation?.participants, userId })
-            : selectedUsers.map(user => user.user.participant?.entity_meta?.id).filter(Boolean),
+          mentionedUserIds: resolveMessageMentions({
+            override: mentionedUserIds,
+            isMentioningEveryone,
+            selectedUsers,
+            everyoneUserIds,
+            participants: activeConversation?.participants,
+            userId,
+          }),
           unsavedLLMSettings: unsavedLLMSettings || participantLlmSettings,
           participants: activeConversation?.participants || [],
           allowLLMSettingsOverride: isAgentsPage || !!participantLlmSettings,
@@ -759,6 +782,7 @@ const ChatBox = memo(
     const [deleteProjectContext] = useDeleteProjectContextMutation();
     const [deleteToolkit] = useToolkitDeleteMutation();
     const [updateMessageMeta] = useUpdateMessageMetaMutation();
+    const [editMessageMutation] = useEditMessageMutation();
 
     const onDeleteEntity = useCallback(
       async ({ entity_type, entity_id }, messageId) => {
@@ -1445,7 +1469,7 @@ const ChatBox = memo(
     const onCopyToClipboard = useCopyChatMessage(chat_history);
 
     const onRegenerateAnswer = useCallback(
-      async (uuid, messageParticipant, updatedItems, newAttachmentItems) => {
+      async (uuid, messageParticipant, updatedItems, newAttachmentItems, mentionedUserIds) => {
         stopTTS();
         chatInput.current?.pauseSpeakingMode?.();
         setChatHistory(prevMessages => {
@@ -1482,6 +1506,7 @@ const ChatBox = memo(
         payload.stream_id = uuid;
         if (updatedItems?.length) {
           payload.updated_items = updatedItems;
+          if (mentionedUserIds !== undefined) payload.mentioned_user_ids = mentionedUserIds;
         }
         setTimeout(() => {
           setStreamingInfo(question_id);
@@ -2396,6 +2421,7 @@ const ChatBox = memo(
       atAnchorRef,
     } = useNewInputKeyDownHandler({
       disableHashtagDetection: isAgentsPage,
+      disableUserMentions: !allowUserMentions,
     });
 
     const combinedKeyDown = useCallback(
@@ -2465,23 +2491,56 @@ const ChatBox = memo(
     );
 
     const onResendQuestionStream = useCallback(
-      async (question_id, question, attachmentList = []) => {
-        const leftChatHistory = chat_history.slice(
-          0,
-          chat_history.findIndex(item => item.id === question_id),
-        );
-        const { participant_id } = chat_history.find(item => item.id === question_id) || {};
-        const participant = ChatHelpers.getParticipantById(activeConversation, participant_id);
-        const payload = getPayload({
-          question,
-          question_id,
-          chatHistory: leftChatHistory,
-          participant,
-          attachmentList,
+      async (question_id, question, attachmentList, mentionedUserIds, participant) => {
+        return saveChatEdit({
+          edit: () =>
+            editMessageMutation({
+              projectId,
+              messageId: question_id,
+              content: question,
+              mentionedUserIds,
+              attachmentList,
+              llmSettings: attachmentList?.length ? selectionFields(selectedModel) : undefined,
+            }),
+          retry: () => {
+            if (sessionExpired) {
+              toastError('Your session has expired. Please sign in before retrying.');
+              return null;
+            }
+            const payload = getPayload({
+              question,
+              question_id,
+              participant,
+              attachmentList,
+              mentionedUserIds: mentionedUserIds ?? [],
+            });
+            if (
+              !payload.conversation_uuid ||
+              payload.conversation_uuid !== activeConversationRef.current?.uuid
+            ) {
+              toastError('The conversation changed. Please retry the edit.');
+              return null;
+            }
+            if (!emit(payload)) {
+              toastError('Unable to resend the message. Please try again.');
+              return null;
+            }
+            rememberSend(question_id, question, payload.conversation_uuid);
+            return { resent: true, isSendingToUser: Boolean(mentionedUserIds?.length) };
+          },
+          toastError,
         });
-        emit(payload);
       },
-      [chat_history, activeConversation, getPayload, emit],
+      [
+        editMessageMutation,
+        projectId,
+        selectedModel,
+        toastError,
+        getPayload,
+        emit,
+        sessionExpired,
+        rememberSend,
+      ],
     );
 
     const onAddEditAttachment = useCallback(
@@ -2500,48 +2559,67 @@ const ChatBox = memo(
     );
 
     const onSubmitEditedMessage = useCallback(
-      (id, updatedItems, newAttachmentItems) => {
+      async (id, updatedItems, newAttachmentItems, mentionedUserIds) => {
         dismissNextInputSuggestion();
         const textUpdate = updatedItems?.find(u => u.item_type === 'text_message');
-        setChatHistory(prev =>
-          prev.map(item => {
-            if (item.id !== id) return item;
-            return {
-              ...item,
-              ...(textUpdate ? { content: textUpdate.content } : {}),
-              // Re-set by the notice event when the edited text is flagged again
-              ...(textUpdate ? { inputGuardrail: undefined } : {}),
-              message_items: [
-                ...(item.message_items || [])
-                  .filter(mi => mi.item_type !== 'attachment_message')
-                  .map(mi => {
-                    const update = updatedItems?.find(u => u.uuid === mi.uuid);
-                    if (!update) return mi;
-                    return { ...mi, item_details: { ...mi.item_details, content: update.content } };
-                  }),
-                ...newAttachmentItems,
-              ],
-            };
-          }),
-        );
         const { id: answerId, participant_id } = chat_history.find(item => item.question_id === id) || {};
+        const originalMessage = chat_history.find(item => item.id === id);
+        const originalParticipant = ChatHelpers.getParticipantById(
+          activeConversation,
+          originalMessage?.participant_id,
+        );
+        let savedMessage;
+        if (!answerId) {
+          const attachmentList = (newAttachmentItems || []).map(i => ({ filepath: i.item_details.filepath }));
+          savedMessage = await onResendQuestionStream(
+            id,
+            textUpdate?.content || '',
+            attachmentList,
+            mentionedUserIds,
+            originalParticipant,
+          );
+          if (!savedMessage) return false;
+        }
+        setChatHistory(prev =>
+          prev
+            .map(item => {
+              if (item.id !== id) return item;
+              return {
+                ...item,
+                ...(textUpdate ? getSavedEditContent(savedMessage, textUpdate) : {}),
+                message_items: savedMessage?.message_items || [
+                  ...(item.message_items || [])
+                    .filter(mi => mi.item_type !== 'attachment_message')
+                    .map(mi => {
+                      const update = updatedItems?.find(u => u.uuid === mi.uuid);
+                      if (!update) return mi;
+                      return { ...mi, item_details: { ...mi.item_details, content: update.content } };
+                    }),
+                  ...newAttachmentItems,
+                ],
+              };
+            })
+            .concat(
+              savedMessage?.resent && !savedMessage.isSendingToUser
+                ? initializeNewMessages({
+                    question: textUpdate?.content || '',
+                    question_id: id,
+                    participant: originalParticipant,
+                    userId,
+                    name,
+                    avatar,
+                    isSendingToUser: false,
+                  }).filter(message => message.role === ROLES.Assistant)
+                : [],
+            ),
+        );
+        if (savedMessage?.resent && !savedMessage.isSendingToUser) setStreamingInfo(id);
         const participant = ChatHelpers.getParticipantById(activeConversation, participant_id);
 
         if (answerId) {
-          onRegenerateAnswer(answerId, participant, updatedItems, newAttachmentItems);
-        } else {
-          const question = textUpdate?.content || '';
-          const questionIndex = chat_history.findIndex(item => item.id === id);
-          const attachmentList =
-            newAttachmentItems !== undefined
-              ? newAttachmentItems.map(i => ({ filepath: i.item_details.filepath }))
-              : (
-                  chat_history[questionIndex]?.message_items?.filter(
-                    item => item.item_type === 'attachment_message',
-                  ) || []
-                ).map(i => ({ filepath: i.item_details.filepath }));
-          onResendQuestionStream(id, question, attachmentList);
+          onRegenerateAnswer(answerId, participant, updatedItems, newAttachmentItems, mentionedUserIds);
         }
+        return true;
       },
       [
         chat_history,
@@ -2550,6 +2628,10 @@ const ChatBox = memo(
         onResendQuestionStream,
         setChatHistory,
         dismissNextInputSuggestion,
+        userId,
+        name,
+        avatar,
+        setStreamingInfo,
       ],
     );
 
@@ -2721,7 +2803,9 @@ const ChatBox = memo(
       const mentionedUsers = mentions.filter(
         mention => mention.isValid && mention.user && mention.user.id !== '@everyone',
       );
-      setSelectedUsers(mentionedUsers);
+      setSelectedUsers(previous =>
+        areSameMentionSelections(previous, mentionedUsers) ? previous : mentionedUsers,
+      );
     }, []);
 
     const onShowParticipantsList = useCallback(() => {
@@ -3121,6 +3205,14 @@ const ChatBox = memo(
       [isMentioningEveryone, selectedUsers.length, isStreamingNow, isUploadingAttachments],
     );
 
+    const mentionContext = useMemo(
+      () =>
+        allowUserMentions
+          ? { projectId, isWholeTeamChat, participants: activeConversation?.participants, userId }
+          : undefined,
+      [allowUserMentions, projectId, isWholeTeamChat, activeConversation?.participants, userId],
+    );
+
     if (hidden) return null;
 
     return (
@@ -3147,6 +3239,7 @@ const ChatBox = memo(
               onEditCanvas={onEditCanvas}
               selectedCodeBlockInfo={selectedCodeBlockInfo}
               onSubmitEditedMessage={onSubmitEditedMessage}
+              mentionContext={mentionContext}
               onAddEditAttachment={onAddEditAttachment}
               onScrollToTop={onLoadMoreMessages}
               onSelectParticipant={onSelectParticipant}
@@ -3190,7 +3283,7 @@ const ChatBox = memo(
                 onClose={onShowParticipantsList}
               />
             )}
-            {isProcessingAtSymbol && (hasOtherUsers || isWholeTeamChat) && (
+            {allowUserMentions && isProcessingAtSymbol && (hasOtherUsers || isWholeTeamChat) && (
               <UserMentionList
                 users={users}
                 query={atQuery}
@@ -3296,7 +3389,7 @@ const ChatBox = memo(
               onInject={onInjectMessage}
               onStopGeneration={handleStopStreaming}
               disableSwitchingParticipant={shouldDisableSwitchingParticipant}
-              users={users}
+              users={allowUserMentions ? users : EMPTY_USERS}
               onMentionChange={onMentionChange}
               isEditingAgent={isEditingAgent}
               onShowAgentEditor={onShowAgentEditor}

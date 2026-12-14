@@ -15,10 +15,11 @@ const UserMentionList = memo(props => {
     if (!searchStr) return users;
     return users.filter(u => u.name?.toLowerCase().includes(searchStr));
   }, [users, query]);
+  const filteredUserIds = JSON.stringify(filteredUsers.map(user => user.id));
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [filteredUsers]);
+  }, [filteredUserIds, query]);
 
   useEffect(() => {
     if (!filteredUsers.length) return;

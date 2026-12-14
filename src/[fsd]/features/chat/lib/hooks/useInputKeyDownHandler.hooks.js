@@ -6,7 +6,7 @@ const { PARTICIPANT_TRIGGERS, USER_TRIGGER: AtSymbol } = MentionConstants;
 const PRINTABLE_ASCII_REGEX = /^[\x20-\x7E]*$/;
 
 export const useNewInputKeyDownHandler = (options = {}) => {
-  const { disableHashtagDetection = false } = options;
+  const { disableHashtagDetection = false, disableUserMentions = false } = options;
 
   // '#' tracking
   const [isProcessingSymbols, setIsProcessingSymbols] = useState(false);
@@ -136,7 +136,7 @@ export const useNewInputKeyDownHandler = (options = {}) => {
       }
 
       // --- Idle: check for trigger symbols ---
-      if (event.key === AtSymbol) {
+      if (event.key === AtSymbol && !disableUserMentions) {
         setIsProcessingAtSymbol(true);
         setAtQuery(AtSymbol);
         atAnchorRef.current = selectionStart;
@@ -145,7 +145,7 @@ export const useNewInputKeyDownHandler = (options = {}) => {
         setQuery(event.key);
       }
     },
-    [isProcessingSymbols, isProcessingAtSymbol, reset, resetAt, disableHashtagDetection],
+    [isProcessingSymbols, isProcessingAtSymbol, reset, resetAt, disableHashtagDetection, disableUserMentions],
   );
 
   return {

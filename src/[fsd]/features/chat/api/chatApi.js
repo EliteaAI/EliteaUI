@@ -82,6 +82,19 @@ export const apiSlice = eliteaApi
           body: meta,
         }),
       }),
+      editMessage: build.mutation({
+        query: ({ projectId, messageId, content, mentionedUserIds, attachmentList, llmSettings }) => ({
+          url: apiSlicePath + '/message/prompt_lib/' + projectId + '/' + messageId,
+          method: 'PATCH',
+          headers,
+          body: {
+            content,
+            mentioned_user_ids: mentionedUserIds,
+            attachments_info: attachmentList,
+            llm_settings: llmSettings,
+          },
+        }),
+      }),
       deleteMessageFromConversation: build.mutation({
         // eslint-disable-next-line no-unused-vars
         query: ({ projectId, id, conversationId: _conversationId }) => {
@@ -569,6 +582,7 @@ export const apiSlice = eliteaApi
 
 export const {
   useUpdateMessageMetaMutation,
+  useEditMessageMutation,
   useConversationCreateMutation,
   useConversationEditMutation,
   useConversationDetailsQuery,

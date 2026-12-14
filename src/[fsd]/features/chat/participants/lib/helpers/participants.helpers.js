@@ -202,6 +202,20 @@ export const toMemberParticipant = member => ({
 
 export const MENTION_EVERYONE_USER = { id: '@everyone', name: 'Everyone', participant: 'All users' };
 
+export const areSameMentionSelections = (current = [], next = []) =>
+  current.length === next.length &&
+  current.every((mention, index) => {
+    const candidate = next[index];
+    return (
+      mention.text === candidate.text &&
+      mention.start === candidate.start &&
+      mention.end === candidate.end &&
+      mention.isValid === candidate.isValid &&
+      mention.user?.id === candidate.user?.id &&
+      mention.user?.participant?.entity_meta?.id === candidate.user?.participant?.entity_meta?.id
+    );
+  });
+
 // The "@" list: the chat's people first, then members who can open it but have not joined; never you
 export const buildMentionableUsers = ({ participants = [], extraUsers = [], userId, isWholeTeamChat }) => {
   const userParticipants = participants.filter(

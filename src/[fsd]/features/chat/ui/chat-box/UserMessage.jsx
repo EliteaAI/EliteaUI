@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import { Box, Typography } from '@mui/material';
 import IconButton from '@mui/material/IconButton';
@@ -28,6 +28,8 @@ import EditIcon from '@/components/Icons/EditIcon';
 import UserAvatar from '@/components/UserAvatar';
 import useHighlightUserMessage from '@/hooks/chat/useHighlightUserMessage';
 
+import MessageMentionInput from './MessageMentionInput';
+
 const { COPY_FORMATS, COPY_LABELS } = MessageCopyConstants;
 
 const UserMessage = memo(
@@ -52,10 +54,13 @@ const UserMessage = memo(
       onRemoveAttachment,
       onAddEditAttachment,
       inputGuardrail,
+      mentionContext,
     } = props;
     const [value, setValue] = useState(content);
     const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [editAttachments, setEditAttachments] = useState([]);
+    const mentionInputRef = useRef(null);
     const { highLightMe } = useHighlightUserMessage(messageId);
     const defaultParticipantName = useParticipantName(sentTo);
     const participantName = sentToName || defaultParticipantName;
@@ -119,14 +124,25 @@ const UserMessage = memo(
       [onAddEditAttachment],
     );
 
-    const onClickSubmit = useCallback(() => {
+    const onClickSubmit = useCallback(async () => {
+      const mentionedUserIds = mentionInputRef.current?.getMentionedUserIds();
+      if (mentionContext && mentionedUserIds === null) return;
       const updatedItems = questionItem
         ? [{ uuid: questionItem.uuid, content: value, item_type: 'text_message' }]
         : [];
-      setIsEditing(false);
-      setEditAttachments([]);
-      onSubmit(messageId, updatedItems, editAttachments);
-    }, [editAttachments, messageId, onSubmit, questionItem, value]);
+      setIsSaving(true);
+      try {
+        const result = mentionContext
+          ? await onSubmit(messageId, updatedItems, editAttachments, mentionedUserIds)
+          : await onSubmit(messageId, updatedItems, editAttachments);
+        if (result !== false) {
+          setIsEditing(false);
+          setEditAttachments([]);
+        }
+      } finally {
+        setIsSaving(false);
+      }
+    }, [editAttachments, mentionContext, messageId, onSubmit, questionItem, value]);
 
     const isSentToDummyParticipant =
       sentTo &&
@@ -334,35 +350,48 @@ const UserMessage = memo(
         ) : (
           <Box sx={styles.editContainer}>
             <ChatInputContainer sx={styles.editInputContainer}>
-              <StyledTextField
-                value={value}
-                fullWidth
-                id="standard-multiline-static"
-                label=""
-                multiline
-                maxRows={15}
-                variant="standard"
-                onChange={onChange}
-                placeholder=""
-                slotProps={{
-                  input: {
-                    sx: styles.editInputField,
-                    disableUnderline: true,
-                    endAdornment: null,
-                  },
-                }}
-              />
+              {mentionContext ? (
+                <MessageMentionInput
+                  ref={mentionInputRef}
+                  value={value}
+                  onChange={setValue}
+                  mentionContext={mentionContext}
+                  disabled={isSaving}
+                  sx={styles.editInputField}
+                />
+              ) : (
+                <StyledTextField
+                  value={value}
+                  disabled={isSaving}
+                  fullWidth
+                  id="standard-multiline-static"
+                  label=""
+                  multiline
+                  maxRows={15}
+                  variant="standard"
+                  onChange={onChange}
+                  placeholder=""
+                  slotProps={{
+                    input: {
+                      sx: styles.editInputField,
+                      disableUnderline: true,
+                      endAdornment: null,
+                    },
+                  }}
+                />
+              )}
               {onAddEditAttachment && (
                 <ChatButton.AttachmentButton
                   attachments={editAttachments}
                   onAttachFiles={onHandleAddFiles}
+                  disableAttachments={isSaving}
                 />
               )}
             </ChatInputContainer>
             {editAttachments?.length > 0 && (
               <MessageAttachmentList
                 items={editAttachments}
-                onRemoveAttachment={onRemoveEditAttachment}
+                onRemoveAttachment={isSaving ? undefined : onRemoveEditAttachment}
               />
             )}
             <Box sx={styles.editButtonsContainer}>
@@ -370,7 +399,7 @@ const UserMessage = memo(
                 variant={BUTTON_VARIANTS.contained}
                 color={BUTTON_COLORS.primary}
                 sx={styles.submitButton}
-                disabled={!editAttachments.length && (value === content || !value.trim())}
+                disabled={isSaving || (!editAttachments.length && (value === content || !value.trim()))}
                 onClick={onClickSubmit}
               >
                 Save and apply
@@ -378,6 +407,7 @@ const UserMessage = memo(
               <Button.BaseBtn
                 variant={BUTTON_VARIANTS.secondary}
                 color={BUTTON_COLORS.secondary}
+                disabled={isSaving}
                 onClick={onCancel}
               >
                 Cancel
