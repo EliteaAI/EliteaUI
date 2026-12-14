@@ -56,6 +56,7 @@ const ChatMessageList = memo(props => {
     showParticipantsWelcome = false,
     activeParticipant,
     editable,
+    mentionContext,
   } = props;
   const dispatch = useDispatch();
   const listRef = useRef();
@@ -274,6 +275,7 @@ const ChatMessageList = memo(props => {
                 ? onSubmitEditedMessage
                 : undefined
             }
+            mentionContext={mentionContext}
             onAddEditAttachment={
               userId === message.user_id && index === lastUserMessageIndex && !isLoading && !isStreaming
                 ? onAddEditAttachment

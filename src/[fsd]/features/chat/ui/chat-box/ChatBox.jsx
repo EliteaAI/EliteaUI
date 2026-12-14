@@ -2468,45 +2468,22 @@ const ChatBox = memo(
     );
 
     const onResendQuestionStream = useCallback(
-      async (question_id, question) => {
-        const mentionCandidates = [
-          ...(activeConversation?.participants || []).filter(
-            participant => participant.entity_name === ChatParticipantType.Users,
-          ),
-          ...panelMentionedUsers,
-          ...selectedUsers.map(item => item.user?.participant).filter(Boolean),
-        ];
-        const mentionIds = new Set();
-        for (const participant of mentionCandidates) {
-          const candidateUserId = participant.entity_meta?.id;
-          const candidateNames = [
-            participant.meta?.user_name,
-            participant.meta?.user_email,
-            participant.meta?.email,
-            participant.meta?.name,
-            participant.meta?.login,
-            participant.entity_meta?.name,
-            participant.entity_meta?.email,
-            participant.entity_meta?.login,
-          ].filter(Boolean);
-          if (
-            candidateUserId != null &&
-            candidateNames.some(candidateName => question.toLowerCase().includes(candidateName.toLowerCase()))
-          ) {
-            mentionIds.add(candidateUserId);
-          }
-        }
-        const { error } = await editMessageMutation({
+      async (question_id, question, attachmentList, mentionedUserIds) => {
+        const { data, error } = await editMessageMutation({
           projectId,
           messageId: question_id,
           content: question,
-          mentionedUserIds: [...mentionIds],
+          mentionedUserIds,
+          attachmentList,
+          llmSettings: attachmentList?.length ? selectionFields(selectedModel) : undefined,
         });
         if (error) {
           toastError(buildErrorMessage(error) || 'Failed to edit message');
+          return null;
         }
+        return data;
       },
-      [activeConversation, panelMentionedUsers, selectedUsers, editMessageMutation, projectId, toastError],
+      [editMessageMutation, projectId, selectedModel, toastError],
     );
 
     const onAddEditAttachment = useCallback(
@@ -2525,9 +2502,21 @@ const ChatBox = memo(
     );
 
     const onSubmitEditedMessage = useCallback(
-      (id, updatedItems, newAttachmentItems) => {
+      async (id, updatedItems, newAttachmentItems, mentionedUserIds) => {
         dismissNextInputSuggestion();
         const textUpdate = updatedItems?.find(u => u.item_type === 'text_message');
+        const { id: answerId, participant_id } = chat_history.find(item => item.question_id === id) || {};
+        let savedMessage;
+        if (!answerId) {
+          const attachmentList = (newAttachmentItems || []).map(i => ({ filepath: i.item_details.filepath }));
+          savedMessage = await onResendQuestionStream(
+            id,
+            textUpdate?.content || '',
+            attachmentList,
+            mentionedUserIds,
+          );
+          if (!savedMessage) return false;
+        }
         setChatHistory(prev =>
           prev.map(item => {
             if (item.id !== id) return item;
@@ -2536,7 +2525,7 @@ const ChatBox = memo(
               ...(textUpdate ? { content: textUpdate.content } : {}),
               // Re-set by the notice event when the edited text is flagged again
               ...(textUpdate ? { inputGuardrail: undefined } : {}),
-              message_items: [
+              message_items: savedMessage?.message_items || [
                 ...(item.message_items || [])
                   .filter(mi => mi.item_type !== 'attachment_message')
                   .map(mi => {
@@ -2549,24 +2538,12 @@ const ChatBox = memo(
             };
           }),
         );
-        const { id: answerId, participant_id } = chat_history.find(item => item.question_id === id) || {};
         const participant = ChatHelpers.getParticipantById(activeConversation, participant_id);
 
         if (answerId) {
           onRegenerateAnswer(answerId, participant, updatedItems, newAttachmentItems);
-        } else {
-          const question = textUpdate?.content || '';
-          const questionIndex = chat_history.findIndex(item => item.id === id);
-          const attachmentList =
-            newAttachmentItems !== undefined
-              ? newAttachmentItems.map(i => ({ filepath: i.item_details.filepath }))
-              : (
-                  chat_history[questionIndex]?.message_items?.filter(
-                    item => item.item_type === 'attachment_message',
-                  ) || []
-                ).map(i => ({ filepath: i.item_details.filepath }));
-          onResendQuestionStream(id, question, attachmentList);
         }
+        return true;
       },
       [
         chat_history,
@@ -3174,6 +3151,12 @@ const ChatBox = memo(
               onEditCanvas={onEditCanvas}
               selectedCodeBlockInfo={selectedCodeBlockInfo}
               onSubmitEditedMessage={onSubmitEditedMessage}
+              mentionContext={{
+                projectId,
+                isWholeTeamChat,
+                participants: activeConversation?.participants,
+                userId,
+              }}
               onAddEditAttachment={onAddEditAttachment}
               onScrollToTop={onLoadMoreMessages}
               onSelectParticipant={onSelectParticipant}

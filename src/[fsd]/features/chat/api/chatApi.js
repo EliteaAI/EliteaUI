@@ -83,13 +83,15 @@ export const apiSlice = eliteaApi
         }),
       }),
       editMessage: build.mutation({
-        query: ({ projectId, messageId, content, mentionedUserIds }) => ({
+        query: ({ projectId, messageId, content, mentionedUserIds, attachmentList, llmSettings }) => ({
           url: apiSlicePath + '/message/prompt_lib/' + projectId + '/' + messageId,
           method: 'PATCH',
           headers,
           body: {
             content,
             mentioned_user_ids: mentionedUserIds,
+            attachments_info: attachmentList,
+            llm_settings: llmSettings,
           },
         }),
       }),
