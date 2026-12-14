@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 
+import { ROLES } from '@/common/constants';
 import { convertToAIAnswer } from '@/common/convertChatConversationMessages';
 
 const useSynAgentChatMessage = ({ setActiveConversation }) => {
@@ -18,6 +19,25 @@ const useSynAgentChatMessage = ({ setActiveConversation }) => {
         const existingMessage = prevConversation.chat_history.find(
           message => message.id == message_group.id || message.id == message_group.uuid,
         );
+
+        if (existingMessage?.role === ROLES.User) {
+          const content = message_group.message_items?.find(item => item.item_type === 'text_message')
+            ?.item_details?.content;
+          return {
+            ...prevConversation,
+            chat_history: prevConversation.chat_history.map(message =>
+              message === existingMessage
+                ? {
+                    ...message,
+                    content: content ?? message_group.content ?? '',
+                    message_items: message_group.message_items,
+                    inputGuardrail: message_group.meta?.input_guardrail,
+                  }
+                : message,
+            ),
+            updated_at: new Date().toISOString(),
+          };
+        }
 
         const convertedMessageGroup = convertToAIAnswer(
           {
