@@ -67,7 +67,7 @@ export const NOT_FILLED_NOTE = "Nothing is left out until this project's first c
 
 export const RULES_ONLY_NOTE = 'Only the basic rules apply: no model is available for the check.';
 
-export const STALLED_NOTE = "The check couldn't run just now and will retry automatically in a few minutes.";
+export const STALLED_NOTE = "The check couldn't run just now and will be checked again shortly.";
 
 export const REWORK_TITLE = 'Not auto-discoverable';
 

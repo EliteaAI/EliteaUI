@@ -148,9 +148,9 @@ describe('discovery check notice', () => {
 
     const pendingNotice = screen.getByTestId('discovery-check-pending');
     expect(pendingNotice).toHaveTextContent(
-      "The check couldn't run just now and will retry automatically in a few minutes.",
+      "The check couldn't run just now and will be checked again shortly.",
     );
-    expect(pendingNotice).toHaveTextContent(/in a few minutes\.$/);
+    expect(pendingNotice).toHaveTextContent(/will be checked again shortly\.$/);
     expect(pendingNotice).not.toHaveTextContent('usually within a minute');
   });
 

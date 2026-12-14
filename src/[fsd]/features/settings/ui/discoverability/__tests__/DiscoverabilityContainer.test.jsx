@@ -319,7 +319,7 @@ describe('Discoverability settings page', () => {
     renderAt();
 
     expect(screen.getByTestId('discoverability-stalled')).toHaveTextContent(
-      "The check couldn't run just now and will retry automatically in a few minutes.",
+      "The check couldn't run just now and will be checked again shortly.",
     );
     expect(screen.getByTestId('discoverability-table')).toBeInTheDocument();
   });
