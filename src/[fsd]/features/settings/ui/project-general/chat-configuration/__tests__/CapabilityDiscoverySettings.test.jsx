@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
@@ -22,6 +23,7 @@ vi.mock('@/[fsd]/features/settings/api', () => ({
   useCapabilityDiscoverySettingsQuery: () => ({ data: api.settings }),
   useSetCapabilityDiscoveryEnabledMutation: () => [api.save, { isLoading: api.saving }],
 }));
+vi.mock('react-redux', () => ({ useSelector: select => select({ settings: { project: { id: 2 } } }) }));
 vi.mock('@/[fsd]/shared/lib/hooks/useSelectedProject.hooks', () => ({ useSelectedProjectId: () => 2 }));
 vi.mock('@/[fsd]/features/settings/lib/hooks/useCanManageProjectSettings.hooks', () => ({
   useCanManageProjectSettings: () => ({ canManageSettings: api.canManageSettings, isLoading: false }),
@@ -36,7 +38,9 @@ const theme = createTheme({ palette: lightPalette });
 const renderSettings = () =>
   render(
     <ThemeProvider theme={theme}>
-      <CapabilityDiscoverySettings />
+      <MemoryRouter>
+        <CapabilityDiscoverySettings />
+      </MemoryRouter>
     </ThemeProvider>,
   );
 const projectSetting = () => screen.getByRole('switch');
@@ -118,6 +122,22 @@ describe('capability discovery in chat setting', () => {
     renderSettings();
     await userEvent.click(projectSetting());
     await waitFor(() => expect(api.toastError).toHaveBeenCalledWith('managed by project admins'));
+  });
+
+  it('links to the Discoverability page while discovery is on', () => {
+    renderSettings();
+    const reworkLink = screen.getByTestId('capability-discovery-rework-link');
+    expect(reworkLink).toHaveTextContent('See which entities need rework');
+    expect(reworkLink.getAttribute('href')).toMatch(/\/settings\/discoverability$/);
+  });
+
+  it.each([
+    ['the project turned it off', { available: true, enabled: false }],
+    ['the platform turned it off', { available: false, enabled: true }],
+  ])('has no Discoverability link when %s', (_case, settings) => {
+    api.settings = settings;
+    renderSettings();
+    expect(screen.queryByTestId('capability-discovery-rework-link')).not.toBeInTheDocument();
   });
 
   it('is locked without update permission', () => {

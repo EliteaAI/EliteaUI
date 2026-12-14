@@ -17,6 +17,9 @@ vi.mock('@/[fsd]/features/skill/lib/hooks', async () => ({
   useSkillModels: () => ({ models: [] }),
 }));
 vi.mock('@/[fsd]/features/entity-icon-editor', () => ({ EditableEntityIcon: () => null }));
+vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckNotice', () => ({
+  default: () => null,
+}));
 vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillButton: () => null }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFieldFocus: () => ({ toggleFieldFocus: vi.fn(), isFocused: () => false }),

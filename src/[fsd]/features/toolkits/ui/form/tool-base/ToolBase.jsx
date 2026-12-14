@@ -48,6 +48,8 @@ const ToolBase = memo(props => {
     showToolkitIcon = false,
     hideNameDescriptionInput = false,
     hideNameInput = false,
+    showDiscoveryCheck = false,
+    discoveryCheckRefreshKey,
     editFieldRootPath = 'settings',
     disabledConfigFieldsForOldToolkits = false,
     autoLoadMcpTools = false,
@@ -375,6 +377,9 @@ const ToolBase = memo(props => {
           }
           isMCP={isMCP}
           disabled={disabled}
+          toolkitId={editToolDetail?.id}
+          showDiscoveryCheck={showDiscoveryCheck}
+          discoveryCheckRefreshKey={discoveryCheckRefreshKey}
         />
       )}
       {credentialProperties.map(([k, v]) => renderConfigurationProperty(k, v))}

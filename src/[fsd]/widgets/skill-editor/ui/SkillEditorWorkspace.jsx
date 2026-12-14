@@ -68,6 +68,7 @@ const SkillEditorWorkspace = memo(props => {
           instructionsKey={instructionsKey}
           showRunSettings={false}
           showInstructions={false}
+          showDiscoveryCheck
         />
         <SkillRunSettings
           disabled={disabled}

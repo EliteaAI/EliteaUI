@@ -8,3 +8,4 @@ export * from './schedulePreferencesApi';
 export * from './usageApi';
 export * from './projectDataDeleteApi';
 export * from './historyEvaluationConsentApi';
+export * from './discoveryCheckApi';

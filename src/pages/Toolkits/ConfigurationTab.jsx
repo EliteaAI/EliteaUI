@@ -93,6 +93,7 @@ const ConfigurationTab = memo(props => {
             handleShowHistory={goToRunHistory}
             handleShowTest={goToTest}
             isTestDisabled={dirty}
+            showDiscoveryCheck
           />
         </Grid>
         {hasSidePanel && (

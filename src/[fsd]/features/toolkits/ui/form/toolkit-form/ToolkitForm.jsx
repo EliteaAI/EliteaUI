@@ -70,6 +70,7 @@ export const ToolkitForm = memo(props => {
     handleShowHistory,
     handleShowTest,
     isTestDisabled = false,
+    showDiscoveryCheck = false,
   } = props;
   const hasSetViewManually = useRef(false);
   const [view, setView] = useState(ToolkitViewOptions.Form);
@@ -96,6 +97,15 @@ export const ToolkitForm = memo(props => {
     hasSetViewManually.current = true;
   }, []);
 
+  const savedRoutingText = useMemo(
+    () =>
+      [
+        initialValues?.name,
+        initialValues?.description,
+        JSON.stringify(initialValues?.settings?.selected_tools ?? null),
+      ].join('|'),
+    [initialValues?.name, initialValues?.description, initialValues?.settings?.selected_tools],
+  );
   // #7643: a linked MCP login holds the OAuth client and scopes, so the toolkit's own copies are hidden
   const hasMcpLogin = Boolean(values?.settings?.mcp_login_configuration?.elitea_title);
   const mcpExcludedFields = useMemo(
@@ -641,6 +651,8 @@ export const ToolkitForm = memo(props => {
             showToolkitIcon={showToolkitIcon}
             hideNameDescriptionInput={hideNameDescriptionInput}
             hideNameInput={hideNameInput}
+            showDiscoveryCheck={showDiscoveryCheck && isEditing}
+            discoveryCheckRefreshKey={savedRoutingText}
             disabledConfigFieldsForOldToolkits={shouldShowDisabledConfigFields}
             autoLoadMcpTools={!isEditing}
             shouldInitRequiredFields={false}

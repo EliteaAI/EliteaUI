@@ -5,6 +5,7 @@ import { useFormikContext } from 'formik';
 import { Box, Typography, useTheme } from '@mui/material';
 
 import { EditableEntityIcon } from '@/[fsd]/features/entity-icon-editor';
+import { DiscoveryCheckNotice } from '@/[fsd]/features/settings/ui/discoverability';
 import { SKILL_NAME_MAX_LENGTH, SPEC_MAX_DESCRIPTION_LENGTH } from '@/[fsd]/features/skill/lib/constants';
 import {
   countSkillBodyLength,
@@ -48,6 +49,7 @@ const CreateSkillForm = memo(props => {
     summaryEditAction = null,
     showRunSettings = true,
     showInstructions = true,
+    showDiscoveryCheck = false,
     files = NO_FILES,
     onOpenFile,
   } = props;
@@ -281,6 +283,15 @@ const CreateSkillForm = memo(props => {
                     />
                   )}
                 </Box>
+
+                {showDiscoveryCheck && Boolean(formik.values?.id) && (
+                  <DiscoveryCheckNotice
+                    projectId={projectId}
+                    entityType="skill"
+                    entityId={formik.values.id}
+                    refreshKey={`${formik.initialValues?.name}|${formik.initialValues?.description}`}
+                  />
+                )}
 
                 <TagEditor
                   id="tags"

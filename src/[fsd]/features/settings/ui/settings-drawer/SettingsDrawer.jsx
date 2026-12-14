@@ -12,6 +12,7 @@ import ClockIcon from '@/assets/clock.svg?react';
 import CoinIcon from '@/assets/coin-icon.svg?react';
 import CompassIcon from '@/assets/compass.svg?react';
 import ConfigurationIcon from '@/assets/configuration-icon.svg?react';
+import InventorySearchIcon from '@/assets/inventory_search.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
 import ModelIcon from '@/assets/model-icon.svg?react';
 import MonitoringIcon from '@/assets/monitoring.svg?react';
@@ -41,6 +42,7 @@ const ICON_COMPONENTS = {
   analytics: AnalyticsIcon,
   usage: CoinIcon,
   monitoring: MonitoringIcon,
+  discoverability: InventorySearchIcon,
   preferences: PersonalizationIcon,
   'ai-personality': ReasonIcon,
   memory: BrainIcon,

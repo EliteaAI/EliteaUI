@@ -5,7 +5,12 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
-import { SettingsDrawer, SettingsLayoutConstants, SettingsRedirect } from '@/[fsd]/features/settings';
+import {
+  SettingsDrawer,
+  SettingsLayoutConstants,
+  SettingsRedirect,
+  useCapabilityDiscoverySettingsQuery,
+} from '@/[fsd]/features/settings';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
 import AnalyticsIcon from '@/assets/analytics-icon.svg?react';
@@ -13,6 +18,7 @@ import BrainIcon from '@/assets/brain.svg?react';
 import CoinIcon from '@/assets/coin-icon.svg?react';
 import ConfigurationIcon from '@/assets/configuration-icon.svg?react';
 import EnvironmentIcon from '@/assets/environment-icon.svg?react';
+import InventorySearchIcon from '@/assets/inventory_search.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
 import MonitoringIcon from '@/assets/monitoring.svg?react';
 import PersonalizationIcon from '@/assets/personalization-icon.svg?react';
@@ -45,6 +51,7 @@ const VALID_TAB_IDS = [
   'usage',
   'complexity',
   'monitoring',
+  'discoverability',
   'profile',
   'preferences',
   'ai-personality',
@@ -140,6 +147,12 @@ const SETTINGS_TABS_CONFIG = [
         icon: <MonitoringIcon />,
         permission: PERMISSIONS.monitoring.read,
       },
+      {
+        id: 'discoverability',
+        label: 'Discoverability',
+        icon: <InventorySearchIcon />,
+        permission: PERMISSIONS.discoverability.view,
+      },
     ],
   },
   {
@@ -197,6 +210,11 @@ const Settings = memo(() => {
 
   const { checkPermission } = useCheckPermission();
   const { data: platformSettings } = useGetPlatformSettingsQuery();
+  const { data: capabilityDiscoverySettings } = useCapabilityDiscoverySettingsQuery(
+    { projectId },
+    { skip: !projectId },
+  );
+  const isCapabilityDiscoveryAvailable = capabilityDiscoverySettings?.available === true;
 
   const isPrivateProject = projectId == user.personal_project_id;
   const showUsersSection = !isPrivateProject;
@@ -216,6 +234,7 @@ const Settings = memo(() => {
             if (item.id === 'analytics' && platformSettings?.analytics_enabled === false) return false;
             if (item.id === 'usage' && !platformSettings?.cost_budgets_enabled) return false;
             if (item.id === 'complexity' && !platformSettings?.complexity_enabled) return false;
+            if (item.id === 'discoverability' && !isCapabilityDiscoveryAvailable) return false;
             // (#7269) only while credential governance is enforced: under off the settings are as before
             if (item.id === 'governance' && !platformSettings?.governance_enforced) return false;
             if (item.id === 'users' && !showUsersSection) return false;
@@ -230,6 +249,7 @@ const Settings = memo(() => {
       platformSettings?.cost_budgets_enabled,
       platformSettings?.complexity_enabled,
       platformSettings?.governance_enforced,
+      isCapabilityDiscoveryAvailable,
       showUsersSection,
     ],
   );
@@ -299,6 +319,13 @@ const Settings = memo(() => {
       handleSettingsItemClick(DEFAULT_TAB);
     }
   }, [handleSettingsItemClick, platformSettings, tab]);
+
+  // Guard: redirect away from discoverability when capability discovery is off (wait for settings to load)
+  useEffect(() => {
+    if (tab === 'discoverability' && capabilityDiscoverySettings && !isCapabilityDiscoveryAvailable) {
+      handleSettingsItemClick(DEFAULT_TAB);
+    }
+  }, [capabilityDiscoverySettings, handleSettingsItemClick, isCapabilityDiscoveryAvailable, tab]);
 
   // Guard: redirect away from governance while it is not enforced (wait for settings to load)
   useEffect(() => {

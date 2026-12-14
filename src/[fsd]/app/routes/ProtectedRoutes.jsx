@@ -40,6 +40,9 @@ const UsageContainer = ChunkHelpers.lazyWithRetry(
 const ComplexityContainer = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/features/settings/ui/complexity/ComplexityContainer'),
 );
+const DiscoverabilityContainer = ChunkHelpers.lazyWithRetry(
+  () => import('@/[fsd]/features/settings/ui/discoverability/DiscoverabilityContainer'),
+);
 const ComplexityDetailContainer = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/features/settings/ui/complexity/ComplexityDetailContainer'),
 );
@@ -689,6 +692,14 @@ const ProtectedRoutes = memo(() => {
               element={
                 <ProtectedRoute requiredPermissions={[PERMISSIONS.monitoring.read]}>
                   <MonitoringPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="discoverability"
+              element={
+                <ProtectedRoute requiredPermissions={[PERMISSIONS.discoverability.view]}>
+                  <DiscoverabilityContainer />
                 </ProtectedRoute>
               }
             />
