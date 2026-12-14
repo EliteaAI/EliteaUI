@@ -278,6 +278,8 @@ const lightPalette = {
     primary: light10,
     secondary: gray60,
     error: dangerRed,
+    // dangerRed already stands out on the light ground; the dark theme needs a brighter red
+    errorStrong: dangerRed,
     info: irisBlue,
     tips: darkBlue,
     attention: warningStatusText,

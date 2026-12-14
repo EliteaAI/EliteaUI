@@ -44,6 +44,7 @@ const grey500 = '#ABB3B9';
 const dangerRed = '#D71616';
 const hoverRed = '#E74444';
 const pressedRed = '#C51111';
+const brightRed = '#FF5959';
 const red8 = '#d7161614';
 const red15 = '#d7161626';
 const red40 = '#d7161666';
@@ -284,6 +285,8 @@ const darkPalette = {
     primary: gray10,
     secondary: white,
     error: dangerRed,
+    // error text that must stand out, such as numbers: dangerRed reads too dark on the dark ground
+    errorStrong: brightRed,
     info: skyBlue,
     tips: veryLightBlue,
     attention: lightOrange,
