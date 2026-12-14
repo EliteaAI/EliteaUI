@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MENTION_EVERYONE_USER,
   areDetailsOfParticipant,
+  areSameMentionSelections,
   buildMentionableUsers,
   findChatParticipantOfEntity,
   getDefaultActiveParticipant,
@@ -407,5 +408,31 @@ describe('buildMentionableUsers', () => {
     expect(
       buildMentionableUsers({ participants: [person(1, 10)], userId: 10, isWholeTeamChat: false }),
     ).toEqual([]);
+  });
+});
+
+describe('areSameMentionSelections', () => {
+  const mention = (user, start = 0) => ({
+    text: `@${user.name}`,
+    start,
+    end: start + user.name.length + 1,
+    isValid: true,
+    user,
+  });
+
+  it('treats equivalent mention results as unchanged across recreated user objects', () => {
+    const first = mention({ id: 8, name: 'Sam', participant: { entity_meta: { id: 12 } } });
+    const recreated = mention({ id: 8, name: 'Sam', participant: { entity_meta: { id: 12 } } });
+
+    expect(areSameMentionSelections([first], [recreated])).toBe(true);
+  });
+
+  it('detects changed mention selection or text position', () => {
+    const selected = mention({ id: 8, name: 'Sam', participant: { entity_meta: { id: 12 } } });
+    const differentUser = mention({ id: 9, name: 'Alex', participant: { entity_meta: { id: 13 } } });
+
+    expect(areSameMentionSelections([selected], [differentUser])).toBe(false);
+    expect(areSameMentionSelections([selected], [mention(selected.user, 1)])).toBe(false);
+    expect(areSameMentionSelections([selected], [])).toBe(false);
   });
 });

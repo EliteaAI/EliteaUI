@@ -62,6 +62,7 @@ import { sendFailuresActions } from '@/[fsd]/features/chat/model';
 import {
   MENTION_EVERYONE_USER,
   areDetailsOfParticipant,
+  areSameMentionSelections,
   buildMentionableUsers,
   getEveryoneUserIds,
   getSkillUnavailableReason,
@@ -111,6 +112,7 @@ import {
 import { Modal } from '@/[fsd]/shared/ui';
 import {
   useConversationEditMutation,
+  useEditMessageMutation,
   useInjectMessageMutation,
   useRegenerateMutation,
   useRemoveAttachmentsMutation,
@@ -759,6 +761,7 @@ const ChatBox = memo(
     const [deleteProjectContext] = useDeleteProjectContextMutation();
     const [deleteToolkit] = useToolkitDeleteMutation();
     const [updateMessageMeta] = useUpdateMessageMetaMutation();
+    const [editMessageMutation] = useEditMessageMutation();
 
     const onDeleteEntity = useCallback(
       async ({ entity_type, entity_id }, messageId) => {
@@ -2465,23 +2468,45 @@ const ChatBox = memo(
     );
 
     const onResendQuestionStream = useCallback(
-      async (question_id, question, attachmentList = []) => {
-        const leftChatHistory = chat_history.slice(
-          0,
-          chat_history.findIndex(item => item.id === question_id),
-        );
-        const { participant_id } = chat_history.find(item => item.id === question_id) || {};
-        const participant = ChatHelpers.getParticipantById(activeConversation, participant_id);
-        const payload = getPayload({
-          question,
-          question_id,
-          chatHistory: leftChatHistory,
-          participant,
-          attachmentList,
+      async (question_id, question) => {
+        const mentionCandidates = [
+          ...(activeConversation?.participants || []).filter(
+            participant => participant.entity_name === ChatParticipantType.Users,
+          ),
+          ...panelMentionedUsers,
+          ...selectedUsers.map(item => item.user?.participant).filter(Boolean),
+        ];
+        const mentionIds = new Set();
+        for (const participant of mentionCandidates) {
+          const candidateUserId = participant.entity_meta?.id;
+          const candidateNames = [
+            participant.meta?.user_name,
+            participant.meta?.user_email,
+            participant.meta?.email,
+            participant.meta?.name,
+            participant.meta?.login,
+            participant.entity_meta?.name,
+            participant.entity_meta?.email,
+            participant.entity_meta?.login,
+          ].filter(Boolean);
+          if (
+            candidateUserId != null &&
+            candidateNames.some(candidateName => question.toLowerCase().includes(candidateName.toLowerCase()))
+          ) {
+            mentionIds.add(candidateUserId);
+          }
+        }
+        const { error } = await editMessageMutation({
+          projectId,
+          messageId: question_id,
+          content: question,
+          mentionedUserIds: [...mentionIds],
         });
-        emit(payload);
+        if (error) {
+          toastError(buildErrorMessage(error) || 'Failed to edit message');
+        }
       },
-      [chat_history, activeConversation, getPayload, emit],
+      [activeConversation, panelMentionedUsers, selectedUsers, editMessageMutation, projectId, toastError],
     );
 
     const onAddEditAttachment = useCallback(
@@ -2721,7 +2746,9 @@ const ChatBox = memo(
       const mentionedUsers = mentions.filter(
         mention => mention.isValid && mention.user && mention.user.id !== '@everyone',
       );
-      setSelectedUsers(mentionedUsers);
+      setSelectedUsers(previous =>
+        areSameMentionSelections(previous, mentionedUsers) ? previous : mentionedUsers,
+      );
     }, []);
 
     const onShowParticipantsList = useCallback(() => {
