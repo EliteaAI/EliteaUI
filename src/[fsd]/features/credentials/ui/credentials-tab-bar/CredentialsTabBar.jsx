@@ -12,8 +12,8 @@ import {
   CredentialErrorHelpers,
   CredentialHelpers,
   LlmModelFormHelpers,
+  StoredLoginHelpers,
 } from '@/[fsd]/features/credentials/lib/helpers';
-import { useSaveLoginAfterCreate } from '@/[fsd]/features/credentials/lib/hooks';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
 import { useFormDirtyExcluding, useProjectType, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
@@ -126,7 +126,9 @@ const CredentialTabBar = memo(props => {
   );
 
   const isFormDirtyExcluding = useFormDirtyExcluding();
-  const saveLoginAfterCreate = useSaveLoginAfterCreate();
+  // A new credential that keeps a server-side login is saved and connected in one step
+  const connectAfterSave =
+    !isEditing && Boolean(StoredLoginHelpers.getStoredLoginConfig(credentialDetails?.type));
 
   const isLoading = useMemo(() => isCreateLoading || isUpdateLoading, [isCreateLoading, isUpdateLoading]);
   const isNewLlmModel = isLlmModel && !isEditing;
@@ -166,16 +168,26 @@ const CredentialTabBar = memo(props => {
             [GA_EVENT_PARAMS.CREDENTIALS_TYPE]: projectType === 'private' ? 'private' : 'project',
             [GA_EVENT_PARAMS.TOOLKIT_TYPE]: toolType || 'unknown',
           });
-          await saveLoginAfterCreate(
-            result.data,
-            credentialDetails?.settings,
-            credentialDetails?.preSaveLogin,
-          );
         }
-
         formik.resetForm();
 
         toastSuccess(`The credential has been ${isEditing ? 'updated' : 'created'} successfully`);
+        // Save & Connect: open the new credential, which starts the sign-in at once (#7917)
+        if (connectAfterSave && result.data?.id) {
+          setTimeout(() => {
+            navigate(
+              {
+                pathname: RouteDefinitions.EditCredentialFromMain.replace(':tab', 'all').replace(
+                  ':credential_uid',
+                  result.data.id,
+                ),
+                search: `?${CredentialHelpers.CONNECT_AFTER_SAVE_PARAM}=1`,
+              },
+              { replace: true },
+            );
+          }, 100);
+          return;
+        }
         setTimeout(() => {
           navigateBack(true);
         }, 100);
@@ -211,11 +223,11 @@ const CredentialTabBar = memo(props => {
     projectType,
     toolType,
     navigateBack,
-    saveLoginAfterCreate,
+    connectAfterSave,
+    navigate,
     onEnableEditTitle,
     schemaProperties,
     credentialDetails?.settings,
-    credentialDetails?.preSaveLogin,
     setApiError,
     setValidationErrorMessages,
     setShowValidation,
@@ -257,7 +269,7 @@ const CredentialTabBar = memo(props => {
               disabled={shouldDisableSave || isDeleting || !checkPermission(PERMISSIONS.configuration.update)}
               onClick={onClickSave}
             >
-              Save
+              {connectAfterSave ? 'Save & Connect' : 'Save'}
               {isLoading && <StyledCircleProgress size={ICON_SIZES.XL} />}
             </MuiButton>
           </Box>

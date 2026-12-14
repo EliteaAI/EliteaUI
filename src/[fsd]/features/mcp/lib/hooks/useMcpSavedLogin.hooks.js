@@ -81,7 +81,8 @@ export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
     hasLoginRef: Boolean(loginRef?.elitea_title),
     isLoading,
     credential,
-    account: credential?.data?.account,
+    // #7917: the server keeps the account next to the login (meta); older logins kept it in data
+    account: credential?.meta?.login?.account || credential?.data?.account,
     matchesServer,
     isConnected,
     isBusy: isRunning || isLoggingOut,

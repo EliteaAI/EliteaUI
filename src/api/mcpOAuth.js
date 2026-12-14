@@ -36,10 +36,12 @@ export const mcpOAuthApi = eliteaApi.injectEndpoints({
         };
       },
     }),
-    // #7643: log out a saved MCP login (refresh token and cached access tokens go away server-side)
+    // #7643/#7917: log out a saved login (refresh token and cached access tokens go away server-side)
     logoutMcpSavedLogin: build.mutation({
-      query: ({ projectId, configurationUuid }) => ({
-        url: `${apiSlicePath}/mcp_oauth_proxy/${projectId}?configuration_uuid=${encodeURIComponent(configurationUuid)}`,
+      query: ({ projectId, configurationUuid, credentialType }) => ({
+        url:
+          `${apiSlicePath}/mcp_oauth_proxy/${projectId}?configuration_uuid=${encodeURIComponent(configurationUuid)}` +
+          (credentialType ? `&credential_type=${encodeURIComponent(credentialType)}` : ''),
         method: 'DELETE',
       }),
       invalidatesTags: [TAG_CONFIGURATIONS],

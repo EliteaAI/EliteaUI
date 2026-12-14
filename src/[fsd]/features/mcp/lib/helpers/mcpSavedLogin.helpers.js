@@ -5,4 +5,4 @@ export const isLoginForServer = (credential, serverUrl) =>
   Boolean(credential?.data?.url && serverUrl) &&
   canonicalizeServerUrl(credential.data.url) === canonicalizeServerUrl(serverUrl);
 
-export const hasSavedMcpLogin = credential => Boolean(credential?.data?.refresh_token);
+export const hasSavedMcpLogin = credential => Boolean(credential?.data?.saved_login);

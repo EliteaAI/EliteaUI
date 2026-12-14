@@ -12,14 +12,13 @@ import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
-// A toolkit-page "Connected / Login" bar for credentials that keep a Microsoft login in the vault.
+// A toolkit-page "Connected / Login" bar for credentials whose login the server keeps.
 // `credentialRef` ({ elitea_title, private }) lets it work outside the toolkit form, e.g. the Connections panel.
 const StoredLoginStatus = memo(props => {
   const {
     configurationType,
     settingsKey,
     getAuthority,
-    keepBrowserToken,
     loginExpired,
     onLoginChange,
     credentialRef,
@@ -29,16 +28,24 @@ const StoredLoginStatus = memo(props => {
   const projectId = useSelectedProjectId();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const { hasCredential, credentialTitle, isConnected, isBusy, canManageLogin, login, logout, modalProps } =
-    useStoredOAuthLogin({
-      configurationType,
-      credentialRef: credentialRef ?? values?.settings?.[settingsKey],
-      projectId,
-      getAuthority,
-      keepBrowserToken,
-      loginExpired,
-      onLoginChange,
-    });
+  const {
+    hasCredential,
+    credentialTitle,
+    isConnected,
+    account,
+    isBusy,
+    canManageLogin,
+    login,
+    logout,
+    modalProps,
+  } = useStoredOAuthLogin({
+    configurationType,
+    credentialRef: credentialRef ?? values?.settings?.[settingsKey],
+    projectId,
+    getAuthority,
+    loginExpired,
+    onLoginChange,
+  });
 
   const onOpenLogout = useCallback(() => setShowLogoutModal(true), []);
   const onCloseLogout = useCallback(() => setShowLogoutModal(false), []);
@@ -61,7 +68,7 @@ const StoredLoginStatus = memo(props => {
             sx={styles.statusText}
             data-testid="stored-login-status"
           >
-            {isConnected ? 'Connected!' : 'Not Connected'}
+            {isConnected ? (account ? `Connected as ${account}` : 'Connected!') : 'Not Connected'}
           </Typography>
         </Box>
         <Tooltip

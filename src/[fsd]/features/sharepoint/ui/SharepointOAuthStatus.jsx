@@ -37,13 +37,12 @@ const SharepointOAuthStatus = memo(props => {
   const { isLoggedIn: hasBrowserToken } = useMcpTokenChange({ serverUrl: connectionTokenKey });
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  // Delegated credentials also keep the login on the credential; the browser token stays for chat
+  // Delegated credentials keep the login on the server; chats get the token injected (#7917)
   const storedLogin = useStoredOAuthLogin({
     configurationType: 'sharepoint',
     credentialRef: oauthEndpoint ? spConfigRef : undefined,
     projectId,
     getAuthority,
-    keepBrowserToken: true,
     loginExpired,
     onLoginChange,
   });
@@ -113,7 +112,11 @@ const SharepointOAuthStatus = memo(props => {
             variant="bodySmall"
             sx={styles.loginStatusText}
           >
-            {isOAuthLoggedIn ? 'Connected!' : 'Not Connected'}
+            {isOAuthLoggedIn && oauthEndpoint && storedLogin.account
+              ? `Connected as ${storedLogin.account}`
+              : isOAuthLoggedIn
+                ? 'Connected!'
+                : 'Not Connected'}
           </Typography>
         </Box>
         <Tooltip

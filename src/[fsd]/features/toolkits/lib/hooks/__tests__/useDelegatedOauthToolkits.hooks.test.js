@@ -55,7 +55,7 @@ describe('useDelegatedOauthToolkits', () => {
     shared.configsByProjectAndType[`${PROJECT_ID}:sharepoint`] = [
       {
         elitea_title: 'stored',
-        data: { oauth_discovery_endpoint: 'https://login', refresh_token: '{{secret.x}}' },
+        data: { oauth_discovery_endpoint: 'https://login', saved_login: true },
       },
     ];
     const tools = [

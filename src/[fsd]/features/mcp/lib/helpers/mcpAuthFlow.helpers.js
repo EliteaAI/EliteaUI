@@ -414,7 +414,8 @@ export const startMcpAuthFlow = async options => {
     toolkitType, // Pre-built MCP type (e.g., 'mcp_github') - used as storage key
     oauthAppId, // Default app mode (#7149): the backend resolves this admin app's client and secret
     credentialType, // teams/outlook/sharepoint: the backend checks the app serves it
-    saveLogin, // #7643: { configurationUuid } - the backend keeps the refresh token for unattended runs
+    // #7643/#7917: { configurationUuid, credentialType? } - the backend saves the login and returns no token
+    saveLogin,
     // { configurationUuid, configurationProjectId, credentialType } of a saved credential: the backend reads
     // its stored secret, so the vault reference of the form never leaves the browser
     credentialRef,
@@ -584,8 +585,8 @@ export const startMcpAuthFlow = async options => {
       // When DCR was NOT used: send pre-configured clientSecret (if any).
       client_secret:
         shouldSendCredentials && keepsClientSecret ? effectiveClientSecret || undefined : undefined,
-      oauth_app_id: oauthAppId || undefined,
-      credential_type: oauthAppId ? credentialType : referencedCredentialType,
+      oauth_app_id: saveLogin?.credentialType ? undefined : oauthAppId || undefined,
+      credential_type: saveLogin?.credentialType || (oauthAppId ? credentialType : referencedCredentialType),
       code_verifier: usePKCE ? codeVerifier : undefined,
       scope: normalizedScope || undefined,
       toolkit_id: toolkitId || undefined,

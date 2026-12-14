@@ -12,8 +12,10 @@ describe('#7643 saved MCP login helpers', () => {
     expect(isLoginForServer(undefined, 'https://mcp.example.com/mcp')).toBe(false);
   });
 
-  it('treats only a stored refresh token as a saved login', () => {
-    expect(hasSavedMcpLogin({ data: { refresh_token: '*****' } })).toBe(true);
+  // #7917: reads carry `saved_login`, never the token
+  it('treats only the server-reported saved login as a saved login', () => {
+    expect(hasSavedMcpLogin({ data: { saved_login: true } })).toBe(true);
+    expect(hasSavedMcpLogin({ data: { refresh_token: '*****' } })).toBe(false);
     expect(hasSavedMcpLogin({ data: {} })).toBe(false);
   });
 

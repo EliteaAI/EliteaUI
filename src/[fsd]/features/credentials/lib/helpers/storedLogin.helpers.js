@@ -1,6 +1,6 @@
-// Toolkit types whose credential keeps a Microsoft login in the vault, and how each one's login is keyed.
+// Toolkit types whose credential keeps a Microsoft login on the server, and how each one's login is keyed.
 // Dataverse's 401 carries the Entra authority as server_url; the others use the credential's discovery endpoint.
-// Dataverse drops the browser token after saving; the others keep it so chat and the credential page work as before.
+// After a saved sign-in the browser holds no token for any of them (#7917): runs get it injected server-side.
 const authorityFromServerUrl = (_credential, errorData) => errorData.auth_metadata?.server_url;
 const authorityFromDiscoveryEndpoint = credential => credential.data?.oauth_discovery_endpoint;
 
@@ -9,31 +9,26 @@ const STORED_LOGIN_TOOLKITS = {
     configurationType: 'dataverse',
     settingsKey: 'dataverse_configuration',
     getAuthority: authorityFromServerUrl,
-    keepBrowserToken: false,
   },
   outlook: {
     configurationType: 'outlook',
     settingsKey: 'outlook_configuration',
     getAuthority: authorityFromDiscoveryEndpoint,
-    keepBrowserToken: true,
   },
   teams: {
     configurationType: 'teams',
     settingsKey: 'teams_configuration',
     getAuthority: authorityFromDiscoveryEndpoint,
-    keepBrowserToken: true,
   },
   sharepoint: {
     configurationType: 'sharepoint',
     settingsKey: 'sharepoint_configuration',
     getAuthority: authorityFromDiscoveryEndpoint,
-    keepBrowserToken: true,
   },
   ms_graph: {
     configurationType: 'ms_graph',
     settingsKey: 'ms_graph_configuration',
     getAuthority: authorityFromDiscoveryEndpoint,
-    keepBrowserToken: true,
   },
 };
 
@@ -55,15 +50,6 @@ export const getCredentialAuthority = (type, settings) => {
   return settings?.oauth_discovery_endpoint || '';
 };
 
-// The settings a sign-in was made with: a login made on an unsaved form is kept at Save only if they still match
-export const getLoginFingerprint = (type, settings) =>
-  JSON.stringify([
-    getCredentialAuthority(type, settings),
-    settings?.client_id || '',
-    settings?.oauth_app_id || '',
-    settings?.scopes || [],
-  ]);
-
 // Validation reports a rejected saved login as a connection error whose message asks the user to log in.
 const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
 
@@ -79,9 +65,12 @@ export const getLockedLoginHint = isConnected =>
     ? 'Login managed by a project editor or admin'
     : 'Not connected, ask a project editor or admin to log in';
 
-// PUT replaces data wholesale, so leaving refresh_token out is what removes a saved login
-export const buildStoredLoginBody = (data, refreshToken) => {
-  const nextData = { ...data };
-  delete nextData.refresh_token;
-  return { data: refreshToken ? { ...nextData, refresh_token: refreshToken } : nextData };
-};
+// Reads report a saved login as `saved_login`; the token itself never reaches the browser
+export const hasSavedLogin = credential => Boolean(credential?.data?.saved_login);
+
+// The account the saved login was made with, kept by the server next to it
+export const getSavedLoginAccount = credential => credential?.meta?.login?.account || '';
+
+// What the auth modal sends so the server exchanges the code and saves the login
+export const buildSaveLogin = credential =>
+  credential?.uuid ? { configurationUuid: credential.uuid, credentialType: credential.type } : undefined;

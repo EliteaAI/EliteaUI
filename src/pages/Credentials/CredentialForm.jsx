@@ -12,6 +12,7 @@ import {
   LlmModelFormConstants,
 } from '@/[fsd]/features/credentials/lib/constants';
 import {
+  CredentialHelpers,
   CredentialProbeHelpers,
   OAuthAppHelpers,
   StoredLoginHelpers,
@@ -53,7 +54,10 @@ const CredentialForm = memo(props => {
     setValidationErrorMessages,
     apiError,
     setApiError,
+    // Reloads the credential after the server saved or removed its login
+    onLoginSaved,
   } = props;
+  const { toastSuccess } = useToast();
   const [view, setView] = useState(ToolkitViewOptions.Form);
   const {
     setFieldValue,
@@ -78,7 +82,7 @@ const CredentialForm = memo(props => {
     status: formikStatus,
   };
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const { personal_project_id } = useSelector(state => state.user);
   const selectedProjectId = useSelectedProjectId();
@@ -234,23 +238,22 @@ const CredentialForm = memo(props => {
     isFormDirty,
     formikInitialValues?.settings,
   );
+  // `data` is the credential as saved (the form edits `settings`); a stored-login type signs in on the server
+  const storedLogin = useCredentialPageStoredLogin({
+    credential: credentialDetails?.id ? credentialDetails : null,
+  });
+  storedLoginRef.current = storedLogin;
   const configOAuth = useConfigOAuthModal({
-    onSuccess: async () => {
-      // Only a sign-in made on this unsaved form is stored by its first Save, never a leftover browser token
-      if (!credentialDetails?.id && StoredLoginHelpers.getStoredLoginConfig(credentialDetails?.type)) {
-        onChangeCredentialDetail(prev => ({
-          ...prev,
-          preSaveLogin: StoredLoginHelpers.getLoginFingerprint(prev?.type, prev?.settings),
-        }));
-      }
-      const saved = await storedLoginRef.current?.saveLogin({ isFormDirty: isFormDirtyRef.current });
-      // Stored-login types report through the save; a re-test would still see the old settings and reopen the login
-      if (saved === undefined) onTestConnectionRef.current?.();
+    // A saved login reports through onSaved: a re-test would see no browser token and reopen the sign-in
+    onSuccess: () => {
+      if (!storedLoginRef.current?.saveLogin) onTestConnectionRef.current?.();
     },
-    // The stored-login save reports the outcome itself
-    showSuccessToast: !(
-      credentialDetails?.id && StoredLoginHelpers.getStoredLoginConfig(credentialDetails?.type)
-    ),
+    onSaved: () => {
+      toastSuccess('Connected! The login is saved for chats and scheduled runs.');
+      onLoginSaved?.();
+    },
+    showSuccessToast: !storedLogin.saveLogin,
+    saveLogin: isFormDirty ? undefined : storedLogin.saveLogin,
     credentials: {
       client_id: credentialDetails?.settings?.client_id,
       client_secret: credentialDetails?.settings?.client_secret,
@@ -269,7 +272,6 @@ const CredentialForm = memo(props => {
   // We use credentialDetails.uuid (the real UUID) — NOT credential_uid from URL params
   // (which is the integer DB ID) — so the key matches the backend's configuration_uuid
   // that is set during expand_configuration().
-  const { toastSuccess } = useToast();
   const oauthServerUrl = StoredLoginHelpers.getCredentialAuthority(
     credentialDetails?.type,
     credentialDetails?.settings,
@@ -289,28 +291,24 @@ const CredentialForm = memo(props => {
   );
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  // `data` is the credential as saved (the form edits `settings`), so saving the login keeps it as stored
-  const storedLogin = useCredentialPageStoredLogin({
-    credential: credentialDetails?.id ? credentialDetails : null,
-    tokenKey: oauthTokenKey,
-  });
-  storedLoginRef.current = storedLogin;
   // A team credential's stored login belongs to the project: members see it, only admins change it
   const storedLoginLocked = storedLogin.enabled && !storedLogin.canManageLogin;
-  // For members only the stored login counts; a leftover browser token is not the project's login
-  const showsLoggedIn = storedLoginLocked
-    ? storedLogin.hasStoredLogin
-    : isOAuthLoggedIn || storedLogin.hasStoredLogin;
-  // Members never sign in on a team credential: the login would stay in their browser only
+  // A stored-login type is connected only by its saved login; the browser holds no token for it (#7917)
+  const showsLoggedIn = storedLogin.enabled ? storedLogin.hasStoredLogin : isOAuthLoggedIn;
   const onConfigAuthRequired = useCallback(
     (...args) => {
       if (storedLoginLocked) {
         setApiError(StoredLoginHelpers.getLockedLoginHint(false));
         return;
       }
+      // The saved login must match the saved settings, so unsaved edits are saved first
+      if (storedLogin.enabled && isFormDirtyRef.current) {
+        setApiError('Save the credential first, then connect: the login must match the saved settings.');
+        return;
+      }
       configOAuth.handleConfigAuthRequired(...args);
     },
-    [storedLoginLocked, setApiError, configOAuth],
+    [storedLoginLocked, storedLogin.enabled, setApiError, configOAuth],
   );
 
   const onConfirmLogout = useCallback(async () => {
@@ -318,7 +316,8 @@ const CredentialForm = memo(props => {
     McpAuthHelpers.logout(oauthTokenKey);
     setShowLogoutModal(false);
     toastSuccess('You have successfully logged out!');
-  }, [oauthTokenKey, storedLogin, toastSuccess]);
+    if (storedLogin.enabled) onLoginSaved?.();
+  }, [oauthTokenKey, storedLogin, toastSuccess, onLoginSaved]);
 
   const onLogout = useCallback(() => {
     setShowLogoutModal(true);
@@ -347,6 +346,28 @@ const CredentialForm = memo(props => {
   useEffect(() => {
     onTestConnectionRef.current = onTestConnection;
   }, [onTestConnection]);
+
+  // Save & Connect: the flag is read once and dropped at once, so a reload never repeats the sign-in
+  const [connectPending, setConnectPending] = useState(
+    () => searchParams.get(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM) === '1',
+  );
+  useEffect(() => {
+    if (searchParams.get(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM) !== '1') return;
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.delete(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [searchParams, setSearchParams]);
+  // Starts once the saved credential has loaded; the callbacks change on every render
+  useEffect(() => {
+    if (!connectPending || !storedLogin.enabled) return;
+    setConnectPending(false);
+    if (!storedLogin.hasStoredLogin && storedLogin.canManageLogin) onTestConnection();
+  }, [connectPending, storedLogin, onTestConnection]);
 
   const onClickTestConnection = useCallback(async () => {
     onTestConnection();

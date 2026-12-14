@@ -38,6 +38,7 @@ const EditCredential = memo(({ title, forceShowTitle }) => {
     isLoading: isConfigurationDetailLoading,
     isError,
     error,
+    refetch: refetchConfiguration,
   } = useGetConfigurationDetailQuery(
     {
       projectId,
@@ -265,6 +266,7 @@ const EditCredential = memo(({ title, forceShowTitle }) => {
                         setValidationErrorMessages={setValidationErrorMessages}
                         apiError={apiError}
                         setApiError={setApiError}
+                        onLoginSaved={refetchConfiguration}
                       />
                     )}
                   </Grid>
