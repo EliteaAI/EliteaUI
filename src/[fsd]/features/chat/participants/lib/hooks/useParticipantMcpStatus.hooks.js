@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { useMcpTokenChange } from '@/[fsd]/features/mcp';
+import { McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import useMCPParticipantStatusMonitor from '@/hooks/chat/useMCPParticipantStatusMonitor';
 
 export const useParticipantMcpStatus = ({
@@ -35,8 +36,15 @@ export const useParticipantMcpStatus = ({
   );
 
   const mcpIsDisconnected = isToolkitParticipant && !!originalDetails?.meta?.mcp && !originalDetails?.online;
+  // A configured Authorization header is sent as is and never needs a browser login (#7988)
+  const usesAuthorizationHeader = McpHeaderAuthHelpers.hasConfiguredAuthorization(
+    originalDetails?.settings?.headers,
+  );
   const remoteMcpLoggedOut =
-    isToolkitParticipant && participant?.entity_settings?.toolkit_type === 'mcp' && !hasRemoteMcpLoggedIn;
+    isToolkitParticipant &&
+    participant?.entity_settings?.toolkit_type === 'mcp' &&
+    !hasRemoteMcpLoggedIn &&
+    !usesAuthorizationHeader;
 
   return { hasRemoteMcpLoggedIn, mcpIsDisconnected, remoteMcpLoggedOut };
 };

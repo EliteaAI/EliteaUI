@@ -32,7 +32,8 @@ vi.mock('@/[fsd]/features/interactive-tours', () => ({
   MCP_TOUR_TARGET_IDS: { connectionStatus: 'mcp-connection-status' },
 }));
 
-vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
+vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpHeaderAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
   McpAuthHelpers: {
     isPrebuildMcpType: type => type?.startsWith('mcp_') && type !== 'mcp',
     setConnectionVerified: mocks.setConnectionVerified,
@@ -126,7 +127,7 @@ describe('McpAuthStatus existing toolkit login', () => {
     mocks.values = {
       id: 925,
       type: 'mcp',
-      settings: { url: 'https://example.com/mcp', headers: { Authorization: 'secret-reference' } },
+      settings: { url: 'https://example.com/mcp', headers: { 'X-Api-Key': 'secret-reference' } },
     };
 
     render(<McpAuthStatus />);
@@ -150,7 +151,7 @@ describe('McpAuthStatus existing toolkit login', () => {
     mocks.values = {
       id: 925,
       type: 'mcp',
-      settings: { url: 'https://example.com/mcp', headers: { Authorization: 'secret-reference' } },
+      settings: { url: 'https://example.com/mcp', headers: { 'X-Api-Key': 'secret-reference' } },
     };
 
     render(<McpAuthStatus authConfig={{ onLogin: vi.fn() }} />);
@@ -163,7 +164,7 @@ describe('McpAuthStatus existing toolkit login', () => {
     mocks.values = {
       id: 925,
       type: 'mcp',
-      settings: { url: 'https://example.com/mcp', headers: { Authorization: 'secret-reference' } },
+      settings: { url: 'https://example.com/mcp', headers: { 'X-Api-Key': 'secret-reference' } },
     };
     mocks.isVerifying = true;
 
@@ -172,5 +173,59 @@ describe('McpAuthStatus existing toolkit login', () => {
     const button = screen.getByTestId('toolkit-connection-login-button');
     expect(button.textContent).toBe('Login');
     expect(button.disabled).toBe(false);
+  });
+});
+
+// #7988: a remote MCP with a configured Authorization header has no OAuth login to show
+describe('McpAuthStatus with an Authorization header', () => {
+  afterEach(() => cleanup());
+
+  beforeEach(() => {
+    mocks.runAuthCheck.mockReset();
+    mocks.claimAutomaticHeaderCheck.mockReset().mockReturnValue(true);
+    mocks.getAccessToken.mockReset().mockReturnValue(null);
+  });
+
+  const remote = headers => ({ id: 930, type: 'mcp', settings: { url: 'https://example.com/mcp', headers } });
+
+  it.each([
+    { Authorization: 'Bearer {{secret.x}}' },
+    { authorization: 'Bearer {{secret.x}}', 'X-Tenant': 't' },
+  ])('shows a header note without status, login or probe for %o', headers => {
+    mocks.values = { ...remote(headers), settings: { ...remote(headers).settings, client_id: 'app' } };
+
+    render(<McpAuthStatus />);
+
+    expect(screen.getByText('Authorization header configured')).toBeTruthy();
+    expect(screen.queryByText('Not Connected')).toBeNull();
+    expect(screen.queryByTestId('toolkit-connection-login-button')).toBeNull();
+    expect(document.body.textContent).not.toContain('secret.x');
+    expect(mocks.runAuthCheck).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { 'X-Tenant': 't' },
+    { Authorization: '' },
+    { Authorization: 'Bearer ' },
+    { Authorization: '{token}' },
+  ])('keeps the OAuth status and Login for %o', headers => {
+    mocks.values = remote(headers);
+
+    render(<McpAuthStatus />);
+
+    expect(screen.getByText('Not Connected')).toBeTruthy();
+    expect(screen.getByTestId('toolkit-connection-login-button').textContent).toBe('Login');
+  });
+
+  it('keeps the saved-login rule for a prebuilt MCP with the header', () => {
+    mocks.values = {
+      id: 931,
+      type: 'mcp_github',
+      settings: { headers: { Authorization: 'Bearer {{secret.x}}' } },
+    };
+
+    render(<McpAuthStatus />);
+
+    expect(screen.getByText('Not Connected')).toBeTruthy();
   });
 });
