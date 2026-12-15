@@ -25,6 +25,8 @@ const COLUMNS = [
   { key: 'time', label: 'Avg time', flex: 1 },
 ];
 
+const ROW_MIN_WIDTH = analyticsRowMinWidthSx(COLUMNS);
+
 // Every kind of call, by the share of it that failed: a bar, the share, the calls and the average time.
 // `health`: type -> [calls, failed, average ms]
 const AnalyticsFailureRates = memo(props => {
@@ -33,7 +35,6 @@ const AnalyticsFailureRates = memo(props => {
   const styles = analyticsFailureRatesStyles();
 
   const types = useMemo(() => failureTypes(health), [health]);
-  const rowMinWidth = analyticsRowMinWidthSx(COLUMNS);
 
   if (!types.length) return null;
 
@@ -43,7 +44,7 @@ const AnalyticsFailureRates = memo(props => {
       testId="analytics-failure-types"
     >
       <Box sx={[analyticsTableStyles.tableWrapper, styles.wrapper]}>
-        <Box sx={[analyticsTableStyles.tableHeader, rowMinWidth]}>
+        <Box sx={[analyticsTableStyles.tableHeader, ROW_MIN_WIDTH]}>
           {COLUMNS.map(column => (
             <Box
               key={column.key}
@@ -65,7 +66,7 @@ const AnalyticsFailureRates = memo(props => {
           return (
             <Box
               key={type}
-              sx={[analyticsTableStyles.tableRow, styles.row, rowMinWidth]}
+              sx={[analyticsTableStyles.tableRow, styles.row, ROW_MIN_WIDTH]}
               data-testid={`analytics-failure-type-${type}`}
             >
               <Box sx={[analyticsTableStyles.tableCellValue, analyticsColumnSx(COLUMNS[0])]}>

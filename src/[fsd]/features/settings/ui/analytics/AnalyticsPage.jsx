@@ -157,8 +157,14 @@ const AnalyticsPage = memo(() => {
     [pair, compare, hasBefore],
   );
 
-  const dateFromISO = AnalyticCommonHelpers.toValidISOString(committedRange.from);
-  const dateToISO = AnalyticCommonHelpers.toValidISOString(committedRange.to);
+  const dateFromISO = useMemo(
+    () => AnalyticCommonHelpers.toValidISOString(committedRange.from),
+    [committedRange.from],
+  );
+  const dateToISO = useMemo(
+    () => AnalyticCommonHelpers.toValidISOString(committedRange.to),
+    [committedRange.to],
+  );
 
   const isCustomRange = selectedPreset === CUSTOM_PRESET;
 
@@ -190,8 +196,19 @@ const AnalyticsPage = memo(() => {
   const handleOpenUser = useCallback(row => openEntity(TAB.users, row.userId), [openEntity]);
 
   // A row of a list opens its card; a row of «What fails most» says its own tab
-  const handleOpenRow = useCallback(tab => row => openEntity(row.tab ?? tab, row.id), [openEntity]);
-  const handleRowHref = useCallback(tab => row => entityHref(row.tab ?? tab, row.id), [entityHref]);
+  const rowHandlers = useMemo(
+    () =>
+      Object.fromEntries(
+        LIST_TABS.map(({ id }) => [
+          id,
+          {
+            onOpen: row => openEntity(row.tab ?? id, row.id),
+            getHref: row => entityHref(row.tab ?? id, row.id),
+          },
+        ]),
+      ),
+    [openEntity, entityHref],
+  );
   // A name in a card's table opens that row's own card
   const handleCardHref = useCallback(target => entityHref(target.tab, target.id), [entityHref]);
 
@@ -247,14 +264,17 @@ const AnalyticsPage = memo(() => {
     }
   }, [store, projectId, projectName, dateFromISO, dateToISO, isPersonalProject, canViewSkills]);
 
-  const table =
-    shown && tableId
-      ? AnalyticsTablesHelpers.buildTable(tableId, {
-          ...shown,
-          isTokens: unit === UNITS.tokens,
-          isPersonalProject,
-        })
-      : null;
+  const table = useMemo(
+    () =>
+      shown && tableId
+        ? AnalyticsTablesHelpers.buildTable(tableId, {
+            ...shown,
+            isTokens: unit === UNITS.tokens,
+            isPersonalProject,
+          })
+        : null,
+    [shown, tableId, unit, isPersonalProject],
+  );
 
   // A card or another tab opens at its top: the address changes in place, so the scrolled area kept its position
   const contentRef = useRef(null);
@@ -513,8 +533,8 @@ const AnalyticsPage = memo(() => {
                   compare={compare && hasBefore}
                   days={days}
                   isPersonalProject={isPersonalProject}
-                  getHref={handleRowHref(id)}
-                  onOpen={handleOpenRow(id)}
+                  getHref={rowHandlers[id].getHref}
+                  onOpen={rowHandlers[id].onOpen}
                 />
               ))}
           </Box>

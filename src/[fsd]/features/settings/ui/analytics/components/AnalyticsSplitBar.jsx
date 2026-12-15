@@ -1,6 +1,6 @@
 // What the total is made of: one bar, each part's label under its own piece. A label that would run into the one before it
 // moves right, the last ones stay inside the card.
-import { memo, useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
@@ -32,11 +32,15 @@ const AnalyticsSplitBar = memo(props => {
   const rootRef = useRef(null);
   const styles = analyticsSplitBarStyles();
 
-  const total = values.reduce((a, b) => a + b, 0);
-  const pieces = parts
-    .map((part, i) => ({ ...part, value: values[i] }))
-    .filter(({ value }) => value > 0)
-    .sort((a, b) => b.value - a.value);
+  const total = useMemo(() => values.reduce((a, b) => a + b, 0), [values]);
+  const pieces = useMemo(
+    () =>
+      parts
+        .map((part, i) => ({ ...part, value: values[i] }))
+        .filter(({ value }) => value > 0)
+        .sort((a, b) => b.value - a.value),
+    [parts, values],
+  );
 
   useLayoutEffect(() => {
     const root = rootRef.current;

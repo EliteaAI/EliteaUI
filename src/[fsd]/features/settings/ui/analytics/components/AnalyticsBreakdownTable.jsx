@@ -12,6 +12,8 @@ import {
   analyticsTableStyles as styles,
 } from './analyticsTable.styles';
 
+const NO_ROWS = [];
+
 const rowKey = (row, index) => row.key ?? index;
 
 const columnSortKey = column => column.sortKey ?? column.key;
@@ -22,7 +24,7 @@ const AnalyticsBreakdownTable = memo(props => {
     tooltip,
     subtitle,
     columns,
-    rows = [],
+    rows = NO_ROWS,
     emptyText = 'No data',
     testId,
     sortBy,

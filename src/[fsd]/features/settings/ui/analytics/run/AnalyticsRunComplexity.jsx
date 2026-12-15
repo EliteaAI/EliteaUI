@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Box, CircularProgress, Typography, useTheme } from '@mui/material';
 
@@ -23,6 +23,16 @@ const AnalyticsRunComplexity = memo(props => {
   const styles = analyticsRunComplexityStyles();
   const listStyles = analyticsListStyles();
 
+  const parts = useMemo(
+    () =>
+      DIMENSIONS.map(({ label }, index) => ({
+        label,
+        color: ComplexityHelpers.dimensionColor(palette, index),
+      })),
+    [palette],
+  );
+  const values = useMemo(() => DIMENSIONS.map(({ key }) => run?.breakdown?.[key] || 0), [run]);
+
   if (loading && !run)
     return (
       <Box sx={styles.state}>
@@ -41,11 +51,6 @@ const AnalyticsRunComplexity = memo(props => {
     );
 
   const level = LABELS[run.label];
-  const parts = DIMENSIONS.map(({ label }, index) => ({
-    label,
-    color: ComplexityHelpers.dimensionColor(palette, index),
-  }));
-  const values = DIMENSIONS.map(({ key }) => run.breakdown?.[key] || 0);
 
   return (
     <Box

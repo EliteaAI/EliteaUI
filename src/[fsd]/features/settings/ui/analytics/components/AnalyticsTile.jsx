@@ -4,13 +4,15 @@ import AnalyticsLink from './AnalyticsLink';
 import AnalyticsSwitch from './AnalyticsSwitch';
 import KpiCard from './KpiCard';
 
+const NO_BUTTONS = [];
+
 // A tile of a tab: one number with a switch of what it counts, the change under it,
 // «More details» on hover or focus. The look is the team's KpiCard.
 const AnalyticsTile = memo(props => {
   const {
     label,
     tooltip,
-    buttons = [],
+    buttons = NO_BUTTONS,
     selected,
     onSelect,
     value,

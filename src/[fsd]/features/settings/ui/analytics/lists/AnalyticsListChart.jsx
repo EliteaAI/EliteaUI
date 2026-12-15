@@ -15,6 +15,8 @@ const { COLORS, GRAIN_BUTTONS } = AnalyticsV2Constants;
 const { int, short } = AnalyticsFormatHelpers;
 const { daysLabel, rangeLabel } = AnalyticsPeriodHelpers;
 
+const DEFAULT_COLORS = [COLORS.chart];
+
 const wholeNumbers = value => (Number.isInteger(+Number(value).toFixed(6)) ? short(value) : '');
 
 // The daily chart of a list tab: bars of the range, the previous days dashed, Daily / Weekly beside it.
@@ -29,7 +31,7 @@ const AnalyticsListChart = memo(props => {
     days,
     range,
     names,
-    colors = [COLORS.chart],
+    colors = DEFAULT_COLORS,
     controls,
     own = false,
     formatValue = int,
@@ -63,11 +65,15 @@ const AnalyticsListChart = memo(props => {
     return Array.from({ length }, (_, i) => before[i - length + before.length] ?? null);
   }, [compare, previous, own, dates, weekly, grouped]);
 
-  const parts = names.map((label, i) => ({
-    label,
-    legend: names.length === 1 && range ? rangeLabel(range) : label,
-    color: colors[i],
-  }));
+  const parts = useMemo(
+    () =>
+      names.map((label, i) => ({
+        label,
+        legend: names.length === 1 && range ? rangeLabel(range) : label,
+        color: colors[i],
+      })),
+    [names, range, colors],
+  );
 
   if (days === 1 || !hasData) return null;
 

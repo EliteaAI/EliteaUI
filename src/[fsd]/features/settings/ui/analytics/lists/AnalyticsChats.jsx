@@ -28,6 +28,7 @@ const PARTICIPANTS = {
 const WHO_VALUE = { cost: 'cost', responses: 'responses', tokens: 'tokens' };
 const WHO_FORMAT = { cost: money, responses: int, tokens: short };
 const CHART_LABELS = { responses: 'Responses', tokens: 'Tokens', cost: 'Spent' };
+const CHART_NAMES = Object.fromEntries(Object.entries(CHART_LABELS).map(([key, label]) => [key, [label]]));
 
 // Chats: chats or responses, failed responses, spent; who answers in them; a chart per day; the table of chats
 const AnalyticsChats = memo(props => {
@@ -53,15 +54,30 @@ const AnalyticsChats = memo(props => {
     [data, who],
   );
 
+  const partValues = useMemo(() => parts.map(part => part.value), [parts]);
+  const hasAnswers = useMemo(() => parts.some(part => part.value > 0), [parts]);
+
+  const spendTip = useMemo(() => {
+    if (!data) return '';
+    const { current } = data.summary;
+    return `Estimated USD cost, or tokens, of all model calls made in chats. ${money(current.perChat)} per chat, ${money(current.perResponse)} per response. ${percent(current.projectShare * 100)} of everything spent from users' accounts in the project. Agents used in chats are also in Agents & Pipelines: do not add the two.`;
+  }, [data]);
+
+  const chart = useMemo(() => {
+    if (!data) return null;
+    const { current, before } = data.summary;
+    return {
+      dates: current.daily.map(day => day.date),
+      values: current.daily.map(day => day[metric]),
+      previous: before ? before.daily.map(day => day[metric]) : null,
+    };
+  }, [data, metric]);
+
   if (!data) return <AnalyticsListState isError={isError} />;
 
   const { current, before } = data.summary;
   const withBefore = compare && Boolean(before);
   const byResponses = count === 'responses';
-  const spendTip = `Estimated USD cost, or tokens, of all model calls made in chats. ${money(current.perChat)} per chat, ${money(current.perResponse)} per response. ${percent(current.projectShare * 100)} of everything spent from users' accounts in the project. Agents used in chats are also in Agents & Pipelines: do not add the two.`;
-
-  const dates = current.daily.map(day => day.date);
-  const series = daily => daily.map(day => day[metric]);
 
   return (
     <Box
@@ -103,7 +119,7 @@ const AnalyticsChats = memo(props => {
           testId="analytics-tile-spent"
         />
       </Box>
-      {parts.some(part => part.value > 0) && (
+      {hasAnswers && (
         <AnalyticsCard
           title="Who answers in chats"
           testId="analytics-chat-answers"
@@ -117,7 +133,7 @@ const AnalyticsChats = memo(props => {
           }
         >
           <AnalyticsSplitBar
-            values={parts.map(part => part.value)}
+            values={partValues}
             parts={parts}
             formatValue={WHO_FORMAT[who]}
           />
@@ -125,10 +141,10 @@ const AnalyticsChats = memo(props => {
       )}
       <AnalyticsListChart
         title={`${CHART_LABELS[metric]} per day`}
-        dates={dates}
-        values={series(current.daily)}
-        previous={before && series(before.daily)}
-        names={[CHART_LABELS[metric]]}
+        dates={chart.dates}
+        values={chart.values}
+        previous={chart.previous}
+        names={CHART_NAMES[metric]}
         compare={withBefore}
         days={days}
         range={range}

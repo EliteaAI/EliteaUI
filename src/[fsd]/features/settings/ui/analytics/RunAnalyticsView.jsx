@@ -43,6 +43,8 @@ const RUN_ANALYTICS_TABS = [
 const TAB_PARAM = ComplexityConstants.RUN_ANALYTICS_SEARCH_PARAMS.tab;
 
 const NO_QUERY_ARGS = {};
+const NO_INFO_LINES = [];
+const NO_EXPORT_META = {};
 
 /**
  * Page shell for one run's Analytics, shared by Agent/Pipeline Run History and evaluation Results History.
@@ -54,8 +56,8 @@ const RunAnalyticsView = memo(props => {
   const {
     runScope,
     breadcrumbs,
-    infoLines = [],
-    exportMeta = {},
+    infoLines = NO_INFO_LINES,
+    exportMeta = NO_EXPORT_META,
     missingRunMessage,
     isRunLoading = false,
     complexity,

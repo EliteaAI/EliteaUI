@@ -16,6 +16,8 @@ const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsV2Constants;
 const { agentUses, sum } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 
+const RUNS_NAMES = ['Runs'];
+
 const defaultKind = row => row.kind || 'agent';
 
 // Agents & Pipelines: uses, failed runs, spent, runs per day, and the table of every agent and pipeline
@@ -91,7 +93,7 @@ const AnalyticsAgents = memo(props => {
         dates={current.daily.dates}
         values={current.daily.agentRuns}
         previous={previous?.daily.agentRuns}
-        names={['Runs']}
+        names={RUNS_NAMES}
         compare={withBefore && Boolean(previous)}
         days={days}
         range={range}

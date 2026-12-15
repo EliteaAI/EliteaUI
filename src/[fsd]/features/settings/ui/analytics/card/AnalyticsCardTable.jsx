@@ -43,10 +43,11 @@ const AnalyticsCardTable = memo(props => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(isPaged ? DEFAULT_RUN_SIZE : CUT_SIZE);
 
-  const styles = analyticsTableStyles(
-    columns.reduce((total, { width }) => total + (width || 180), 0),
-    '0.5rem',
+  const tableWidth = useMemo(
+    () => columns.reduce((total, { width }) => total + (width || 180), 0),
+    [columns],
   );
+  const styles = useMemo(() => analyticsTableStyles(tableWidth, '0.5rem'), [tableWidth]);
 
   const sorted = useMemo(() => {
     const column = columns.find(({ key }) => key === sort.key) ?? columns[0];
@@ -56,10 +57,15 @@ const AnalyticsCardTable = memo(props => {
   }, [rows, columns, sort]);
 
   // The page that holds the open row, so a row opened by its address is on screen
-  const openIndex = open?.id ? sorted.findIndex(row => open.isOpen(row)) : -1;
-  const shownPage =
-    openIndex >= 0 && page === 0 ? Math.floor(openIndex / size) : page * size >= sorted.length ? 0 : page;
-  const visible = sorted.slice(shownPage * size, (shownPage + 1) * size);
+  const shownPage = useMemo(() => {
+    const openIndex = open?.id ? sorted.findIndex(row => open.isOpen(row)) : -1;
+    if (openIndex >= 0 && page === 0) return Math.floor(openIndex / size);
+    return page * size >= sorted.length ? 0 : page;
+  }, [open, sorted, page, size]);
+  const visible = useMemo(
+    () => sorted.slice(shownPage * size, (shownPage + 1) * size),
+    [sorted, shownPage, size],
+  );
 
   const handleSort = useCallback(key => {
     setSort(previous => ({ key, ascending: previous.key === key ? !previous.ascending : false }));

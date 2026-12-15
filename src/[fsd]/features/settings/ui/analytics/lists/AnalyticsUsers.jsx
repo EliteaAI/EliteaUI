@@ -24,6 +24,10 @@ const { sum } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 
 const ALL_ROLES = { label: 'All roles', value: 'all' };
+const AI_COLORS = [COLORS.person, COLORS.noAi];
+const ACTIVE_COLORS = [COLORS.person];
+const AI_NAMES = ['Used AI', 'Active, no AI'];
+const ACTIVE_NAMES = ['Active users'];
 
 const wholeUsers = value => (Number.isInteger(+value) ? int(value) : '');
 
@@ -54,6 +58,30 @@ const AnalyticsUsers = memo(props => {
     [data],
   );
 
+  const totals = useMemo(() => {
+    if (!data) return null;
+    const { current: rows, before } = data.rows;
+    return {
+      calls: sum(rows, 'llm'),
+      callsBefore: before && sum(before, 'llm'),
+      failed: [sum(rows, 'failed'), sum(rows, 'events')],
+      failedBefore: before && [sum(before, 'failed'), sum(before, 'events')],
+    };
+  }, [data]);
+
+  const activity = useMemo(() => {
+    if (!data) return null;
+    const rows = data.activity;
+    const splitsAi = rows.some(row => row[2] > row[3]);
+    return {
+      hasActivity: rows.some(row => row[2] > 0),
+      splitsAi,
+      dates: rows.map(row => (row[0] === row[1] ? [row[0]] : [row[0], row[1]])),
+      values: rows.map(row => (splitsAi ? [row[3], row[2] - row[3]] : row[2])),
+      previous: step === 'day' && data.activityBefore ? data.activityBefore.map(row => row[2]) : null,
+    };
+  }, [data, step]);
+
   if (!data) return <AnalyticsListState isError={isError} />;
 
   const { current, previous } = period;
@@ -64,10 +92,6 @@ const AnalyticsUsers = memo(props => {
   const team = current.kpi.team;
   const count = ai ? current.kpi.usedAi : current.kpi.active;
   const countBefore = previous && (ai ? previous.kpi.usedAi : previous.kpi.active);
-
-  const activity = data.activity;
-  const hasActivity = activity.some(row => row[2] > 0);
-  const splitsAi = activity.some(row => row[2] > row[3]);
 
   const controls = (
     <>
@@ -122,8 +146,8 @@ const AnalyticsUsers = memo(props => {
         <AnalyticsMetric
           label="Model calls"
           tooltip={LIST_TIPS.userCalls}
-          current={sum(rows, 'llm')}
-          previous={before && sum(before, 'llm')}
+          current={totals.calls}
+          previous={totals.callsBefore}
           compare={withBefore}
           days={days}
           testId="analytics-tile-calls"
@@ -132,23 +156,23 @@ const AnalyticsUsers = memo(props => {
           mode="failure"
           label="Failed calls"
           tooltip={LIST_TIPS.userFailed}
-          current={[sum(rows, 'failed'), sum(rows, 'events')]}
-          previous={before && [sum(before, 'failed'), sum(before, 'events')]}
+          current={totals.failed}
+          previous={totals.failedBefore}
           noun=" model and tool calls"
           compare={withBefore}
           days={days}
           testId="analytics-tile-failed"
         />
       </Box>
-      {hasActivity ? (
+      {activity.hasActivity ? (
         <AnalyticsListChart
           title="Active users"
           testId="analytics-users-chart"
-          dates={activity.map(row => (row[0] === row[1] ? [row[0]] : [row[0], row[1]]))}
-          values={activity.map(row => (splitsAi ? [row[3], row[2] - row[3]] : row[2]))}
-          previous={step === 'day' && data.activityBefore ? data.activityBefore.map(row => row[2]) : null}
-          colors={splitsAi ? [COLORS.person, COLORS.noAi] : [COLORS.person]}
-          names={splitsAi ? ['Used AI', 'Active, no AI'] : ['Active users']}
+          dates={activity.dates}
+          values={activity.values}
+          previous={activity.previous}
+          colors={activity.splitsAi ? AI_COLORS : ACTIVE_COLORS}
+          names={activity.splitsAi ? AI_NAMES : ACTIVE_NAMES}
           compare={withBefore}
           days={days}
           range={range}

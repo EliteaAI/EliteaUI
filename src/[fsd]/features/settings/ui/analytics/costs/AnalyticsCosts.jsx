@@ -61,16 +61,20 @@ const AnalyticsCosts = memo(props => {
   const word = isTokens ? 'Tokens' : 'Spent';
   const shownGrain = days > 7 ? grain : 'day';
 
-  const spentTip = [
-    TIPS.spent,
-    kpi.evaluationCost > 0 &&
-      `Includes ${money(kpi.evaluationCost)} of agent evaluations (${int(kpi.evaluationCalls)} calls).`,
-    kpi.paidToolCost > 0 &&
-      `Web search and other paid tools are billed separately, not in ${money(kpi.cost)}: ${money(kpi.paidToolCost)}.`,
-    'Budget and limits are in Usage.',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const spentTip = useMemo(
+    () =>
+      [
+        TIPS.spent,
+        kpi.evaluationCost > 0 &&
+          `Includes ${money(kpi.evaluationCost)} of agent evaluations (${int(kpi.evaluationCalls)} calls).`,
+        kpi.paidToolCost > 0 &&
+          `Web search and other paid tools are billed separately, not in ${money(kpi.cost)}: ${money(kpi.paidToolCost)}.`,
+        'Budget and limits are in Usage.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    [kpi.evaluationCost, kpi.evaluationCalls, kpi.paidToolCost, kpi.cost],
+  );
 
   const chart = useMemo(
     () =>
@@ -90,10 +94,14 @@ const AnalyticsCosts = memo(props => {
       .series;
   }, [previous, isTokens, shownGrain]);
 
-  const lists = LISTS.filter(
-    ({ id, spendOnly }) =>
-      (id !== 'skills' || canViewSkills) &&
-      (!spendOnly || (!isTokens && current[id].some(row => row.cost > 0))),
+  const lists = useMemo(
+    () =>
+      LISTS.filter(
+        ({ id, spendOnly }) =>
+          (id !== 'skills' || canViewSkills) &&
+          (!spendOnly || (!isTokens && current[id].some(row => row.cost > 0))),
+      ),
+    [canViewSkills, isTokens, current],
   );
 
   const handleOpenTable = useCallback(id => () => onOpenTable(`costs-${id}`), [onOpenTable]);

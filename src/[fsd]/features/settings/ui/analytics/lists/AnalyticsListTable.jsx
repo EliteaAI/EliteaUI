@@ -33,6 +33,7 @@ const ROW_SIZES = [10, 20, 50];
 const DEFAULT_SIZE = 20;
 const NAME_WIDTH = 180;
 const FIXED_SIZE = 10;
+const NO_TOOLS = [];
 
 const compareValues = (a, b) => (typeof a === 'string' ? String(b).localeCompare(a) : (b || 0) - (a || 0));
 
@@ -43,7 +44,7 @@ const AnalyticsListTable = memo(props => {
     title,
     tooltip,
     rows,
-    tools = [],
+    tools = NO_TOOLS,
     placeholder,
     emptyText,
     controls,
@@ -75,12 +76,19 @@ const AnalyticsListTable = memo(props => {
 
   const rowsPerPage = fixed ? FIXED_SIZE : size;
   const shownPage = page * rowsPerPage >= found.length ? 0 : page;
-  const visible = found.slice(shownPage * rowsPerPage, (shownPage + 1) * rowsPerPage);
+  const visible = useMemo(
+    () => found.slice(shownPage * rowsPerPage, (shownPage + 1) * rowsPerPage),
+    [found, shownPage, rowsPerPage],
+  );
 
-  const styles = {
-    ...analyticsTableStyles(columns.reduce((total, { width }) => total + width, NAME_WIDTH)),
-    ...analyticsListTableStyles(),
-  };
+  const tableWidth = useMemo(
+    () => columns.reduce((total, { width }) => total + width, NAME_WIDTH),
+    [columns],
+  );
+  const styles = useMemo(
+    () => ({ ...analyticsTableStyles(tableWidth), ...analyticsListTableStyles() }),
+    [tableWidth],
+  );
 
   const handleSearch = useCallback(event => {
     setSearch(event.target.value);
@@ -107,25 +115,28 @@ const AnalyticsListTable = memo(props => {
     [onOpen],
   );
 
-  const renderCell = (column, row) => {
-    if (column.cell === 'failed')
-      return (
-        <AnalyticsFailedCell
-          failed={column.value(row)}
-          of={row[column.of]}
-        />
-      );
-    if (column.cell === 'time' && row.ms > SLOW_MS)
-      return (
-        <Box
-          component="span"
-          sx={styles.slow}
-        >
-          {column.format(row)}
-        </Box>
-      );
-    return column.format(row);
-  };
+  const renderCell = useCallback(
+    (column, row) => {
+      if (column.cell === 'failed')
+        return (
+          <AnalyticsFailedCell
+            failed={column.value(row)}
+            of={row[column.of]}
+          />
+        );
+      if (column.cell === 'time' && row.ms > SLOW_MS)
+        return (
+          <Box
+            component="span"
+            sx={styles.slow}
+          >
+            {column.format(row)}
+          </Box>
+        );
+      return column.format(row);
+    },
+    [styles],
+  );
 
   return (
     <AnalyticsCard

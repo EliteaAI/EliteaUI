@@ -16,6 +16,8 @@ const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsV2Constants;
 const { skillUses, sum } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 
+const RUNS_NAMES = ['Runs'];
+
 // Skills: uses (own runs and in agents and chats), failed runs, spent, runs per day, the table of skills
 const AnalyticsSkills = memo(props => {
   const { projectId, range, period, compare, days, getHref, onOpen } = props;
@@ -89,7 +91,7 @@ const AnalyticsSkills = memo(props => {
         dates={current.daily.dates}
         values={current.daily.skillRuns}
         previous={previous?.daily.skillRuns}
-        names={['Runs']}
+        names={RUNS_NAMES}
         compare={withBefore && Boolean(previous)}
         days={days}
         range={range}

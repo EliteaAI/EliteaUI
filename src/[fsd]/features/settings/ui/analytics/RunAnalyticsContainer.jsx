@@ -80,7 +80,7 @@ const RunAnalyticsContainer = memo(props => {
     [usageRunId, runDetails?.uuid, rootEntity],
   );
 
-  const usageQueryArgs = { projectId, ...runScope?.queryArgs };
+  const usageQueryArgs = useMemo(() => ({ projectId, ...runScope?.queryArgs }), [projectId, runScope]);
   // The run's own trace gives the duration and the user of every run; the version and the date of a run opened from
   // its conversation still come from the conversation
   const skipUsageQueries = !projectId || !runScope;
@@ -138,10 +138,13 @@ const RunAnalyticsContainer = memo(props => {
 
   // The run's user: the trace names only an id, the user's detail in the run's scope gives the name
   const runUserId = runDetail?.user_id;
-  const { data: runUser } = useAnalyticsUserDetailQuery(
-    { ...usageQueryArgs, userId: runUserId },
-    { skip: skipUsageQueries || runUserId == null },
+  const userQueryArgs = useMemo(
+    () => ({ ...usageQueryArgs, userId: runUserId }),
+    [usageQueryArgs, runUserId],
   );
+  const { data: runUser } = useAnalyticsUserDetailQuery(userQueryArgs, {
+    skip: skipUsageQueries || runUserId == null,
+  });
   const userName = runUser ? AnalyticCommonHelpers.formatUserName(runUser) : '';
 
   const infoLines = useMemo(
@@ -169,13 +172,11 @@ const RunAnalyticsContainer = memo(props => {
     !isEntityScoped &&
     Boolean(agentId);
   // A public agent's runs are stored under its owning project, not the one viewing them
-  const complexityArgs = {
-    projectId,
-    entityId: agentId,
-    entityProjectId: searchParams.get(RUN_ANALYTICS_SEARCH_PARAMS.entityProjectId) || undefined,
-    runId: complexityRunId,
-    limit: 1,
-  };
+  const entityProjectId = searchParams.get(RUN_ANALYTICS_SEARCH_PARAMS.entityProjectId) || undefined;
+  const complexityArgs = useMemo(
+    () => ({ projectId, entityId: agentId, entityProjectId, runId: complexityRunId, limit: 1 }),
+    [projectId, agentId, entityProjectId, complexityRunId],
+  );
   const {
     data: complexityData,
     isFetching: isComplexityFetching,

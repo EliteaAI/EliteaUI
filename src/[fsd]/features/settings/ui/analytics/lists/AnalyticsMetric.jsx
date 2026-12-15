@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { AnalyticsFormatHelpers, AnalyticsListsHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
@@ -42,22 +42,22 @@ const AnalyticsMetric = memo(props => {
   const index = inTokens ? 1 : 0;
   const format = isSpend ? (inTokens ? short : money) : int;
 
-  const hasPrevious = compare && previous != null;
-  let change = null;
-  if (isFailure) change = hasPrevious && current[1] && previous[1] ? failureChange(current, previous) : null;
-  else if (hasPrevious)
-    change = comparison(
+  const change = useMemo(() => {
+    if (!compare || previous == null) return null;
+    if (isFailure) return current[1] && previous[1] ? failureChange(current, previous) : null;
+    return comparison(
       isSpend ? current[index] : current,
       isSpend ? previous[index] : previous,
       days,
       format,
       isSpend ? 'cost' : 'good',
     );
+  }, [compare, previous, isFailure, isSpend, current, index, days, format]);
 
-  let detail = note ?? <AnalyticsChange change={change} />;
-  if (isFailure && !current[1] && note) detail = note;
-  else if (isFailure)
-    detail = (
+  const detail = useMemo(() => {
+    if (!isFailure) return note ?? <AnalyticsChange change={change} />;
+    if (!current[1] && note) return note;
+    return (
       <>
         {change && (
           <>
@@ -67,12 +67,13 @@ const AnalyticsMetric = memo(props => {
         {current[1] ? `${int(current[0])} of ${int(current[1])}${noun}` : ''}
       </>
     );
+  }, [isFailure, note, change, current, noun]);
 
-  let shown = value;
-  if (shown === undefined) {
-    if (isFailure) shown = current[1] ? percent(share(current[0], current[1])) : '—';
-    else shown = format(isSpend ? current[index] : current);
-  }
+  const shown = useMemo(() => {
+    if (value !== undefined) return value;
+    if (isFailure) return current[1] ? percent(share(current[0], current[1])) : '—';
+    return format(isSpend ? current[index] : current);
+  }, [value, isFailure, isSpend, current, index, format]);
 
   return (
     <AnalyticsTile

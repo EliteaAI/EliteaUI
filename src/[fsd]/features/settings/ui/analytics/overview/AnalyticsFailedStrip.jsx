@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Box, Typography, alpha } from '@mui/material';
 
@@ -18,16 +18,19 @@ const AnalyticsFailedStrip = memo(props => {
 
   const styles = analyticsFailedStripStyles();
 
-  const rate = share(kpi.failed, kpi.failedOf);
-  const rateBefore = before && share(before.failed, before.failedOf);
-  const change =
-    rateBefore == null
-      ? null
-      : rate > rateBefore + 1
-        ? { text: `from ${percent(rateBefore)}`, tone: 'bad', arrow: '▲ ' }
-        : rate < rateBefore - 1
-          ? { text: `from ${percent(rateBefore)}`, tone: 'down', arrow: '▼ ' }
-          : { text: `was ${percent(rateBefore)}`, tone: 'flat', arrow: '' };
+  const { rate, change } = useMemo(() => {
+    const currentRate = share(kpi.failed, kpi.failedOf);
+    const rateBefore = before && share(before.failed, before.failedOf);
+    if (rateBefore == null) return { rate: currentRate, change: null };
+    if (currentRate > rateBefore + 1)
+      return { rate: currentRate, change: { text: `from ${percent(rateBefore)}`, tone: 'bad', arrow: '▲ ' } };
+    if (currentRate < rateBefore - 1)
+      return {
+        rate: currentRate,
+        change: { text: `from ${percent(rateBefore)}`, tone: 'down', arrow: '▼ ' },
+      };
+    return { rate: currentRate, change: { text: `was ${percent(rateBefore)}`, tone: 'flat', arrow: '' } };
+  }, [kpi.failed, kpi.failedOf, before]);
   const isAlert = kpi.failed > 0;
 
   return (

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Box } from '@mui/material';
 
@@ -23,9 +23,16 @@ const AnalyticsRunTools = memo(props => {
 
   const listStyles = analyticsListStyles();
 
-  const calls = page.tools.reduce((total, tool) => total + tool.calls, 0);
-  const failed = page.tools.reduce((total, tool) => total + tool.failed, 0);
-  const average = calls ? page.tools.reduce((total, tool) => total + tool.calls * tool.ms, 0) / calls : 0;
+  const { calls, failed, average } = useMemo(() => {
+    const totalCalls = page.tools.reduce((total, tool) => total + tool.calls, 0);
+    return {
+      calls: totalCalls,
+      failed: page.tools.reduce((total, tool) => total + tool.failed, 0),
+      average: totalCalls
+        ? page.tools.reduce((total, tool) => total + tool.calls * tool.ms, 0) / totalCalls
+        : 0,
+    };
+  }, [page.tools]);
 
   return (
     <Box sx={listStyles.root}>

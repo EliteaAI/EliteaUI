@@ -60,41 +60,57 @@ const AnalyticsOverview = memo(props => {
   const { kpi } = current;
   const before = previous?.kpi;
   const days = rangeDays(current.range);
-  const empty = `Nothing for ${days === 1 ? 'this day' : `these ${daysLabel(days)}`}.`;
+  const empty = useMemo(() => `Nothing for ${days === 1 ? 'this day' : `these ${daysLabel(days)}`}.`, [days]);
 
   // «▲ +32% vs $6.98»
-  const versus = (now, then, kind, format) => {
-    if (!before) return null;
-    return (
-      <>
-        <AnalyticsChange change={delta(now, then, kind)} /> vs {format(then)}
-      </>
-    );
-  };
+  const versus = useCallback(
+    (now, then, kind, format) => {
+      if (!before) return null;
+      return (
+        <>
+          <AnalyticsChange change={delta(now, then, kind)} /> vs {format(then)}
+        </>
+      );
+    },
+    [before],
+  );
 
-  const spend = {
-    all: { tip: TIPS.spent, now: kpi.cost, then: before?.cost, onMore: () => onOpenTab(TAB.costs) },
-    people: {
-      tip: TIPS.peopleSpend,
-      now: Math.max(0, kpi.cost - kpi.automationCost),
-      then: before && Math.max(0, before.cost - before.automationCost),
-      onMore: () => onOpenTab(TAB.costs),
-    },
-    automations: {
-      tip: TIPS.automations,
-      now: kpi.automationCost,
-      then: before?.automationCost,
-      onMore: () => onOpenTable('automations'),
-    },
-  }[spendBy];
-  const people =
-    peopleBy === 'ai'
-      ? { tip: TIPS.usedAi, now: kpi.usedAi, then: before?.usedAi, word: 'used AI' }
-      : { tip: TIPS.active, now: kpi.active, then: before?.active, word: 'active' };
-  const runs =
-    runsBy === 'agents'
-      ? { tip: TIPS.runs, now: kpi.agentRuns, then: before?.agentRuns, tab: TAB.agents }
-      : { tip: TIPS.skillRuns, now: kpi.skillRuns, then: before?.skillRuns, tab: TAB.skills };
+  const handleMoreCosts = useCallback(() => onOpenTab(TAB.costs), [onOpenTab]);
+
+  const spend = useMemo(
+    () =>
+      ({
+        all: { tip: TIPS.spent, now: kpi.cost, then: before?.cost, onMore: handleMoreCosts },
+        people: {
+          tip: TIPS.peopleSpend,
+          now: Math.max(0, kpi.cost - kpi.automationCost),
+          then: before && Math.max(0, before.cost - before.automationCost),
+          onMore: handleMoreCosts,
+        },
+        automations: {
+          tip: TIPS.automations,
+          now: kpi.automationCost,
+          then: before?.automationCost,
+          onMore: () => onOpenTable('automations'),
+        },
+      })[spendBy],
+    [spendBy, kpi, before, handleMoreCosts, onOpenTable],
+  );
+  const people = useMemo(
+    () =>
+      peopleBy === 'ai'
+        ? { tip: TIPS.usedAi, now: kpi.usedAi, then: before?.usedAi, word: 'used AI' }
+        : { tip: TIPS.active, now: kpi.active, then: before?.active, word: 'active' },
+    [peopleBy, kpi, before],
+  );
+  const runs = useMemo(
+    () =>
+      runsBy === 'agents'
+        ? { tip: TIPS.runs, now: kpi.agentRuns, then: before?.agentRuns, tab: TAB.agents }
+        : { tip: TIPS.skillRuns, now: kpi.skillRuns, then: before?.skillRuns, tab: TAB.skills },
+    [runsBy, kpi, before],
+  );
+  const handleMoreRuns = useCallback(() => onOpenTab(runs.tab), [onOpenTab, runs.tab]);
 
   // The people of a week are not the sum of its days, so this series has no weekly view
   const canGroup = days > 7 && metric !== 'active';
@@ -124,8 +140,10 @@ const AnalyticsOverview = memo(props => {
     () => [{ label, color: COLORS.chart, legend: rangeLabel(current.range) }],
     [label, current.range],
   );
-  const peak = Math.max(...chart.series);
-  const peakDate = chart.dates[chart.series.indexOf(peak)]?.[0];
+  const { peak, peakDate } = useMemo(() => {
+    const max = Math.max(...chart.series);
+    return { peak: max, peakDate: chart.dates[chart.series.indexOf(max)]?.[0] };
+  }, [chart]);
 
   const metricButtons = useMemo(
     () => METRIC_BUTTONS.filter(({ value }) => value !== 'active' || !isPersonalProject),
@@ -194,7 +212,7 @@ const AnalyticsOverview = memo(props => {
           onSelect={setRunsBy}
           value={int(runs.now)}
           note={versus(runs.now, runs.then, 'good', int)}
-          onMore={() => onOpenTab(runs.tab)}
+          onMore={handleMoreRuns}
           testId="analytics-tile-runs"
         />
       </Box>

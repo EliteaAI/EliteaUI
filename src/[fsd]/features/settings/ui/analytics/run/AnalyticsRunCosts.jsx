@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 
@@ -40,18 +40,27 @@ const AnalyticsRunCosts = memo(props => {
   const handleOpenAgent = useCallback(row => row.id && navigate(runCardHref('agents', row.id)), [navigate]);
   const handleOpenSkill = useCallback(row => row.id && navigate(runCardHref('skills', row.id)), [navigate]);
 
-  const lists = [
-    { id: 'models', title: 'By model', rows: page.models, color: COLORS.model },
-    {
-      id: 'agents',
-      title: 'By agent',
-      tip: RUN_TIPS.agents,
-      rows: page.agents,
-      color: COLORS.agent,
-      onRowClick: handleOpenAgent,
-    },
-    { id: 'skills', title: 'By skill', rows: page.skills, color: COLORS.skill, onRowClick: handleOpenSkill },
-  ];
+  const lists = useMemo(
+    () => [
+      { id: 'models', title: 'By model', rows: page.models, color: COLORS.model },
+      {
+        id: 'agents',
+        title: 'By agent',
+        tip: RUN_TIPS.agents,
+        rows: page.agents,
+        color: COLORS.agent,
+        onRowClick: handleOpenAgent,
+      },
+      {
+        id: 'skills',
+        title: 'By skill',
+        rows: page.skills,
+        color: COLORS.skill,
+        onRowClick: handleOpenSkill,
+      },
+    ],
+    [page.models, page.agents, page.skills, handleOpenAgent, handleOpenSkill],
+  );
 
   return (
     <Box sx={listStyles.root}>

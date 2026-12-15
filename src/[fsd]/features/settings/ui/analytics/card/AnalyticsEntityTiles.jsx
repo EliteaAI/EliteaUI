@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
@@ -25,14 +25,28 @@ const AnalyticsEntityTiles = memo(props => {
   const [mode, setMode] = useState('all');
   const [unit, setUnit] = useState('cost');
 
-  const common = { compare, days };
+  const common = useMemo(() => ({ compare, days }), [compare, days]);
+  const pairs = useMemo(
+    () => ({
+      spent: { current: [card.cost, card.tokens], previous: before ? [before.cost, before.tokens] : [0, 0] },
+      failedRuns: {
+        current: [card.failed, card.runs],
+        previous: before ? [before.failed, before.runs] : [0, 0],
+      },
+      failedEvents: {
+        current: [card.failed, card.events],
+        previous: before ? [before.failed, before.events] : [0, 0],
+      },
+    }),
+    [card, before],
+  );
   const spent = tip => (
     <AnalyticsMetric
       {...common}
       mode="spend"
       tooltip={tip}
-      current={[card.cost, card.tokens]}
-      previous={before ? [before.cost, before.tokens] : [0, 0]}
+      current={pairs.spent.current}
+      previous={pairs.spent.previous}
       unit={unit}
       onUnitChange={setUnit}
       testId="analytics-tile-spent"
@@ -44,8 +58,8 @@ const AnalyticsEntityTiles = memo(props => {
       mode="failure"
       label={label}
       tooltip={tip}
-      current={[card.failed, card[total]]}
-      previous={before ? [before.failed, before[total]] : [0, 0]}
+      current={(total === 'events' ? pairs.failedEvents : pairs.failedRuns).current}
+      previous={(total === 'events' ? pairs.failedEvents : pairs.failedRuns).previous}
       noun={noun}
       testId="analytics-tile-failed"
     />

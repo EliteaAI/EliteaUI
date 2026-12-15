@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
 import { Box } from '@mui/material';
 
@@ -18,6 +18,8 @@ import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
 const { LIST_TIPS } = AnalyticsV2Constants;
+
+const CALLS_NAMES = ['Calls'];
 const { duration } = AnalyticsFormatHelpers;
 const { averageTime, normalizeName, sum, timeChange } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
@@ -35,15 +37,26 @@ const AnalyticsTools = memo(props => {
     () => new Map((data?.agents ?? []).map(agent => [normalizeName(agent.name), agent.kind || 'agent'])),
     [data],
   );
-  const getKind = useMemo(() => row => agentKinds.get(normalizeName(row.name)) ?? 'tool', [agentKinds]);
+  const getKind = useCallback(row => agentKinds.get(normalizeName(row.name)) ?? 'tool', [agentKinds]);
+
+  const totals = useMemo(() => {
+    if (!data) return null;
+    const { current: rows, before } = data.rows;
+    return {
+      calls: sum(rows, 'runs'),
+      callsBefore: before && sum(before, 'runs'),
+      failed: [sum(rows, 'failed'), sum(rows, 'runs')],
+      failedBefore: before && [sum(before, 'failed'), sum(before, 'runs')],
+      average: averageTime(rows),
+      averageBefore: before ? averageTime(before) : 0,
+    };
+  }, [data]);
 
   if (!data) return <AnalyticsListState isError={isError} />;
 
   const { current, previous } = period;
   const rows = data.rows.current;
-  const before = data.rows.before;
-  const withBefore = compare && Boolean(before);
-  const average = averageTime(rows);
+  const withBefore = compare && Boolean(data.rows.before);
 
   return (
     <Box
@@ -54,8 +67,8 @@ const AnalyticsTools = memo(props => {
         <AnalyticsMetric
           label="Calls"
           tooltip={LIST_TIPS.toolCalls}
-          current={sum(rows, 'runs')}
-          previous={before && sum(before, 'runs')}
+          current={totals.calls}
+          previous={totals.callsBefore}
           compare={withBefore}
           days={days}
           testId="analytics-tile-calls"
@@ -64,8 +77,8 @@ const AnalyticsTools = memo(props => {
           mode="failure"
           label="Failed calls"
           tooltip={LIST_TIPS.toolFailed}
-          current={[sum(rows, 'failed'), sum(rows, 'runs')]}
-          previous={before && [sum(before, 'failed'), sum(before, 'runs')]}
+          current={totals.failed}
+          previous={totals.failedBefore}
           compare={withBefore}
           days={days}
           testId="analytics-tile-failed"
@@ -73,8 +86,8 @@ const AnalyticsTools = memo(props => {
         <AnalyticsMetric
           label="Average time"
           tooltip={LIST_TIPS.toolTime}
-          value={duration(average)}
-          note={withBefore && <AnalyticsChange change={timeChange(average, averageTime(before))} />}
+          value={duration(totals.average)}
+          note={withBefore && <AnalyticsChange change={timeChange(totals.average, totals.averageBefore)} />}
           testId="analytics-tile-time"
         />
       </Box>
@@ -83,7 +96,7 @@ const AnalyticsTools = memo(props => {
         dates={current.daily.dates}
         values={current.daily.toolRuns}
         previous={previous?.daily.toolRuns}
-        names={['Calls']}
+        names={CALLS_NAMES}
         compare={withBefore && Boolean(previous)}
         days={days}
         range={range}

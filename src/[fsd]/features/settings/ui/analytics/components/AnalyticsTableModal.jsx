@@ -56,41 +56,47 @@ const AnalyticsTableModal = memo(props => {
     return Object.fromEntries(keys.map(key => [key, rows.reduce((sum, row) => sum + row[key], 0)]));
   }, [rows, hasTotal]);
 
-  const rowMinWidth = analyticsRowMinWidthSx(columns);
-  const cellSx = column => [analyticsColumnSx(column), !column.isText && styles.number];
+  const rowMinWidth = useMemo(() => analyticsRowMinWidthSx(columns), [columns]);
+  const cellSx = useCallback(
+    column => [analyticsColumnSx(column), !column.isText && styles.number],
+    [styles],
+  );
 
-  const renderCell = (column, row) => {
-    if (column.cell === 'kind') return <EntityKindChip kind={row.kind} />;
-    if (column.cell === 'change')
-      return (
-        <AnalyticsChange
-          change={column.delta(row)}
-          arrow={false}
-        />
-      );
-    if (column.cell === 'agent')
-      return (
-        <>
-          {AGENT_KINDS[row.kind] && (
-            <Box
-              component="span"
-              role="img"
-              aria-label={AGENT_KINDS[row.kind]}
-              title={AGENT_KINDS[row.kind]}
-              sx={styles.typeIcon}
-            >
-              <EntityTypeIcon
-                type={row.kind}
-                specifiedFontSize={16}
-              />
-            </Box>
-          )}{' '}
-          {row.name}{' '}
-          {(row.deleted || isUnknownAgent(row)) && <DeletedChip testId="analytics-table-row-deleted" />}
-        </>
-      );
-    return column.format(row);
-  };
+  const renderCell = useCallback(
+    (column, row) => {
+      if (column.cell === 'kind') return <EntityKindChip kind={row.kind} />;
+      if (column.cell === 'change')
+        return (
+          <AnalyticsChange
+            change={column.delta(row)}
+            arrow={false}
+          />
+        );
+      if (column.cell === 'agent')
+        return (
+          <>
+            {AGENT_KINDS[row.kind] && (
+              <Box
+                component="span"
+                role="img"
+                aria-label={AGENT_KINDS[row.kind]}
+                title={AGENT_KINDS[row.kind]}
+                sx={styles.typeIcon}
+              >
+                <EntityTypeIcon
+                  type={row.kind}
+                  specifiedFontSize={16}
+                />
+              </Box>
+            )}{' '}
+            {row.name}{' '}
+            {(row.deleted || isUnknownAgent(row)) && <DeletedChip testId="analytics-table-row-deleted" />}
+          </>
+        );
+      return column.format(row);
+    },
+    [styles],
+  );
 
   return (
     <Modal.BaseModal
