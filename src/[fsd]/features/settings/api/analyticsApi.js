@@ -83,11 +83,12 @@ export const analyticsApi = eliteaApi
         keepUnusedDataFor: CACHE_LIFETIME,
       }),
       analyticsUserDetail: build.query({
-        query: ({ projectId, userId, dateFrom, dateTo }) => {
+        query: ({ projectId, userId, dateFrom, dateTo, ...runScopeArgs }) => {
           const params = new URLSearchParams();
           params.set('user_id', String(userId));
           if (dateFrom) params.set('date_from', dateFrom);
           if (dateTo) params.set('date_to', dateTo);
+          setRunScopeParams(params, runScopeArgs);
           return {
             url: `/usage/analytics_user_detail/prompt_lib/${projectId}?${params.toString()}`,
             method: 'GET',

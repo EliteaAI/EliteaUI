@@ -11,7 +11,7 @@ import {
   RUN_TOOLTIP_TEXTS,
   TRIGGER_SOURCE_LABELS,
   VERSION_UNKNOWN_LABEL,
-} from '../constants/analyticsCommon.constants.js';
+} from '../constants/analytics.constants.js';
 
 // Calendar-day-aligned, inclusive of today: days=7 spans 7 calendar days total
 // (today + 6 prior) starting at 00:00, not 7 days back from the current time.

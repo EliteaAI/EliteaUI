@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Box, useTheme } from '@mui/material';
 
@@ -11,7 +11,11 @@ const EntityTypeBadge = memo(props => {
 
   const { palette } = useTheme();
   const isPipeline = (kind || '').toLowerCase() === 'pipeline';
-  const badge = isPipeline ? PIPELINE_BADGE : { bg: AGENT_BADGE_BG, text: palette.text.success || '#4fd1a5' };
+  const successColor = palette.text.success || '#4fd1a5';
+  const badge = useMemo(
+    () => (isPipeline ? PIPELINE_BADGE : { bg: AGENT_BADGE_BG, text: successColor }),
+    [isPipeline, successColor],
+  );
 
   const styles = entityTypeBadgeStyles(badge);
 

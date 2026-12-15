@@ -7,7 +7,7 @@ import {
   formatRunTimestamp,
   toRunISOString,
 } from '@/[fsd]/entities/run-history/lib/helpers';
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticCommonHelpers, AnalyticsExportHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { RunAnalyticsView } from '@/[fsd]/features/settings/ui/analytics';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
@@ -18,7 +18,7 @@ import { resolveRunSuiteName, resolveRunVersionName } from '../../lib/helpers';
 import { RUN_SEARCH_PARAM } from '../../lib/hooks/useEvalRunHistory.hooks';
 import { EvaluationBreadcrumbs } from '../common';
 
-const { RUN_SCOPE_TYPE, EVAL_RUN_NO_DATA_MESSAGE } = AnalyticsCommonConstants;
+const { RUN_SCOPE_TYPE, EVAL_RUN_NO_DATA_MESSAGE } = AnalyticsConstants;
 
 const UNKNOWN_LABEL = '—';
 

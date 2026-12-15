@@ -4,7 +4,7 @@ import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { SearchParams, ViewMode } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
-import { ENTITY_DETAIL_TAB } from '../constants/analyticsCommon.constants.js';
+import { ENTITY_DETAIL_TAB } from '../constants/analytics.constants.js';
 import {
   ALL_FILTER_VALUE,
   CHECK_LABELS,

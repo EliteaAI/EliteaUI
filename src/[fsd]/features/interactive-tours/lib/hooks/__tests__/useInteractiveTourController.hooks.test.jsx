@@ -83,16 +83,13 @@ describe('analytics tour steps', () => {
   it('addresses every tab by id', async () => {
     expect(await startAnalyticsTour([SKILLS_LIST])).toEqual([
       'overview',
+      'costs',
       'agents',
-      'chats',
       'skills',
       'tools',
+      'chats',
       'users',
-      'activity',
       'health',
-      'costs',
-      'tokens',
-      'guide',
     ]);
   });
 });

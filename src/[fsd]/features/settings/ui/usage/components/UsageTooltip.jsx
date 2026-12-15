@@ -5,16 +5,29 @@ import { Box, Typography } from '@mui/material';
 import { UsageHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 const PREV_PERIOD_KEY = '__prev';
+// A chart may draw the previous period cut at its top: the real value rides on the row under this key
+const PREV_PERIOD_ACTUAL_KEY = '__prevActual';
 
 const UsageTooltip = memo(props => {
-  const { active, payload, label, canSeeAmounts, currency, formatLabel } = props;
+  const {
+    active,
+    payload,
+    label,
+    canSeeAmounts,
+    currency,
+    formatLabel,
+    formatValue: formatCustom,
+    previousLabel,
+  } = props;
 
   const styles = usageTooltipStyles();
 
   if (!active || !payload?.length) return null;
 
-  const formatValue = value =>
-    canSeeAmounts ? UsageHelpers.formatMoney(value || 0, currency) : UsageHelpers.formatTokens(value);
+  const formatValue =
+    formatCustom ??
+    (value =>
+      canSeeAmounts ? UsageHelpers.formatMoney(value || 0, currency) : UsageHelpers.formatTokens(value));
 
   const series = payload.filter(entry => entry.dataKey !== PREV_PERIOD_KEY);
   const prevEntry = payload.find(entry => entry.dataKey === PREV_PERIOD_KEY);
@@ -60,9 +73,11 @@ const UsageTooltip = memo(props => {
             variant="bodySmall"
             sx={styles.name}
           >
-            Prev. period
+            {previousLabel ?? 'Prev. period'}
           </Typography>
-          <Typography variant="bodySmall">{formatValue(prevEntry.value)}</Typography>
+          <Typography variant="bodySmall">
+            {formatValue(prevEntry.payload?.[PREV_PERIOD_ACTUAL_KEY] ?? prevEntry.value)}
+          </Typography>
         </Box>
       )}
     </Box>

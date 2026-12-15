@@ -15,7 +15,7 @@ const {
   useGetRunHistoryDetailsQuery,
   useApplicationDetailsQuery,
   useAnalyticsRunDetailQuery,
-  useAnalyticsCostsQuery,
+  useAnalyticsUserDetailQuery,
   viewProps,
   complexityQuery,
   platformSettings,
@@ -28,13 +28,13 @@ const {
   useGetRunHistoryDetailsQuery: vi.fn(),
   useApplicationDetailsQuery: vi.fn(),
   useAnalyticsRunDetailQuery: vi.fn(),
-  useAnalyticsCostsQuery: vi.fn(),
+  useAnalyticsUserDetailQuery: vi.fn(),
   viewProps: { current: null },
 }));
 
 vi.mock('@/[fsd]/features/settings/api/analyticsApi', () => ({
   useAnalyticsRunDetailQuery,
-  useAnalyticsCostsQuery,
+  useAnalyticsUserDetailQuery,
   useAnalyticsComplexityDetailQuery: (...args) => complexityQuery(...args),
 }));
 
@@ -61,8 +61,8 @@ vi.mock('@/[fsd]/shared/ui/breadcrumbs', () => ({ default: () => <nav data-testi
 
 vi.mock('@/[fsd]/shared/lib/hooks/useSelectedProject.hooks', () => ({ useSelectedProjectId: () => 1 }));
 
-vi.mock('@/[fsd]/features/settings/ui/analytics', () => ({
-  RunAnalyticsView: props => {
+vi.mock('../RunAnalyticsView', () => ({
+  default: props => {
     viewProps.current = props;
     return <div data-testid="run-analytics-view">{props.infoLines.join(' | ')}</div>;
   },
@@ -107,10 +107,6 @@ const RUN_DETAIL = {
   tool_calls: [],
 };
 
-const RUN_COSTS = {
-  by_model: [{ model_name: 'eu.anthropic.claude-sonnet-4-6', display_name: 'Claude Sonnet 4.6' }],
-};
-
 const renderSkillRun = (props = {}) =>
   renderAt(
     '/agents/all/174/history/analytics?history_run_id=555',
@@ -128,7 +124,7 @@ describe('RunAnalyticsContainer', () => {
     vi.clearAllMocks();
     viewProps.current = null;
     useAnalyticsRunDetailQuery.mockReturnValue({ data: undefined, isFetching: false });
-    useAnalyticsCostsQuery.mockReturnValue({ data: undefined, isFetching: false });
+    useAnalyticsUserDetailQuery.mockReturnValue({ data: undefined });
     useGetRunHistoryDetailsQuery.mockReturnValue({
       data: {
         uuid: '0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e',
@@ -163,9 +159,7 @@ describe('RunAnalyticsContainer', () => {
   it('describes the run with its date and executed version', () => {
     renderAt('/agents/all/5/history/analytics?history_run_id=555');
 
-    expect(screen.getByTestId('run-analytics-view')).toHaveTextContent(
-      'Run: 02 Sep 2026, 12:23 PM · Version: base',
-    );
+    expect(screen.getByTestId('run-analytics-view')).toHaveTextContent('Started Sep 2, 12:23 · Version base');
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)).toMatchObject({
       Agent: 'Reviewer',
       'Run ID': '555',
@@ -190,19 +184,51 @@ describe('RunAnalyticsContainer', () => {
     expect(viewProps.current.missingRunMessage).toBe('No analytics data is available for this run.');
   });
 
-  it('keeps agent runs on the run scope alone, without reading the usage trace', () => {
+  it('reads the run trace of an agent run too, for its duration and its user, not for its date or version', () => {
+    useAnalyticsRunDetailQuery.mockReturnValue({
+      data: {
+        user_id: 11,
+        duration_ms: 168000,
+        started_at: new Date(2026, 9, 9, 16, 36).toISOString(),
+        root_entity_version_ids: [10],
+      },
+      isFetching: false,
+    });
+    useAnalyticsUserDetailQuery.mockReturnValue({ data: { user_id: 11, user_email: 'anna@example.com' } });
     renderAt('/agents/all/5/history/analytics?history_run_id=555');
 
     expect(useAnalyticsRunDetailQuery).toHaveBeenCalledWith(
+      { projectId: 1, runId: '0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e' },
+      expect.objectContaining({ skip: false }),
+    );
+    expect(useAnalyticsUserDetailQuery).toHaveBeenLastCalledWith(
+      { projectId: 1, runId: '0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e', userId: 11 },
+      expect.objectContaining({ skip: false }),
+    );
+    // the date and the version stay those of the conversation
+    expect(viewProps.current.infoLines).toEqual([
+      'Started Sep 2, 12:23 · 2 min 48 s · Version base · anna@example.com',
+    ]);
+  });
+
+  it('prefers the display name of the user to the email', () => {
+    useAnalyticsRunDetailQuery.mockReturnValue({ data: { user_id: 11 }, isFetching: false });
+    useAnalyticsUserDetailQuery.mockReturnValue({
+      data: { user_id: 11, user_display_name: 'Anna Lee', user_email: 'anna@example.com' },
+    });
+    renderAt('/agents/all/5/history/analytics?history_run_id=555');
+
+    expect(viewProps.current.infoLines[0]).toMatch(/· Anna Lee$/);
+  });
+
+  it('asks for no user while the trace names none', () => {
+    renderAt('/agents/all/5/history/analytics?history_run_id=555');
+
+    expect(useAnalyticsUserDetailQuery).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ skip: true }),
     );
-    expect(useAnalyticsCostsQuery).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ skip: true }),
-    );
-    expect(viewProps.current.showToolsTab).toBe(true);
-    expect(viewProps.current.failedCalls).toBeUndefined();
+    expect(viewProps.current.infoLines).toEqual(['Started Sep 2, 12:23 · Version base']);
   });
 });
 
@@ -225,7 +251,6 @@ describe('RunAnalyticsContainer for a root entity', () => {
     });
     useApplicationDetailsQuery.mockReturnValue({ data: undefined });
     useAnalyticsRunDetailQuery.mockReturnValue({ data: RUN_DETAIL, isFetching: false });
-    useAnalyticsCostsQuery.mockReturnValue({ data: RUN_COSTS, isFetching: false, isError: false });
   });
 
   afterEach(() => cleanup());
@@ -241,25 +266,13 @@ describe('RunAnalyticsContainer for a root entity', () => {
     );
   });
 
-  it('reads the model from the same costs request the Costs tab makes', () => {
+  it('names the version the run used, not the participant settings', () => {
     renderSkillRun();
 
-    expect(useAnalyticsCostsQuery).toHaveBeenCalledWith(
-      { projectId: 1, ...viewProps.current.runScope.queryArgs },
-      expect.objectContaining({ skip: false }),
-    );
-  });
-
-  it('names the version and model the run used, not the participant settings', () => {
-    renderSkillRun();
-
-    expect(viewProps.current.infoLines).toEqual([
-      'Run: 09 Oct 2026, 10:00 AM · Version: v2 · Model: Claude Sonnet 4.6',
-    ]);
+    expect(viewProps.current.infoLines).toEqual(['Started Oct 9, 10:00 · Version v2']);
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)).toMatchObject({
       Skill: 'Summarizer',
       Version: 'v2',
-      Model: 'Claude Sonnet 4.6',
     });
   });
 
@@ -277,7 +290,7 @@ describe('RunAnalyticsContainer for a root entity', () => {
     });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: 09 Oct 2026, 04:36 PM');
+    expect(viewProps.current.infoLines[0]).toContain('Started Oct 9, 16:36');
   });
 
   it.each([
@@ -294,8 +307,7 @@ describe('RunAnalyticsContainer for a root entity', () => {
     useAnalyticsRunDetailQuery.mockReturnValue({ data: undefined, isFetching: false, error });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: —');
-    expect(viewProps.current.infoLines[0]).not.toContain('02 Oct 2026');
+    expect(viewProps.current.infoLines[0]).not.toContain('Oct 2');
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)['Run Date/Time']).toBe('—');
   });
 
@@ -333,10 +345,9 @@ describe('RunAnalyticsContainer for a root entity', () => {
       isFetching: false,
       error: { status: 404 },
     });
-    useAnalyticsCostsQuery.mockReturnValue({ data: undefined, isFetching: false, isError: false });
     renderSkillRun({ readRunVersionId: latestSkillRunVersionId });
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: 09 Oct 2026, 10:36 AM · Version: v2');
+    expect(viewProps.current.infoLines[0]).toContain('Started Oct 9, 10:36 · Version v2');
   });
 
   it('treats the same skill id from another project as a different skill', () => {
@@ -353,7 +364,7 @@ describe('RunAnalyticsContainer for a root entity', () => {
     });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: 09 Oct 2026, 04:36 PM');
+    expect(viewProps.current.infoLines[0]).toContain('Started Oct 9, 16:36');
   });
 
   it('dates a run of another entity Run panel by usage, as a chat run of this skill', () => {
@@ -370,7 +381,7 @@ describe('RunAnalyticsContainer for a root entity', () => {
     });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: 09 Oct 2026, 04:36 PM');
+    expect(viewProps.current.infoLines[0]).toContain('Started Oct 9, 16:36');
   });
 
   it('keeps dating a Run panel run by its conversation', () => {
@@ -380,14 +391,14 @@ describe('RunAnalyticsContainer for a root entity', () => {
     });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Run: 09 Oct 2026, 10:00 AM');
+    expect(viewProps.current.infoLines[0]).toContain('Started Oct 9, 10:00');
   });
 
   it('shows placeholders, not the participant version, while the usage data loads', () => {
     useAnalyticsRunDetailQuery.mockReturnValue({ data: undefined, isFetching: true, isError: false });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Version: … · Model: …');
+    expect(viewProps.current.infoLines[0]).toContain('Version …');
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)).toMatchObject({ Version: '…' });
   });
 
@@ -397,10 +408,9 @@ describe('RunAnalyticsContainer for a root entity', () => {
       isFetching: false,
       error: { status: 500 },
     });
-    useAnalyticsCostsQuery.mockReturnValue({ data: undefined, isFetching: false, isError: true });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Version: unavailable · Model: unavailable');
+    expect(viewProps.current.infoLines[0]).toContain('Version unavailable');
   });
 
   it('falls back to the participant version when the run has no usage rows', () => {
@@ -409,39 +419,9 @@ describe('RunAnalyticsContainer for a root entity', () => {
       isFetching: false,
       error: { status: 404 },
     });
-    useAnalyticsCostsQuery.mockReturnValue({ data: { by_model: [] }, isFetching: false, isError: false });
     renderSkillRun();
 
-    expect(viewProps.current.infoLines[0]).toContain('Version: base · Model: —');
-  });
-
-  it('hides the Tools tab unless the run made a tool call', () => {
-    renderSkillRun();
-    expect(viewProps.current.showToolsTab).toBe(false);
-
-    cleanup();
-    useAnalyticsRunDetailQuery.mockReturnValue({
-      data: { ...RUN_DETAIL, kpis: { ...RUN_DETAIL.kpis, tool_calls: 1 } },
-      isFetching: false,
-      isError: false,
-    });
-    renderSkillRun();
-    expect(viewProps.current.showToolsTab).toBe(true);
-  });
-
-  it('hands the failing calls to the view, named by the costs display name', () => {
-    renderSkillRun();
-
-    expect(viewProps.current.failedCalls).toEqual([
-      {
-        key: 'llm-1',
-        ts: '2026-10-09T10:01:00+00:00',
-        eventType: 'llm',
-        name: 'Claude Sonnet 4.6',
-        durationMs: 900,
-        isError: true,
-      },
-    ]);
+    expect(viewProps.current.infoLines[0]).toContain('Version base');
   });
 });
 
@@ -475,7 +455,6 @@ describe('RunAnalyticsContainer opened from Analytics Recent Runs (#7033)', () =
       },
       isFetching: false,
     });
-    useAnalyticsCostsQuery.mockReturnValue({ data: RUN_COSTS, isFetching: false, isError: false });
   });
 
   afterEach(() => cleanup());
@@ -504,9 +483,7 @@ describe('RunAnalyticsContainer opened from Analytics Recent Runs (#7033)', () =
   it('dates and versions the header from the usage run, not the conversation', () => {
     renderAt(`/agents/all/5/history/analytics?usage_run_id=${USAGE_RUN_ID}&history_run_id=555`);
 
-    expect(viewProps.current.infoLines).toEqual([
-      'Run: 09 Oct 2026, 10:00 AM · Version: latest · Model: Claude Sonnet 4.6',
-    ]);
+    expect(viewProps.current.infoLines).toEqual(['Started Oct 9, 10:00 · Version latest']);
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)).toMatchObject({
       'Run ID': USAGE_RUN_ID,
       Version: 'latest',
@@ -545,7 +522,6 @@ describe('RunAnalyticsContainer version names from the usage run (#7033)', () =>
         ],
       },
     });
-    useAnalyticsCostsQuery.mockReturnValue({ data: RUN_COSTS, isFetching: false, isError: false });
   });
 
   afterEach(() => cleanup());
@@ -554,7 +530,7 @@ describe('RunAnalyticsContainer version names from the usage run (#7033)', () =>
     useAnalyticsRunDetailQuery.mockReturnValue({ data: runDetailWith([242]), isFetching: false });
     renderAt(`/agents/all/130/history/analytics?usage_run_id=${USAGE_RUN_ID}`);
 
-    expect(viewProps.current.infoLines[0]).toContain('Version: v3 ·');
+    expect(viewProps.current.infoLines[0]).toContain('Version v3');
     expect(Object.fromEntries(viewProps.current.exportMeta.scopeRows)).toMatchObject({ Version: 'v3' });
   });
 
@@ -562,14 +538,14 @@ describe('RunAnalyticsContainer version names from the usage run (#7033)', () =>
     useAnalyticsRunDetailQuery.mockReturnValue({ data: runDetailWith([10]), isFetching: false });
     renderAt(`/agents/all/130/history/analytics?usage_run_id=${USAGE_RUN_ID}`);
 
-    expect(viewProps.current.infoLines[0]).toContain('Version: latest ·');
+    expect(viewProps.current.infoLines[0]).toContain('Version latest');
   });
 
   it('leaves a Run History link on the participant version', () => {
     useAnalyticsRunDetailQuery.mockReturnValue({ data: runDetailWith([242]), isFetching: false });
     renderAt('/agents/all/130/history/analytics?history_run_id=555');
 
-    expect(viewProps.current.infoLines).toEqual(['Run: 02 Sep 2026, 12:23 PM · Version: base']);
+    expect(viewProps.current.infoLines).toEqual(['Started Sep 2, 12:23 · Version base']);
   });
 
   // #1576 review: a public agent's run is stored under its owning project

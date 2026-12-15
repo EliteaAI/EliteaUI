@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clearAnalyticsEntity,
+  readAnalyticsUnit,
   readAnalyticsView,
+  redirectLegacyAnalyticsTab,
+  switchAnalyticsTab,
   updateAnalyticsSearchParams,
+  writeAnalyticsUnit,
   writeAnalyticsView,
 } from '../analyticsUrlState.helpers';
 
@@ -100,6 +104,12 @@ describe('clearAnalyticsEntity', () => {
 
     expect(next.toString()).toBe('tab=agents&range=7');
   });
+
+  it('drops the run open in the card with the card', () => {
+    const next = clearAnalyticsEntity(new URLSearchParams('tab=agents&id=42&run=r1'));
+
+    expect(next.toString()).toBe('tab=agents');
+  });
 });
 
 describe('updateAnalyticsSearchParams', () => {
@@ -110,5 +120,49 @@ describe('updateAnalyticsSearchParams', () => {
     });
 
     expect(next.toString()).toBe('tab=skills&agent_id=42');
+  });
+});
+
+describe('redirectLegacyAnalyticsTab', () => {
+  it('opens Costs in tokens for the removed Tokens tab', () => {
+    const next = redirectLegacyAnalyticsTab(new URLSearchParams('tab=tokens&range=30'));
+    expect(next.get('tab')).toBe('costs');
+    expect(next.get('unit')).toBe('tokens');
+    expect(next.get('range')).toBe('30');
+  });
+
+  it('opens Users for the removed Activity tab and Overview for the removed Guide tab', () => {
+    expect(redirectLegacyAnalyticsTab(new URLSearchParams('tab=activity')).get('tab')).toBe('users');
+    expect(redirectLegacyAnalyticsTab(new URLSearchParams('tab=guide')).get('tab')).toBe('overview');
+  });
+
+  it('returns the very same object for a tab that still exists, so no address rewrite follows', () => {
+    const params = new URLSearchParams('tab=users');
+    expect(redirectLegacyAnalyticsTab(params)).toBe(params);
+    const empty = new URLSearchParams();
+    expect(redirectLegacyAnalyticsTab(empty)).toBe(empty);
+  });
+});
+
+describe('analytics unit in the address', () => {
+  it('reads tokens and falls back to cost for anything else', () => {
+    expect(readAnalyticsUnit(new URLSearchParams('unit=tokens'))).toBe('tokens');
+    expect(readAnalyticsUnit(new URLSearchParams('unit=other'))).toBe('cost');
+    expect(readAnalyticsUnit(new URLSearchParams())).toBe('cost');
+  });
+
+  it('writes only tokens: cost is the default and leaves the address clean', () => {
+    expect(writeAnalyticsUnit(new URLSearchParams(), 'tokens').get('unit')).toBe('tokens');
+    expect(writeAnalyticsUnit(new URLSearchParams('unit=tokens'), 'cost').has('unit')).toBe(false);
+  });
+});
+
+describe('the open card', () => {
+  it('is cleared with the other entity keys and by a tab switch', () => {
+    const params = new URLSearchParams('tab=agents&id=42&agent_id=7');
+    expect(clearAnalyticsEntity(params).has('id')).toBe(false);
+    const switched = switchAnalyticsTab(params, 'users');
+    expect(switched.get('tab')).toBe('users');
+    expect(switched.has('id')).toBe(false);
   });
 });

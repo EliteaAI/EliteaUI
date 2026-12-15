@@ -7,7 +7,7 @@ import {
   CHAT_ACTIVITY_DEFAULT_SORT,
   CHAT_ACTIVITY_TOP_N,
   CHAT_COLUMNS,
-} from '../constants/analyticsChats.constants';
+} from '../constants/analytics.constants.js';
 
 export const useAnalyticsChatsTable = ({ projectId, dateFrom, dateTo, isPersonalProject }) => {
   const [showAll, setShowAll] = useState(false);

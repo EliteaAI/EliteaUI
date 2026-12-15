@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { GUIDE_SECTIONS, RUN_SCOPE_TYPE, TOOLTIP_TEXTS } from '../../constants/analyticsCommon.constants.js';
+import { RUN_SCOPE_TYPE, TOOLTIP_TEXTS } from '../../constants/analytics.constants.js';
 import {
   axisTick,
   barChartCursor,
@@ -283,9 +283,8 @@ describe('shared entity labels', () => {
 });
 
 describe('analytics texts name the trigger sources', () => {
-  const automated = GUIDE_SECTIONS.flatMap(s => s.metrics).find(m => m.name === 'Automated Activity');
   const { overview } = TOOLTIP_TEXTS;
-  const autoTexts = [overview.AUTOMATED_ACTIVITY, automated.description];
+  const autoTexts = [overview.AUTOMATED_ACTIVITY];
   const manualTexts = [overview.TEAM, overview.AI_ACTIVE, overview.LEADERBOARD];
 
   it('TC-US57-09 automated texts name Webhook, Scheduled, Schedule run now and Index runs', () => {

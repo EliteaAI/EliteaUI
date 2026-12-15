@@ -1,4 +1,4 @@
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { SearchParams } from '@/common/constants';
 import RouteDefinitions from '@/routes';
@@ -7,7 +7,7 @@ import { formatUserName, hasValue, pickEntityRoutePattern } from './analyticsCom
 
 const NO_MODEL_VALUE = '—';
 
-const { AGENT_MODEL_UNKNOWN_LABEL, ENTITY_DETAIL_TAB, ENTITY_KIND_LABELS } = AnalyticsCommonConstants;
+const { AGENT_MODEL_UNKNOWN_LABEL, ENTITY_DETAIL_TAB, ENTITY_KIND_LABELS } = AnalyticsConstants;
 
 export const formatAgentEntityLabel = kind => ENTITY_KIND_LABELS[kind] ?? ENTITY_KIND_LABELS.agent;
 

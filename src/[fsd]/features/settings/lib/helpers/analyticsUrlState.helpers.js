@@ -1,10 +1,11 @@
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 
+import { LEGACY_TAB_REDIRECTS, UNITS } from '../constants/analytics.constants.js';
 import { getPresetRange, isValidDate, toValidISOString } from './analyticsCommon.helpers.js';
 
-const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsCommonConstants;
+const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsConstants;
 
-const ENTITY_KEYS = [KEYS.agentId, KEYS.skillId, KEYS.skillProjectId, KEYS.chatId];
+const ENTITY_KEYS = [KEYS.agentId, KEYS.skillId, KEYS.skillProjectId, KEYS.chatId, KEYS.entityId, KEYS.run];
 
 const parseDate = value => {
   if (!value) return null;
@@ -60,3 +61,17 @@ export const clearAnalyticsEntity = searchParams =>
 
 export const switchAnalyticsTab = (searchParams, tab) =>
   updateAnalyticsSearchParams(clearAnalyticsEntity(searchParams), { [KEYS.tab]: tab });
+
+export const readAnalyticsUnit = searchParams =>
+  searchParams.get(KEYS.unit) === UNITS.tokens ? UNITS.tokens : UNITS.cost;
+
+// Cost is the default: only tokens is written to the address
+export const writeAnalyticsUnit = (searchParams, unit) =>
+  updateAnalyticsSearchParams(searchParams, { [KEYS.unit]: unit === UNITS.tokens ? unit : null });
+
+// An old link (tab=tokens, activity, guide) opens the tab that replaced it
+export const redirectLegacyAnalyticsTab = searchParams => {
+  const target = LEGACY_TAB_REDIRECTS[searchParams.get(KEYS.tab)];
+  if (!target) return searchParams;
+  return updateAnalyticsSearchParams(searchParams, { [KEYS.tab]: target.tab, [KEYS.unit]: target.unit });
+};

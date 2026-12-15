@@ -1,11 +1,11 @@
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { SearchParams, SkillsTabs } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
 import { hasValue, pickEntityRoutePattern } from './analyticsCommon.helpers.js';
 
-const { SKILL_SOURCE_LABELS, ENTITY_DETAIL_TAB } = AnalyticsCommonConstants;
+const { SKILL_SOURCE_LABELS, ENTITY_DETAIL_TAB } = AnalyticsConstants;
 
 export const skillSourceLabel = source => SKILL_SOURCE_LABELS[source] || source || 'Unknown';
 
