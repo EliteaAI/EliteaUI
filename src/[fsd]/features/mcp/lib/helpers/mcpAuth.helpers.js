@@ -2,8 +2,6 @@ import { McpAuthConstants } from '@/[fsd]/features/mcp/lib/constants';
 
 import { triggerProactiveRefresh } from './mcpAuthFlow.helpers';
 
-export { hasConfiguredAuthorization } from './mcpHeaderAuth.helpers';
-
 const REFRESH_CHECK_INTERVAL_MS = 60 * 1000; // Check for refresh needs every 60 seconds
 const REFRESH_DELAY_BETWEEN_REQUESTS_MS = 2000; // 2 seconds between refresh requests
 const PROACTIVE_REFRESH_THRESHOLD = 0.75; // Refresh at 75% of token lifetime

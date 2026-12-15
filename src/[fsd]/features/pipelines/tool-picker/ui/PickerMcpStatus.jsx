@@ -2,7 +2,7 @@ import { memo, useCallback } from 'react';
 
 import { Box, Tooltip } from '@mui/material';
 
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useMcpTokenChange } from '@/[fsd]/features/mcp/lib/hooks';
 import { McpLogInButton } from '@/[fsd]/features/mcp/ui';
 import OfflineIcon from '@/assets/offline-icon.svg?react';
@@ -22,7 +22,7 @@ const PickerMcpStatus = memo(props => {
 
   // A configured Authorization header is sent as is and never needs a browser login (#7988)
   const usesAuthorizationHeader =
-    mcp?.type === 'mcp' && McpAuthHelpers.hasConfiguredAuthorization(mcp?.settings?.headers);
+    mcp?.type === 'mcp' && McpHeaderAuthHelpers.hasConfiguredAuthorization(mcp?.settings?.headers);
 
   if (mcp?.online || isLoggedIn || usesAuthorizationHeader) return null;
 

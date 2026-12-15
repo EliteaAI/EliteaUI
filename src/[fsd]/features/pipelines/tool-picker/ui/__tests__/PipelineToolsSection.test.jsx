@@ -24,6 +24,7 @@ vi.mock('react-redux', () => ({
       settings: { project: { id: 'project-1' } },
     }),
 }));
+vi.mock('@/[fsd]/shared/config/store', () => ({ default: {} }));
 vi.mock('@/[fsd]/features/pipelines/lib/constants', () => ({ DEFAULT_PIPELINE_KEY: 'default' }));
 vi.mock('@/[fsd]/features/toolkits/lib/hooks/useAvailableInternalTools.hooks', () => ({
   useAvailableInternalTools: () => [{ name: 'attachments', title: 'Attachments' }],

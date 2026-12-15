@@ -7,7 +7,7 @@ import { useParticipantMcpStatus } from '../useParticipantMcpStatus.hooks';
 
 vi.mock('@/[fsd]/features/mcp', () => ({ useMcpTokenChange: () => ({ isLoggedIn: false }) }));
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
-  McpAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
+  McpHeaderAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
 }));
 vi.mock('@/hooks/chat/useMCPParticipantStatusMonitor', () => ({ default: () => {} }));
 

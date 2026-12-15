@@ -7,7 +7,7 @@ import { Box, CardContent, Divider, Card as MuiCard, Typography } from '@mui/mat
 import StyledTooltip from '@/ComponentsLib/Tooltip';
 import { MoveToFolderButton } from '@/[fsd]/entities/folder/ui';
 import { LikeButton, useApplicationLike } from '@/[fsd]/entities/like';
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useMcpTokenChange } from '@/[fsd]/features/mcp/lib/hooks';
 import {
   useCardLink,
@@ -154,6 +154,12 @@ const EntityCard = memo(props => {
   }, [isPrebuildMcp, isRemoteMcp, data.type, data?.settings?.url]);
 
   const { isLoggedIn: hasMcpLoggedIn } = useMcpTokenChange(mcpTokenOptions);
+  // A configured Authorization header is sent as is and never needs a browser login (#7988)
+  const usesAuthorizationHeader = useMemo(
+    () => isRemoteMcp && McpHeaderAuthHelpers.hasConfiguredAuthorization(data?.settings?.headers),
+    [isRemoteMcp, data?.settings?.headers],
+  );
+  const isMcpConnected = data.online || hasMcpLoggedIn || usesAuthorizationHeader;
 
   const hasCardDetails = Boolean(cardDetails);
   const showCardBottom = !hideCardBottom;
@@ -289,9 +295,9 @@ const EntityCard = memo(props => {
                 {(type === ContentType.MCPAdmin || type === ContentType.MCPAll) && (
                   <StyledTooltip
                     placement="top"
-                    title={data.online || hasMcpLoggedIn ? 'Connected' : 'Disconnected'}
+                    title={isMcpConnected ? 'Connected' : 'Disconnected'}
                   >
-                    {data.online || hasMcpLoggedIn ? (
+                    {isMcpConnected ? (
                       <Box sx={styles.mcpIconOnline}>
                         <OnlineIcon />
                       </Box>

@@ -6,7 +6,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 
 import { MCP_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import { PAT_REQUIRED_ACTION_HINT } from '@/[fsd]/features/mcp/lib/constants';
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import {
   useAutoVerifyMcpConnection,
   useInternalMcpPatStatus,
@@ -39,7 +39,7 @@ const McpAuthStatus = memo((props = {}) => {
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
   // The runtime sends this header and never starts OAuth; it says nothing about the header being valid (#7988)
   const isHeaderAuthenticated = useMemo(
-    () => !authConfig && toolkitType === 'mcp' && McpAuthHelpers.hasConfiguredAuthorization(headers),
+    () => !authConfig && toolkitType === 'mcp' && McpHeaderAuthHelpers.hasConfiguredAuthorization(headers),
     [authConfig, toolkitType, headers],
   );
 

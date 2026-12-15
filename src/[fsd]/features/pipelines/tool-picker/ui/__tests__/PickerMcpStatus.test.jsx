@@ -10,8 +10,8 @@ vi.mock('@mui/material', () => ({
   Tooltip: ({ children }) => children,
 }));
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpHeaderAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
   McpAuthHelpers: {
-    ...(await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers')),
     isPrebuildMcpType: type => type?.startsWith('mcp_'),
   },
 }));

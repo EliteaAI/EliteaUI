@@ -33,10 +33,8 @@ vi.mock('@/[fsd]/features/interactive-tours', () => ({
 }));
 
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpHeaderAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
   McpAuthHelpers: {
-    hasConfiguredAuthorization: (
-      await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers')
-    ).hasConfiguredAuthorization,
     isPrebuildMcpType: type => type?.startsWith('mcp_') && type !== 'mcp',
     setConnectionVerified: mocks.setConnectionVerified,
     claimAutomaticHeaderCheck: mocks.claimAutomaticHeaderCheck,
