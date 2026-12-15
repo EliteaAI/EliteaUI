@@ -198,7 +198,7 @@ describe('McpAuthStatus with an Authorization header', () => {
 
     render(<McpAuthStatus />);
 
-    expect(screen.getByText('Authenticated with a header')).toBeTruthy();
+    expect(screen.getByText('Authorization header configured')).toBeTruthy();
     expect(screen.queryByText('Not Connected')).toBeNull();
     expect(screen.queryByTestId('toolkit-connection-login-button')).toBeNull();
     expect(document.body.textContent).not.toContain('secret.x');

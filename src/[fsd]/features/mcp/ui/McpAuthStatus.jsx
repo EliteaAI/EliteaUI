@@ -37,7 +37,7 @@ const McpAuthStatus = memo((props = {}) => {
 
   // Check if this is a pre-built MCP (e.g., mcp_github)
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
-  // The runtime uses this header and never starts OAuth, so no login status applies (#7988)
+  // The runtime sends this header and never starts OAuth; it says nothing about the header being valid (#7988)
   const isHeaderAuthenticated = useMemo(
     () => !authConfig && toolkitType === 'mcp' && McpAuthHelpers.hasConfiguredAuthorization(headers),
     [authConfig, toolkitType, headers],
@@ -181,7 +181,7 @@ const McpAuthStatus = memo((props = {}) => {
           variant="bodySmall"
           sx={styles.headerAuthText}
         >
-          Authenticated with a header
+          Authorization header configured
         </Typography>
       </Box>
     ) : null;
