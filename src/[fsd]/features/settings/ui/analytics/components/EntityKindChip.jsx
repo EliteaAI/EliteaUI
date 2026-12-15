@@ -2,12 +2,12 @@ import { memo } from 'react';
 
 import { Chip, Typography } from '@mui/material';
 
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 
 const EntityKindChip = memo(props => {
   const { kind } = props;
 
-  const label = AnalyticsCommonConstants.ENTITY_KIND_LABELS[kind];
+  const label = AnalyticsConstants.ENTITY_KIND_LABELS[kind];
 
   const styles = entityKindChipStyles();
 

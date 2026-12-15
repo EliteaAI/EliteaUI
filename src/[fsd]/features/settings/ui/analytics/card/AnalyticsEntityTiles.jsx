@@ -2,14 +2,14 @@ import { memo, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsListsHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsChange from '../components/AnalyticsChange';
 import AnalyticsMetric from '../lists/AnalyticsMetric';
 import { analyticsListStyles } from '../lists/analyticsLists.styles';
 
-const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsV2Constants;
+const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsConstants;
 const { duration, int } = AnalyticsFormatHelpers;
 const { timeChange } = AnalyticsListsHelpers;
 

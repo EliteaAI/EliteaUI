@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import { Alert, Box, CircularProgress, Snackbar, Tooltip, Typography } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticCommonHelpers,
   AnalyticsChatCardHelpers,
@@ -29,7 +29,7 @@ import { analyticsListStyles } from '../lists/analyticsLists.styles';
 import AnalyticsCardTable from './AnalyticsCardTable';
 import AnalyticsPartsTable from './AnalyticsPartsTable';
 
-const { LIST_TIPS } = AnalyticsV2Constants;
+const { LIST_TIPS } = AnalyticsConstants;
 const { CHAT_MEASURES, chatChart, chatCuts, chatOwnerName, chatSheet, responseColumns, whenText } =
   AnalyticsChatCardHelpers;
 const { axisMoney, int, money } = AnalyticsFormatHelpers;

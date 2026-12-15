@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsPeriodHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useAnalyticsChatsList } from '@/[fsd]/features/settings/lib/hooks';
 
@@ -15,7 +15,7 @@ import AnalyticsListTable from './AnalyticsListTable';
 import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
-const { CHAT_CHART_BUTTONS, CHAT_COUNT_BUTTONS, CHAT_WHO_BUTTONS, COLORS, LIST_TIPS } = AnalyticsV2Constants;
+const { CHAT_CHART_BUTTONS, CHAT_COUNT_BUTTONS, CHAT_WHO_BUTTONS, COLORS, LIST_TIPS } = AnalyticsConstants;
 const { axisMoney, int, money, percent, short } = AnalyticsFormatHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 

@@ -1,4 +1,4 @@
-import { PARTS, TIPS } from '../constants/analyticsV2.constants.js';
+import { PARTS, TIPS } from '../constants/analytics.constants.js';
 import { delta, int, money, share, short } from './analyticsFormat.helpers.js';
 
 // The full tables behind «Show all»: title, note, rows, columns.

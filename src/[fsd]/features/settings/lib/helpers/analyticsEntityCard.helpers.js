@@ -8,7 +8,7 @@ import {
   TRIGGER_NAMES,
   USER_MEASURES,
   WITHOUT_CALLER,
-} from '../constants/analyticsV2.constants.js';
+} from '../constants/analytics.constants.js';
 import { sheetSection, whenText } from './analyticsChatCard.helpers.js';
 import { duration, int, money, short } from './analyticsFormat.helpers.js';
 import { column, onDay } from './analyticsLists.helpers.js';

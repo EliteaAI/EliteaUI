@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsRunHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCardTable from '../card/AnalyticsCardTable';
@@ -12,7 +12,7 @@ import AnalyticsMetric from '../lists/AnalyticsMetric';
 import { analyticsListStyles } from '../lists/analyticsLists.styles';
 import { runCardHref } from './runCardHref';
 
-const { LIST_TIPS, RUN_TIPS } = AnalyticsV2Constants;
+const { LIST_TIPS, RUN_TIPS } = AnalyticsConstants;
 const { duration, int } = AnalyticsFormatHelpers;
 
 const getHref = target => runCardHref(target.tab, target.id);

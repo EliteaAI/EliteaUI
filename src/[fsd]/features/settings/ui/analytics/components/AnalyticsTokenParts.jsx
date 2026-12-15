@@ -2,10 +2,10 @@ import { memo, useMemo } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
-const { PARTS } = AnalyticsV2Constants;
+const { PARTS } = AnalyticsConstants;
 
 // The tokens of a total by part, largest first. No bar: input tokens already hold the cached part, so the pieces
 // would not add up to the total.

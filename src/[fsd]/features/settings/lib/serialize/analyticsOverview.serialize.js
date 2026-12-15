@@ -1,4 +1,4 @@
-import { PART_KEYS } from '../constants/analyticsV2.constants.js';
+import { PART_KEYS } from '../constants/analytics.constants.js';
 import { formatUserName, triggerSourceLabel } from '../helpers/analyticsCommon.helpers.js';
 import { int, toNumber } from '../helpers/analyticsFormat.helpers.js';
 import { datesOf } from '../helpers/analyticsPeriod.helpers.js';

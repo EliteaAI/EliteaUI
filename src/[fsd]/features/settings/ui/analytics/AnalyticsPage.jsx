@@ -8,7 +8,7 @@ import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 
 import { ANALYTICS_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import { TAG_TYPE_ANALYTICS, analyticsApi } from '@/[fsd]/features/settings/api/analyticsApi';
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticCommonHelpers,
   AnalyticsExportHelpers,
@@ -49,7 +49,7 @@ import AnalyticsUsers from './lists/AnalyticsUsers';
 import AnalyticsOverview from './overview/AnalyticsOverview';
 
 const { ANALYTICS_TAB_IDS: TAB } = AnalyticsTabConstants;
-const { ABOUT, CUSTOM_PRESET, PRESETS_WITH_CUSTOM, PRESET_VALUES, TABS, UNITS } = AnalyticsV2Constants;
+const { ABOUT, CUSTOM_PRESET, PRESETS_WITH_CUSTOM, PRESET_VALUES, TABS, UNITS } = AnalyticsConstants;
 const { daysLabel, rangeDays, rangeLabel } = AnalyticsPeriodHelpers;
 
 // The six tabs that list rows; each reads its own endpoints

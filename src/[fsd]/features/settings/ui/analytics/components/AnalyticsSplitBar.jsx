@@ -4,7 +4,7 @@ import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 const LABEL_GAP_PX = 24;
@@ -27,7 +27,7 @@ const placeLabels = root => {
 };
 
 const AnalyticsSplitBar = memo(props => {
-  const { values, formatValue, parts = AnalyticsV2Constants.PARTS } = props;
+  const { values, formatValue, parts = AnalyticsConstants.PARTS } = props;
 
   const rootRef = useRef(null);
   const styles = analyticsSplitBarStyles();

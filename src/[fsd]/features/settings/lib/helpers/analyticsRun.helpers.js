@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 
-import { CALL_TYPE_LABELS, PARTS } from '../constants/analyticsV2.constants.js';
+import { CALL_TYPE_LABELS, PARTS } from '../constants/analytics.constants.js';
 import { number, text } from './analyticsChatCard.helpers.js';
 import { duration, int, share } from './analyticsFormat.helpers.js';
 import { column } from './analyticsLists.helpers.js';

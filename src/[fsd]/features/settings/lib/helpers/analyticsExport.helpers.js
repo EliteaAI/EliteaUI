@@ -1,8 +1,8 @@
 import { format } from 'date-fns';
 
-import { ExcelFormats, exportToExcel, sanitizeFileNamePart } from '@/[fsd]/shared/lib/utils';
+import { ExcelFormats, sanitizeFileNamePart } from '@/[fsd]/shared/lib/utils';
 
-import * as AnalyticsCommonConstants from '../constants/analyticsCommon.constants.js';
+import * as AnalyticsConstants from '../constants/analytics.constants.js';
 import {
   formatAgentEntityLabel,
   formatAgentModelLabel,
@@ -268,7 +268,7 @@ const buildCostsSheet = (data, meta, options = {}) => {
 
   if (!runScoped) {
     const typeCol = { header: 'Type', key: 'kind' };
-    const kindLabel = item => AnalyticsCommonConstants.ENTITY_KIND_LABELS[item.entity_kind] || '';
+    const kindLabel = item => AnalyticsConstants.ENTITY_KIND_LABELS[item.entity_kind] || '';
 
     const agentCols = costShareCols('Agent / Pipeline', 'name', [typeCol]);
     const totalAgentCost = by_agent.reduce((sum, a) => sum + (a.total_cost ?? 0), 0);
@@ -1062,7 +1062,6 @@ const fetchSkillsData = async (dispatch, endpoints, { projectId, dateFrom, dateT
 };
 
 const CHAT_EXPORT_LIMIT = 5_000;
-const CHAT_RUNS_EXPORT_LIMIT = 2_000;
 
 const PARTICIPANT_TYPE_LABELS = {
   model: 'Direct model',
@@ -1173,202 +1172,8 @@ export const buildChatsSheet = (data, meta, isPersonalProject = false) => {
   };
 };
 
-export const buildChatDetailSheet = (
-  detail,
-  { runs = [], runsTotal = runs.length, runsTruncated = false, isPersonalProject = false, ...meta },
-) => {
-  const {
-    chat_name = '',
-    kpis = {},
-    daily_usage = [],
-    by_participant = [],
-    by_model = [],
-    by_user = [],
-    tools = [],
-  } = detail || {};
-
-  const kpiCols = [
-    { header: 'Metric', key: 'metric' },
-    { header: 'Value', key: 'value' },
-  ];
-  const kpiRows = [
-    { metric: 'AI Responses', value: kpis.responses ?? 0 },
-    ...(isPersonalProject ? [] : [{ metric: 'Unique Users', value: kpis.users ?? 0 }]),
-    { metric: 'Total Cost (USD)', value: kpis.llm_cost ?? 0 },
-    { metric: 'Input Token Cost (USD)', value: kpis.input_cost ?? 0 },
-    { metric: 'Output Token Cost (USD)', value: kpis.output_cost ?? 0 },
-    { metric: 'Cache Read Cost (USD)', value: kpis.cache_read_cost ?? 0 },
-    { metric: 'Cache Write Cost (USD)', value: kpis.cache_creation_cost ?? 0 },
-    { metric: 'Total Tokens', value: kpis.total_tokens ?? 0 },
-    { metric: 'Input Tokens', value: kpis.input_tokens ?? 0 },
-    { metric: 'Output Tokens', value: kpis.output_tokens ?? 0 },
-    { metric: 'Cache Read Tokens', value: kpis.cache_read_tokens ?? 0 },
-    { metric: 'Cache Write Tokens', value: kpis.cache_creation_tokens ?? 0 },
-    { metric: 'Model Calls', value: kpis.llm_calls ?? 0 },
-    { metric: 'Tool Calls', value: kpis.tool_calls ?? 0 },
-    { metric: 'Avg Cost / Response (USD)', value: kpis.avg_cost_per_response ?? 0 },
-    { metric: 'Avg Latency (ms)', value: kpis.avg_duration_ms ?? 0 },
-    { metric: 'Errors', value: kpis.errors ?? 0 },
-    { metric: 'First Activity', value: fmtISODateTime(kpis.first_activity) },
-    { metric: 'Last Activity', value: fmtISODateTime(kpis.last_activity) },
-  ];
-
-  const dailyCols = [
-    { header: 'Date', key: 'date' },
-    { header: 'Responses', key: 'responses', numFmt: ExcelFormats.integer },
-    { header: 'Total Tokens', key: 'total_tokens', numFmt: ExcelFormats.integer },
-    { header: 'Cost (USD)', key: 'llm_cost', numFmt: ExcelFormats.currency },
-  ];
-
-  const participantCols = [
-    { header: 'Participant Type', key: 'participant_type' },
-    { header: 'Responses', key: 'responses', numFmt: ExcelFormats.integer },
-    { header: 'Total Tokens', key: 'total_tokens', numFmt: ExcelFormats.integer },
-    { header: 'Cost (USD)', key: 'llm_cost', numFmt: ExcelFormats.currency },
-    { header: 'Errors', key: 'errors', numFmt: ExcelFormats.integer },
-  ];
-
-  const modelCols = [
-    { header: 'Model', key: 'model_name' },
-    { header: 'Model Calls', key: 'calls', numFmt: ExcelFormats.integer },
-    { header: 'Responses', key: 'responses', numFmt: ExcelFormats.integer },
-    { header: 'Total Tokens', key: 'total_tokens', numFmt: ExcelFormats.integer },
-    { header: 'Cost (USD)', key: 'llm_cost', numFmt: ExcelFormats.currency },
-  ];
-
-  const userCols = [
-    { header: 'User', key: 'user_email' },
-    { header: 'Responses', key: 'responses', numFmt: ExcelFormats.integer },
-    { header: 'Total Tokens', key: 'total_tokens', numFmt: ExcelFormats.integer },
-    { header: 'Cost (USD)', key: 'llm_cost', numFmt: ExcelFormats.currency },
-  ];
-
-  const toolCols = [
-    { header: 'Tool', key: 'tool_name' },
-    { header: 'Calls', key: 'calls', numFmt: ExcelFormats.integer },
-    { header: 'Errors', key: 'errors', numFmt: ExcelFormats.integer },
-  ];
-
-  const runCols = [
-    { header: 'Started', key: 'started_at' },
-    ...(isPersonalProject ? [] : [{ header: 'User', key: 'user_email' }]),
-    { header: 'Participant', key: 'participant' },
-    { header: 'Models', key: 'models' },
-    { header: 'Total Tokens', key: 'total_tokens', numFmt: ExcelFormats.integer },
-    { header: 'Cost (USD)', key: 'cost', numFmt: ExcelFormats.currency },
-    { header: 'Status', key: 'is_error' },
-  ];
-
-  const runRows = runs.map(r => ({
-    ...r,
-    started_at: fmtISODateTime(r.started_at),
-    user_email: formatAgentUserLabel(r),
-    participant: PARTICIPANT_TYPE_LABELS[r.participant_type] || r.participant_type || '-',
-    models: Array.isArray(r.models)
-      ? r.models
-          .map(m => (typeof m === 'object' ? m.display_name || m.model_name || '' : m))
-          .filter(Boolean)
-          .join(', ') || '-'
-      : r.models || '-',
-    is_error: r.is_error ? 'Error' : 'Success',
-  }));
-
-  const runsTitle = runsTruncated
-    ? `Recent Responses (first ${runs.length.toLocaleString()} of ${runsTotal.toLocaleString()}, cap reached)`
-    : `Recent Responses (${runs.length.toLocaleString()})`;
-
-  const sections = [
-    { title: 'KPIs', columns: kpiCols, rows: kpiRows },
-    {
-      title: 'Usage by Day',
-      columns: dailyCols,
-      rows: daily_usage.length > 0 ? daily_usage : emptyRow(dailyCols, NO_DATA_MSG),
-    },
-    {
-      title: 'Participants',
-      columns: participantCols,
-      rows:
-        by_participant.length > 0
-          ? by_participant.map(r => ({
-              ...r,
-              participant_type: PARTICIPANT_TYPE_LABELS[r.participant_type] || r.participant_type || '-',
-            }))
-          : emptyRow(participantCols, NO_DATA_MSG),
-    },
-    {
-      title: 'Models',
-      columns: modelCols,
-      rows: by_model.length > 0 ? by_model : emptyRow(modelCols, NO_DATA_MSG),
-    },
-    ...(isPersonalProject
-      ? []
-      : [
-          {
-            title: 'Users',
-            columns: userCols,
-            rows:
-              by_user.length > 0
-                ? by_user.map(u => ({ ...u, user_email: formatAgentUserLabel(u) }))
-                : emptyRow(userCols, NO_DATA_MSG),
-          },
-        ]),
-    { title: 'Tools', columns: toolCols, rows: tools.length > 0 ? tools : emptyRow(toolCols, NO_DATA_MSG) },
-    {
-      title: runsTitle,
-      columns: runCols,
-      rows: runRows.length > 0 ? runRows : emptyRow(runCols, NO_DATA_MSG),
-    },
-  ];
-
-  return {
-    sheetName: 'Chat Detail',
-    metadata: [['Chat', chat_name], ...buildMetadata('Chats', meta)],
-    sections,
-  };
-};
-
 export const buildChatAnalyticsExportFileName = ({ projectName, chatName, dateFrom, dateTo }) =>
   `${sanitizeFileNamePart(projectName)}_chat_${sanitizeFileNamePart(chatName || 'unknown')}_${fmtLocalDate(dateFrom)}-${fmtLocalDate(dateTo)}.xlsx`;
-
-const fetchChatRunsPage = async (dispatch, endpoints, args) => {
-  const subscription = dispatch(endpoints.analyticsChatRuns.initiate(args));
-  try {
-    return await subscription.unwrap();
-  } finally {
-    subscription.unsubscribe();
-  }
-};
-
-export const fetchAllChatRuns = async (
-  dispatch,
-  endpoints,
-  { projectId, conversationUuid, dateFrom, dateTo },
-) => {
-  const runs = [];
-  let offset = 0;
-  let total = Infinity;
-
-  while (offset < total && runs.length < CHAT_RUNS_EXPORT_LIMIT) {
-    const page = await fetchChatRunsPage(dispatch, endpoints, {
-      projectId,
-      conversationUuid,
-      dateFrom,
-      dateTo,
-      limit: 100,
-      offset,
-      sortBy: 'started_at',
-      sortOrder: 'desc',
-    });
-    const pageRows = page?.rows || [];
-    if (!pageRows.length) break;
-    runs.push(...pageRows);
-    total = page?.total ?? runs.length;
-    offset += pageRows.length;
-  }
-
-  const truncated = runs.length >= CHAT_RUNS_EXPORT_LIMIT && runs.length < total;
-  return { runs, total, truncated };
-};
 
 const fetchChatsData = async (dispatch, endpoints, { projectId, dateFrom, dateTo }) => {
   const [summaryResult, listResult] = await Promise.all([
@@ -1541,33 +1346,3 @@ export const buildRunAnalyticsSheets = ({ costs, tools, health, meta }) => [
   buildToolsSheet(tools, meta, { runScoped: true }),
   buildHealthSheet(health, meta, { runScoped: true }),
 ];
-
-export const exportChatDetail = async (
-  dispatch,
-  endpoints,
-  { projectId, conversationUuid, dateFrom, dateTo, chatData, isPersonalProject, projectName },
-) => {
-  const [detailResult, { runs, total, truncated }] = await Promise.all([
-    chatData
-      ? Promise.resolve({ data: chatData })
-      : dispatch(endpoints.analyticsChatDetail.initiate({ projectId, conversationUuid, dateFrom, dateTo })),
-    fetchAllChatRuns(dispatch, endpoints, { projectId, conversationUuid, dateFrom, dateTo }),
-  ]);
-  const data = detailResult?.data ?? chatData;
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  await exportToExcel(
-    buildChatAnalyticsExportFileName({ projectName, chatName: data?.chat_name, dateFrom, dateTo }),
-    [
-      buildChatDetailSheet(data, {
-        runs,
-        runsTotal: total,
-        runsTruncated: truncated,
-        isPersonalProject,
-        projectName,
-        dateFrom,
-        dateTo,
-        timeZone,
-      }),
-    ],
-  );
-};

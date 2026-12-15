@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { Alert, Box, CircularProgress, Snackbar, Tooltip, Typography } from '@mui/material';
 
-import { AnalyticsCommonConstants, AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AgentAnalyticsHelpers,
   AnalyticsEntityCardHelpers,
@@ -32,8 +32,7 @@ import AnalyticsEntityTiles from './AnalyticsEntityTiles';
 import AnalyticsPartsTable from './AnalyticsPartsTable';
 import AnalyticsRunBox from './AnalyticsRunBox';
 
-const { CARD_LABELS, USER_MEASURES } = AnalyticsV2Constants;
-const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsCommonConstants;
+const { ANALYTICS_SEARCH_PARAMS: KEYS, CARD_LABELS, USER_MEASURES } = AnalyticsConstants;
 const { entityChart, entityCuts, entityExportFileName, entityRunColumns, entitySheet } =
   AnalyticsEntityCardHelpers;
 const { int } = AnalyticsFormatHelpers;

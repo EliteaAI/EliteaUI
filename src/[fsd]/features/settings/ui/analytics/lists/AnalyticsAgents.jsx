@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsListsHelpers, AnalyticsPeriodHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useAnalyticsAgentsList } from '@/[fsd]/features/settings/lib/hooks';
 
@@ -12,7 +12,7 @@ import AnalyticsListTable from './AnalyticsListTable';
 import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
-const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsV2Constants;
+const { AGENT_USE_BUTTONS, LIST_TIPS } = AnalyticsConstants;
 const { agentUses, sum } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 

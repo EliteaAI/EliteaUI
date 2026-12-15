@@ -1,9 +1,9 @@
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 
-import { LEGACY_TAB_REDIRECTS, UNITS } from '../constants/analyticsV2.constants.js';
+import { LEGACY_TAB_REDIRECTS, UNITS } from '../constants/analytics.constants.js';
 import { getPresetRange, isValidDate, toValidISOString } from './analyticsCommon.helpers.js';
 
-const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsCommonConstants;
+const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsConstants;
 
 const ENTITY_KEYS = [KEYS.agentId, KEYS.skillId, KEYS.skillProjectId, KEYS.chatId, KEYS.entityId, KEYS.run];
 

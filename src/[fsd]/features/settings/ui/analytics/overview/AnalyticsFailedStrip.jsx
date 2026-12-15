@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 
 import { Box, Typography, alpha } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { InfoTooltip } from '@/[fsd]/shared/ui/tooltip';
 
@@ -47,7 +47,7 @@ const AnalyticsFailedStrip = memo(props => {
           Failed model calls
         </Typography>
         <InfoTooltip
-          infoTooltip={{ title: AnalyticsV2Constants.TIPS.failed, icon: { width: 12, height: 12 } }}
+          infoTooltip={{ title: AnalyticsConstants.TIPS.failed, icon: { width: 12, height: 12 } }}
         />
       </Box>
       <Typography

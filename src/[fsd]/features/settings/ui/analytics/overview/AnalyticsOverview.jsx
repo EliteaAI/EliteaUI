@@ -4,7 +4,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { Box } from '@mui/material';
 
 import { ANALYTICS_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticsFormatHelpers,
   AnalyticsPeriodHelpers,
@@ -31,7 +31,7 @@ const {
   RUNS_BUTTONS,
   SPEND_BUTTONS,
   TIPS,
-} = AnalyticsV2Constants;
+} = AnalyticsConstants;
 const { axisMoney, delta, int, money, percent, share, short } = AnalyticsFormatHelpers;
 const { daysLabel, rangeDays, rangeLabel, shortDate } = AnalyticsPeriodHelpers;
 

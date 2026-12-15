@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticsFormatHelpers,
   AnalyticsPeriodHelpers,
@@ -11,7 +11,7 @@ import AnalyticsBarChart from '../components/AnalyticsBarChart';
 import AnalyticsCard from '../components/AnalyticsCard';
 import AnalyticsSwitch from '../components/AnalyticsSwitch';
 
-const { COLORS, GRAIN_BUTTONS } = AnalyticsV2Constants;
+const { COLORS, GRAIN_BUTTONS } = AnalyticsConstants;
 const { int, short } = AnalyticsFormatHelpers;
 const { daysLabel, rangeLabel } = AnalyticsPeriodHelpers;
 

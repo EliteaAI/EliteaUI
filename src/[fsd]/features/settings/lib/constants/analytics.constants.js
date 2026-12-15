@@ -1,6 +1,7 @@
+import { ANALYTICS_CHART_COLORS, CHART_COLORS, EVENT_TYPE_COLORS } from '@/[fsd]/shared/config/theme';
 import { AnalyticsTabConstants } from '@/[fsd]/shared/lib/constants';
 
-const { ANALYTICS_TAB_IDS } = AnalyticsTabConstants;
+const { ANALYTICS_TAB_IDS: TAB } = AnalyticsTabConstants;
 
 export const TOP_LIST_SIZE = 10;
 
@@ -290,422 +291,6 @@ export const TOOLTIP_TEXTS = {
   },
 };
 
-export const GUIDE_SECTIONS = [
-  {
-    title: 'Overview Tab',
-    metrics: [
-      {
-        name: 'TEAM',
-        description:
-          'Shown as "X of Y" where X is the number of unique active users, and Y is the total number of users in the project during the selected time period. This helps understand what portion of your team is currently active.',
-        calculation:
-          'X = Count of distinct user IDs with at least one event in the date range. Y = Count of distinct user IDs in the project (all time, no date filter).',
-        source: 'All event types (api, socketio, llm, tool, agent, rpc).',
-      },
-      {
-        name: 'AI ACTIVE',
-        description:
-          'Number of users who actually used AI capabilities - meaning they triggered at least one LLM call, tool execution, or application interaction. Users who only browsed the interface without using AI features are not counted here.',
-        calculation:
-          'Count of distinct user IDs where event_type in ("llm", "tool") or entity_type = "application".',
-        source: 'Events with LLM/tool event types or application entity interactions.',
-      },
-      {
-        name: 'Adoption Rate',
-        description:
-          'The percentage shown next to AI ACTIVE (e.g. "84.2% adoption"). Represents the ratio of AI-active users to total team members. A higher percentage means more of your team is actively leveraging AI features.',
-        calculation: 'AI ACTIVE / TEAM x 100%.',
-        source: 'Derived from TEAM and AI ACTIVE metrics.',
-      },
-      {
-        name: 'MODEL CALLS',
-        description:
-          'Total number of AI model requests. Every time the system sends a request to a model (Claude, GPT, Gemini, etc.) and gets a response, it counts as one model call. Embedding model requests are counted as model calls too.',
-        calculation: 'Count of events where event_type = "llm".',
-        source: 'Captured when the SDK calls ChatAnthropic, ChatOpenAI, ChatBedrock, etc.',
-      },
-      {
-        name: 'TOOL RUNS',
-        description:
-          'Total number of tool executions. This includes standard tools, as well as sub-agents and sub-pipelines invoked by an Agent or Pipeline.',
-        calculation: 'Count of events where event_type = "tool".',
-        source: 'Captured when the SDK executes any tool via LangChain tool calling.',
-      },
-      {
-        name: 'CHAT MSG',
-        description:
-          'Total number of user messages sent through Chat, Agent, and Pipeline chat interfaces during the selected date range.',
-        calculation: 'Count of events where action = "SIO chat_predict".',
-        source: 'Captured from the WebSocket chat_predict event when a user sends a message.',
-      },
-      {
-        name: 'AGENT & PIPELINE RUNS',
-        description:
-          'Total number of Agent and Pipeline runs. An initial execution counts as one run. Each continuation or resumed execution after a static or dynamic interrupt counts as an additional run.',
-        calculation: 'Count of events where entity_type = "application".',
-        source:
-          'Captured from application-related RPC calls that include an application_id, including Agent and Pipeline executions.',
-      },
-      {
-        name: 'COST',
-        description: `Estimated USD cost of ${MODEL_REQUESTS} during the selected date range.`,
-      },
-    ],
-  },
-  {
-    title: 'Overview Charts',
-    metrics: [
-      {
-        name: 'Daily Activity',
-        description:
-          'Shows daily AI usage for the selected period, including Model Calls, Tool Runs, and Agent & Pipeline Runs. For Team Projects, it also shows the number of distinct active users per day. Active Users is not shown for Private Projects.',
-      },
-      {
-        name: 'Model Usage Breakdown',
-        description:
-          'Table showing which AI models are used most frequently. Columns include Model, Calls/Runs, Users (for Team Projects), and Share percentage relative to total LLM usage.',
-      },
-      {
-        name: 'Automated Activity',
-        description:
-          'Shows runs that were started automatically rather than by a person: Webhook, Scheduled, Schedule run now, and Index runs. Each source lists its runs, model calls, tool runs, and estimated cost. These runs are part of the project totals and cost, and are still billed to the user who configured them, but they are excluded from TEAM, AI ACTIVE, active users, Top 5 AI Adopters, and the Users and Activity tabs.',
-        calculation:
-          'Rows are grouped by trigger source and entity type (Agent or Pipeline). The Entity type column shows a dash when a run has no entity type. Runs recorded before trigger sources existed show as Manual (legacy).',
-      },
-    ],
-  },
-  {
-    title: 'Costs Tab',
-    metrics: [
-      {
-        name: 'About',
-        description: `The Costs tab shows estimated USD costs for ${MODEL_REQUESTS} during the selected date range. Costs are calculated using the platform's local model-price table and may differ from the final invoice issued by the AI provider.`,
-      },
-      {
-        name: 'TOTAL COST',
-        description: `Estimated total USD cost of ${MODEL_REQUESTS} during the selected date range.`,
-        calculation:
-          'Total Cost = Input Token Cost + Output Token Cost. Calculated from input and output token usage and the configured local price for each model.',
-      },
-      {
-        name: 'INPUT TOKEN COST',
-        description:
-          'Estimated USD cost of tokens sent to AI models, including prompts, instructions, chat history, and other request content.',
-        calculation: 'Calculated from input-token usage and the configured input-token price for each model.',
-      },
-      {
-        name: 'OUTPUT TOKEN COST',
-        description: 'Estimated USD cost of tokens generated by AI models in responses.',
-        calculation:
-          'Calculated from output-token usage and the configured output-token price for each model.',
-      },
-      {
-        name: 'TOTAL TOKENS',
-        description: `The combined number of input and output tokens used by ${MODEL_REQUESTS}.`,
-      },
-      {
-        name: 'INPUT TOKENS',
-        description:
-          'Tokens sent to the model as prompts, instructions, chat history, and other request content.',
-      },
-      {
-        name: 'OUTPUT TOKENS',
-        description: `Tokens generated by the model in responses. ${EMBEDDING_OUTPUT_NOTE}`,
-      },
-      {
-        name: 'Daily Cost Trend',
-        description: 'Shows estimated LLM cost by day for the selected date range.',
-      },
-      {
-        name: 'Cost by User',
-        description:
-          'Shows estimated LLM cost attributed to each project user. The table includes Total Cost, Input Token Cost, Output Token Cost, and Share.',
-      },
-      {
-        name: 'Cost by Model',
-        description:
-          'Shows estimated LLM cost by model. The table includes Model, Total Cost, Input Token Cost, Output Token Cost, and Share.',
-      },
-      {
-        name: 'Cost by Agent & Pipeline',
-        description:
-          'Shows estimated LLM cost attributed to Agents and Pipelines. The table includes Agent/Pipeline, Type, Total Cost, Input Token Cost, Output Token Cost, and Share. Evaluation runs are excluded.',
-      },
-      {
-        name: 'EVALUATION COST',
-        description:
-          'Estimated USD cost of evaluation runs during the selected date range, including the evaluated Agent or Pipeline calls and judge calls.',
-        calculation: 'A subset of Total Cost, not added on top of it.',
-      },
-      {
-        name: 'Cost by Evaluation',
-        description:
-          'Shows estimated evaluation cost by the evaluated Agent or Pipeline version. The table includes Agent/Pipeline, Type, Version, Runs, Total Cost, Input Token Cost, Output Token Cost, and Share of the total evaluation cost.',
-      },
-    ],
-  },
-  {
-    title: 'Tokens Tab',
-    metrics: [
-      {
-        name: 'About',
-        description: `The Tokens tab shows token usage of ${MODEL_REQUESTS} for the selected project and date range. Token usage is split into total, input, and output tokens and can be reviewed by day, user, model, and Agent or Pipeline.`,
-      },
-      {
-        name: 'TOTAL TOKENS',
-        description: `The combined number of input and output tokens used by ${MODEL_REQUESTS} during the selected date range.`,
-        calculation: 'Total Tokens = Input Tokens + Output Tokens.',
-      },
-      {
-        name: 'INPUT TOKENS',
-        description:
-          'Tokens sent to an AI model as part of prompts, system instructions, chat history, and other request content.',
-      },
-      {
-        name: 'OUTPUT TOKENS',
-        description: `Tokens generated by an AI model in its response. ${EMBEDDING_OUTPUT_NOTE}`,
-      },
-      {
-        name: 'Daily Token Usage',
-        description:
-          'Shows total, input, and output token usage for each day in the selected date range. Use this chart to identify token-consumption trends and high-usage days.',
-      },
-      {
-        name: 'Token Usage by User',
-        description:
-          'Shows total, input, and output token usage attributed to each project user. Share represents the user’s percentage of total project token usage for the selected date range.',
-      },
-      {
-        name: 'Token Usage by Model',
-        description:
-          'Shows total, input, and output token usage for each AI model. Share represents the model’s percentage of total project token usage for the selected date range.',
-      },
-      {
-        name: 'Token Usage by Agent & Pipeline',
-        description:
-          'Shows total, input, and output token usage attributed to Agents and Pipelines. Share represents the Agent or Pipeline’s percentage of total project token usage for the selected date range.',
-      },
-    ],
-  },
-  {
-    title: 'Agents & Pipelines Tab',
-    metrics: [
-      {
-        name: 'Most Active Agents & Pipelines',
-        description: 'Shows the top Agents and Pipelines ranked by runs during the selected date range.',
-      },
-      {
-        name: 'Agent & Pipeline Activity',
-        description:
-          'Lists Agents and Pipelines in the project and shows Runs, Users, Total Cost, Input Token Cost, Output Token Cost, Total Tokens, Input Tokens, Output Tokens, Average Latency, and Errors. For Private Projects, the Users column is not shown because the project has one owner.',
-      },
-      {
-        name: 'Agent & Pipeline Detail View',
-        description:
-          'Selecting an Agent or Pipeline opens a detail view with its total runs, unique users, total cost, input-token cost, output-token cost, token usage, evaluation tokens, latency, errors, and daily runs. Below them, Versions and Models show runs, tokens, and cost per executed version and per model (a run that used several models counts once in each model row, and only LLM calls are included); Users, Tools, and Skills show who ran it, which tools it called, and which skills it loaded or mentioned; Trigger Sources shows runs, tokens, and cost per initiating trigger, where the source is Chat, API, MCP, Webhook, Scheduled, Schedule run now, or Index runs, and older runs recorded before sources existed show as Manual (legacy). Recent Runs lists every run with its user, version, models, tokens, cost, and Error or Success status, sorted and paged across the whole date range. Select a run start time to open that run’s Analytics page; the browser Back button returns to the same detail view and date range. Runs of a Catalog or deleted Agent or Pipeline have no run page and show their start time as plain text. The Export button downloads all of these tables, including every Recent Run with its run URL.',
-      },
-    ],
-  },
-  {
-    tabId: ANALYTICS_TAB_IDS.chats,
-    title: 'Chats Tab',
-    metrics: [
-      {
-        name: 'About',
-        description:
-          'The Chats tab shows token usage and estimated cost of conversations on the Chats page for the selected project and date range. It counts every model and tool call made in a chat, whether the reply came directly from a model, from an Agent or Pipeline added to the chat, or from a skill participant. Agent and Pipeline Run History runs, index runs and Support Bot conversations are not included.',
-      },
-      {
-        name: 'ACTIVE CHATS',
-        description:
-          'Number of chats with at least one AI response during the selected date range. Calculation: distinct chats among the model and tool calls recorded with a chat id.',
-      },
-      {
-        name: 'TOTAL CHAT COST',
-        description:
-          "Estimated USD cost of all model calls made in chats, including input-token, output-token, cache read and cache write costs. Costs are calculated from the platform's local model-price table when the call is made and may differ from provider invoices.",
-      },
-      {
-        name: 'TOTAL CHAT TOKENS',
-        description:
-          'Combined input, output, cache read and cache write tokens used in chats. Calculation: billable input + output + cache read + cache write tokens.',
-      },
-      {
-        name: 'AI RESPONSES',
-        description:
-          'Number of replies generated in chats. Each reply is one response; regenerating or continuing a reply counts as an additional response.',
-      },
-      {
-        name: 'CHAT USERS',
-        description:
-          'Distinct project members who received at least one AI response in a chat. Not shown for Private Projects.',
-      },
-      {
-        name: 'SHARE OF PROJECT COST',
-        description:
-          "Total chat cost as a percentage of the project's total estimated cost in the same date range.",
-      },
-      {
-        name: 'ERRORS',
-        description: 'Responses in which at least one model or tool call failed.',
-      },
-      {
-        name: 'Top Chats',
-        description:
-          'The chats with the highest cost (or tokens / responses, depending on the selected metric) in the selected date range. Only the top 10 are loaded when the tab opens; use Show all chats to browse the rest.',
-      },
-      {
-        name: 'Cost by Participant',
-        description:
-          'Splits chat usage into Direct model, Agents, Pipelines and Skills. Usage of an Agent or Pipeline inside a chat is also included in that Agent or Pipeline on the Agents & Pipelines tab, so the two tabs overlap and must not be added together.',
-      },
-      {
-        name: 'Chat Activity',
-        description:
-          'Lists chats with Responses, Users and Owner (Team Projects), Total/Input/Output/Cache costs, token counts, Avg Cost per Response, Models, Avg Latency, Errors and Last Activity. In Team Projects private chats of other members are counted but shown as "Private chat". Deleted chats keep their usage and are marked as deleted.',
-      },
-      {
-        name: 'Chat Detail View',
-        description:
-          "Selecting a chat opens its KPIs, usage by day, participants, models, users (Team Projects), tools and every response with its user, participant, model, tokens, cost and status. Select a response start time to open its Run Analytics page. All-time cost shows the running total kept since the chat started tracking usage — the same value as Approx. cost in the chat's Context management panel — whereas all other figures cover only the selected date range.",
-      },
-    ],
-  },
-  {
-    title: 'Skills Tab',
-    tabId: ANALYTICS_TAB_IDS.skills,
-    metrics: [
-      {
-        name: 'Skill Runs',
-        description:
-          'A skill runs on its own (Run panel) or as a participant in a chat. Each reply the skill generates is one run, and the run carries its own tokens and cost.',
-        calculation: 'Distinct runs among the model calls whose root entity is the skill.',
-      },
-      {
-        name: 'Agent & Chat Uses',
-        description: SKILL_AGENT_CHAT_USES,
-        calculation: 'Skill use events, once per skill per run for each way it was used.',
-      },
-      {
-        name: 'Tokens and Cost',
-        description:
-          'Skill tokens and cost come from skill runs only, so they are part of the totals on the Costs and Tokens tabs and are never counted twice.',
-      },
-      {
-        name: 'Deleted Skills',
-        description: 'A deleted skill keeps its last known name and is marked as deleted.',
-      },
-    ],
-  },
-  {
-    title: 'Tools Tab',
-    metrics: [
-      {
-        name: 'Most Popular Tools',
-        description:
-          'Bar chart showing the top 20 tools ranked by number of calls. Tool names on X axis, call count on Y axis.',
-      },
-      {
-        name: 'Tool Details Table',
-        description:
-          'Server-side paginated table with search. Shows each tool with total calls, distinct users, avg latency, and errors. Click any tool row to drill down.',
-        calculation: 'Aggregated from events where event_type = "tool", grouped by tool_name.',
-      },
-      {
-        name: 'Tool Detail View',
-        description:
-          'Drill-down view for a single tool showing KPIs (calls, users, latency, error rate), daily usage chart, which users called it, and which agents used it (resolved via trace_id correlation).',
-      },
-    ],
-  },
-  {
-    title: 'Users Tab',
-    metrics: [
-      {
-        name: 'User Activity',
-        description:
-          'Lists users who were active during the selected date range. For each user, the table shows Active Days, Model Calls, Tool Calls, Agent/Pipeline Runs, Chat Messages, Errors, Total Tokens, Input Tokens, Output Tokens, Total Cost, Input Token Cost, and Output Token Cost.',
-      },
-      {
-        name: 'User Detail View',
-        description:
-          'Selecting a user opens a detail view showing Active Days, Model Calls, Tool Calls, Agent & Pipeline Runs, Chat Messages, Errors, token usage, estimated total cost, input-token cost, and output-token cost.',
-      },
-    ],
-  },
-  {
-    title: 'Activity Tab',
-    metrics: [
-      {
-        name: 'Active Users Trend',
-        description:
-          'Shows how many distinct people were active per calendar day, week, or month, split into Active Users (anyone with any event) and AI Active Users (only those who triggered an LLM or tool call). Comparing the two lines shows how much of the active team is actually using AI rather than only browsing.',
-        calculation:
-          'Active Users = count of distinct user IDs per bucket across all event types. AI Active Users = count of distinct user IDs per bucket restricted to metered LLM and tool events.',
-        source:
-          'Active Users from audit events; AI Active Users from metered usage events, which is the same source the billing figures use.',
-      },
-      {
-        name: 'Granularity',
-        description:
-          'Switches the bucket size between Day, Week, and Month. Weeks and months are calendar-aligned, so a week starts on Monday and a month on the 1st; partial buckets at either end of the date range are reported as-is rather than being padded.',
-      },
-      {
-        name: 'Role Filter',
-        description:
-          'Restricts the trend to members holding one or more selected project roles. Leaving it empty includes every member. A role that currently has no members legitimately shows zero rather than falling back to everyone.',
-      },
-    ],
-  },
-  {
-    title: 'Health Tab',
-    metrics: [
-      {
-        name: 'Requests vs Errors Chart',
-        description:
-          'Dual-line area chart showing total requests (blue) and errors (red) per day. The error line at the bottom helps visualize the error volume in context of total traffic. Spikes in the red line indicate potential issues.',
-      },
-      {
-        name: 'Health by Event Type Table',
-        description:
-          'Breaks down reliability metrics per event type. For each type shows: total events, error count, error rate percentage, and average latency. Use this to identify which parts of the system are experiencing issues.',
-      },
-      {
-        name: 'Error Rate',
-        description:
-          'Percentage of events that resulted in an error, calculated per event type. An error is flagged when the system detects a failed response (HTTP 5xx, exception, timeout, etc.).',
-        calculation: 'Errors / Total x 100% for each event type.',
-      },
-      {
-        name: 'Avg Latency',
-        description:
-          'Average time it took to complete an operation, measured in milliseconds or seconds. High latency on LLM calls is expected (model inference), but high latency on API or RPC calls may indicate performance issues.',
-        calculation: 'Average of duration_ms across all events of that type.',
-      },
-    ],
-  },
-  {
-    title: 'General Concepts',
-    metrics: [
-      {
-        name: 'Event Types',
-        description:
-          'Every action on the platform is recorded as an event with a type:\n- api: HTTP API calls (REST endpoints, UI actions)\n- socketio: WebSocket events (chat, real-time features)\n- llm: AI model calls (Claude, GPT, Gemini, etc.)\n- tool: Tool executions (Slack, Jira, search, etc.)\n- agent: Agent workflow runs\n- rpc: Internal service-to-service calls',
-      },
-      {
-        name: 'Date Range',
-        description:
-          'All Analytics metrics are filtered by the selected date range. Use Today, Last 7d, Last 30d, or Last 90d for calendar-day ranges. Each preset starts at 00:00 on its first day and ends at 23:59 today, including the entire final minute. Last 7d, Last 30d, and Last 90d include today in their day count. To view the last 24 hours or another exact period, set the From and To dates and times manually. The Custom selector appears when a custom range is active.',
-      },
-      {
-        name: 'Project Scope',
-        description:
-          'All data shown is specific to the currently selected project. Switch projects using the project selector in the sidebar to view analytics for different teams.',
-      },
-    ],
-  },
-];
-
 export const SKILLS_EMPTY_STATE = {
   title: 'No skill usage in this period',
   description:
@@ -783,3 +368,337 @@ export const RUN_CALL_EVENT_TYPE = {
   llm: 'llm',
   tool: 'tool',
 };
+
+export const CUSTOM_PRESET = 'custom';
+
+// The presets stay as on the old page: Custom appears once a date field is edited
+export const PRESETS = [
+  { label: 'Today', value: 0, buttonProps: { 'data-testid': 'analytics-date-preset-0' } },
+  { label: '7 days', value: 7, buttonProps: { 'data-testid': 'analytics-date-preset-7' } },
+  { label: '30 days', value: 30, buttonProps: { 'data-testid': 'analytics-date-preset-30' } },
+  { label: '90 days', value: 90, buttonProps: { 'data-testid': 'analytics-date-preset-90' } },
+];
+
+export const PRESETS_WITH_CUSTOM = [
+  ...PRESETS,
+  { label: 'Custom', value: CUSTOM_PRESET, buttonProps: { 'data-testid': 'analytics-date-preset-custom' } },
+];
+
+export const PRESET_VALUES = PRESETS.map(({ value }) => value);
+
+// The testids stay as on the old page, so the end-to-end tests keep their locators
+export const TABS = [
+  { id: TAB.overview, label: 'Overview', testid: 'analytics-tab-overview' },
+  { id: TAB.costs, label: 'Costs', testid: 'analytics-tab-costs' },
+  { id: TAB.agents, label: 'Agents & Pipelines', testid: 'analytics-tab-agents-pipelines' },
+  { id: TAB.skills, label: 'Skills', testid: 'analytics-tab-skills' },
+  { id: TAB.tools, label: 'Tools', testid: 'analytics-tab-tools' },
+  { id: TAB.chats, label: 'Chats', testid: 'analytics-tab-chats' },
+  { id: TAB.users, label: 'Users', testid: 'analytics-tab-users' },
+  { id: TAB.health, label: 'Health', testid: 'analytics-tab-health' },
+];
+
+// Tabs removed by the redesign and the tab (and unit) an old link opens now
+// (the old ids live only here: the shared tab ids hold the tabs that exist)
+export const LEGACY_TAB_REDIRECTS = {
+  tokens: { tab: TAB.costs, unit: 'tokens' },
+  activity: { tab: TAB.users },
+  guide: { tab: TAB.overview },
+};
+
+export const UNITS = { cost: 'cost', tokens: 'tokens' };
+
+// The categorical chart colours of the page; no turquoise: it belongs to buttons, tabs and links
+export const COLORS = {
+  chart: CHART_COLORS[1],
+  person: CHART_COLORS[2],
+  model: CHART_COLORS[7],
+  automation: CHART_COLORS[1],
+  agent: EVENT_TYPE_COLORS.agent,
+  skill: EVENT_TYPE_COLORS.skill,
+  evaluation: CHART_COLORS[4],
+  paidTool: CHART_COLORS[9],
+  failure: ANALYTICS_CHART_COLORS.failure,
+  inside: EVENT_TYPE_COLORS.llm,
+  noAi: ANALYTICS_CHART_COLORS.noAi,
+};
+
+// Order of the API's cost and token parts: input, output, cache read, cache write
+export const PARTS = [
+  { label: 'Input', color: CHART_COLORS[1] },
+  { label: 'Output', color: CHART_COLORS[7] },
+  { label: 'Cache read', color: CHART_COLORS[6] },
+  { label: 'Cache write', color: CHART_COLORS[5] },
+];
+
+export const PART_KEYS = ['input', 'output', 'cache_read', 'cache_creation'];
+
+export const GRAIN_BUTTONS = [
+  { label: 'Daily', value: 'day' },
+  { label: 'Weekly', value: 'week' },
+];
+
+export const UNIT_BUTTONS = [
+  { label: 'Spent', value: UNITS.cost },
+  { label: 'Tokens', value: UNITS.tokens },
+];
+
+export const SPEND_BUTTONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Users', value: 'people' },
+  { label: 'Automations', value: 'automations' },
+];
+
+export const PEOPLE_BUTTONS = [
+  { label: 'Active', value: 'active' },
+  { label: 'Used AI', value: 'ai' },
+];
+
+export const RUNS_BUTTONS = [
+  { label: 'Agents', hint: 'Agents & Pipelines', value: 'agents' },
+  { label: 'Skills', value: 'skills' },
+];
+
+export const METRIC_BUTTONS = [
+  { label: 'Spent', value: 'cost' },
+  { label: 'Model calls', value: 'calls' },
+  { label: 'Active users', value: 'active' },
+];
+
+export const MODEL_BUTTONS = [
+  { label: 'Spent', value: 'cost' },
+  { label: 'Calls', value: 'calls' },
+];
+
+export const TIPS = {
+  spent:
+    "Estimated USD cost of model calls during the selected date range. Costs are calculated from the platform's local model-price table and may differ from provider invoices.",
+  active:
+    'Active project members out of all project members. Active members performed at least one tracked action during the selected date range. Runs from Webhook, Scheduled, Schedule run now, and Index runs are not counted as member activity.',
+  usedAi:
+    'Number of members who used AI features during the selected date range, out of all project members. Automated runs (Webhook, Scheduled, Schedule run now, Index runs) do not make a member AI active.',
+  runs: 'Total Agent and Pipeline runs. Each initial run and every continuation after a static or dynamic interrupt is counted as a separate run.',
+  skillRuns:
+    'Total skill runs during the selected date range: a skill run on its own or as a chat participant. Each reply the skill generates is one run. A skill used inside an Agent or chat is part of that run and is not counted here.',
+  failed:
+    "Share of model calls that ended with an error, counted over calls made from users' accounts, their scheduled runs included. Calls under the system account (index runs) are not in this number.",
+  who: 'Ranks users by their number of model calls plus tool runs during the selected date range, including failed calls. Calls made by the agents, pipelines and skills a user runs are counted; the run itself does not add to the number. Only manually started activity (Chat, API, or MCP) is ranked.',
+  peopleSpend:
+    "Estimated USD cost of model calls made from users' accounts: everything spent except automations (Webhook, Scheduled, Schedule run now, Index runs).",
+  automations:
+    'Runs started automatically by Webhook, Scheduled, Schedule run now, or Index runs. They are included in project totals and cost, but are not counted as activity of the user who configured them.',
+  models: 'Spent and model calls by model, with the change against the previous period.',
+  evaluations:
+    'Estimated USD cost of evaluation runs, including the evaluated Agent or Pipeline calls and judge calls. It is already included in Spent.',
+  paidTools:
+    'Separate from model costs. Platform key only; calls made with your own provider key are not included.',
+  tokens: 'Input tokens include the cached part; total tokens are as the model providers report them.',
+  costPeople: 'Users and system accounts; scheduled and webhook runs count under the account they run as.',
+};
+
+// «How these numbers are counted», the header's ⓘ: what the Guide tab said about these two tabs
+export const ABOUT = [
+  ['Spent', TIPS.spent],
+  ['Active users', TIPS.usedAi],
+  [
+    'Model calls',
+    'Total model requests (LLM and embedding calls) during the selected date range, system account and index runs included.',
+  ],
+  ['Failed model calls', TIPS.failed],
+  ['Automations', TIPS.automations],
+  ['Comparison', 'Each change compares the selected range with the same number of days right before it.'],
+  [
+    'Date range',
+    'Every number follows the range on the page. A preset starts at 00:00 of its first day and ends at 23:59 today, today included in its day count. For the last 24 hours or another exact period, set From and To by hand.',
+  ],
+  [
+    'Project',
+    'Every number is for the project selected in the sidebar; switch the project to see another team.',
+  ],
+  [
+    'Events',
+    'Everything on the platform is recorded as an event: model calls (llm), tool runs (tool), agent runs (agent), requests of the interface (api), chat connection messages (socketio) and internal calls (rpc). The Health tab breaks failures down by these kinds.',
+  ],
+];
+
+// The texts behind the ⓘ of the six list tabs
+export const LIST_TIPS = {
+  agentUses:
+    'Runs: the agent or pipeline ran by itself, from its page, as a chat participant, through the API or MCP, by a schedule or webhook; each continuation after an interrupt counts as one more. In agents & chats: another agent or pipeline called it as a tool; calls from a chat where it is not a participant will be counted here too.',
+  agentFailed: 'Runs that ended with a detected error, out of all runs.',
+  agentSpent:
+    'Estimated USD cost, or tokens, of the model calls made by agents and pipelines. Agents used inside chats are counted here and in Chats: do not add the two.',
+  chats:
+    'Chats with at least one AI response. Responses: AI replies in chats; regenerating or continuing a reply counts as one more.',
+  chatFailed: 'Responses in which at least one model or tool call failed.',
+  skillUses:
+    'Runs: the skill answered by itself, from its Run panel, as a chat participant or through the API or MCP. In agents & chats: it was loaded or mentioned inside an agent or chat.',
+  skillFailed:
+    'Runs that ended with an error. Uses in agents and chats are part of that agent’s or chat’s run and are not counted here.',
+  skillSpent:
+    'Estimated USD cost, or tokens, of runs. Uses in agents and chats add no cost here: it is on the agent or chat.',
+  toolCalls: 'Tool executions, including sub-agents and sub-pipelines called by agents or pipelines.',
+  toolFailed: 'Tool calls that ended with an error.',
+  toolTime: 'Average time of one call. Tools slower than 20 seconds are marked in the table.',
+  chatParts:
+    'Tokens and estimated USD cost by part of the model calls. Token parts are counted as the provider reports them and may not add up to the total.',
+  chatSpent: 'Estimated USD cost, or tokens, of all model calls in this chat.',
+  toolsTable:
+    'Most tools cost nothing. Rows with the agent or pipeline icon are agents and pipelines that another agent called as a tool: unlike other tools, they use tokens and cost money. Their details are in Agents & Pipelines.',
+  userCalls:
+    'Model calls users started by hand (Chat, API, MCP). Scheduled, webhook and index runs are in Overview and Costs.',
+  userFailed: 'Failed model and tool calls, out of all model and tool calls users started by hand.',
+  userSpent:
+    'Estimated USD cost, or tokens, of the calls this user started by hand. Their scheduled and webhook runs are in Costs.',
+  healthModel:
+    "Share of model calls that ended with an error, counted over calls made from users' accounts, their scheduled runs included. Calls under the system account (index runs) are not in this number.",
+  healthTool: 'Tool calls that ended with an error.',
+  healthApi: 'Requests of the interface and of outside systems to the platform that ended with an error.',
+  activeUsers:
+    'Distinct people who were active per calendar day, week or month. «Used AI» is those who made a model or tool call; «Active, no AI» is the rest. Weeks start on Monday and months on the 1st; a part of a week or month at either end of the range is shown as it is. The role switch narrows the chart to members holding that role; a role with no members shows zero.',
+  failureRates:
+    'For each kind of call: the share that ended with an error (hover for the count), the number of calls and the average time of one call. A failure is a failed response: an error status, an exception or a timeout. Long times are expected for model calls; long times for API or internal calls can point to a performance problem.',
+};
+
+export const AGENT_USE_BUTTONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Runs', value: 'own' },
+  { label: 'In agents', hint: 'In agents & chats', value: 'inside' },
+];
+
+export const CHAT_COUNT_BUTTONS = [
+  { label: 'Chats', value: 'chats' },
+  { label: 'Responses', value: 'responses' },
+];
+
+export const CHAT_WHO_BUTTONS = [
+  { label: 'Spent', value: 'cost' },
+  { label: 'Responses', value: 'responses' },
+  { label: 'Tokens', value: 'tokens' },
+];
+
+export const CHAT_CHART_BUTTONS = [CHAT_WHO_BUTTONS[1], CHAT_WHO_BUTTONS[0], CHAT_WHO_BUTTONS[2]];
+
+export const ACTIVITY_GRAIN_BUTTONS = [
+  { label: 'Day', value: 'day' },
+  { label: 'Week', value: 'week' },
+  { label: 'Month', value: 'month' },
+];
+
+export const HEALTH_FILTER_BUTTONS = [
+  { label: 'All', value: 'all' },
+  { label: 'Agents', value: 'agents' },
+  { label: 'Tools', value: 'tools' },
+];
+
+export const HEALTH_METRICS = [
+  ['llm', 'Failed model calls', LIST_TIPS.healthModel],
+  ['tool', 'Failed tool calls', LIST_TIPS.healthTool],
+  ['api', 'Failed API requests', LIST_TIPS.healthApi],
+];
+
+export const FAILURE_TYPE_LABELS = {
+  llm: 'Model calls',
+  tool: 'Tool calls',
+  api: 'API requests',
+  rpc: 'Internal calls',
+  socketio: 'Chat connection',
+  agent: 'Agent events',
+  guardrail: 'Guardrail checks',
+  schedule: 'Schedules',
+};
+
+// Who answered in a chat, as the chat's answers name it
+export const CHAT_PARTICIPANT_NAMES = {
+  model: 'Direct model',
+  agent: 'Agent',
+  pipeline: 'Pipeline',
+  skill: 'Skill',
+};
+
+// How an agent's or a skill's run began, as the runs name it
+export const TRIGGER_NAMES = {
+  chat: 'Chat',
+  api: 'API',
+  mcp: 'MCP',
+  webhook: 'Webhook',
+  scheduled: 'Scheduled',
+  schedule_manual: 'Schedule run now',
+  index: 'Index runs',
+  manual: 'Manual (legacy)',
+};
+
+export const WITHOUT_CALLER = 'Called as a tool, caller not recorded';
+
+// The card behind a row of each list: the list it came from, and the noun of its Excel export
+export const CARD_LABELS = {
+  agents: { back: 'Agents & Pipelines', exportName: 'Agent or Pipeline', sheet: 'Agent' },
+  skills: { back: 'Skills', exportName: 'Skill', sheet: 'Skill' },
+  tools: { back: 'Tools', exportName: 'Tool', sheet: 'Tool' },
+  users: { back: 'Users', exportName: 'User', sheet: 'User' },
+};
+
+export const USER_MEASURES = [
+  { value: 'llm', label: 'Model calls' },
+  { value: 'toolCalls', label: 'Tool calls' },
+  { value: 'agentRuns', label: 'Agent runs' },
+];
+
+export const ACTIVATION_TIP =
+  'How each use began: its own runs by where they were started, then the agents and pipelines that called it as a tool. The rows add up to All on the Uses tile. Tokens and spent of a call by another agent are counted in that agent.';
+
+// The run's page: what a call of the trace is called, and the texts behind the ⓘ of its tabs
+export const CALL_TYPE_LABELS = { llm: 'Model call', tool: 'Tool call' };
+
+export const RUN_TIPS = {
+  spent:
+    "Estimated USD cost of the model calls of this run, those of the agents it called included. Costs are calculated from the platform's local model-price table and may differ from provider invoices.",
+  tokens: 'Tokens of the model calls of this run, as the model providers report them.',
+  calls: 'Model calls of this run, those of the agents it called included.',
+  perCall: 'Spent, or tokens, divided by the model calls of this run.',
+  parts:
+    'Tokens and estimated USD cost by part of the model calls. Token parts are counted as the provider reports them and may not add up to the total.',
+  agents: 'The agent of this run and the agents it called. Each row is the model calls that agent made.',
+  tools:
+    'Most tools cost nothing. Rows with the agent or pipeline icon are agents and pipelines that another agent called as a tool: unlike other tools, they use tokens and cost money.',
+  failedModel: 'Model calls of this run that ended with an error.',
+  failedTool: 'Tool calls of this run that ended with an error.',
+  result:
+    'Whether the run ended with an error. A run can succeed with failed calls inside: the agent tried again or went on.',
+};
+
+export const CHAT_ACTIVITY_TOP_N = TOP_LIST_SIZE;
+export const CHAT_ACTIVITY_DEBOUNCE_MS = 300;
+export const CHAT_ACTIVITY_DEFAULT_SORT = { sortBy: 'llm_cost', sortOrder: 'desc' };
+
+export const PARTICIPANT_ICON_TYPE = {
+  model: 'llm',
+  agent: 'agent',
+  pipeline: 'pipeline',
+  skill: 'skill',
+};
+
+export const PARTICIPANT_TYPE_ORDER = ['model', 'agent', 'pipeline', 'skill'];
+
+export const CHAT_COLUMNS = [
+  { key: 'chat_name', label: 'Chat', sortable: false, width: 200 },
+  { key: 'owner', label: 'Owner', teamOnly: true, width: 140 },
+  { key: 'participants', label: 'Participants', sortable: false, width: 130 },
+  { key: 'responses', label: 'Responses', width: 90 },
+  { key: 'users', label: 'Users', teamOnly: true, width: 80 },
+  { key: 'llm_cost', label: 'Total Cost', width: 105 },
+  { key: 'input_cost', label: 'Input Token Cost', width: 140 },
+  { key: 'output_cost', label: 'Output Token Cost', width: 148 },
+  { key: 'total_tokens', label: 'Total Tokens', width: 112 },
+  { key: 'input_tokens', label: 'Input Tokens', width: 112 },
+  { key: 'output_tokens', label: 'Output Tokens', width: 122 },
+  { key: 'cache_read_tokens', label: 'Cache Read Tokens', width: 152 },
+  { key: 'cache_creation_tokens', label: 'Cache Write Tokens', width: 156 },
+  { key: 'cache_read_cost', label: 'Cache Read Cost', width: 136 },
+  { key: 'cache_creation_cost', label: 'Cache Write Cost', width: 140 },
+  { key: 'avg_cost_per_response', label: 'Avg Cost / Response', width: 158 },
+  { key: 'models', label: 'Models', sortable: false, width: 100 },
+  { key: 'avg_duration_ms', label: 'Avg Latency', width: 108 },
+  { key: 'errors', label: 'Errors', width: 75 },
+  { key: 'last_activity', label: 'Last Activity', width: 124 },
+];

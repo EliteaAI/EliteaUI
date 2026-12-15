@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticsFormatHelpers,
   AnalyticsListsHelpers,
@@ -17,7 +17,7 @@ import AnalyticsListTable from './AnalyticsListTable';
 import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
-const { LIST_TIPS } = AnalyticsV2Constants;
+const { LIST_TIPS } = AnalyticsConstants;
 
 const CALLS_NAMES = ['Calls'];
 const { duration } = AnalyticsFormatHelpers;

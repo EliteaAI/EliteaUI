@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsUrlStateHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCard from '../components/AnalyticsCard';
@@ -16,7 +16,7 @@ import AnalyticsMetric from '../lists/AnalyticsMetric';
 import { analyticsListStyles } from '../lists/analyticsLists.styles';
 import { runCardHref } from './runCardHref';
 
-const { COLORS, RUN_TIPS, UNITS } = AnalyticsV2Constants;
+const { COLORS, RUN_TIPS, UNITS } = AnalyticsConstants;
 const { int, money, short } = AnalyticsFormatHelpers;
 
 const getCost = row => row.cost;

@@ -2,12 +2,12 @@ import { memo } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCard from '../components/AnalyticsCard';
 
-const { LIST_TIPS, PARTS } = AnalyticsV2Constants;
+const { LIST_TIPS, PARTS } = AnalyticsConstants;
 const { money, percent, share, short } = AnalyticsFormatHelpers;
 
 // «Tokens and cost»: input, output, cache read and cache write of one row, with their share of the spent

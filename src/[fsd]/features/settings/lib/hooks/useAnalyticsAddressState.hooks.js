@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { AnalyticsTabConstants } from '@/[fsd]/shared/lib/constants';
 
-import { AnalyticsCommonConstants } from '../constants';
+import { AnalyticsConstants } from '../constants';
 import {
   clearAnalyticsEntity,
   readAnalyticsTab,
@@ -16,7 +16,7 @@ import {
 } from '../helpers/analyticsUrlState.helpers.js';
 
 const { ANALYTICS_TAB_IDS: TAB } = AnalyticsTabConstants;
-const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsCommonConstants;
+const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsConstants;
 
 // The open tab, the cost / tokens unit and the open card, all in the address.
 // An old link (tab=tokens, activity, guide) is rewritten once to the tab that replaced it, without a history entry.

@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Box, MenuItem, Select } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticsFormatHelpers,
   AnalyticsListsHelpers,
@@ -18,7 +18,7 @@ import AnalyticsListTable from './AnalyticsListTable';
 import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
-const { ACTIVITY_GRAIN_BUTTONS, COLORS, LIST_TIPS, PEOPLE_BUTTONS, TIPS } = AnalyticsV2Constants;
+const { ACTIVITY_GRAIN_BUTTONS, COLORS, LIST_TIPS, PEOPLE_BUTTONS, TIPS } = AnalyticsConstants;
 const { int } = AnalyticsFormatHelpers;
 const { sum } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;

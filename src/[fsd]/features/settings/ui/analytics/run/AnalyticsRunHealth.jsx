@@ -2,7 +2,7 @@ import { memo } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsRunHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCardTable from '../card/AnalyticsCardTable';
@@ -12,7 +12,7 @@ import AnalyticsFailureRates from '../lists/AnalyticsFailureRates';
 import AnalyticsMetric from '../lists/AnalyticsMetric';
 import { analyticsListStyles } from '../lists/analyticsLists.styles';
 
-const { RUN_TIPS } = AnalyticsV2Constants;
+const { RUN_TIPS } = AnalyticsConstants;
 const { int } = AnalyticsFormatHelpers;
 
 // Health of a run: failed model and tool calls, how the run ended, the failure rate by type, the failed calls

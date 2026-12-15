@@ -14,7 +14,7 @@ import {
   useAnalyticsRunDetailQuery,
   useAnalyticsUserDetailQuery,
 } from '@/[fsd]/features/settings/api/analyticsApi';
-import { AnalyticsCommonConstants, ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants, ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticCommonHelpers,
   AnalyticsExportHelpers,
@@ -31,7 +31,7 @@ import useCheckPermission from '@/hooks/useCheckPermission';
 import RunAnalyticsView from './RunAnalyticsView';
 
 const { ParticipantEntityTypes } = ParticipantEntityConstants;
-const { RUN_SCOPE_TYPE, RUN_NO_DATA_MESSAGE } = AnalyticsCommonConstants;
+const { RUN_SCOPE_TYPE, RUN_NO_DATA_MESSAGE } = AnalyticsConstants;
 const { RUN_ANALYTICS_SEARCH_PARAMS } = ComplexityConstants;
 
 const NO_VERSION = '—';

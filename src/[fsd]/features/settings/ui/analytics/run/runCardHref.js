@@ -1,8 +1,8 @@
-import { AnalyticsCommonConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import RouteDefinitions from '@/routes';
 
-const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsCommonConstants;
+const { ANALYTICS_SEARCH_PARAMS: KEYS } = AnalyticsConstants;
 
 // The card of an agent, a skill or a tool in Settings > Analytics, for a name on the page of a run
 export const runCardHref = (tab, id) =>

@@ -88,7 +88,7 @@ describe.each(['dark', 'light'])('Run analytics tabs (%s theme)', mode => {
 
     it('keeps the Spent / Tokens choice in the address', () => {
       renderIn(mode, <AnalyticsRunCosts page={PAGE} />);
-      expect(screen.getByTestId('location')).toHaveTextContent('');
+      expect(screen.getByTestId('location')).not.toHaveTextContent('unit=');
       fireEvent.click(screen.getByRole('button', { name: 'Tokens' }));
       expect(screen.getByTestId('location')).toHaveTextContent('unit=tokens');
       fireEvent.click(screen.getByRole('button', { name: 'Spent' }));

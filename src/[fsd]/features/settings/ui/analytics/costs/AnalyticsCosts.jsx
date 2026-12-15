@@ -3,7 +3,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import {
   AnalyticsFormatHelpers,
   AnalyticsPeriodHelpers,
@@ -20,7 +20,7 @@ import AnalyticsTokenParts from '../components/AnalyticsTokenParts';
 import AnalyticsTopList from '../components/AnalyticsTopList';
 import KpiCard from '../components/KpiCard';
 
-const { COLORS, GRAIN_BUTTONS, PARTS, TIPS, UNIT_BUTTONS, UNITS } = AnalyticsV2Constants;
+const { COLORS, GRAIN_BUTTONS, PARTS, TIPS, UNIT_BUTTONS, UNITS } = AnalyticsConstants;
 const { axisMoney, delta, int, money, short } = AnalyticsFormatHelpers;
 const { daysLabel, rangeDays } = AnalyticsPeriodHelpers;
 

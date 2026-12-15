@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 
 import { Box, Tooltip } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsFormatHelpers, AnalyticsListsHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCard from '../components/AnalyticsCard';
@@ -13,7 +13,7 @@ import {
   analyticsTableStyles,
 } from '../components/analyticsTable.styles';
 
-const { COLORS, FAILURE_TYPE_LABELS, LIST_TIPS } = AnalyticsV2Constants;
+const { COLORS, FAILURE_TYPE_LABELS, LIST_TIPS } = AnalyticsConstants;
 const { duration, int, percent, share } = AnalyticsFormatHelpers;
 const { FAILED_SHARE_ALERT, failureTypes } = AnalyticsListsHelpers;
 

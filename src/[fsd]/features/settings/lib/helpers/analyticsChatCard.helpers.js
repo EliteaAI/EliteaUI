@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 
 import { ExcelFormats } from '@/[fsd]/shared/lib/utils';
 
-import { CHAT_PARTICIPANT_NAMES } from '../constants/analyticsV2.constants.js';
+import { CHAT_PARTICIPANT_NAMES } from '../constants/analytics.constants.js';
 import { int, money, short } from './analyticsFormat.helpers.js';
 import { column } from './analyticsLists.helpers.js';
 import { datesOf, previousRange } from './analyticsPeriod.helpers.js';

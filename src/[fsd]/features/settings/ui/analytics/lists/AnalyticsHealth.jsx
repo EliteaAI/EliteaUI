@@ -2,7 +2,7 @@ import { memo, useMemo, useState } from 'react';
 
 import { Box } from '@mui/material';
 
-import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsListsHelpers, AnalyticsPeriodHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useAnalyticsHealth } from '@/[fsd]/features/settings/lib/hooks';
 
@@ -13,7 +13,7 @@ import AnalyticsListTable from './AnalyticsListTable';
 import AnalyticsMetric from './AnalyticsMetric';
 import { analyticsListStyles } from './analyticsLists.styles';
 
-const { HEALTH_FILTER_BUTTONS, HEALTH_METRICS } = AnalyticsV2Constants;
+const { HEALTH_FILTER_BUTTONS, HEALTH_METRICS } = AnalyticsConstants;
 const { normalizeName, worstRows } = AnalyticsListsHelpers;
 const { emptyPeriod } = AnalyticsPeriodHelpers;
 
