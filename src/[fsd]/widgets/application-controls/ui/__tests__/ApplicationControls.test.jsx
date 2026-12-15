@@ -7,7 +7,7 @@ import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const { state, runHistoryArgs } = vi.hoisted(() => ({
+const { state, runHistoryArgs, saveAsVersion } = vi.hoisted(() => ({
   state: {
     isFromPipeline: false,
     viewMode: 'owner',
@@ -20,6 +20,7 @@ const { state, runHistoryArgs } = vi.hoisted(() => ({
     publicModalProps: { current: null },
   },
   runHistoryArgs: { current: null },
+  saveAsVersion: vi.fn(),
 }));
 
 vi.mock('formik', () => ({
@@ -64,7 +65,7 @@ vi.mock('@/[fsd]/entities/version', () => ({
   useUnpublishVersionMenu: () => ({}),
 }));
 vi.mock('@/[fsd]/features/agent/lib/hooks', () => ({
-  useCompareAgentVersions: () => ({}),
+  useCompareAgentVersions: () => ({ onSaveAsVersion: saveAsVersion }),
   useComparePublicAgentVersions: args => {
     state.publicArgs.current = args;
     return {
@@ -303,6 +304,7 @@ describe('ApplicationControls Compare to public version', () => {
       leftVersionId: 3,
     });
     expect(state.publicModalProps.current).toHaveProperty('onSaveLeft');
+    expect(state.publicModalProps.current.onSaveAsVersion).toBe(saveAsVersion);
     expect(state.publicModalProps.current.onSaveRight).toBeUndefined();
   });
 

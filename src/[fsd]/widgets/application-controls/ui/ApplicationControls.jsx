@@ -96,6 +96,7 @@ const ApplicationControls = memo(props => {
     savingRightKeys,
     onSaveLeft,
     onSaveRight,
+    onSaveAsVersion,
     resetSavingState,
     flushLeftSaves,
     registerLeftVersionDetail,
@@ -417,6 +418,7 @@ const ApplicationControls = memo(props => {
           savingLeftKeys={savingLeftKeys}
           savingRightKeys={savingRightKeys}
           onSaveLeft={onSaveLeft}
+          onSaveAsVersion={onSaveAsVersion}
           resetSavingState={resetSavingState}
           resolveSkillToAttach={resolveLocalSkill}
           renderSkillVersionSelect={renderSkillVersionSelect}
@@ -441,6 +443,7 @@ const ApplicationControls = memo(props => {
           savingRightKeys={savingRightKeys}
           onSaveLeft={onSaveLeft}
           onSaveRight={onSaveRight}
+          onSaveAsVersion={onSaveAsVersion}
           resetSavingState={resetSavingState}
           renderSkillVersionSelect={isFromPipeline ? undefined : renderSkillVersionSelect}
           renderSkillContentEditor={isFromPipeline ? undefined : renderSkillContentEditor}

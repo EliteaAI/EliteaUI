@@ -1,9 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Alert, Box, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Tooltip, Typography } from '@mui/material';
 
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
-import { Banner, Modal } from '@/[fsd]/shared/ui';
+import { Banner, Input, Modal } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import ArrowBackIcon from '@/components/Icons/ArrowBackIcon';
 
@@ -19,6 +19,7 @@ import { CompareSkillControlsContext } from '../lib/context';
 import {
   filterEmptyStarters,
   hasUnsavedEdits,
+  isSkillContentEdit,
   pickUnsavedEdits,
   splitSkillEdits,
   validatePipelineYaml,
@@ -88,6 +89,7 @@ const CompareVersionsModal = memo(props => {
     savingRightKeys,
     onSaveLeft,
     onSaveRight,
+    onSaveAsVersion,
     resetSavingState,
     // Pipelines: the editor has unsaved changes, so the open version can't be saved from here
     isEditorDirty = false,
@@ -149,6 +151,10 @@ const CompareVersionsModal = memo(props => {
   const [pendingSchedule, setPendingSchedule] = useState(null);
   // The sub-agents of both versions, and theirs in turn, paired and ready to show (agents only)
   const [nestedRows, setNestedRows] = useState([]);
+  const [versionName, setVersionName] = useState('');
+  const [showVersionDialog, setShowVersionDialog] = useState(false);
+  const [isCreatingVersion, setIsCreatingVersion] = useState(false);
+  const [createError, setCreateError] = useState('');
 
   const hasFiles = Boolean(leftData?.files?.length || rightData?.files?.length);
 
@@ -217,6 +223,9 @@ const CompareVersionsModal = memo(props => {
       setLoadError(null);
       setDiscardTarget(null);
       setPendingSchedule(null);
+      setShowVersionDialog(false);
+      setVersionName('');
+      setCreateError('');
       resetSavingState?.();
     }
   }, [open, resetSavingState]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -257,14 +266,18 @@ const CompareVersionsModal = memo(props => {
     () => hasUnsavedEdits(rightFieldEdits, rightData),
     [rightFieldEdits, rightData],
   );
+  const leftSaving = Object.keys(savingLeftKeys ?? {}).length > 0;
+  const rightSaving = Object.keys(savingRightKeys ?? {}).length > 0;
+  const isComparisonSaving = leftSaving || rightSaving || isCreatingVersion;
 
   const handleClose = useCallback(() => {
+    if (isComparisonSaving) return;
     if (isDirty) {
       setDiscardTarget(DISCARD_TARGETS.close);
     } else {
       onClose();
     }
-  }, [isDirty, onClose]);
+  }, [isComparisonSaving, isDirty, onClose]);
 
   const openSchedule = useCallback(
     (scheduleId, versionId) => {
@@ -276,6 +289,7 @@ const CompareVersionsModal = memo(props => {
 
   const handleOpenSchedule = useCallback(
     (scheduleId, versionId) => {
+      if (isComparisonSaving) return;
       if (isDirty) {
         setPendingSchedule({ scheduleId, versionId });
         setDiscardTarget(DISCARD_TARGETS.navigate);
@@ -283,7 +297,7 @@ const CompareVersionsModal = memo(props => {
         openSchedule(scheduleId, versionId);
       }
     },
-    [isDirty, openSchedule],
+    [isDirty, isComparisonSaving, openSchedule],
   );
 
   const handleDiscardConfirm = useCallback(() => {
@@ -339,6 +353,7 @@ const CompareVersionsModal = memo(props => {
   );
 
   const handleChangeVersions = useCallback(() => {
+    if (isComparisonSaving) return;
     if (isDirty) {
       setDiscardTarget(DISCARD_TARGETS.changeVersions);
     } else {
@@ -347,7 +362,7 @@ const CompareVersionsModal = memo(props => {
       setLeftVersionMeta(null);
       setRightVersionMeta(null);
     }
-  }, [isDirty]);
+  }, [isDirty, isComparisonSaving]);
 
   const leftYamlValidation = useMemo(
     () => validateEditedYaml(isPipeline, leftEdits.instructions),
@@ -371,6 +386,57 @@ const CompareVersionsModal = memo(props => {
     rightYamlValidation,
     isPublic,
   );
+  const leftSaveReason = leftSaveDisabledReason ?? leftInvalidReason;
+  const hasSharedSkillEdits = Object.values(pickUnsavedEdits(leftEdits, leftData)).some(isSkillContentEdit);
+  const saveAsReason =
+    leftSaveReason ??
+    (hasSharedSkillEdits ? 'Save or discard the shared skill edits before creating a version.' : undefined);
+  const duplicateVersionName = versions.some(version => version.name === versionName.trim());
+
+  const handleSaveAllLeft = useCallback(() => {
+    handleSaveLeftField(toSavePayload(pickUnsavedEdits(leftEdits, leftData)));
+  }, [handleSaveLeftField, leftEdits, leftData]);
+
+  const handleCreateVersion = useCallback(async () => {
+    const name = versionName.trim();
+    if (!name || duplicateVersionName || !onSaveAsVersion || isCreatingVersion) return;
+    setIsCreatingVersion(true);
+    setCreateError('');
+    try {
+      const result = await onSaveAsVersion({
+        name,
+        versionId: effectiveLeftId,
+        data: leftData,
+        edits: toSavePayload(pickUnsavedEdits(leftEdits, leftData)),
+      });
+      if (result?.created) {
+        setShowVersionDialog(false);
+        setVersionName('');
+        if (result.complete) {
+          setLeftEdits({});
+          if (isRightDirty) {
+            setDiscardTarget(DISCARD_TARGETS.close);
+          } else {
+            onClose();
+          }
+        }
+      }
+    } catch {
+      setCreateError('Failed to create version. Please try again.');
+    } finally {
+      setIsCreatingVersion(false);
+    }
+  }, [
+    versionName,
+    duplicateVersionName,
+    onSaveAsVersion,
+    isCreatingVersion,
+    effectiveLeftId,
+    leftData,
+    leftEdits,
+    isRightDirty,
+    onClose,
+  ]);
 
   // Your own version has a header Save unless it is read only; a public version never has one
   const leftHeaderSave = useMemo(
@@ -660,6 +726,7 @@ const CompareVersionsModal = memo(props => {
           size="small"
           startIcon={<ArrowBackIcon />}
           onClick={handleChangeVersions}
+          disabled={isComparisonSaving}
           data-testid="compare-select-versions"
         >
           Select versions
@@ -684,13 +751,46 @@ const CompareVersionsModal = memo(props => {
             </BaseBtn>
           )}
           {isLastStep && (
-            <BaseBtn
-              variant={BUTTON_VARIANTS.elitea}
-              size="small"
-              onClick={handleClose}
-            >
-              Finish
-            </BaseBtn>
+            <>
+              {!isLeftReadOnly && (
+                <>
+                  <Tooltip title={leftSaveReason ?? ''}>
+                    <Box component="span">
+                      <BaseBtn
+                        variant={BUTTON_VARIANTS.secondary}
+                        size="small"
+                        disabled={!isLeftDirty || leftSaving || isCreatingVersion || Boolean(leftSaveReason)}
+                        onClick={handleSaveAllLeft}
+                      >
+                        Save
+                      </BaseBtn>
+                    </Box>
+                  </Tooltip>
+                  {onSaveAsVersion && (
+                    <Tooltip title={saveAsReason ?? ''}>
+                      <Box component="span">
+                        <BaseBtn
+                          variant={BUTTON_VARIANTS.secondary}
+                          size="small"
+                          disabled={leftSaving || isCreatingVersion || Boolean(saveAsReason)}
+                          onClick={() => setShowVersionDialog(true)}
+                        >
+                          Save as Version
+                        </BaseBtn>
+                      </Box>
+                    </Tooltip>
+                  )}
+                </>
+              )}
+              <BaseBtn
+                variant={BUTTON_VARIANTS.elitea}
+                size="small"
+                onClick={handleClose}
+                disabled={isComparisonSaving}
+              >
+                Finish
+              </BaseBtn>
+            </>
           )}
         </Box>
       </Box>
@@ -699,6 +799,34 @@ const CompareVersionsModal = memo(props => {
 
   return (
     <CompareSkillControlsContext.Provider value={skillControls}>
+      <Modal.BaseModal
+        open={showVersionDialog}
+        variant={ModalConstants.MODAL_VARIANT.simple}
+        title="Create version"
+        onClose={() => {
+          if (!isCreatingVersion) {
+            setShowVersionDialog(false);
+            setVersionName('');
+            setCreateError('');
+          }
+        }}
+        onConfirm={handleCreateVersion}
+        confirmButtonText="Save"
+        confirming={isCreatingVersion || !versionName.trim() || duplicateVersionName}
+        content={
+          <>
+            <Input.InputBase
+              label="Name"
+              value={versionName}
+              onChange={event => setVersionName(event.target.value)}
+              inputProps={{ maxLength: 255, 'data-testid': 'compare-new-version-name' }}
+              autoFocus
+            />
+            {duplicateVersionName && <Alert severity="error">A version with that name already exists.</Alert>}
+            {createError && <Alert severity="error">{createError}</Alert>}
+          </>
+        }
+      />
       <Modal.BaseModal
         open={open}
         title={isPublic ? COMPARE_MESSAGES.publicTitle : 'Compare versions'}

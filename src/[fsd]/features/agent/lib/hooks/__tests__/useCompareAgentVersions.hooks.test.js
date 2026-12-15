@@ -7,6 +7,7 @@ const { mocks } = vi.hoisted(() => ({
   mocks: {
     fetchVersion: vi.fn(),
     updateVersion: vi.fn(),
+    createVersion: vi.fn(),
     fetchSkills: vi.fn(),
     updateRelation: vi.fn(),
     fetchSkillDetails: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('react-redux', () => ({ useDispatch: () => mocks.dispatch }));
 vi.mock('@/api/applications', () => ({
   useLazyGetApplicationVersionDetailQuery: () => [mocks.fetchVersion],
   useUpdateApplicationVersionMutation: () => [mocks.updateVersion],
+  useSaveApplicationNewVersionMutation: () => [mocks.createVersion],
 }));
 vi.mock('@/[fsd]/features/skill', () => ({
   useLazyGetApplicationSkillsQuery: () => [mocks.fetchSkills],
@@ -114,6 +116,50 @@ describe('useCompareAgentVersions for pipelines', () => {
     expect(mocks.fetchSkills).not.toHaveBeenCalled();
     expect(loaded.leftData.instructions).toBe(LEFT.instructions);
     expect(loaded.leftData.run_settings.step_limit).toBe(30);
+  });
+
+  it('creates a pipeline version from the left source and edited YAML, with a rebuilt canvas', async () => {
+    mocks.createVersion.mockImplementation(() => unwrapping({ id: 8 }));
+    mocks.fetchVersion.mockImplementation(({ versionId }) =>
+      unwrapping({ ...(versionId === 1 ? LEFT : RIGHT), tools: [{ id: 9, settings: {} }] }),
+    );
+    const { result } = renderPipelineHook();
+    let loaded;
+    await act(async () => {
+      loaded = await result.current.loadVersions(1, 2);
+      await result.current.onSaveAsVersion({
+        name: 'copy',
+        versionId: 1,
+        data: loaded.leftData,
+        edits: { instructions: 'nodes: []\n', welcome_message: 'New welcome' },
+      });
+    });
+    expect(mocks.createVersion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'copy',
+        copy_skills_from_version_id: 1,
+        instructions: 'nodes: []\n',
+        welcome_message: 'New welcome',
+        pipeline_settings: { nodes: [{ id: 'rebuilt' }], edges: [] },
+      }),
+    );
+    expect(mocks.updateVersion).not.toHaveBeenCalled();
+  });
+
+  it('reports a creation error without updating the source version', async () => {
+    mocks.createVersion.mockImplementation(() => unwrapping(new Error('refused')));
+    mocks.fetchVersion.mockImplementation(({ versionId }) =>
+      unwrapping({ ...(versionId === 1 ? LEFT : RIGHT), tools: [] }),
+    );
+    const { result } = renderPipelineHook();
+    await act(async () => {
+      await result.current.loadVersions(1, 2);
+      expect(await result.current.onSaveAsVersion({ name: 'copy', versionId: 1, data: {}, edits: {} })).toBe(
+        false,
+      );
+    });
+    expect(mocks.toastError).toHaveBeenCalledWith('Failed to create version: refused');
+    expect(mocks.updateVersion).not.toHaveBeenCalled();
   });
 
   it('saves only the YAML and sends every other field as stored', async () => {
@@ -469,6 +515,68 @@ describe('useCompareAgentVersions saving skills', () => {
       [true, 11],
     ]);
     expect(mocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it('applies the staged skill selection to the new version, not the source', async () => {
+    const { result } = await renderAgentHook();
+    mocks.createVersion.mockImplementation(() => unwrapping({ id: 8 }));
+    await act(async () => {
+      expect(
+        await result.current.onSaveAsVersion({
+          name: 'copy',
+          versionId: 1,
+          data: { tools: [skill(1, 10)] },
+          edits: { skills: { items: [skill(1, 11)] } },
+        }),
+      ).toEqual({ created: true, complete: true });
+    });
+    expect(mocks.createVersion).toHaveBeenCalledWith(
+      expect.objectContaining({ copy_skills_from_version_id: 1 }),
+    );
+    expect(
+      mocks.updateRelation.mock.calls.map(([args]) => [args.entity_version_id, args.has_relation]),
+    ).toEqual([
+      [8, false],
+      [8, true],
+    ]);
+    expect(mocks.updateSkill).not.toHaveBeenCalled();
+  });
+
+  it('does not create a version while shared skill content is edited', async () => {
+    const { result } = await renderAgentHook();
+    await act(async () => {
+      expect(
+        await result.current.onSaveAsVersion({
+          name: 'copy',
+          versionId: 1,
+          data: { tools: [] },
+          edits: { 'skill-content:1': { instructions: 'edited', saved: { instructions: 'old' } } },
+        }),
+      ).toBe(false);
+    });
+    expect(mocks.createVersion).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'Save or discard the shared skill edits before creating a version.',
+    );
+  });
+
+  it('reports an incomplete creation when the new version skill update fails', async () => {
+    const { result } = await renderAgentHook();
+    mocks.createVersion.mockImplementation(() => unwrapping({ id: 8 }));
+    mocks.updateRelation.mockImplementation(() => unwrapping(new Error('locked')));
+    await act(async () => {
+      expect(
+        await result.current.onSaveAsVersion({
+          name: 'copy',
+          versionId: 1,
+          data: { tools: [] },
+          edits: { skills: { items: [skill(1, 10)] } },
+        }),
+      ).toEqual({ created: true, complete: false });
+    });
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      expect.stringContaining('Version "copy" was created, but some skills were not saved'),
+    );
   });
 
   it('does not attach a skill again when it could not be detached', async () => {
