@@ -35,6 +35,10 @@ vi.mock('@/ComponentsLib/Tooltip', () => ({
 vi.mock('@/[fsd]/features/credentials/lib/constants', () => ({
   ConfigurationTitlesConstants: { Create_Personal_Title: 'p', Create_Project_Title: 'q', Manual_Title: 'm' },
   LlmModelFormConstants: { LLM_MODEL_CONFIGURATION_TYPE: 'llm_model' },
+  StoredLoginConstants: {
+    CONNECT_AFTER_SAVE_PARAM: 'connect',
+    LOGIN_SAVED_MESSAGE: 'Connected! The login is saved for chats and scheduled runs.',
+  },
 }));
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async importOriginal => ({
   ...(await importOriginal()),

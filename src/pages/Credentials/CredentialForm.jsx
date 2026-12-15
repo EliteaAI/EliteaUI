@@ -10,9 +10,9 @@ import Tooltip from '@/ComponentsLib/Tooltip';
 import {
   ConfigurationTitlesConstants,
   LlmModelFormConstants,
+  StoredLoginConstants,
 } from '@/[fsd]/features/credentials/lib/constants';
 import {
-  CredentialHelpers,
   CredentialProbeHelpers,
   OAuthAppHelpers,
   StoredLoginHelpers,
@@ -249,7 +249,7 @@ const CredentialForm = memo(props => {
       if (!storedLoginRef.current?.saveLogin) onTestConnectionRef.current?.();
     },
     onSaved: () => {
-      toastSuccess('Connected! The login is saved for chats and scheduled runs.');
+      toastSuccess(StoredLoginConstants.LOGIN_SAVED_MESSAGE);
       onLoginSaved?.();
     },
     showSuccessToast: !storedLogin.saveLogin,
@@ -349,14 +349,14 @@ const CredentialForm = memo(props => {
 
   // Save & Connect: the flag is read once and dropped at once, so a reload never repeats the sign-in
   const [connectPending, setConnectPending] = useState(
-    () => searchParams.get(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM) === '1',
+    () => searchParams.get(StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM) === '1',
   );
   useEffect(() => {
-    if (searchParams.get(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM) !== '1') return;
+    if (searchParams.get(StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM) !== '1') return;
     setSearchParams(
       prev => {
         const next = new URLSearchParams(prev);
-        next.delete(CredentialHelpers.CONNECT_AFTER_SAVE_PARAM);
+        next.delete(StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM);
         return next;
       },
       { replace: true },

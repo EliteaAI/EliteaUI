@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
 
+import { StoredLoginConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { McpAuthHelpers, useConfigOAuthModal } from '@/[fsd]/features/mcp';
@@ -59,7 +60,7 @@ export const useStoredOAuthLogin = ({
   const onSaved = useCallback(() => {
     // The save happens inside the token exchange, which no cache tag covers: reload the credential
     refetch?.();
-    toastSuccess('Connected! The login is saved for chats and scheduled runs.');
+    toastSuccess(StoredLoginConstants.LOGIN_SAVED_MESSAGE);
     onLoginChange?.();
   }, [refetch, toastSuccess, onLoginChange]);
 

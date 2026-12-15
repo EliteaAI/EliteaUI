@@ -103,6 +103,3 @@ export const enhanceCredentialData = (credentials, theme, toolkitSchemas, config
   // Sort order is determined by the backend via sort_by/sort_order query params — no local re-sort needed.
   return enhancedCredentials;
 };
-
-// Query flag set by "Save & Connect": the edit page starts the sign-in once on arrival
-export const CONNECT_AFTER_SAVE_PARAM = 'connect';

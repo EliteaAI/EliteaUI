@@ -7,7 +7,7 @@ import { Box, Button as MuiButton } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { useTrackEvent } from '@/GA';
-import { LlmModelFormConstants } from '@/[fsd]/features/credentials/lib/constants';
+import { LlmModelFormConstants, StoredLoginConstants } from '@/[fsd]/features/credentials/lib/constants';
 import {
   CredentialErrorHelpers,
   CredentialHelpers,
@@ -181,7 +181,7 @@ const CredentialTabBar = memo(props => {
                   ':credential_uid',
                   result.data.id,
                 ),
-                search: `?${CredentialHelpers.CONNECT_AFTER_SAVE_PARAM}=1`,
+                search: `?${StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM}=1`,
               },
               { replace: true },
             );

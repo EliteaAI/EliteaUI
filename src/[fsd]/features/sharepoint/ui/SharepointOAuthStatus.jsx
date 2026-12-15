@@ -47,6 +47,9 @@ const SharepointOAuthStatus = memo(props => {
     onLoginChange,
   });
   const isOAuthLoggedIn = oauthEndpoint ? storedLogin.isConnected : hasBrowserToken;
+  const connectedLabel =
+    oauthEndpoint && storedLogin.account ? `Connected as ${storedLogin.account}` : 'Connected!';
+  const loginStatusLabel = isOAuthLoggedIn ? connectedLabel : 'Not Connected';
   const canManageLogin = !oauthEndpoint || storedLogin.canManageLogin;
 
   const configOAuth = useConfigOAuthModal({
@@ -112,11 +115,7 @@ const SharepointOAuthStatus = memo(props => {
             variant="bodySmall"
             sx={styles.loginStatusText}
           >
-            {isOAuthLoggedIn && oauthEndpoint && storedLogin.account
-              ? `Connected as ${storedLogin.account}`
-              : isOAuthLoggedIn
-                ? 'Connected!'
-                : 'Not Connected'}
+            {loginStatusLabel}
           </Typography>
         </Box>
         <Tooltip

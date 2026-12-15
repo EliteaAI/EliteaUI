@@ -6,6 +6,7 @@ import {
   buildToolkitAuthorizationMessage,
   getToolkitAuthorizationContext,
 } from '@/[fsd]/features/chat/lib/helpers/mcpAuthorization.helpers';
+import { StoredLoginConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { useChatStoredLogin, useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import {
   McpAuthHelpers,
@@ -145,9 +146,7 @@ const ChatContinue = memo(props => {
       setShowAuthModal(false);
       if (success) {
         toastSuccess(
-          savesLoginOnCredential
-            ? 'Connected! The login is saved for chats and scheduled runs.'
-            : 'Successful authentication!',
+          savesLoginOnCredential ? StoredLoginConstants.LOGIN_SAVED_MESSAGE : 'Successful authentication!',
         );
         // After successful auth, call onAuthSuccess (not onContinue)
         // onContinue adds server to ignore list, onAuthSuccess does not
