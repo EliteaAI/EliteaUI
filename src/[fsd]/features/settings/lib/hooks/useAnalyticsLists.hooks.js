@@ -225,17 +225,30 @@ export const useAnalyticsHealth = ({ projectId, range, skip, withPrevious }) => 
   const coreBefore = useProjectAnalyticsQuery(previousArgs, { skip: skip || !projectId || !withPrevious });
   const agents = useAnalyticsAgentsList({ projectId, range, skip, withPrevious: false });
 
+  // The payload is kept with the arguments it was read for and given out only for them, so the failures of the
+  // project or range before never stay on screen while the current ones load
+  const key = useMemo(
+    () => JSON.stringify([args, previousArgs, withPrevious]),
+    [args, previousArgs, withPrevious],
+  );
   const [last, setLast] = useState(null);
   const fetching = core.isFetching || coreBefore.isFetching || agents.isFetching;
   useEffect(() => {
     if (fetching || !core.currentData || !agents.data) return;
     setLast({
-      current: toHealth(core.currentData),
-      before: coreBefore.currentData ? toHealth(coreBefore.currentData) : null,
-      agents: agents.data.rows.current,
-      tools: agents.data.tools.current,
+      key,
+      health: {
+        current: toHealth(core.currentData),
+        before: coreBefore.currentData ? toHealth(coreBefore.currentData) : null,
+        agents: agents.data.rows.current,
+        tools: agents.data.tools.current,
+      },
     });
-  }, [fetching, core.currentData, coreBefore.currentData, agents.data]);
+  }, [key, fetching, core.currentData, coreBefore.currentData, agents.data]);
 
-  return { data: last, isFetching: fetching, isError: core.isError || agents.isError };
+  return {
+    data: last?.key === key ? last.health : null,
+    isFetching: fetching,
+    isError: core.isError || agents.isError,
+  };
 };

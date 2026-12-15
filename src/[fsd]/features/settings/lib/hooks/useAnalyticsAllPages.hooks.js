@@ -51,8 +51,9 @@ export const useAnalyticsAllPages = (useQuery, args, skip = false) => {
   return { data, isFetching: !skip && !complete, isError };
 };
 
-// One list of the page for the selected range and the same number of days before it. Like the Overview pair,
-// the last complete pair stays on screen while the next one loads.
+// One list of the page for the selected range and the same number of days before it. The pair is kept with the
+// arguments it was read for and given out only for them: while another project or range loads there is no pair, so
+// the tab shows its loading state instead of the numbers of the project or range before.
 export const useAnalyticsCollection = ({
   useQuery,
   args,
@@ -63,14 +64,18 @@ export const useAnalyticsCollection = ({
   const current = useAnalyticsAllPages(useQuery, args, skip);
   const before = useAnalyticsAllPages(useQuery, previousArgs, skip || !withPrevious);
 
-  const [shown, setShown] = useState(null);
+  const key = useMemo(
+    () => JSON.stringify([args, previousArgs, withPrevious]),
+    [args, previousArgs, withPrevious],
+  );
+  const [last, setLast] = useState(null);
   useEffect(() => {
     if (current.data && (!withPrevious || before.data))
-      setShown({ current: current.data, before: withPrevious ? before.data : null });
-  }, [current.data, before.data, withPrevious]);
+      setLast({ key, pair: { current: current.data, before: withPrevious ? before.data : null } });
+  }, [key, current.data, before.data, withPrevious]);
 
   return {
-    shown,
+    shown: last?.key === key ? last.pair : null,
     isFetching: current.isFetching || before.isFetching,
     isError: current.isError || before.isError,
   };
