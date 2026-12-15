@@ -64,7 +64,7 @@ export const activationRows = ({ sources, callers, inside }) => {
     ...known.map(agent => ({
       key: `agent:${agent.id}`,
       id: agent.id,
-      kind: 'agent',
+      kind: agent.kind || 'agent',
       name: agent.name,
       uses: agent.calls,
       tokens: null,
@@ -130,7 +130,7 @@ export const entityCuts = (tab, { card, callers = [], inside = 0 }) => {
             [
               label('name', 'Started by', 0, row => row.name, {
                 link: row => (row.id ? { tab: 'agents', id: row.id } : null),
-                kind: row => (row.id ? 'agent' : null),
+                kind: row => (row.id ? row.kind || 'agent' : null),
               }),
               count('uses', 'Uses', 80, row => row.uses),
               optional('tokens', 'Tokens', 90, row => row.tokens, short),

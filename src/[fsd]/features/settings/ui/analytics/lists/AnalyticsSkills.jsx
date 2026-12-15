@@ -101,6 +101,7 @@ const AnalyticsSkills = memo(props => {
         title="Skills"
         rows={data.rows.current}
         placeholder="Search skills"
+        cut={data.cut}
         emptyText={`Nothing ${emptyPeriod(range)}.`}
         getHref={getHref}
         onOpen={onOpen}

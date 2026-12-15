@@ -108,6 +108,7 @@ const AnalyticsTools = memo(props => {
         rows={rows}
         placeholder="Search tools"
         emptyText={`Nothing ${emptyPeriod(range)}.`}
+        cut={data.cut}
         getKind={getKind}
         getHref={getHref}
         onOpen={onOpen}

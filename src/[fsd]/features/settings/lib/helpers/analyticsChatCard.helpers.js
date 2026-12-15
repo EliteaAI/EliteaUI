@@ -7,6 +7,8 @@ import { int, money, short } from './analyticsFormat.helpers.js';
 import { column } from './analyticsLists.helpers.js';
 import { datesOf, previousRange } from './analyticsPeriod.helpers.js';
 
+const AGENT_TYPES = new Set(['agent', 'pipeline']);
+
 // What the card behind a chat shows. The card comes from AnalyticsListsSerialize.toChatCard and toChatResponses.
 
 export const number = (key, label, width, value, formatValue = int) =>
@@ -40,7 +42,10 @@ export const chatCuts = card =>
       'Participants',
       card.participants,
       [
-        text('name', 'Answered by', 0, answeredByName, { kind: part => part.type }),
+        text('name', 'Answered by', 0, answeredByName, {
+          kind: part => part.type,
+          link: part => (part.id && AGENT_TYPES.has(part.type) ? { tab: 'agents', id: part.id } : null),
+        }),
         number('responses', 'Responses', 102, part => part.responses),
         tokens(part => part.tokens),
         spent(part => part.cost),

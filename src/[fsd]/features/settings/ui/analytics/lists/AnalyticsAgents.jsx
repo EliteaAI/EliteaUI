@@ -106,6 +106,7 @@ const AnalyticsAgents = memo(props => {
         placeholder="Search by name"
         emptyText={`Nothing ${emptyPeriod(range)}.`}
         getKind={defaultKind}
+        cut={data.cut}
         getHref={getHref}
         onOpen={onOpen}
       />

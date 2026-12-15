@@ -1,11 +1,11 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
 import { AnalyticsV2Constants } from '@/[fsd]/features/settings/lib/constants';
-import { AnalyticsFormatHelpers } from '@/[fsd]/features/settings/lib/helpers';
+import { AnalyticsFormatHelpers, AnalyticsUrlStateHelpers } from '@/[fsd]/features/settings/lib/helpers';
 
 import AnalyticsCard from '../components/AnalyticsCard';
 import AnalyticsSplitBar from '../components/AnalyticsSplitBar';
@@ -30,7 +30,16 @@ const AnalyticsRunCosts = memo(props => {
   const listStyles = analyticsListStyles();
   const navigate = useNavigate();
 
-  const [unit, setUnit] = useState(UNITS.cost);
+  // Spent or Tokens is kept in the address, so a link, a reload and the Back button keep the choice
+  const [searchParams, setSearchParams] = useSearchParams();
+  const unit = AnalyticsUrlStateHelpers.readAnalyticsUnit(searchParams);
+  const handleUnitChange = useCallback(
+    next =>
+      setSearchParams(previous => AnalyticsUrlStateHelpers.writeAnalyticsUnit(previous, next), {
+        replace: true,
+      }),
+    [setSearchParams],
+  );
 
   const isTokens = unit === UNITS.tokens;
   const format = isTokens ? short : money;
@@ -70,7 +79,7 @@ const AnalyticsRunCosts = memo(props => {
           tooltip={isTokens ? RUN_TIPS.tokens : RUN_TIPS.spent}
           current={[page.cost, page.tokens]}
           unit={unit}
-          onUnitChange={setUnit}
+          onUnitChange={handleUnitChange}
           testId="analytics-run-spent"
         />
         <AnalyticsTile

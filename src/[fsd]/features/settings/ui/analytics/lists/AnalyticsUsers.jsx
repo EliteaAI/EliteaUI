@@ -167,6 +167,7 @@ const AnalyticsUsers = memo(props => {
       {activity.hasActivity ? (
         <AnalyticsListChart
           title="Active users"
+          tooltip={LIST_TIPS.activeUsers}
           testId="analytics-users-chart"
           dates={activity.dates}
           values={activity.values}
@@ -184,6 +185,7 @@ const AnalyticsUsers = memo(props => {
         days > 1 && (
           <AnalyticsCard
             title="Active users"
+            tooltip={LIST_TIPS.activeUsers}
             controls={controls}
           >
             {`Nobody with this role was active ${emptyPeriod(range)}.`}
@@ -195,6 +197,7 @@ const AnalyticsUsers = memo(props => {
         title="Users"
         rows={rows}
         placeholder="Search users"
+        cut={data.cut}
         emptyText={`Nothing ${emptyPeriod(range)}.`}
         getHref={getHref}
         onOpen={onOpen}

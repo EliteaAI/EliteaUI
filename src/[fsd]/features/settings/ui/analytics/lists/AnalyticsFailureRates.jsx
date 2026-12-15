@@ -13,7 +13,7 @@ import {
   analyticsTableStyles,
 } from '../components/analyticsTable.styles';
 
-const { COLORS, FAILURE_TYPE_LABELS } = AnalyticsV2Constants;
+const { COLORS, FAILURE_TYPE_LABELS, LIST_TIPS } = AnalyticsV2Constants;
 const { duration, int, percent, share } = AnalyticsFormatHelpers;
 const { FAILED_SHARE_ALERT, failureTypes } = AnalyticsListsHelpers;
 
@@ -41,6 +41,7 @@ const AnalyticsFailureRates = memo(props => {
   return (
     <AnalyticsCard
       title="Failure rate by type"
+      tooltip={LIST_TIPS.failureRates}
       testId="analytics-failure-types"
     >
       <Box sx={[analyticsTableStyles.tableWrapper, styles.wrapper]}>

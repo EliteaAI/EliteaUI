@@ -86,6 +86,15 @@ describe.each(['dark', 'light'])('Run analytics tabs (%s theme)', mode => {
       expect(within(screen.getByTestId('analytics-run-per-call')).getByText('$1.00')).toBeInTheDocument();
     });
 
+    it('keeps the Spent / Tokens choice in the address', () => {
+      renderIn(mode, <AnalyticsRunCosts page={PAGE} />);
+      expect(screen.getByTestId('location')).toHaveTextContent('');
+      fireEvent.click(screen.getByRole('button', { name: 'Tokens' }));
+      expect(screen.getByTestId('location')).toHaveTextContent('unit=tokens');
+      fireEvent.click(screen.getByRole('button', { name: 'Spent' }));
+      expect(screen.getByTestId('location')).not.toHaveTextContent('unit=');
+    });
+
     it('lists the run by model and by agent, and leaves out the list of skills it has none for', () => {
       renderIn(mode, <AnalyticsRunCosts page={PAGE} />);
 

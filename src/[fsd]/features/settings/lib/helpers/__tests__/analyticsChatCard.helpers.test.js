@@ -45,6 +45,15 @@ describe('analyticsChatCard.helpers', () => {
     expect(chatCuts(card).map(([key]) => key)).toEqual(['participants', 'people', 'tools']);
   });
 
+  it('links an agent or a pipeline that answered to its card, and a direct model to nothing', () => {
+    const [, , , columns] = chatCuts(card).find(([key]) => key === 'participants');
+    const { link } = columns.find(({ key }) => key === 'name');
+    expect(link({ type: 'agent', id: '5' })).toEqual({ tab: 'agents', id: '5' });
+    expect(link({ type: 'pipeline', id: '6' })).toEqual({ tab: 'agents', id: '6' });
+    expect(link({ type: 'model', id: '7' })).toBeNull();
+    expect(link({ type: 'agent', id: null })).toBeNull();
+  });
+
   it('gives a tool with no calls no failure share', () => {
     const [, , rows, columns] = chatCuts(card).find(([key]) => key === 'tools');
     expect(columns.find(({ key }) => key === 'failed').value(rows[0])).toBe(-1);

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import {
   useAnalyticsAgentDetailQuery,
   useAnalyticsAgentRunsQuery,
+  useAnalyticsCostsQuery,
   useAnalyticsSkillDetailQuery,
   useAnalyticsToolDetailQuery,
   useAnalyticsToolsQuery,
@@ -14,6 +15,7 @@ import { normalizeName } from '../helpers/analyticsLists.helpers.js';
 import {
   toAgentCard,
   toAgentRuns,
+  toKindById,
   toSkillCard,
   toToolCard,
   toToolRows,
@@ -84,14 +86,27 @@ export const useAnalyticsEntityCard = ({ projectId, range, tab, id, withPrevious
     { ...args, toolName: insideTool?.name },
     { skip: skip('agents') || !insideTool },
   );
-  const callers = useMemo(() => toToolCard(caller.currentData)?.agents ?? [], [caller.currentData]);
+
+  // The agents a card lists are agents or pipelines: their type comes from the costs answer, by id
+  const costs = useAnalyticsCostsQuery(args, { skip: !ready });
+  const kindById = useMemo(() => toKindById(costs.currentData), [costs.currentData]);
+  const callers = useMemo(
+    () => toToolCard(caller.currentData, kindById)?.agents ?? [],
+    [caller.currentData, kindById],
+  );
 
   const current = { agents: agent, skills: skillNow, tools: tool, users: user }[tab];
   const previous = { agents: agentBefore, skills: skillBefore, tools: toolBefore, users: userBefore }[tab];
   const build = { agents: toAgentCard, skills: toSkillCard, tools: toToolCard, users: toUserCard }[tab];
 
-  const card = useMemo(() => build?.(current?.currentData) ?? null, [build, current?.currentData]);
-  const before = useMemo(() => build?.(previous?.currentData) ?? null, [build, previous?.currentData]);
+  const card = useMemo(
+    () => build?.(current?.currentData, kindById) ?? null,
+    [build, current?.currentData, kindById],
+  );
+  const before = useMemo(
+    () => build?.(previous?.currentData, kindById) ?? null,
+    [build, previous?.currentData, kindById],
+  );
   const agentRuns = useMemo(() => (runs.data ? toAgentRuns({ rows: runs.data.rows }) : null), [runs.data]);
 
   return {

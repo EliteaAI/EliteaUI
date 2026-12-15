@@ -24,6 +24,7 @@ const wholeNumbers = value => (Number.isInteger(+Number(value).toFixed(6)) ? sho
 const AnalyticsListChart = memo(props => {
   const {
     title,
+    tooltip,
     dates,
     values,
     previous,
@@ -80,6 +81,7 @@ const AnalyticsListChart = memo(props => {
   return (
     <AnalyticsCard
       title={title.replace('per day', weekly ? 'per week' : 'per day')}
+      tooltip={tooltip}
       testId={testId}
       controls={
         <>

@@ -164,6 +164,7 @@ const AnalyticsChats = memo(props => {
         title="Chats"
         rows={data.rows.current}
         placeholder="Search chats"
+        cut={data.cut}
         emptyText={`Nothing ${emptyPeriod(range)}.`}
         getHref={getHref}
         onOpen={onOpen}

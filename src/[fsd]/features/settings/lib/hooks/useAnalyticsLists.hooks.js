@@ -45,6 +45,9 @@ export const useBounds = (projectId, range, withPrevious) => {
   return { args, previousArgs, rangeBefore, withPrevious };
 };
 
+// How much of the list is on screen: the list endpoints are read up to a cap, a longer list is cut
+const cutOf = shown => ({ total: shown?.current?.total ?? 0, truncated: Boolean(shown?.current?.truncated) });
+
 const mapPair = (shown, toRows) =>
   shown && { current: toRows(shown.current), before: shown.before ? toRows(shown.before) : null };
 
@@ -80,7 +83,11 @@ export const useAnalyticsAgentsList = ({ projectId, range, skip, withPrevious })
   );
 
   // One object per pair of answers: the Health hook waits for it in an effect
-  const data = useMemo(() => (rows && toolRows ? { rows, tools: toolRows } : null), [rows, toolRows]);
+  const cut = useMemo(() => cutOf(shown), [shown]);
+  const data = useMemo(
+    () => (rows && toolRows ? { rows, tools: toolRows, cut } : null),
+    [rows, toolRows, cut],
+  );
 
   return {
     data,
@@ -99,7 +106,9 @@ export const useAnalyticsSkillsList = ({ projectId, range, skip, withPrevious })
     withPrevious,
   });
   const rows = useMemo(() => mapPair(shown, answer => toSkillRows({ rows: answer.rows })), [shown]);
-  return { data: rows && { rows }, isFetching, isError };
+  const cut = useMemo(() => cutOf(shown), [shown]);
+  const data = useMemo(() => rows && { rows, cut }, [rows, cut]);
+  return { data, isFetching, isError };
 };
 
 export const useAnalyticsToolsList = ({ projectId, range, skip, withPrevious }) => {
@@ -125,9 +134,11 @@ export const useAnalyticsToolsList = ({ projectId, range, skip, withPrevious }) 
     () => agents.shown && toAgentRows({ rows: agents.shown.current.rows }, kindOfAgent),
     [agents.shown, kindOfAgent],
   );
+  const cut = useMemo(() => cutOf(shown), [shown]);
+  const data = useMemo(() => rows && { rows, agents: agentRows ?? [], cut }, [rows, agentRows, cut]);
   return {
     // `agents` names the tools that are agents or pipelines called by another agent
-    data: rows && { rows, agents: agentRows ?? [] },
+    data,
     isFetching: isFetching || agents.isFetching,
     isError,
   };
@@ -162,8 +173,10 @@ export const useAnalyticsChatsList = ({ projectId, range, skip, withPrevious }) 
     [current.currentData, before.currentData],
   );
   const ready = rows && summary.current && (!withPrevious || summary.before);
+  const cut = useMemo(() => cutOf(lists.shown), [lists.shown]);
+  const data = useMemo(() => (ready ? { rows, summary, cut } : null), [ready, rows, summary, cut]);
   return {
-    data: ready ? { rows, summary } : null,
+    data,
     isFetching: lists.isFetching || current.isFetching || before.isFetching,
     isError: lists.isError || current.isError || before.isError,
   };
@@ -201,6 +214,7 @@ export const useAnalyticsUsersList = ({ projectId, range, skip, withPrevious, gr
       rows && activity.currentData
         ? {
             rows,
+            cut: cutOf(lists.shown),
             activity: toActivityRows(activity.currentData),
             activityBefore: activityPrevious.currentData
               ? toActivityRows(activityPrevious.currentData)
@@ -208,7 +222,7 @@ export const useAnalyticsUsersList = ({ projectId, range, skip, withPrevious, gr
             roles: activity.currentData?.available_roles ?? [],
           }
         : null,
-    [rows, activity.currentData, activityPrevious.currentData],
+    [rows, lists.shown, activity.currentData, activityPrevious.currentData],
   );
 
   return {

@@ -38,7 +38,7 @@ const { emptyPeriod } = AnalyticsPeriodHelpers;
 // The card behind a row of Chats: three tiles, a chart per day, the Breakdown (participants, models, users, tools),
 // tokens and cost by part, and the responses.
 const AnalyticsChatCard = memo(props => {
-  const { projectId, range, compare, days, conversationUuid, backHref, isPersonalProject } = props;
+  const { projectId, range, compare, days, conversationUuid, backHref, getHref, isPersonalProject } = props;
 
   const styles = analyticsChatCardStyles();
   const listStyles = analyticsListStyles();
@@ -237,6 +237,7 @@ const AnalyticsChatCard = memo(props => {
             rows={cutRows}
             columns={cutColumns}
             label={cutLabel}
+            getHref={getHref}
           />
         </AnalyticsCard>
       )}

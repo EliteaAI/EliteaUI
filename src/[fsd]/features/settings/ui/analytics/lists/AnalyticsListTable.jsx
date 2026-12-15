@@ -13,7 +13,7 @@ import {
   Typography,
 } from '@mui/material';
 
-import { AnalyticsListsHelpers } from '@/[fsd]/features/settings/lib/helpers';
+import { AnalyticsFormatHelpers, AnalyticsListsHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import StyledSearchInput from '@/components/SearchInput';
 
 import AnalyticsCard from '../components/AnalyticsCard';
@@ -23,6 +23,7 @@ import AnalyticsFailedCell from './AnalyticsFailedCell';
 import { analyticsTableStyles } from './analyticsLists.styles';
 
 const { NAME_LABELS, SORT_BY_DEFAULT, SLOW_MS, listColumns } = AnalyticsListsHelpers;
+const { int } = AnalyticsFormatHelpers;
 
 const SET_BUTTONS = [
   { label: 'Usage', value: 'usage', hint: 'Runs, failures, time and users' },
@@ -49,6 +50,7 @@ const AnalyticsListTable = memo(props => {
     emptyText,
     controls,
     fixed = false,
+    cut,
     getKind,
     getHref,
     onOpen,
@@ -142,6 +144,11 @@ const AnalyticsListTable = memo(props => {
     <AnalyticsCard
       title={title}
       tooltip={tooltip}
+      subtitle={
+        cut?.truncated
+          ? `The first ${int(rows.length)} of ${int(cut.total)} rows. Narrow the range to see the rest.`
+          : undefined
+      }
       testId={`analytics-list-${tab}`}
       controls={
         <>

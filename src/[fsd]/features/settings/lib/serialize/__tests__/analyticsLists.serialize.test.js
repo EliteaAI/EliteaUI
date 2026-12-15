@@ -411,6 +411,48 @@ describe('toToolCard', () => {
   });
 });
 
+describe('the type of the agents a card lists', () => {
+  const kindById = new Map([
+    ['1', 'pipeline'],
+    ['2', 'agent'],
+  ]);
+
+  it('gives a caller of a tool the type the costs answer holds for its id', () => {
+    const card = toToolCard(
+      {
+        tool_name: 'search',
+        agents: [
+          { entity_id: 1, entity_name: 'Flow', calls: 2 },
+          { entity_id: null, entity_name: 'Not recorded', calls: 1 },
+        ],
+      },
+      kindById,
+    );
+    expect(card.agents.map(agent => agent.kind)).toEqual(['pipeline', null]);
+  });
+
+  it('gives the agents of a user the same type', () => {
+    const card = toUserCard(
+      { user_id: 1, agents: [{ entity_id: 1, entity_name: 'Flow', runs: 3 }] },
+      kindById,
+    );
+    expect(card.agents[0].kind).toBe('pipeline');
+  });
+
+  it('prefers the type the answer carries to the costs answer', () => {
+    const card = toSkillCard(
+      { agents: [{ entity_id: 1, entity_name: 'Flow', kind: 'agent', uses: 1 }] },
+      kindById,
+    );
+    expect(card.agents[0].kind).toBe('agent');
+  });
+
+  it('leaves the type empty when nothing knows it', () => {
+    const card = toToolCard({ tool_name: 'x', agents: [{ entity_id: 9, entity_name: 'Z', calls: 1 }] });
+    expect(card.agents[0].kind).toBeNull();
+  });
+});
+
 describe('toUserCard', () => {
   it('splits the activity into model calls, tool calls and agent runs', () => {
     const card = toUserCard({

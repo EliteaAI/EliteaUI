@@ -504,6 +504,7 @@ const AnalyticsPage = memo(() => {
                 days={days}
                 conversationUuid={entityId}
                 backHref={closeHref}
+                getHref={handleCardHref}
                 isPersonalProject={isPersonalProject}
               />
             )}

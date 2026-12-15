@@ -34,6 +34,9 @@ export const toKindById = costsAnswer =>
       .map(agent => [String(agent.entity_id), agent.entity_kind]),
   );
 
+// The type of an agent listed in a card: the answer's own, else the one the costs answer gives by id
+const kindOf = (agent, kindById) => agent.kind ?? kindById.get(String(agent.entity_id)) ?? null;
+
 export const toAgentRows = (answer, kindById = new Map()) =>
   (answer?.rows ?? []).map(row => ({
     key: String(row.entity_id),
@@ -327,7 +330,7 @@ export const toAgentCard = answer => {
 export const toAgentRuns = answer => (answer?.rows ?? []).map(toRun);
 
 // The card behind a skill
-export const toSkillCard = answer => {
+export const toSkillCard = (answer, kindById = new Map()) => {
   if (!answer) return null;
   const kpis = answer.kpis ?? {};
   return {
@@ -357,7 +360,7 @@ export const toSkillCard = answer => {
       key: String(agent.entity_id),
       id: String(agent.entity_id),
       name: agent.entity_name,
-      kind: agent.kind ?? null,
+      kind: kindOf(agent, kindById),
       deleted: Boolean(agent.deleted),
       uses: number(agent.uses),
       runs: number(agent.runs),
@@ -389,7 +392,7 @@ export const toSkillCard = answer => {
 };
 
 // The card behind a tool
-export const toToolCard = answer => {
+export const toToolCard = (answer, kindById = new Map()) => {
   if (!answer) return null;
   const kpis = answer.kpis ?? {};
   return {
@@ -413,13 +416,14 @@ export const toToolCard = answer => {
       key: String(agent.entity_id),
       id: agent.entity_id == null ? null : String(agent.entity_id),
       name: agent.entity_name,
+      kind: kindOf(agent, kindById),
       calls: number(agent.calls),
     })),
   };
 };
 
 // The card behind a user
-export const toUserCard = answer => {
+export const toUserCard = (answer, kindById = new Map()) => {
   if (!answer) return null;
   const kpis = answer.kpis ?? {};
   return {
@@ -443,6 +447,7 @@ export const toUserCard = answer => {
       key: String(agent.entity_id),
       id: String(agent.entity_id),
       name: agent.entity_name,
+      kind: kindOf(agent, kindById),
       runs: number(agent.runs),
     })),
     models: (answer.models ?? []).map(model => ({

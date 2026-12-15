@@ -31,6 +31,18 @@ describe('activationRows', () => {
     expect(rows[1].tokens).toBeNull();
   });
 
+  it('keeps the type of a caller, so a pipeline gets its own icon', () => {
+    const rows = activationRows({
+      sources: [],
+      callers: [
+        { id: '7', name: 'Reviewer', kind: 'pipeline', calls: 2 },
+        { id: '8', name: 'Helper', calls: 1 },
+      ],
+      inside: 3,
+    });
+    expect(rows.map(row => row.kind)).toEqual(['pipeline', 'agent']);
+  });
+
   it('adds no «not recorded» row when every call has a caller', () => {
     const rows = activationRows({ sources: [], callers: [{ id: '7', name: 'A', calls: 2 }], inside: 2 });
     expect(rows).toHaveLength(1);

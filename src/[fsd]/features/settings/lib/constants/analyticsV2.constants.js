@@ -140,6 +140,18 @@ export const ABOUT = [
   ['Failed model calls', TIPS.failed],
   ['Automations', TIPS.automations],
   ['Comparison', 'Each change compares the selected range with the same number of days right before it.'],
+  [
+    'Date range',
+    'Every number follows the range on the page. A preset starts at 00:00 of its first day and ends at 23:59 today, today included in its day count. For the last 24 hours or another exact period, set From and To by hand.',
+  ],
+  [
+    'Project',
+    'Every number is for the project selected in the sidebar; switch the project to see another team.',
+  ],
+  [
+    'Events',
+    'Everything on the platform is recorded as an event: model calls (llm), tool runs (tool), agent runs (agent), requests of the interface (api), chat connection messages (socketio) and internal calls (rpc). The Health tab breaks failures down by these kinds.',
+  ],
 ];
 
 // The texts behind the ⓘ of the six list tabs
@@ -175,6 +187,10 @@ export const LIST_TIPS = {
     "Share of model calls that ended with an error, counted over calls made from users' accounts, their scheduled runs included. Calls under the system account (index runs) are not in this number.",
   healthTool: 'Tool calls that ended with an error.',
   healthApi: 'Requests of the interface and of outside systems to the platform that ended with an error.',
+  activeUsers:
+    'Distinct people who were active per calendar day, week or month. «Used AI» is those who made a model or tool call; «Active, no AI» is the rest. Weeks start on Monday and months on the 1st; a part of a week or month at either end of the range is shown as it is. The role switch narrows the chart to members holding that role; a role with no members shows zero.',
+  failureRates:
+    'For each kind of call: the share that ended with an error (hover for the count), the number of calls and the average time of one call. A failure is a failed response: an error status, an exception or a timeout. Long times are expected for model calls; long times for API or internal calls can point to a performance problem.',
 };
 
 export const AGENT_USE_BUTTONS = [
