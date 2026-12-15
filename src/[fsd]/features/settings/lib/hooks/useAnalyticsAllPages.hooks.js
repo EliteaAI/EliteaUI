@@ -5,10 +5,12 @@ import { useEffect, useMemo, useState } from 'react';
 export const ALL_PAGES_SIZE = 100;
 export const ALL_PAGES_LIMIT = 10;
 
-const EMPTY = { key: null, chunks: [] };
+const EMPTY = { key: null, chunks: [], stamp: null };
 
 // `useQuery` is one of the RTK Query list hooks; `args` has no limit or offset.
 // `data` is null until every page of THESE arguments has arrived, so a half-read list is never shown.
+// Once the list is complete only its last page stays subscribed. When that page is fetched again with the same
+// arguments (Refresh, or a tag invalidation) the list is read again from the first page, so every page is up to date.
 export const useAnalyticsAllPages = (useQuery, args, skip = false) => {
   const key = useMemo(() => JSON.stringify(args), [args]);
   const [state, setState] = useState(EMPTY);
@@ -24,16 +26,21 @@ export const useAnalyticsAllPages = (useQuery, args, skip = false) => {
     { ...args, limit: ALL_PAGES_SIZE, offset: pageIndex * ALL_PAGES_SIZE },
     { skip: skip || !args.projectId },
   );
-  const { currentData, isFetching, isError } = result;
+  const { currentData, isFetching, isError, fulfilledTimeStamp } = result;
 
   useEffect(() => {
     if (skip || isFetching || !currentData) return;
     setState(previous => {
-      const base = previous.key === key ? previous : { key, chunks: [] };
+      const base = previous.key === key ? previous : { key, chunks: [], stamp: null };
+      // The page that stays subscribed was fetched again: a single page is replaced, a longer list starts over
+      if (base.chunks.length === pageIndex + 1 && base.stamp !== fulfilledTimeStamp)
+        return pageIndex === 0
+          ? { key, chunks: [currentData], stamp: fulfilledTimeStamp }
+          : { key, chunks: [], stamp: null };
       if (base.chunks.length !== pageIndex) return previous.key === key ? previous : base;
-      return { key, chunks: [...base.chunks, currentData] };
+      return { key, chunks: [...base.chunks, currentData], stamp: fulfilledTimeStamp };
     });
-  }, [skip, isFetching, currentData, key, pageIndex]);
+  }, [skip, isFetching, currentData, fulfilledTimeStamp, key, pageIndex]);
 
   const data = useMemo(
     () =>

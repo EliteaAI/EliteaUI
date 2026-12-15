@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { renderHook } from '@testing-library/react';
 
-import { useAnalyticsCollection } from '../useAnalyticsAllPages.hooks.js';
+import { useAnalyticsAllPages, useAnalyticsCollection } from '../useAnalyticsAllPages.hooks.js';
 
 const rangeArgs = day => ({ projectId: 1, dateFrom: `2026-03-${day}`, dateTo: `2026-03-${day}` });
 
@@ -56,5 +56,54 @@ describe('useAnalyticsCollection', () => {
     rerender({ useQuery: loading, args: rangeArgs('13'), previousArgs: rangeArgs('12') });
     rerender({ useQuery: answered, args: rangeArgs('13'), previousArgs: rangeArgs('12') });
     expect(result.current.shown).not.toBeNull();
+  });
+});
+
+// A list query over `total` rows, a page at a time: `version` stands for what the backend answers now and `stamp` for
+// the time the answer came, which RTK Query changes every time a page is fetched again
+const pagedQuery = ({ total, version, stamp }) =>
+  vi.fn(({ offset, limit }) => ({
+    currentData: {
+      rows: Array.from({ length: Math.min(limit, total - offset) }, (_, i) => `v${version}-${offset + i}`),
+      total,
+    },
+    fulfilledTimeStamp: stamp,
+    isFetching: false,
+    isError: false,
+  }));
+
+describe('useAnalyticsAllPages after the list is complete', () => {
+  const args = { projectId: 1, dateFrom: '2026-03-01', dateTo: '2026-03-12' };
+
+  it('shows the rows again when the one page of a list is fetched again for the same arguments', () => {
+    const { result, rerender } = renderHook(props => useAnalyticsAllPages(props.useQuery, args), {
+      initialProps: { useQuery: pagedQuery({ total: 2, version: 1, stamp: 1 }) },
+    });
+    expect(result.current.data.rows).toEqual(['v1-0', 'v1-1']);
+
+    rerender({ useQuery: pagedQuery({ total: 2, version: 2, stamp: 2 }) });
+    expect(result.current.data.rows).toEqual(['v2-0', 'v2-1']);
+  });
+
+  it('reads a list of several pages again from the first page, so no page keeps its old rows', () => {
+    const { result, rerender } = renderHook(props => useAnalyticsAllPages(props.useQuery, args), {
+      initialProps: { useQuery: pagedQuery({ total: 150, version: 1, stamp: 1 }) },
+    });
+    expect(result.current.data.rows).toHaveLength(150);
+    expect(result.current.data.rows[0]).toBe('v1-0');
+
+    rerender({ useQuery: pagedQuery({ total: 150, version: 2, stamp: 2 }) });
+    expect(result.current.data.rows).toHaveLength(150);
+    expect(result.current.data.rows.every(row => row.startsWith('v2-'))).toBe(true);
+  });
+
+  it('keeps the rows while nothing was fetched again', () => {
+    const query = pagedQuery({ total: 150, version: 1, stamp: 1 });
+    const { result, rerender } = renderHook(props => useAnalyticsAllPages(props.useQuery, args), {
+      initialProps: { useQuery: query },
+    });
+    const first = result.current.data;
+    rerender({ useQuery: query });
+    expect(result.current.data).toBe(first);
   });
 });

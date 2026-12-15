@@ -397,7 +397,7 @@ const AnalyticsPage = memo(() => {
               title={`Compare to previous ${daysLabel(days)}`}
               placement="top"
             >
-              <span>Compare</span>
+              <Box component="span">Compare</Box>
             </Tooltip>
           }
           aria-label={`Compare to previous ${daysLabel(days)}`}

@@ -27,7 +27,7 @@ import { Box, Divider, Fade, MenuItem, Popover, Tooltip, Typography, alpha } fro
 
 import { LATEST_VERSION_NAME } from '@/[fsd]/entities/version';
 import { ParticipantConstants } from '@/[fsd]/features/chat/participants/lib/constants';
-import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/useParticipantDetailsContext';
+import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/ParticipantDetailsContext';
 import { getChatParticipantUniqueId } from '@/[fsd]/features/chat/participants/lib/helpers';
 import { useParticipantEntityIcon } from '@/[fsd]/features/chat/participants/lib/hooks';
 import ParticipantItem from '@/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantItem';
