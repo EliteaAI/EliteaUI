@@ -6,6 +6,7 @@ import {
   buildToolkitAuthorizationMessage,
   getToolkitAuthorizationContext,
 } from '@/[fsd]/features/chat/lib/helpers/mcpAuthorization.helpers';
+import { StoredLoginConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { useChatStoredLogin, useTeamLoginAccess } from '@/[fsd]/features/credentials/lib/hooks';
 import {
   McpAuthHelpers,
@@ -59,10 +60,13 @@ const ChatContinue = memo(props => {
   const { isLoggedIn: hasTargetToken } = useMcpTokenChange({ serverUrl });
   // The key the sign-in window stores the token under; the login save reads it back from the same place
   const modalTokenStorageKey = authRequiredAction?.toolOutputs?.server_url;
-  const { isEnabled: savesLoginOnCredential, saveLogin: saveLoginOnCredential } = useChatStoredLogin({
+  const {
+    isEnabled: savesLoginOnCredential,
+    projectId: savedLoginProjectId,
+    saveLogin: savedLoginTarget,
+  } = useChatStoredLogin({
     toolkitType: authRequiredAction?.toolMeta?.toolkit_type,
     resourceMetadata: authRequiredAction?.toolMeta?.resource_metadata,
-    tokenKey: modalTokenStorageKey,
   });
 
   // A Viewer cannot sign in on a team credential; a personal credential stays its owner's to sign in
@@ -141,19 +145,15 @@ const ChatContinue = memo(props => {
     success => {
       setShowAuthModal(false);
       if (success) {
-        // The login save reports its own outcome, so the generic toast would be a second one
-        if (savesLoginOnCredential) {
-          // Not awaited: the resumed run uses the browser token, and the save reads its token synchronously
-          saveLoginOnCredential();
-        } else {
-          toastSuccess('Successful authentication!');
-        }
+        toastSuccess(
+          savesLoginOnCredential ? StoredLoginConstants.LOGIN_SAVED_MESSAGE : 'Successful authentication!',
+        );
         // After successful auth, call onAuthSuccess (not onContinue)
         // onContinue adds server to ignore list, onAuthSuccess does not
         onAuthSuccess?.(authRequiredAction);
       }
     },
-    [toastSuccess, savesLoginOnCredential, saveLoginOnCredential, onAuthSuccess, authRequiredAction],
+    [toastSuccess, savesLoginOnCredential, onAuthSuccess, authRequiredAction],
   );
 
   const handleCancelModal = useCallback(() => {
@@ -204,7 +204,8 @@ const ChatContinue = memo(props => {
             serverUrl={authRequiredAction.toolMeta?.server_url}
             tokenStorageKey={modalTokenStorageKey}
             mcpAuthMetadata={mcpAuthMetadata}
-            projectId={projectId}
+            projectId={savedLoginProjectId ?? projectId}
+            saveLogin={savedLoginTarget}
             toolkitId={mcpAuthMetadata?.toolkitId}
             toolkitType={authRequiredAction.toolMeta?.toolkit_type}
             title={`Toolkit Authorization — ${authorizationContext?.toolkitName || 'Toolkit'}`}

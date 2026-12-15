@@ -15,7 +15,10 @@ const mocks = vi.hoisted(() => ({
   initialValues: undefined,
   oauthOptions: null,
   browserLoggedIn: false,
-  storedLogin: { hasStoredLogin: false, saveLogin: vi.fn(), removeLogin: vi.fn() },
+  storedLogin: { hasStoredLogin: false, saveLogin: undefined, removeLogin: vi.fn() },
+  searchParams: new URLSearchParams(),
+  setSearchParams: vi.fn(),
+  toastSuccess: vi.fn(),
   logout: vi.fn(),
   LogoutModal: vi.fn(() => null),
 }));
@@ -25,13 +28,17 @@ vi.mock('formik', () => ({
   useFormikContext: () => ({ setFieldValue: vi.fn(), initialValues: mocks.initialValues }),
 }));
 vi.mock('react-redux', () => ({ useSelector: () => ({ personal_project_id: 1 }) }));
-vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams()] }));
+vi.mock('react-router-dom', () => ({ useSearchParams: () => [mocks.searchParams, mocks.setSearchParams] }));
 vi.mock('@/ComponentsLib/Tooltip', () => ({
   default: ({ children, title }) => <span data-hint={title || undefined}>{children}</span>,
 }));
 vi.mock('@/[fsd]/features/credentials/lib/constants', () => ({
   ConfigurationTitlesConstants: { Create_Personal_Title: 'p', Create_Project_Title: 'q', Manual_Title: 'm' },
   LlmModelFormConstants: { LLM_MODEL_CONFIGURATION_TYPE: 'llm_model' },
+  StoredLoginConstants: {
+    CONNECT_AFTER_SAVE_PARAM: 'connect',
+    LOGIN_SAVED_MESSAGE: 'Connected! The login is saved for chats and scheduled runs.',
+  },
 }));
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async importOriginal => ({
   ...(await importOriginal()),
@@ -69,7 +76,7 @@ vi.mock('@/[fsd]/features/toolkits/ui', () => ({ ToolkitForm: { ToolCustom: () =
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFormDirtyExcluding: () => mocks.isDirty,
   useSelectedProjectId: () => 7,
-  useToast: () => ({ toastSuccess: vi.fn() }),
+  useToast: () => ({ toastSuccess: mocks.toastSuccess }),
 }));
 vi.mock('@/[fsd]/shared/ui', async () => ({
   Button: {
@@ -177,9 +184,10 @@ describe('CredentialForm stored Microsoft login', () => {
       enabled: true,
       canManageLogin: true,
       hasStoredLogin: false,
-      saveLogin: vi.fn().mockResolvedValue(undefined),
+      saveLogin: { configurationUuid: 'uuid-17', credentialType: 'teams' },
       removeLogin: vi.fn().mockResolvedValue(true),
     };
+    mocks.searchParams = new URLSearchParams();
     mocks.useCreateConfiguration.mockReturnValue({ onTestConnection: vi.fn(), isTestingConnection: false });
   });
 
@@ -188,25 +196,64 @@ describe('CredentialForm stored Microsoft login', () => {
     vi.clearAllMocks();
   });
 
-  it('saves the login on the credential when the sign-in finishes, then re-tests the connection', async () => {
+  // #7917: the server exchanges the code and saves the login; the form only names the credential
+  it('asks the server to save the sign-in on the saved credential', () => {
+    renderForm({ credentialDetails: TEAMS });
+    expect(mocks.oauthOptions.saveLogin).toEqual({ configurationUuid: 'uuid-17', credentialType: 'teams' });
+  });
+
+  it('sends no save target while the form has unsaved edits', () => {
+    mocks.isDirty = true;
+    renderForm({ credentialDetails: TEAMS });
+    expect(mocks.oauthOptions.saveLogin).toBeUndefined();
+  });
+
+  it('refuses to open the sign-in on unsaved edits: the login must match the saved settings', () => {
+    mocks.isDirty = true;
+    const setApiError = vi.fn();
+    renderForm({ credentialDetails: TEAMS, setApiError });
+    const { onConfigAuthRequired } = mocks.useCreateConfiguration.mock.calls.at(-1)[0];
+
+    act(() => onConfigAuthRequired({ auth_metadata: {} }));
+
+    expect(mocks.handleConfigAuthRequired).not.toHaveBeenCalled();
+    expect(setApiError).toHaveBeenCalledWith(
+      'Save the credential first, then connect: the login must match the saved settings.',
+    );
+  });
+
+  it('reloads the credential and reports success once the server saved the login', () => {
+    const onLoginSaved = vi.fn();
+    renderForm({ credentialDetails: TEAMS, onLoginSaved });
+
+    act(() => mocks.oauthOptions.onSaved());
+
+    expect(onLoginSaved).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).toHaveBeenCalledWith(
+      'Connected! The login is saved for chats and scheduled runs.',
+    );
+  });
+
+  // Found live: the modal reports success on close, and a re-test then sees no browser token and reopens it
+  it('does not re-test after a saved sign-in, so the sign-in does not open twice', () => {
     const onTestConnection = vi.fn();
     mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
     renderForm({ credentialDetails: TEAMS });
 
-    await act(async () => mocks.oauthOptions.onSuccess());
+    act(() => mocks.oauthOptions.onSuccess());
 
-    expect(mocks.storedLogin.saveLogin).toHaveBeenCalledWith({ isFormDirty: false });
-    // saveLogin mock resolves undefined here (nothing stored-login specific), so the re-test still runs
-    expect(onTestConnection).toHaveBeenCalledTimes(1);
+    expect(onTestConnection).not.toHaveBeenCalled();
   });
 
-  it('tells the save the form has unsaved edits, so a login for another app is not stored', async () => {
-    mocks.isDirty = true;
-    renderForm({ credentialDetails: TEAMS });
+  it('still re-tests after a browser-token sign-in', () => {
+    const onTestConnection = vi.fn();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
+    mocks.storedLogin = { ...mocks.storedLogin, enabled: false, saveLogin: undefined };
+    renderForm({ credentialDetails: { ...TEAMS, type: 'github' } });
 
-    await act(async () => mocks.oauthOptions.onSuccess());
+    act(() => mocks.oauthOptions.onSuccess());
 
-    expect(mocks.storedLogin.saveLogin).toHaveBeenCalledWith({ isFormDirty: true });
+    expect(onTestConnection).toHaveBeenCalledTimes(1);
   });
 
   it('turns off the generic sign-in toast, since the save reports the outcome', () => {
@@ -215,8 +262,95 @@ describe('CredentialForm stored Microsoft login', () => {
   });
 
   it('keeps the generic sign-in toast for credentials that do not store a login', () => {
+    mocks.storedLogin = { ...mocks.storedLogin, enabled: false, saveLogin: undefined };
     renderForm({ credentialDetails: { ...TEAMS, type: 'github' } });
     expect(mocks.oauthOptions.showSuccessToast).toBe(true);
+  });
+
+  it('a browser token alone never shows a stored-login credential as connected', () => {
+    mocks.browserLoggedIn = true;
+    renderForm({ credentialDetails: TEAMS });
+    expect(screen.getByText('Login')).toBeInTheDocument();
+  });
+
+  it('Save & Connect: starts the sign-in once on arrival and drops the flag', () => {
+    const onTestConnection = vi.fn();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
+    mocks.searchParams = new URLSearchParams('connect=1');
+    renderForm({ credentialDetails: TEAMS });
+
+    expect(onTestConnection).toHaveBeenCalledTimes(1);
+    const [update] = mocks.setSearchParams.mock.calls[0];
+    expect(update(new URLSearchParams('connect=1&x=2')).toString()).toBe('x=2');
+  });
+
+  // Found live: the flag is dropped asynchronously and onTestConnection changes on each render, so the
+  // effect re-ran and started a check on every render (an endless sign-in loop after a failed login)
+  it('Save & Connect starts the sign-in only once across re-renders', () => {
+    const onTestConnection = vi.fn();
+    mocks.searchParams = new URLSearchParams('connect=1');
+    // The router applies the flag removal later, and the form passes a fresh callback on every render
+    mocks.setSearchParams = vi.fn();
+    mocks.useCreateConfiguration.mockImplementation(() => ({
+      onTestConnection: (...args) => onTestConnection(...args),
+      isTestingConnection: false,
+    }));
+    const view = form => (
+      <ThemeProvider theme={theme}>
+        <CredentialForm
+          credentialDetails={form}
+          onChangeCredentialDetail={vi.fn()}
+          setApiError={vi.fn()}
+          setValidationErrorMessages={vi.fn()}
+          apiError=""
+        />
+      </ThemeProvider>
+    );
+    const { rerender } = render(view(TEAMS));
+    for (let i = 0; i < 5; i++) {
+      mocks.storedLogin = { ...mocks.storedLogin };
+      rerender(view({ ...TEAMS }));
+    }
+
+    expect(onTestConnection).toHaveBeenCalledTimes(1);
+  });
+
+  // Review finding: the flag stayed in the URL while the credential had not loaded, so a reload signed in again
+  it('Save & Connect drops the flag at once and waits for the credential before signing in', () => {
+    const onTestConnection = vi.fn();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
+    mocks.searchParams = new URLSearchParams('connect=1');
+    mocks.setSearchParams = vi.fn();
+    mocks.storedLogin = { ...mocks.storedLogin, enabled: false };
+    const view = () => (
+      <ThemeProvider theme={theme}>
+        <CredentialForm
+          credentialDetails={TEAMS}
+          onChangeCredentialDetail={vi.fn()}
+          setApiError={vi.fn()}
+          setValidationErrorMessages={vi.fn()}
+          apiError=""
+        />
+      </ThemeProvider>
+    );
+    const { rerender } = render(view());
+
+    expect(mocks.setSearchParams).toHaveBeenCalledTimes(1);
+    expect(onTestConnection).not.toHaveBeenCalled();
+
+    mocks.storedLogin = { ...mocks.storedLogin, enabled: true };
+    rerender(view());
+    expect(onTestConnection).toHaveBeenCalledTimes(1);
+  });
+
+  it('Save & Connect does not start a sign-in on a credential that is already connected', () => {
+    const onTestConnection = vi.fn();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
+    mocks.searchParams = new URLSearchParams('connect=1');
+    mocks.storedLogin = { ...mocks.storedLogin, hasStoredLogin: true };
+    renderForm({ credentialDetails: TEAMS });
+
+    expect(onTestConnection).not.toHaveBeenCalled();
   });
 
   it('a member sees a disabled Logout with who manages the stored login', () => {
@@ -354,34 +488,10 @@ describe('CredentialForm stored Microsoft login', () => {
       expect(screen.getByText('Login')).toBeInTheDocument();
     });
 
-    it('does not re-test the connection after a failed save, so the sign-in does not reopen', async () => {
-      const onTestConnection = vi.fn();
-      mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
-      mocks.storedLogin.saveLogin = vi.fn().mockResolvedValue(false);
-      renderForm({ credentialDetails: DATAVERSE });
-
-      await act(async () => mocks.oauthOptions.onSuccess());
-
-      expect(onTestConnection).not.toHaveBeenCalled();
-    });
-
-    // The re-test ran before the page reloaded the credential, so it sent the old settings without the
-    // new refresh token and the sign-in reopened even after a successful save (found in the browser test).
-    it('does not re-test after a saved login either; the save toast reports it', async () => {
-      const onTestConnection = vi.fn();
-      mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
-      mocks.storedLogin.saveLogin = vi.fn().mockResolvedValue(true);
-      renderForm({ credentialDetails: DATAVERSE });
-
-      await act(async () => mocks.oauthOptions.onSuccess());
-
-      expect(onTestConnection).not.toHaveBeenCalled();
-    });
-
     it('still re-tests after sign-in for credentials that do not store a login', async () => {
       const onTestConnection = vi.fn();
       mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
-      mocks.storedLogin.saveLogin = vi.fn().mockResolvedValue(undefined);
+      mocks.storedLogin = { ...mocks.storedLogin, enabled: false, saveLogin: undefined };
       renderForm({ credentialDetails: { ...DATAVERSE, type: 'github' } });
 
       await act(async () => mocks.oauthOptions.onSuccess());

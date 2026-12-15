@@ -5,227 +5,79 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useCredentialPageStoredLogin } from '../useCredentialPageStoredLogin.hooks';
 
-// The credential page's Test connection / Login used to keep the Microsoft login in the browser only, so
-// scheduled runs and other users never got it although the page showed Logout. These tests pin that a
-// login from the page is also saved on the credential, with the same admin rule as the toolkit bar.
-const mocks = vi.hoisted(() => ({
-  isAdmin: true,
-  getRefreshToken: vi.fn(),
-  updateConfiguration: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
+// #7917: the credential page reads the login from `saved_login` and logs out through the server.
+const mocks = vi.hoisted(() => ({ logout: vi.fn(), toastError: vi.fn(), canManage: true }));
 
-vi.mock('@/hooks/useCheckPermission', () => ({
-  default: () => ({
-    checkPermission: permission => permission === 'configurations.configuration.update' && mocks.isAdmin,
-  }),
-}));
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 77 } }) }));
-vi.mock('@/api/configurations', () => ({
-  useUpdateConfigurationMutation: () => [mocks.updateConfiguration],
-}));
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
-  StoredLoginHelpers: {
-    ...(await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers')),
-    getStoredLoginConfig: type =>
-      ['dataverse', 'outlook', 'teams'].includes(type) ? { configurationType: type } : null,
-  },
+  StoredLoginHelpers: await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers'),
 }));
-vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
-  McpAuthHelpers: { getRefreshToken: mocks.getRefreshToken },
+vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
+  useCanManageTeamLogin: () => ({ canManageTeamLogin: mocks.canManage }),
 }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({
-  useToast: () => ({ toastSuccess: mocks.toastSuccess, toastError: mocks.toastError }),
-}));
+vi.mock('@/api/mcpOAuth', () => ({ useLogoutMcpSavedLoginMutation: () => [mocks.logout] }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
 
-const TOKEN_KEY = 'uuid-17:https://login.microsoftonline.com/tenant-1';
-const TEAMS = {
-  id: 17,
-  project_id: 596,
+const TEAM = {
+  id: 9,
+  uuid: 'u-9',
   type: 'teams',
-  uuid: 'uuid-17',
-  data: { client_id: 'c', client_secret: '{{secret.s}}', oauth_discovery_endpoint: 'https://x' },
+  project_id: 5,
+  data: { saved_login: true },
+  meta: { login: { account: 'bot@x' } },
 };
-const STORED = { ...TEAMS, data: { ...TEAMS.data, refresh_token: '{{secret.r}}' } };
+const run = credential => renderHook(() => useCredentialPageStoredLogin({ credential })).result.current;
 
-const render = credential =>
-  renderHook(() => useCredentialPageStoredLogin({ credential, tokenKey: TOKEN_KEY })).result;
-
-describe('useCredentialPageStoredLogin', () => {
+describe('useCredentialPageStoredLogin (#7917)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.isAdmin = true;
-    mocks.getRefreshToken.mockReturnValue('rt-from-browser');
-    mocks.updateConfiguration.mockReturnValue({ unwrap: () => Promise.resolve({}) });
+    mocks.canManage = true;
+    mocks.logout.mockReturnValue({ unwrap: () => Promise.resolve({ ok: true }) });
   });
 
-  it('saves the browser login on the credential after a credential-page login', async () => {
-    const result = render(TEAMS);
-
-    let saved;
-    await act(async () => {
-      saved = await result.current.saveLogin();
-    });
-
-    expect(saved).toBe(true);
-    expect(mocks.getRefreshToken).toHaveBeenCalledWith(TOKEN_KEY);
-    expect(mocks.updateConfiguration).toHaveBeenCalledWith({
-      projectId: 596,
-      configId: 17,
-      body: { data: { ...TEAMS.data, refresh_token: 'rt-from-browser' } },
-    });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith('Connected! The login is saved for scheduled runs.');
+  it('reports the saved login, its account and the save target of a saved credential', () => {
+    const login = run(TEAM);
+    expect(login).toMatchObject({ enabled: true, hasStoredLogin: true, account: 'bot@x' });
+    expect(login.saveLogin).toEqual({ configurationUuid: 'u-9', credentialType: 'teams' });
   });
 
-  it('keeps every stored field as saved, so vault references are sent back unchanged', async () => {
-    const result = render(TEAMS);
-    await act(async () => result.current.saveLogin());
-    expect(mocks.updateConfiguration.mock.calls[0][0].body.data.client_secret).toBe('{{secret.s}}');
+  it('is off for an unsaved credential and for types without a saved login', () => {
+    expect(run({ ...TEAM, id: undefined }).enabled).toBe(false);
+    expect(run({ ...TEAM, type: 'github' }).enabled).toBe(false);
   });
 
-  it('a member on a team credential saves nothing (the page disables the button for them)', async () => {
-    mocks.isAdmin = false;
-    const result = render(TEAMS);
-
-    expect(result.current.canManageLogin).toBe(false);
-    await act(async () => result.current.saveLogin());
-
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+  it('never treats a leftover refresh_token field as a saved login', () => {
+    expect(run({ ...TEAM, data: { refresh_token: 'x' } }).hasStoredLogin).toBe(false);
   });
 
-  it('never saves a login made with unsaved edits, which may belong to another app', async () => {
-    const result = render(TEAMS);
-
-    await act(async () => result.current.saveLogin({ isFormDirty: true }));
-
-    expect(mocks.getRefreshToken).not.toHaveBeenCalled();
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
-    expect(mocks.toastError.mock.calls[0][0]).toMatch(/save the credential first/i);
-  });
-
-  it('anyone saves the login of their own personal credential', async () => {
-    mocks.isAdmin = false;
-    const result = render({ ...TEAMS, project_id: 77 });
-    await act(async () => result.current.saveLogin());
-    expect(mocks.updateConfiguration).toHaveBeenCalled();
-  });
-
-  it('reports when Microsoft returned no refresh token', async () => {
-    mocks.getRefreshToken.mockReturnValue(null);
-    const result = render(TEAMS);
-    await act(async () => result.current.saveLogin());
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
-    expect(mocks.toastError.mock.calls[0][0]).toMatch(/did not return a refresh token/);
-  });
-
-  it('shows the server refusal when the save is rejected', async () => {
-    mocks.updateConfiguration.mockReturnValue({
-      unwrap: () => Promise.reject({ data: { error: 'Viewers cannot log in or out on a team credential' } }),
-    });
-    const result = render(TEAMS);
-    await act(async () => result.current.saveLogin());
-    expect(mocks.toastError).toHaveBeenCalledWith('Viewers cannot log in or out on a team credential');
-  });
-
-  it.each([
-    ['an unsaved credential', { ...TEAMS, id: undefined }],
-    ['a non-Microsoft credential', { ...TEAMS, type: 'github' }],
-    ['no credential', null],
-  ])('does nothing for %s', async (_label, credential) => {
-    const result = render(credential);
-    expect(result.current.enabled).toBe(false);
-    await act(async () => result.current.saveLogin());
-    expect(mocks.getRefreshToken).not.toHaveBeenCalled();
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
-  });
-
-  it('reports a stored login so the page can offer Logout without a browser token', () => {
-    expect(render(STORED).current.hasStoredLogin).toBe(true);
-    expect(render(TEAMS).current.hasStoredLogin).toBe(false);
-  });
-
-  it('logout removes the stored login from the credential', async () => {
-    const result = render(STORED);
-
+  it('removes the login through the server', async () => {
+    const login = run(TEAM);
     let removed;
     await act(async () => {
-      removed = await result.current.removeLogin();
-    });
-
-    expect(removed).toBe(true);
-    expect(mocks.updateConfiguration).toHaveBeenCalledWith({
-      projectId: 596,
-      configId: 17,
-      body: { data: TEAMS.data },
-    });
-  });
-
-  it('logout without a stored login touches nothing on the server', async () => {
-    const result = render(TEAMS);
-    let removed;
-    await act(async () => {
-      removed = await result.current.removeLogin();
+      removed = await login.removeLogin();
     });
     expect(removed).toBe(true);
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
+    expect(mocks.logout).toHaveBeenCalledWith({
+      projectId: 5,
+      configurationUuid: 'u-9',
+      credentialType: 'teams',
+    });
   });
 
-  it('a failed logout reports it and keeps the stored login', async () => {
-    mocks.updateConfiguration.mockReturnValue({ unwrap: () => Promise.reject({ data: {} }) });
-    const result = render(STORED);
+  it('keeps the dialog open when the server refuses the log out', async () => {
+    mocks.logout.mockReturnValue({ unwrap: () => Promise.reject({ data: { error_description: 'no' } }) });
+    const login = run(TEAM);
     let removed;
     await act(async () => {
-      removed = await result.current.removeLogin();
+      removed = await login.removeLogin();
     });
     expect(removed).toBe(false);
-    expect(mocks.toastError).toHaveBeenCalledWith('Could not remove the login from the credential.');
+    expect(mocks.toastError).toHaveBeenCalledWith('no');
   });
 
-  it('a non-admin cannot log out a team credential', async () => {
-    mocks.isAdmin = false;
-    const result = render(STORED);
-    let removed;
-    await act(async () => {
-      removed = await result.current.removeLogin();
-    });
-    expect(removed).toBe(false);
-    expect(mocks.updateConfiguration).not.toHaveBeenCalled();
-  });
-
-  // The page re-tests the connection after the sign-in only when the save did not fail; otherwise the
-  // re-test asks for the login again and the sign-in reopens in a loop.
-  it.each([
-    ['no refresh token found', () => mocks.getRefreshToken.mockReturnValue(null)],
-    [
-      'the server refused the save',
-      () => mocks.updateConfiguration.mockReturnValue({ unwrap: () => Promise.reject({ data: {} }) }),
-    ],
-  ])('reports a failed save (%s) so the page does not re-test', async (_label, arrange) => {
-    arrange();
-    const result = render(TEAMS);
-    let saved;
-    await act(async () => {
-      saved = await result.current.saveLogin();
-    });
-    expect(saved).toBe(false);
-  });
-
-  it('reports a dirty-form refusal as a failed save', async () => {
-    const result = render(TEAMS);
-    let saved;
-    await act(async () => {
-      saved = await result.current.saveLogin({ isFormDirty: true });
-    });
-    expect(saved).toBe(false);
-  });
-
-  it('reports nothing to do (not a failure) for credentials that do not store a login', async () => {
-    const result = render({ ...TEAMS, type: 'github' });
-    let saved;
-    await act(async () => {
-      saved = await result.current.saveLogin();
-    });
-    expect(saved).toBeUndefined();
+  it('lets a Viewer of a team credential not remove it, but the owner of a private one may', async () => {
+    mocks.canManage = false;
+    expect(await run(TEAM).removeLogin()).toBe(false);
+    expect(run({ ...TEAM, project_id: 77 }).canManageLogin).toBe(true);
   });
 });

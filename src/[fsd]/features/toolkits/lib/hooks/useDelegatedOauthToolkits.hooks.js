@@ -24,7 +24,7 @@ const hasOauthCredential = (tool, configsByProject) => {
     const configs = configsByProject[configRef.private ? 'personal' : 'project']?.[tool.type] ?? [];
     const cred = configs.find(item => item.elitea_title === configRef.elitea_title);
     // A stored Microsoft login lets SharePoint run unattended (backend schedule_risk does the same)
-    const hasStoredLogin = tool.type === 'sharepoint' && Boolean(cred?.data?.refresh_token);
+    const hasStoredLogin = tool.type === 'sharepoint' && Boolean(cred?.data?.saved_login);
     return Boolean(cred?.data?.oauth_discovery_endpoint) && !hasStoredLogin;
   }
 

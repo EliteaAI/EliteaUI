@@ -81,6 +81,8 @@ export const useCredentialValidation = () => {
         id: String(credential.originalId || credential.id || credential.uuid),
         type: credential.type,
         data: credential.data || credential.settings || {},
+        // #7917: names the saved credential, so the server checks it with its stored login
+        configuration_uuid: credential.uuid || undefined,
       }));
 
       try {

@@ -10,7 +10,7 @@ import CredentialsTabBar from '../CredentialsTabBar';
 let isFormDirty = false;
 let routeParams = {};
 const create = vi.fn();
-const saveLoginAfterCreate = vi.fn();
+const navigate = vi.fn();
 
 vi.hoisted(() => {
   const entries = new Map();
@@ -24,12 +24,9 @@ vi.hoisted(() => {
 
 vi.mock('formik', () => ({ useFormikContext: () => ({ resetForm: vi.fn(), values: {} }) }));
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useParams: () => routeParams,
   useSearchParams: () => [new URLSearchParams()],
-}));
-vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
-  useSaveLoginAfterCreate: () => saveLoginAfterCreate,
 }));
 vi.mock('@/ComponentsLib/Tooltip', () => ({ default: props => props.children }));
 vi.mock('@/GA', () => ({ useTrackEvent: () => vi.fn() }));
@@ -143,16 +140,27 @@ describe('CredentialsTabBar save button', () => {
       expect(setApiError).toHaveBeenCalledWith('');
     });
   });
-  // #7869: a new credential's Save must hand the created row to the pre-save login follow-up
-  it('stores a pre-save sign-in on the credential it just created', async () => {
+  // #7917 Save & Connect: a new OAuth credential is saved, then opened so its sign-in starts at once
+  it('names the button Save & Connect and opens the new credential to connect it', async () => {
     isFormDirty = true;
     routeParams = { credentialType: 'teams' };
-    const created = { id: 42, uuid: 'uuid-42', project_id: 3, type: 'teams', data: {} };
-    create.mockResolvedValue({ data: created });
-    renderTabBar({ type: 'teams', preSaveLogin: 'signed-in' });
+    create.mockResolvedValue({ data: { id: 42, uuid: 'uuid-42', project_id: 3, type: 'teams', data: {} } });
+    renderTabBar({ type: 'teams' });
 
+    expect(saveButton()).toHaveTextContent('Save & Connect');
     await userEvent.click(saveButton());
 
-    await waitFor(() => expect(saveLoginAfterCreate).toHaveBeenCalledWith(created, {}, 'signed-in'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        { pathname: '/credentials/all/42', search: '?connect=1' },
+        { replace: true },
+      ),
+    );
+  });
+
+  it('keeps a plain Save for types without a saved login', () => {
+    routeParams = { credentialType: 'github' };
+    renderTabBar({ type: 'github' });
+    expect(saveButton()).toHaveTextContent(/^Save$/);
   });
 });

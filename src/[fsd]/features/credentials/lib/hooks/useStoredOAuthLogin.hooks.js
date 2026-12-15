@@ -1,28 +1,26 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
 
+import { StoredLoginConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useCanManageTeamLogin } from '@/[fsd]/features/credentials/lib/hooks';
-import { McpAuthHelpers, useConfigOAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp';
+import { McpAuthHelpers, useConfigOAuthModal } from '@/[fsd]/features/mcp';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
   useGetConfigurationsByTypeQuery,
   useTestConfigurationConnectionMutation,
-  useUpdateConfigurationMutation,
 } from '@/api/configurations';
+import { useLogoutMcpSavedLoginMutation } from '@/api/mcpOAuth';
 
 /**
- * Login bar logic for toolkits whose credential keeps a Microsoft refresh token in the vault, so runs
- * without a browser (schedules) can use it. "Connected" means the credential holds a saved login that
- * the last validation did not reject; with `keepBrowserToken` a live browser token counts too.
+ * Login bar for credentials whose login the server keeps (#7917); "Connected" = a saved login validation accepts.
  *
  * @param {Object} options
  * @param {string} options.configurationType - credential type, e.g. 'outlook'
  * @param {Object} options.credentialRef - toolkit setting pointing at the credential ({ elitea_title, private })
  * @param {number} options.projectId - page project
- * @param {(credential: Object, errorData: Object) => string} options.getAuthority - login authority, also the token key suffix
- * @param {boolean} [options.keepBrowserToken=false] - leave the browser token in place after saving the login
+ * @param {(credential: Object, errorData: Object) => string} options.getAuthority - login authority, shown in the modal
  * @param {boolean} [options.loginExpired=false] - validation reported the saved login needs authorization
  * @param {Function} [options.onLoginChange] - called after login or logout (re-runs toolkit validation)
  */
@@ -31,7 +29,6 @@ export const useStoredOAuthLogin = ({
   credentialRef,
   projectId,
   getAuthority,
-  keepBrowserToken = false,
   loginExpired = false,
   onLoginChange,
 }) => {
@@ -39,14 +36,13 @@ export const useStoredOAuthLogin = ({
   const { toastSuccess, toastError } = useToast();
   const { canManageTeamLogin } = useCanManageTeamLogin();
   const [isBusy, setIsBusy] = useState(false);
-  const tokenKeyRef = useRef('');
 
   const eliteaTitle = credentialRef?.elitea_title;
   const credProjectId = credentialRef?.private ? personal_project_id : projectId;
   // Everyone runs on a team credential's login, so Viewers may not log in or out (the server enforces it)
   const canManageLogin = Boolean(credentialRef?.private) || canManageTeamLogin;
 
-  const { data } = useGetConfigurationsByTypeQuery(
+  const { data, refetch } = useGetConfigurationsByTypeQuery(
     { projectId: credProjectId, type: configurationType },
     { skip: !eliteaTitle || !credProjectId },
   );
@@ -55,64 +51,34 @@ export const useStoredOAuthLogin = ({
     [data, eliteaTitle],
   );
 
-  const browserTokenKey = useMemo(
-    () =>
-      credential?.data?.oauth_discovery_endpoint
-        ? `${credential.uuid}:${credential.data.oauth_discovery_endpoint}`
-        : '',
-    [credential],
-  );
-  const { isLoggedIn: hasBrowserToken } = useMcpTokenChange({
-    serverUrl: keepBrowserToken ? browserTokenKey : '',
-  });
-  const hasSavedLogin = Boolean(credential?.data?.refresh_token) && !loginExpired;
-  const isConnected = hasSavedLogin || (keepBrowserToken && hasBrowserToken);
+  const isConnected = StoredLoginHelpers.hasSavedLogin(credential) && !loginExpired;
+  const account = StoredLoginHelpers.getSavedLoginAccount(credential);
 
   const [testConnection] = useTestConfigurationConnectionMutation();
-  const [updateConfiguration] = useUpdateConfigurationMutation();
+  const [logoutSavedLogin] = useLogoutMcpSavedLoginMutation();
 
-  const saveRefreshToken = useCallback(
-    async refreshToken => {
-      const body = StoredLoginHelpers.buildStoredLoginBody(credential.data, refreshToken);
-      return updateConfiguration({ projectId: credProjectId, configId: credential.id, body }).unwrap();
-    },
-    [credential, credProjectId, updateConfiguration],
-  );
-
-  const onAuthorized = useCallback(async () => {
-    const tokenKey = tokenKeyRef.current;
-    try {
-      const refreshToken = McpAuthHelpers.getRefreshToken(tokenKey);
-      if (!refreshToken) {
-        toastError('Microsoft did not return a refresh token, so scheduled runs cannot use this login.');
-        return;
-      }
-      await saveRefreshToken(refreshToken);
-      toastSuccess('Connected! The login is saved for scheduled runs.');
-      onLoginChange?.();
-    } catch (error) {
-      toastError(error?.data?.error || 'Could not save the login to the credential.');
-    } finally {
-      // The vault copy is the one that counts; keepBrowserToken leaves chat and the credential page as they were
-      if (!keepBrowserToken) McpAuthHelpers.logout(tokenKey);
-    }
-  }, [saveRefreshToken, toastError, toastSuccess, onLoginChange, keepBrowserToken]);
+  const onSaved = useCallback(() => {
+    // The save happens inside the token exchange, which no cache tag covers: reload the credential
+    refetch?.();
+    toastSuccess(StoredLoginConstants.LOGIN_SAVED_MESSAGE);
+    onLoginChange?.();
+  }, [refetch, toastSuccess, onLoginChange]);
 
   const configOAuth = useConfigOAuthModal({
-    onSuccess: onAuthorized,
-    // Success is only reported after the credential is saved, by onAuthorized
+    onSaved,
+    // Success is reported by onSaved, after the server saved the login
     showSuccessToast: false,
-    // A private credential lives in the personal project: its secret resolves there, not in the team project
+    // A private credential lives in the personal project: the exchange and save run there
     projectId: credProjectId,
     credentials: {
       client_id: credential?.data?.client_id,
-      client_secret: credential?.data?.client_secret,
       scopes: credential?.data?.scopes,
+      oauth_app_id: credential?.data?.oauth_app_id,
       credential_type: configurationType,
       configuration_uuid: credential?.uuid,
-      // The project the list reports for the credential; a shared one is not in credProjectId
       configuration_project_id: credential?.uuid ? credential.project_id : undefined,
     },
+    saveLogin: StoredLoginHelpers.buildSaveLogin(credential),
   });
 
   const login = useCallback(async () => {
@@ -128,8 +94,7 @@ export const useStoredOAuthLogin = ({
     } catch (error) {
       if (error?.status === 401 && error?.data?.requires_authorization) {
         const authority = getAuthority(credential, error.data);
-        tokenKeyRef.current = `${credential.uuid}:${authority}`;
-        configOAuth.handleConfigAuthRequired(error.data, authority, tokenKeyRef.current);
+        configOAuth.handleConfigAuthRequired(error.data, authority, `${credential.uuid}:${authority}`);
       } else {
         toastError(error?.data?.message || 'The connection test failed.');
       }
@@ -153,22 +118,28 @@ export const useStoredOAuthLogin = ({
     if (!credential || !canManageLogin) return;
     setIsBusy(true);
     try {
-      if (credential.data?.refresh_token) await saveRefreshToken(null);
-      if (keepBrowserToken && hasBrowserToken) McpAuthHelpers.logout(browserTokenKey);
+      await logoutSavedLogin({
+        projectId: credProjectId,
+        configurationUuid: credential.uuid,
+        credentialType: configurationType,
+      }).unwrap();
+      // A browser token left from before the server-side sign-in must not outlive the logout
+      const authority = getAuthority(credential, {});
+      if (authority) McpAuthHelpers.logout(`${credential.uuid}:${authority}`);
       toastSuccess('You have successfully logged out!');
       onLoginChange?.();
     } catch (error) {
-      toastError(error?.data?.error || 'Could not remove the login from the credential.');
+      toastError(error?.data?.error_description || 'Could not remove the login from the credential.');
     } finally {
       setIsBusy(false);
     }
   }, [
     credential,
     canManageLogin,
-    saveRefreshToken,
-    keepBrowserToken,
-    hasBrowserToken,
-    browserTokenKey,
+    logoutSavedLogin,
+    credProjectId,
+    configurationType,
+    getAuthority,
     toastError,
     toastSuccess,
     onLoginChange,
@@ -178,6 +149,7 @@ export const useStoredOAuthLogin = ({
     hasCredential: Boolean(credential),
     credentialTitle: eliteaTitle,
     isConnected,
+    account,
     isBusy,
     canManageLogin,
     login,

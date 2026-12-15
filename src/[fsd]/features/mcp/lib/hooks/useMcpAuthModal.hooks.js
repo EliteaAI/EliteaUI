@@ -276,6 +276,8 @@ export const useMcpAuthModal = (options = {}) => {
  * @param {number} [options.credentials.configuration_project_id] - Project that holds the saved credential
  * @param {boolean} [options.showSuccessToast=true] - Set false when onSuccess reports the outcome itself
  * @param {number} [options.projectId] - Project owning the credential; vault references resolve only there
+ * @param {Object} [options.saveLogin] - { configurationUuid, credentialType }: saved on the server, no browser token
+ * @param {Function} [options.onSaved] - called once the server saved the login
  */
 export const useConfigOAuthModal = (options = {}) => {
   const {
@@ -284,6 +286,8 @@ export const useConfigOAuthModal = (options = {}) => {
     toolkitId,
     showSuccessToast = true,
     projectId: credentialProjectId,
+    saveLogin,
+    onSaved,
   } = options;
   const selectedProjectId = useSelectedProjectId();
   const projectId = credentialProjectId ?? selectedProjectId;
@@ -359,6 +363,8 @@ export const useConfigOAuthModal = (options = {}) => {
       toolkitId: toolkitId || undefined,
       toolkitType: undefined,
       title: 'Configuration OAuth',
+      saveLogin,
+      onSaved,
       onClose: handleCloseModal,
       onCancel: handleCancelModal,
     }),
@@ -375,6 +381,8 @@ export const useConfigOAuthModal = (options = {}) => {
       credentialRef,
       projectId,
       toolkitId,
+      saveLogin,
+      onSaved,
       handleCloseModal,
       handleCancelModal,
     ],
