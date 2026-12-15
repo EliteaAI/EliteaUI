@@ -19,7 +19,7 @@ import { Box } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { ParticipantEditPermissionMap } from '@/[fsd]/features/chat/participants/lib/constants/participant.constants';
-import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/ParticipantDetailsContext';
+import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/useParticipantDetailsContext';
 import { stopPropagation } from '@/[fsd]/features/chat/participants/lib/helpers';
 import DeleteParticipantButton from '@/[fsd]/features/chat/participants/ui/participant-actions/DeleteParticipantButton';
 import EditParticipantButton from '@/[fsd]/features/chat/participants/ui/participant-actions/EditParticipantButton';

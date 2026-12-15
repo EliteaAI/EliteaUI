@@ -16,3 +16,4 @@ export * as TokenScopeConstants from './tokenScope.constants.js';
 export * as ComplexityConstants from './complexity.constants.js';
 export * as DiscoverabilityConstants from './discoverability.constants.js';
 export * as UsersConstants from './users.constants.js';
+export * as AnalyticsV2Constants from './analyticsV2.constants.js';

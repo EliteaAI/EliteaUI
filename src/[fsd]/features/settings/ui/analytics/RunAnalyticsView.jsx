@@ -5,45 +5,35 @@ import { useSearchParams } from 'react-router-dom';
 
 import { Alert, Box, CircularProgress, Snackbar, Tooltip, Typography } from '@mui/material';
 
-import {
-  TAG_TYPE_ANALYTICS,
-  analyticsApi,
-  useProjectAnalyticsQuery,
-} from '@/[fsd]/features/settings/api/analyticsApi';
-import { AnalyticsCommonConstants, ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
+import { TAG_TYPE_ANALYTICS, analyticsApi } from '@/[fsd]/features/settings/api/analyticsApi';
+import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { AnalyticsExportHelpers, ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
-import { useRunAnalyticsFetching } from '@/[fsd]/features/settings/lib/hooks';
-import {
-  AnalyticsCosts,
-  AnalyticsHealth,
-  AnalyticsTokens,
-  AnalyticsTools,
-  RunFailedCallsTable,
-} from '@/[fsd]/features/settings/ui/analytics';
+import { useAnalyticsRunPage, useRunAnalyticsFetching } from '@/[fsd]/features/settings/lib/hooks';
 import { DrawerPage } from '@/[fsd]/features/settings/ui/drawer-page';
 import { useSelectedProjectId, useSelectedProjectName } from '@/[fsd]/shared/lib/hooks';
 import { exportToExcel } from '@/[fsd]/shared/lib/utils';
 import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
-import { InfoPopover, infoPopoverTextSx } from '@/[fsd]/shared/ui/info-popover';
 import { BaseTab, BaseTabs } from '@/[fsd]/shared/ui/tabs';
 import DownloadIcon from '@/assets/download.svg?react';
 import RefreshIcon from '@/assets/refresh-icon.svg?react';
 
-import RunComplexityTab from '../complexity/components/RunComplexityTab';
 import RunAnalyticsEmptyState from './components/RunAnalyticsEmptyState';
+import AnalyticsRunComplexity from './run/AnalyticsRunComplexity';
+import AnalyticsRunCosts from './run/AnalyticsRunCosts';
+import AnalyticsRunHealth from './run/AnalyticsRunHealth';
+import AnalyticsRunTools from './run/AnalyticsRunTools';
 
 const TAB = {
   costs: 'costs',
-  tokens: 'tokens',
   tools: 'tools',
   health: 'health',
   complexity: ComplexityConstants.RUN_ANALYTICS_TAB,
 };
 
-// Per-run analytics keeps only the tabs that make sense for one run (#6816, #6817), in this order
+// Per-run analytics keeps only the tabs that make sense for one run (#6816, #6817), in this order; the tokens are a
+// switch in the Costs tab
 const RUN_ANALYTICS_TABS = [
   { value: TAB.costs, label: 'Costs', testid: 'run-analytics-tab-costs' },
-  { value: TAB.tokens, label: 'Tokens', testid: 'run-analytics-tab-tokens' },
   { value: TAB.tools, label: 'Tools', testid: 'run-analytics-tab-tools' },
   { value: TAB.health, label: 'Health', testid: 'run-analytics-tab-health' },
   { value: TAB.complexity, label: 'Complexity', testid: 'run-analytics-tab-complexity' },
@@ -68,8 +58,6 @@ const RunAnalyticsView = memo(props => {
     exportMeta = {},
     missingRunMessage,
     isRunLoading = false,
-    showToolsTab = true,
-    failedCalls,
     complexity,
   } = props;
 
@@ -81,32 +69,22 @@ const RunAnalyticsView = memo(props => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedTab = searchParams.get(TAB_PARAM) || TAB.costs;
-  const [costsInfoAutoOpened, setCostsInfoAutoOpened] = useState(false);
-  const handleCostsInfoAutoOpen = useCallback(() => setCostsInfoAutoOpened(true), []);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
 
+  const queryArgs = runScope?.queryArgs ?? NO_QUERY_ARGS;
+  const { page, isLoading, isError, isMissing } = useAnalyticsRunPage({ projectId, queryArgs });
+
+  // Tools only when the run called a tool, Complexity only when the caller scored it
   const tabs = useMemo(
     () =>
       RUN_ANALYTICS_TABS.filter(
-        ({ value }) => (showToolsTab || value !== TAB.tools) && (complexity || value !== TAB.complexity),
+        ({ value }) =>
+          (value !== TAB.tools || page?.toolCalls > 0) && (value !== TAB.complexity || complexity),
       ),
-    [showToolsTab, complexity],
+    [page?.toolCalls, complexity],
   );
   const activeTab = tabs.some(({ value }) => value === selectedTab) ? selectedTab : TAB.costs;
-
-  const queryArgs = runScope?.queryArgs ?? NO_QUERY_ARGS;
-  const isHealthTab = activeTab === TAB.health;
-  const hasFailedCalls = Boolean(failedCalls?.length);
-
-  const {
-    data: healthData,
-    isFetching: healthFetching,
-    isError: healthError,
-  } = useProjectAnalyticsQuery(
-    { projectId, ...queryArgs },
-    { skip: !projectId || !runScope || !isHealthTab },
-  );
 
   const isFetching = useRunAnalyticsFetching(queryArgs);
 
@@ -213,22 +191,6 @@ const RunAnalyticsView = memo(props => {
             />
           </Box>
         </Tooltip>
-        {activeTab === TAB.costs && (
-          <InfoPopover
-            label="About cost estimates"
-            storageKey={AnalyticsCommonConstants.LS_ANALYTICS_COSTS_INFO_DISMISSED}
-            testIdPrefix="run-analytics-costs-info"
-            autoOpen={!costsInfoAutoOpened}
-            onAutoOpen={handleCostsInfoAutoOpen}
-          >
-            <Typography
-              variant="bodyMedium"
-              sx={infoPopoverTextSx}
-            >
-              {AnalyticsCommonConstants.COSTS_ESTIMATE_DISCLAIMER}
-            </Typography>
-          </InfoPopover>
-        )}
       </Box>
       <Box
         sx={styles.runInfoBar}
@@ -273,32 +235,13 @@ const RunAnalyticsView = memo(props => {
               testId="run-analytics-empty"
             />
           )}
-          {runScope && activeTab === TAB.costs && (
-            <AnalyticsCosts
-              projectId={projectId}
-              runScope={runScope}
-            />
-          )}
-          {runScope && activeTab === TAB.tokens && (
-            <AnalyticsTokens
-              projectId={projectId}
-              runScope={runScope}
-            />
-          )}
-          {runScope && activeTab === TAB.tools && (
-            <AnalyticsTools
-              projectId={projectId}
-              runScope={runScope}
-            />
-          )}
-          {/* A Refresh re-fetch keeps the stale payload, so spin whenever there are no rows to keep showing */}
-          {runScope && isHealthTab && healthFetching && !healthData?.health?.length && (
+          {runScope && isLoading && (
             <Box sx={styles.centeredState}>
               <CircularProgress size={32} />
             </Box>
           )}
-          {runScope && isHealthTab && healthError && !healthFetching && (
-            <Box sx={hasFailedCalls ? styles.inlineState : styles.centeredState}>
+          {runScope && isError && (
+            <Box sx={styles.centeredState}>
               <Typography
                 variant="bodyMedium"
                 sx={styles.emptyText}
@@ -307,36 +250,21 @@ const RunAnalyticsView = memo(props => {
               </Typography>
             </Box>
           )}
-          {runScope &&
-            isHealthTab &&
-            healthData &&
-            !healthError &&
-            !healthFetching &&
-            !hasFailedCalls &&
-            !healthData.health?.length && (
-              <RunAnalyticsEmptyState
-                message={runScope.noDataMessage}
-                testId="run-analytics-health-empty"
-              />
-            )}
-          {runScope && isHealthTab && healthData && !healthError && healthData.health?.length > 0 && (
-            <AnalyticsHealth
-              health={healthData.health}
-              hideTrend
+          {runScope && isMissing && (
+            <RunAnalyticsEmptyState
+              message={runScope.noDataMessage}
+              testId="run-analytics-empty"
             />
           )}
+          {runScope && page && activeTab === TAB.costs && <AnalyticsRunCosts page={page} />}
+          {runScope && page && activeTab === TAB.tools && <AnalyticsRunTools page={page} />}
+          {runScope && page && activeTab === TAB.health && <AnalyticsRunHealth page={page} />}
           {runScope && complexity && activeTab === TAB.complexity && (
-            <RunComplexityTab
+            <AnalyticsRunComplexity
               run={complexity.run}
               meta={complexity.meta}
               loading={complexity.loading}
               error={complexity.error}
-            />
-          )}
-          {runScope && isHealthTab && !healthFetching && hasFailedCalls && (
-            <RunFailedCallsTable
-              calls={failedCalls}
-              sx={styles.failedCalls}
             />
           )}
         </Box>
@@ -410,14 +338,6 @@ const runAnalyticsViewStyles = () => ({
     top: '50%',
     left: '50%',
     transform: 'translate(-50%, -50%)',
-  },
-  inlineState: {
-    display: 'flex',
-    justifyContent: 'center',
-    padding: '1rem',
-  },
-  failedCalls: {
-    marginTop: '1rem',
   },
   emptyText: ({ palette }) => ({ color: palette.text.metrics || palette.text.disabled }),
 });

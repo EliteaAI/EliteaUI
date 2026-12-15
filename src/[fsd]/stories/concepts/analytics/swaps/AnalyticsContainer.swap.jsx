@@ -2,14 +2,14 @@
 // .storybook/main.js): the team's page everywhere, the concept only in the analytics concept's stories.
 import { memo } from 'react';
 
-import AnalyticsContainer from '@/[fsd]/features/settings/ui/analytics/AnalyticsContainer';
+import AnalyticsPage from '@/[fsd]/features/settings/ui/analytics/AnalyticsPage';
 
 import ConceptAnalytics from '../ConceptAnalytics';
 import { useConceptSwap } from '../conceptSwap';
 
 const AnalyticsContainerSwap = memo(() => {
   const { analytics } = useConceptSwap();
-  return analytics ? <ConceptAnalytics {...analytics} /> : <AnalyticsContainer />;
+  return analytics ? <ConceptAnalytics {...analytics} /> : <AnalyticsPage />;
 });
 
 AnalyticsContainerSwap.displayName = 'AnalyticsContainerSwap';

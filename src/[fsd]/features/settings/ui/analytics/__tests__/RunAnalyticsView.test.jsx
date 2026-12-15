@@ -9,15 +9,17 @@ import { AnalyticsRouterTestWrapper as AnalyticsTestWrapper, installGlobalStubs 
 
 installGlobalStubs();
 
-const { useProjectAnalyticsQuery } = vi.hoisted(() => ({ useProjectAnalyticsQuery: vi.fn() }));
+const { useAnalyticsRunPage } = vi.hoisted(() => ({ useAnalyticsRunPage: vi.fn() }));
 
 vi.mock('@/[fsd]/features/settings/api/analyticsApi', () => ({
   TAG_TYPE_ANALYTICS: 'ANALYTICS',
   analyticsApi: { util: { invalidateTags: tags => ({ type: 'invalidate', tags }) }, endpoints: {} },
-  useProjectAnalyticsQuery,
 }));
 
-vi.mock('@/[fsd]/features/settings/lib/hooks', () => ({ useRunAnalyticsFetching: () => false }));
+vi.mock('@/[fsd]/features/settings/lib/hooks', () => ({
+  useRunAnalyticsFetching: () => false,
+  useAnalyticsRunPage,
+}));
 
 const { exportToExcel } = vi.hoisted(() => ({ exportToExcel: vi.fn() }));
 vi.mock('@/[fsd]/shared/lib/utils', async importOriginal => ({ ...(await importOriginal()), exportToExcel }));
@@ -38,22 +40,11 @@ vi.mock('@/[fsd]/shared/lib/hooks/useSelectedProject.hooks', () => ({
   useSelectedProjectName: () => 'Team',
 }));
 
-vi.mock('@/[fsd]/features/settings/ui/analytics', () => ({
-  AnalyticsCosts: props => <div data-testid="tab-costs">{JSON.stringify(props.runScope.queryArgs)}</div>,
-  AnalyticsTokens: () => <div data-testid="tab-tokens" />,
-  AnalyticsTools: () => <div data-testid="tab-tools" />,
-  RunFailedCallsTable: props => (
-    <div
-      data-testid="failed-calls-table"
-      data-calls={JSON.stringify(props.calls)}
-    />
-  ),
-  AnalyticsHealth: props => (
-    <div
-      data-testid="tab-health"
-      data-hide-trend={String(props.hideTrend)}
-    />
-  ),
+vi.mock('../run/AnalyticsRunCosts', () => ({ default: () => <div data-testid="tab-costs" /> }));
+vi.mock('../run/AnalyticsRunTools', () => ({ default: () => <div data-testid="tab-tools" /> }));
+vi.mock('../run/AnalyticsRunHealth', () => ({ default: () => <div data-testid="tab-health" /> }));
+vi.mock('../run/AnalyticsRunComplexity', () => ({
+  default: props => <div data-testid="tab-complexity">{props.run?.cu_total}</div>,
 }));
 
 const EVAL_RUN_SCOPE = {
@@ -76,20 +67,34 @@ const renderView = (props = {}) =>
     </AnalyticsTestWrapper>,
   );
 
+const PAGE = { toolCalls: 2, errors: 0 };
+
 describe('RunAnalyticsView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useProjectAnalyticsQuery.mockReturnValue({ data: { health: [] }, isFetching: false, isError: false });
+    useAnalyticsRunPage.mockReturnValue({ page: PAGE, isMissing: false, isLoading: false, isError: false });
   });
 
   afterEach(() => cleanup());
 
-  it('shows only the four run tabs, in order, with Costs open by default', () => {
+  it('shows the Costs, Tools and Health tabs, in order, with Costs open by default', () => {
     renderView();
 
-    const tabs = screen.getAllByRole('tab').map(tab => tab.textContent);
-    expect(tabs).toEqual(['Costs', 'Tokens', 'Tools', 'Health']);
-    expect(screen.getByTestId('tab-costs')).toHaveTextContent('{"evalRunId":9}');
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Costs', 'Tools', 'Health']);
+    expect(screen.getByTestId('tab-costs')).toBeInTheDocument();
+  });
+
+  it('reads the run page for the scope of the run', () => {
+    renderView();
+
+    expect(useAnalyticsRunPage).toHaveBeenLastCalledWith({ projectId: 1, queryArgs: { evalRunId: 9 } });
+  });
+
+  it('has no Tokens tab: the tokens are a switch in the Costs tab', () => {
+    renderView();
+
+    expect(screen.queryByTestId('run-analytics-tab-tokens')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('run-analytics-costs-info-button')).not.toBeInTheDocument();
   });
 
   it('renders the caller breadcrumbs and info lines in place of the date filters', () => {
@@ -107,72 +112,64 @@ describe('RunAnalyticsView', () => {
     expect(screen.getByTestId('run-analytics-export-button')).toBeInTheDocument();
   });
 
-  it('shows the cost-estimate info popover on the Costs tab only', () => {
+  it('opens the Tools and Health tabs and keeps the tab in the URL', () => {
     renderView();
 
-    expect(screen.getByTestId('run-analytics-costs-info-button')).toHaveAttribute(
-      'aria-label',
-      'About cost estimates',
-    );
+    fireEvent.click(screen.getByTestId('run-analytics-tab-tools'));
+    expect(screen.getByTestId('tab-tools')).toBeInTheDocument();
+    expect(screen.queryByTestId('tab-costs')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('run-analytics-tab-tokens'));
+    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
+    expect(screen.getByTestId('tab-health')).toBeInTheDocument();
 
-    expect(screen.queryByTestId('run-analytics-costs-info-button')).not.toBeInTheDocument();
-  });
-
-  it('auto-opens the cost-estimate popover once, not on every return to the Costs tab', async () => {
-    localStorage.clear();
-    renderView();
-
-    expect(screen.getByTestId('run-analytics-costs-info-close-button')).toBeInTheDocument();
-
-    // ClickAwayListener only starts listening after a macrotask following mount.
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-    });
-    fireEvent.click(document.body);
-    expect(screen.queryByTestId('run-analytics-costs-info-close-button')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-tokens'));
     fireEvent.click(screen.getByTestId('run-analytics-tab-costs'));
-
-    expect(screen.queryByTestId('run-analytics-costs-info-close-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tab-costs')).toBeInTheDocument();
   });
 
-  it('scopes the health request to the run and hides the trend chart', () => {
-    useProjectAnalyticsQuery.mockReturnValue({
-      data: { health: [{ event_type: 'llm', total: 3 }] },
-      isFetching: false,
+  it('drops the Tools tab when the run made no tool call', () => {
+    useAnalyticsRunPage.mockReturnValue({
+      page: { ...PAGE, toolCalls: 0 },
+      isMissing: false,
+      isLoading: false,
       isError: false,
     });
     renderView();
 
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-
-    expect(useProjectAnalyticsQuery).toHaveBeenLastCalledWith(
-      { projectId: 1, evalRunId: 9 },
-      expect.objectContaining({ skip: false }),
-    );
-    expect(screen.getByTestId('tab-health')).toHaveAttribute('data-hide-trend', 'true');
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Costs', 'Health']);
   });
 
-  it('shows the run empty state on Health when the run has no health events', () => {
+  it('offers the Complexity tab only when the caller scored the run', () => {
     renderView();
+    expect(screen.queryByTestId('run-analytics-tab-complexity')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
+    cleanup();
+    renderView({ complexity: { run: { cu_total: 9 }, meta: {} } });
+    fireEvent.click(screen.getByTestId('run-analytics-tab-complexity'));
 
-    expect(screen.getByTestId('run-analytics-health-empty')).toHaveTextContent(EVAL_RUN_SCOPE.noDataMessage);
-    expect(screen.queryByTestId('tab-health')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tab-complexity')).toHaveTextContent('9');
   });
 
-  it('shows a spinner instead of the stale empty state while Health re-fetches after Refresh', () => {
-    useProjectAnalyticsQuery.mockReturnValue({ data: { health: [] }, isFetching: true, isError: false });
+  it('shows a spinner while the run page loads', () => {
+    useAnalyticsRunPage.mockReturnValue({ page: null, isMissing: false, isLoading: true, isError: false });
     renderView();
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(screen.queryByTestId('run-analytics-health-empty')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tab-costs')).not.toBeInTheDocument();
+  });
+
+  it('says the data failed to load when a request fails', () => {
+    useAnalyticsRunPage.mockReturnValue({ page: null, isMissing: false, isLoading: false, isError: true });
+    renderView();
+
+    expect(screen.getByText('Failed to load analytics data.')).toBeInTheDocument();
+  });
+
+  it('shows the run empty state when the run left no usage', () => {
+    useAnalyticsRunPage.mockReturnValue({ page: null, isMissing: true, isLoading: false, isError: false });
+    renderView();
+
+    expect(screen.getByTestId('run-analytics-empty')).toHaveTextContent(EVAL_RUN_SCOPE.noDataMessage);
+    expect(screen.queryByTestId('tab-costs')).not.toBeInTheDocument();
   });
 
   it('forwards its test id to the page root', () => {
@@ -182,6 +179,7 @@ describe('RunAnalyticsView', () => {
   });
 
   it('shows a spinner instead of the missing-run message while the run is loading', () => {
+    useAnalyticsRunPage.mockReturnValue({ page: null, isMissing: false, isLoading: false, isError: false });
     renderView({ runScope: null, isRunLoading: true });
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
@@ -189,68 +187,13 @@ describe('RunAnalyticsView', () => {
   });
 
   it('shows the missing-run message and fetches nothing without a run scope', () => {
+    useAnalyticsRunPage.mockReturnValue({ page: null, isMissing: false, isLoading: false, isError: false });
     renderView({ runScope: null });
 
+    expect(useAnalyticsRunPage).toHaveBeenLastCalledWith({ projectId: 1, queryArgs: {} });
     expect(screen.getByTestId('run-analytics-empty')).toHaveTextContent('No run selected.');
     expect(screen.queryByTestId('tab-costs')).not.toBeInTheDocument();
     expect(screen.getByTestId('run-analytics-refresh-button')).toBeDisabled();
-  });
-
-  it('drops the Tools tab when the run has no tool rows and keeps the rest in order', () => {
-    renderView({ showToolsTab: false });
-
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Costs', 'Tokens', 'Health']);
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-    expect(useProjectAnalyticsQuery).toHaveBeenLastCalledWith(
-      { projectId: 1, evalRunId: 9 },
-      expect.objectContaining({ skip: false }),
-    );
-  });
-
-  const FAILED_CALLS = [{ key: 'llm-1', eventType: 'llm', name: 'GPT', isError: true }];
-
-  it('lists the run failing calls under the Health table', () => {
-    useProjectAnalyticsQuery.mockReturnValue({
-      data: { health: [{ event_type: 'llm', total: 2, errors: 1 }] },
-      isFetching: false,
-      isError: false,
-    });
-    renderView({ failedCalls: FAILED_CALLS });
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-
-    expect(screen.getByTestId('tab-health')).toBeInTheDocument();
-    expect(screen.getByTestId('failed-calls-table')).toHaveAttribute(
-      'data-calls',
-      JSON.stringify(FAILED_CALLS),
-    );
-  });
-
-  it('lists the failing calls instead of the empty state when tracing has no health rows', () => {
-    renderView({ failedCalls: FAILED_CALLS });
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-
-    expect(screen.getByTestId('failed-calls-table')).toBeInTheDocument();
-    expect(screen.queryByTestId('run-analytics-health-empty')).not.toBeInTheDocument();
-  });
-
-  it('keeps the failing calls next to the error when the health request fails', () => {
-    useProjectAnalyticsQuery.mockReturnValue({ data: undefined, isFetching: false, isError: true });
-    renderView({ failedCalls: FAILED_CALLS });
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-
-    expect(screen.getByText('Failed to load analytics data.')).toBeInTheDocument();
-    expect(screen.getByTestId('failed-calls-table')).toBeInTheDocument();
-  });
-
-  it('shows no failed-calls table without failing calls', () => {
-    renderView();
-
-    fireEvent.click(screen.getByTestId('run-analytics-tab-health'));
-
-    expect(screen.queryByTestId('failed-calls-table')).not.toBeInTheDocument();
   });
 
   describe('Complexity sheet in the run export (cross-review)', () => {

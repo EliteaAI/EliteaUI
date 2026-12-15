@@ -31,8 +31,8 @@ import Page404 from '@/pages/Page404.jsx';
 import RouteDefinitions from '@/routes';
 import { actions as chatActions } from '@/slices/chat';
 
-const AnalyticsContainer = ChunkHelpers.lazyWithRetry(
-  () => import('@/[fsd]/features/settings/ui/analytics/AnalyticsContainer'),
+const AnalyticsPage = ChunkHelpers.lazyWithRetry(
+  () => import('@/[fsd]/features/settings/ui/analytics/AnalyticsPage'),
 );
 const UsageContainer = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/features/settings/ui/usage/UsageContainer'),
@@ -665,7 +665,7 @@ const ProtectedRoutes = memo(() => {
             />
             <Route
               path="analytics"
-              element={<AnalyticsContainer />}
+              element={<AnalyticsPage />}
             />
             <Route
               path="usage"

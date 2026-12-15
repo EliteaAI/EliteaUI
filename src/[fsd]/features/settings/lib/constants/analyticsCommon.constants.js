@@ -76,6 +76,9 @@ export const ANALYTICS_SEARCH_PARAMS = {
   skillId: 'skill_id',
   skillProjectId: 'skill_project_id',
   chatId: 'chat_id',
+  unit: 'unit',
+  entityId: 'id',
+  run: 'run',
 };
 
 export const CHAT_DETAIL_EMPTY_MESSAGE = 'No data is available for this chat in the selected date range.';

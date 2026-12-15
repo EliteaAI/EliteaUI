@@ -40,7 +40,7 @@ const CONCEPT_SWAPS = [
   // analytics: Settings › Analytics with a new Overview and Costs
   {
     importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
-    source: 'src/[fsd]/features/settings/ui/analytics/AnalyticsContainer',
+    source: 'src/[fsd]/features/settings/ui/analytics/AnalyticsPage',
     to: 'src/[fsd]/stories/concepts/analytics/swaps/AnalyticsContainer.swap.jsx',
   },
 ];

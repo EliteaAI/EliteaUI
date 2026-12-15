@@ -4,7 +4,6 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import { RunHistoryApi } from '@/[fsd]/entities/run-history/api';
 import {
-  RUN_ANALYTICS_TIMESTAMP_FORMAT,
   firstRootEntityReplyAt,
   formatRunTimestamp,
   isSkillChatRun,
@@ -12,12 +11,15 @@ import {
 } from '@/[fsd]/entities/run-history/lib/helpers';
 import {
   useAnalyticsComplexityDetailQuery,
-  useAnalyticsCostsQuery,
   useAnalyticsRunDetailQuery,
+  useAnalyticsUserDetailQuery,
 } from '@/[fsd]/features/settings/api/analyticsApi';
 import { AnalyticsCommonConstants, ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
-import { AnalyticCommonHelpers, AnalyticsExportHelpers } from '@/[fsd]/features/settings/lib/helpers';
-import { RunAnalyticsView } from '@/[fsd]/features/settings/ui/analytics';
+import {
+  AnalyticCommonHelpers,
+  AnalyticsExportHelpers,
+  AnalyticsRunHelpers,
+} from '@/[fsd]/features/settings/lib/helpers';
 import { ParticipantEntityConstants } from '@/[fsd]/shared/lib/constants';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
@@ -26,9 +28,15 @@ import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
 import { PERMISSIONS, SearchParams } from '@/common/constants';
 import useCheckPermission from '@/hooks/useCheckPermission';
 
+import RunAnalyticsView from './RunAnalyticsView';
+
 const { ParticipantEntityTypes } = ParticipantEntityConstants;
 const { RUN_SCOPE_TYPE, RUN_NO_DATA_MESSAGE } = AnalyticsCommonConstants;
 const { RUN_ANALYTICS_SEARCH_PARAMS } = ComplexityConstants;
+
+const NO_VERSION = '—';
+// «Nov 18, 23:01», as the design's header line
+const RUN_INFO_DATE_FORMAT = 'MMM d, HH:mm';
 
 const readSingleParticipantVersionId = runDetails =>
   runDetails?.meta?.single_participant?.entity_settings?.version_id;
@@ -73,27 +81,23 @@ const RunAnalyticsContainer = memo(props => {
   );
 
   const usageQueryArgs = { projectId, ...runScope?.queryArgs };
-  const skipUsageQueries = !readsUsageTrace || !projectId || !runScope;
+  // The run's own trace gives the duration and the user of every run; the version and the date of a run opened from
+  // its conversation still come from the conversation
+  const skipUsageQueries = !projectId || !runScope;
   const {
     data: runDetail,
     isFetching: isRunDetailFetching,
     error: runDetailError,
   } = useAnalyticsRunDetailQuery(usageQueryArgs, { skip: skipUsageQueries });
-  const {
-    data: runCosts,
-    isFetching: isRunCostsFetching,
-    isError: isRunCostsError,
-  } = useAnalyticsCostsQuery(usageQueryArgs, { skip: skipUsageQueries });
 
   const isEntityChatRun = isSkillChatRun(runDetails, rootEntity);
   const isRunWithoutUsage = runDetailError?.status === 404;
-  const isRunDetailUnavailable = Boolean(runDetailError) && !isRunWithoutUsage;
+  const isRunDetailUnavailable = readsUsageTrace && Boolean(runDetailError) && !isRunWithoutUsage;
 
-  const isUsagePending =
-    readsUsageTrace && ((isRunDetailFetching && !runDetail) || (isRunCostsFetching && !runCosts));
+  const isUsagePending = readsUsageTrace && isRunDetailFetching && !runDetail;
 
   // The version the run executed with, not the one currently open in the editor
-  const { date, version, model, createdAt } = useMemo(() => {
+  const { date, version, createdAt } = useMemo(() => {
     const usageVersionIds = readsUsageTrace ? runDetail?.root_entity_version_ids : undefined;
     const versionIds = usageVersionIds?.length ? usageVersionIds : [readRunVersionId(runDetails, rootEntity)];
     const runVersion = isRunDetailUnavailable
@@ -103,9 +107,6 @@ const RunAnalyticsContainer = memo(props => {
           entityDetails?.versions,
           readsUsageTrace ? runDetail?.root_entity_versions : undefined,
         );
-    const runModel = isRunCostsError
-      ? 'unavailable'
-      : AnalyticCommonHelpers.describeRunModels(runCosts?.by_model);
 
     const chatRunStartedAt = runDetail?.started_at ?? firstRootEntityReplyAt(runDetails, rootEntity);
     const startedAt = isUsageRunScoped
@@ -119,9 +120,8 @@ const RunAnalyticsContainer = memo(props => {
       date:
         (isUsageRunScoped || isEntityChatRun) && isUsagePending
           ? '…'
-          : formatRunTimestamp(startedAt, RUN_ANALYTICS_TIMESTAMP_FORMAT),
+          : formatRunTimestamp(startedAt, RUN_INFO_DATE_FORMAT),
       version: isUsagePending ? '…' : runVersion,
-      model: isUsagePending ? '…' : runModel,
     };
   }, [
     readsUsageTrace,
@@ -129,32 +129,33 @@ const RunAnalyticsContainer = memo(props => {
     isEntityChatRun,
     isUsagePending,
     isRunDetailUnavailable,
-    isRunCostsError,
     runDetail,
-    runCosts?.by_model,
     runDetails,
     entityDetails?.versions,
     readRunVersionId,
     rootEntity,
   ]);
 
+  // The run's user: the trace names only an id, the user's detail in the run's scope gives the name
+  const runUserId = runDetail?.user_id;
+  const { data: runUser } = useAnalyticsUserDetailQuery(
+    { ...usageQueryArgs, userId: runUserId },
+    { skip: skipUsageQueries || runUserId == null },
+  );
+  const userName = runUser ? AnalyticCommonHelpers.formatUserName(runUser) : '';
+
   const infoLines = useMemo(
     () => [
-      readsUsageTrace
-        ? `Run: ${date} · Version: ${version} · Model: ${model}`
-        : `Run: ${date} · Version: ${version}`,
+      AnalyticsRunHelpers.runInfoLine({
+        started: date,
+        durationMs: runDetail?.duration_ms,
+        version: version === NO_VERSION ? '' : version,
+        user: userName,
+      }),
     ],
-    [readsUsageTrace, date, version, model],
+    [date, runDetail?.duration_ms, version, userName],
   );
 
-  const showToolsTab = !readsUsageTrace || Boolean(runDetail?.kpis?.tool_calls);
-  const failedCalls = useMemo(
-    () =>
-      readsUsageTrace
-        ? AnalyticCommonHelpers.collectFailedRunCalls(runDetail, runCosts?.by_model)
-        : undefined,
-    [readsUsageTrace, runDetail, runCosts?.by_model],
-  );
   const exportRunId = usageRunId || runId;
 
   // Complexity is scored per root agent run; skills and evaluation runs have no score
@@ -222,10 +223,9 @@ const RunAnalyticsContainer = memo(props => {
         ['Run ID', exportRunId],
         ['Run Date/Time', AnalyticsExportHelpers.fmtRunDateTime(toRunISOString(createdAt))],
         ['Version', version],
-        ...(readsUsageTrace ? [['Model', model]] : []),
       ],
     }),
-    [entityDetails?.name, entityLabel, exportRunId, source, createdAt, version, readsUsageTrace, model],
+    [entityDetails?.name, entityLabel, exportRunId, source, createdAt, version],
   );
 
   return (
@@ -236,8 +236,6 @@ const RunAnalyticsContainer = memo(props => {
       exportMeta={exportMeta}
       missingRunMessage={RUN_NO_DATA_MESSAGE}
       isRunLoading={isRunLoading}
-      showToolsTab={showToolsTab}
-      failedCalls={failedCalls}
       complexity={complexity}
     />
   );

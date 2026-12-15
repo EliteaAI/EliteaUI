@@ -26,6 +26,13 @@ export const EVENT_TYPE_COLORS = {
   chat: '#79C0FF',
 };
 
+// Two data colours of the Analytics charts that no category colour covers: a failure rate at or above a tenth,
+// and the share of active users who did not use AI
+export const ANALYTICS_CHART_COLORS = {
+  failure: '#E5675F',
+  noAi: '#7D6A52',
+};
+
 export const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32'];
 
 // Context-budget progress bar — always an amber/green gradient regardless of theme.
