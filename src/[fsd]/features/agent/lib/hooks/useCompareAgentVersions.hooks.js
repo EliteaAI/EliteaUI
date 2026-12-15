@@ -4,11 +4,13 @@ import { useDispatch } from 'react-redux';
 
 import {
   COMPARE_ENTITY_TYPES,
+  COMPARE_MESSAGES,
   SKILLS_EDIT_KEY,
   buildLocalNestedFetcher,
   extractAgentCompareData,
   extractPipelineCompareData,
   isEditUnsaved,
+  isSkillContentEdit,
   loadNestedAgents,
   matchNestedAgents,
   splitSkillEdits,
@@ -20,17 +22,22 @@ import {
   useSkillUpdateMutation,
   useUpdateSkillRelationMutation,
 } from '@/[fsd]/features/skill';
+import { WebhookConstants } from '@/[fsd]/shared/lib/constants';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetApplicationVersionDetailQuery,
+  useSaveApplicationNewVersionMutation,
   useUpdateApplicationVersionMutation,
 } from '@/api/applications';
 import { eliteaApi } from '@/api/eliteaApi';
+import clearTools from '@/common/applicationUtils';
+import { buildErrorMessage } from '@/common/utils';
 
 import { applySkillChanges } from '../helpers/skillSave.helpers';
 
 // The fields the compare wizard edits; every other field of the version is sent back as stored
 const EDITABLE_FIELDS = ['instructions', 'welcome_message', 'conversation_starters'];
+const { TRIGGER_TYPES } = WebhookConstants;
 
 const pickMeta = detail => ({
   id: detail.id,
@@ -52,6 +59,7 @@ export const useCompareAgentVersions = ({
 
   const [fetchAgentVersion] = useLazyGetApplicationVersionDetailQuery();
   const [updateAgentVersion] = useUpdateApplicationVersionMutation();
+  const [createVersion] = useSaveApplicationNewVersionMutation();
   const [fetchApplicationSkills] = useLazyGetApplicationSkillsQuery();
   const [updateSkillRelation] = useUpdateSkillRelationMutation();
   const [fetchSkillDetails] = useLazySkillDetailsQuery();
@@ -324,12 +332,89 @@ export const useCompareAgentVersions = ({
     [saveSide],
   );
 
+  const onSaveAsVersion = useCallback(
+    async ({ name, versionId, data, edits }) => {
+      const source = versionDetailsRef.current.left;
+      if (!source || String(source.id) !== String(versionId)) {
+        toastError('The source version is no longer loaded. Please compare the versions again.');
+        return false;
+      }
+      const { skillEdits, fieldEdits } = splitSkillEdits(edits);
+      if (Object.values(skillEdits).some(isSkillContentEdit)) {
+        toastError(COMPARE_MESSAGES.sharedSkillEdits);
+        return false;
+      }
+      let created;
+      try {
+        const instructions = fieldEdits.instructions ?? source.instructions;
+        let pipelineSettings = source.pipeline_settings;
+        if (isPipeline) {
+          pipelineSettings = rebuildPipelineSettingsFromYaml(instructions, source.pipeline_settings);
+          if (!pipelineSettings) throw new Error('The Pipeline YAML could not be parsed.');
+          pipelineSettings = { ...pipelineSettings, trigger: { type: TRIGGER_TYPES.chat_message } };
+        }
+        created = await createVersion({
+          ...source,
+          id: undefined,
+          name,
+          projectId,
+          applicationId,
+          ...fieldEdits,
+          tools: clearTools(source.tools ?? []),
+          pipeline_settings: pipelineSettings,
+          copy_skills_from_version_id: versionId,
+        }).unwrap();
+        if (!created?.id) throw new Error('The server did not return the new version ID.');
+      } catch (error) {
+        toastError(`Failed to create version: ${buildErrorMessage(error)}`);
+        return false;
+      }
+      if (Object.keys(skillEdits).length) {
+        try {
+          const { failures } = await applySkillChanges({
+            api: { updateSkillRelation, fetchSkillDetails, updateSkillVersion, fetchApplicationSkills },
+            projectId,
+            versionId: created.id,
+            data,
+            edits: skillEdits,
+          });
+          if (failures.length) {
+            toastError(
+              `Version "${name}" was created, but some skills were not saved: ${failures.join(' ')}`,
+            );
+            return { created: true, complete: false };
+          }
+        } catch (error) {
+          toastError(
+            `Version "${name}" was created, but its skills could not be saved: ${buildErrorMessage(error)}`,
+          );
+          return { created: true, complete: false };
+        }
+      }
+      toastSuccess(`Version "${name}" created.`);
+      return { created: true, complete: true };
+    },
+    [
+      applicationId,
+      createVersion,
+      fetchApplicationSkills,
+      fetchSkillDetails,
+      isPipeline,
+      projectId,
+      toastError,
+      toastSuccess,
+      updateSkillRelation,
+      updateSkillVersion,
+    ],
+  );
+
   return {
     loadVersions,
     savingLeftKeys,
     savingRightKeys,
     onSaveLeft,
     onSaveRight,
+    onSaveAsVersion,
     resetSavingState,
     flushLeftSaves,
     registerLeftVersionDetail,

@@ -152,6 +152,7 @@ const EditSkill = memo(() => {
     savingRightKeys,
     onSaveLeft,
     onSaveRight,
+    onSaveAsVersion,
     resetSavingState,
   } = useCompareSkillVersions({ projectId, skillId });
 
@@ -399,6 +400,7 @@ const EditSkill = memo(() => {
           savingRightKeys={savingRightKeys}
           onSaveLeft={onSaveLeft}
           onSaveRight={onSaveRight}
+          onSaveAsVersion={onSaveAsVersion}
           resetSavingState={resetSavingState}
           renderFilesStep={renderCompareFilesStep}
         />

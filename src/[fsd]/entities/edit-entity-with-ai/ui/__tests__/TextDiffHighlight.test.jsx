@@ -35,6 +35,30 @@ const typeText = (element, text) => {
 };
 
 describe('TextDiffHighlight (editable)', () => {
+  it('keeps the themed caret color when a global contenteditable rule is loaded later', () => {
+    const darkTheme = createTheme({
+      palette: { text: { secondary: '#ffffff' }, diff: { added: '#00ff00', removed: '#ff0000' } },
+    });
+    const { container } = render(
+      <ThemeProvider theme={darkTheme}>
+        <TextDiffHighlight
+          original="hello"
+          modified="hello"
+          editable
+        />
+      </ThemeProvider>,
+    );
+    const globalStyle = document.createElement('style');
+    globalStyle.textContent = '[contenteditable="true"] { caret-color: black; }';
+    document.head.appendChild(globalStyle);
+
+    try {
+      expect(getComputedStyle(getEditable(container)).caretColor).toBe('rgb(255, 255, 255)');
+    } finally {
+      globalStyle.remove();
+    }
+  });
+
   it('emits onChange on every input when no maxLength is set', () => {
     const onChange = vi.fn();
     const { container } = renderEditable({ onChange });

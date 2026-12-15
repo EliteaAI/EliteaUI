@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 const { calls, failing, toast } = vi.hoisted(() => ({
-  calls: { update: [], saveText: [] },
+  calls: { update: [], saveText: [], create: [] },
   failing: { update: false, fileLists: new Set(), paths: new Set() },
   toast: { toastError: vi.fn(), toastSuccess: vi.fn() },
 }));
@@ -38,6 +38,12 @@ vi.mock('@/[fsd]/features/skill/api', () => ({
       return { unwrap: () => (failing.update ? Promise.reject({ status: 500 }) : Promise.resolve({})) };
     },
   ],
+  useSkillCreateVersionMutation: () => [
+    args => {
+      calls.create.push(args);
+      return { unwrap: () => Promise.resolve({ id: 99 }) };
+    },
+  ],
   useSaveSkillVersionFileTextMutation: () => [
     args => {
       calls.saveText.push(args);
@@ -49,6 +55,7 @@ vi.mock('@/[fsd]/features/skill/api', () => ({
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => toast }));
 vi.mock('@/common/utils', () => ({ buildErrorMessage: error => `error ${error.status}` }));
+vi.mock('../useSkillInstructionsMaxLength.hooks', () => ({ useSkillInstructionsMaxLength: () => 50000 }));
 
 const { useCompareSkillVersions } = await import('../useCompareSkillVersions.hooks');
 
@@ -58,6 +65,7 @@ describe('useCompareSkillVersions', () => {
   beforeEach(() => {
     calls.update.length = 0;
     calls.saveText.length = 0;
+    calls.create.length = 0;
     failing.update = false;
     failing.fileLists.clear();
     failing.paths.clear();
@@ -96,6 +104,58 @@ describe('useCompareSkillVersions', () => {
     expect(loaded.leftData.files).toEqual([{ path: 'only-in-70.md' }]);
     expect(loaded.rightData.files).toEqual([{ path: 'only-in-71.md' }]);
     expect(loaded.leftVersionMeta).toMatchObject({ id: 70, status: 'draft' });
+  });
+
+  it('creates a version with left instructions and applies edited files to the copy', async () => {
+    const { result } = await setup();
+    await act(async () => {
+      expect(
+        await result.current.onSaveAsVersion({
+          name: 'copy',
+          versionId: 70,
+          edits: { instructions: 'new', 'file:a.md': 'changed' },
+        }),
+      ).toEqual({ created: true, complete: true });
+    });
+    expect(calls.create[0]).toMatchObject({
+      name: 'copy',
+      instructions: 'new',
+      filesFromVersionId: 70,
+    });
+    expect(calls.saveText).toEqual([
+      { projectId: 2, skillId: 7, versionId: 99, path: 'a.md', content: 'changed' },
+    ]);
+    expect(calls.update).toEqual([]);
+  });
+
+  it('reports a partial failure without pretending the new version was not created', async () => {
+    failing.paths.add('a.md');
+    const { result } = await setup();
+    await act(async () => {
+      expect(
+        await result.current.onSaveAsVersion({
+          name: 'copy',
+          versionId: 70,
+          edits: { 'file:a.md': 'changed' },
+        }),
+      ).toEqual({ created: true, complete: false });
+    });
+    expect(toast.toastError).toHaveBeenCalledWith(
+      'Version "copy" was created, but some files were not saved: a.md: error 409',
+    );
+  });
+
+  it('uses the latest saved instructions when creating a copy after an earlier save', async () => {
+    const { result } = await setup();
+    await act(async () => {
+      await result.current.onSaveAsVersion({
+        name: 'copy',
+        versionId: 70,
+        data: { instructions: 'saved after loading' },
+        edits: {},
+      });
+    });
+    expect(calls.create[0].instructions).toBe('saved after loading');
   });
 
   it('still opens the comparison, with files of neither version, when one file list cannot be loaded', async () => {

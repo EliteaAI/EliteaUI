@@ -61,6 +61,7 @@ export const COMPARE_MESSAGES = {
   noDifferences: 'No differences in this section.',
   editorDirty: 'You have unsaved changes in the editor. Compare uses the saved versions.',
   editorDirtySave: 'Save or discard your changes in the editor first.',
+  sharedSkillEdits: 'Save or discard the shared skill edits before creating a version.',
   blankInstructions: 'Instructions cannot be empty.',
   invalidPipelineYaml: 'Fix the errors in the Pipeline YAML to save.',
   yamlTooLarge: 'This YAML is too large to compare side by side. Showing the text without highlights.',

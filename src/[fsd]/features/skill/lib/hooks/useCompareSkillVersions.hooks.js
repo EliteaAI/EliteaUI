@@ -5,11 +5,19 @@ import {
   useLazySkillDetailsQuery,
   useLazySkillVersionFilesQuery,
   useSaveSkillVersionFileTextMutation,
+  useSkillCreateVersionMutation,
   useSkillUpdateMutation,
 } from '@/[fsd]/features/skill/api';
-import { pickFileEdits } from '@/[fsd]/features/skill/lib/helpers';
+import {
+  instructionsTooLongMessage,
+  normalizeTagsForSave,
+  pickFileEdits,
+  toRunSettingsPayload,
+} from '@/[fsd]/features/skill/lib/helpers';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import { buildErrorMessage } from '@/common/utils';
+
+import { useSkillInstructionsMaxLength } from './useSkillInstructionsMaxLength.hooks';
 
 export const useCompareSkillVersions = ({ projectId, skillId }) => {
   const { toastSuccess, toastError } = useToast();
@@ -18,6 +26,8 @@ export const useCompareSkillVersions = ({ projectId, skillId }) => {
   const [fetchVersionFiles] = useLazySkillVersionFilesQuery();
   const [updateSkillVersion] = useSkillUpdateMutation();
   const [saveFileText] = useSaveSkillVersionFileTextMutation();
+  const [createVersion] = useSkillCreateVersionMutation();
+  const maxInstructionsLength = useSkillInstructionsMaxLength();
 
   const versionDetailsRef = useRef({ left: null, right: null });
 
@@ -129,12 +139,61 @@ export const useCompareSkillVersions = ({ projectId, skillId }) => {
     [saveVersion],
   );
 
+  const onSaveAsVersion = useCallback(
+    async ({ name, versionId, data, edits }) => {
+      const source = versionDetailsRef.current.left?.version_details;
+      if (!source || String(source.id) !== String(versionId)) {
+        toastError('The source version is no longer loaded. Please compare the versions again.');
+        return false;
+      }
+      const instructions = edits.instructions ?? data?.instructions ?? source.instructions ?? '';
+      if (instructions.length > maxInstructionsLength) {
+        toastError(instructionsTooLongMessage(instructions.length, maxInstructionsLength));
+        return false;
+      }
+      let created;
+      try {
+        created = await createVersion({
+          projectId,
+          skillId,
+          name,
+          instructions,
+          tags: normalizeTagsForSave(source.tags),
+          meta: source.meta ?? {},
+          run_settings: toRunSettingsPayload(source.run_settings),
+          filesFromVersionId: versionId,
+        }).unwrap();
+        if (!created?.id) throw new Error('The server did not return the new version ID.');
+      } catch (error) {
+        toastError(`Failed to create version: ${buildErrorMessage(error)}`);
+        return false;
+      }
+      const failures = [];
+      for (const { path, content } of pickFileEdits(edits)) {
+        try {
+          await saveFileText({ projectId, skillId, versionId: created.id, path, content }).unwrap();
+        } catch (error) {
+          failures.push(`${path}: ${buildErrorMessage(error)}`);
+        }
+      }
+      if (failures.length) {
+        toastError(`Version "${name}" was created, but some files were not saved: ${failures.join(' ')}`);
+        return { created: true, complete: false };
+      } else {
+        toastSuccess(`Version "${name}" created.`);
+      }
+      return { created: true, complete: true };
+    },
+    [createVersion, maxInstructionsLength, projectId, saveFileText, skillId, toastError, toastSuccess],
+  );
+
   return {
     loadVersions,
     savingLeftKeys,
     savingRightKeys,
     onSaveLeft,
     onSaveRight,
+    onSaveAsVersion,
     resetSavingState,
   };
 };

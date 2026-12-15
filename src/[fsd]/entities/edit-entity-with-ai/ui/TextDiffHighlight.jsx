@@ -187,7 +187,9 @@ const styles = {
     outline: 'none',
     cursor: 'text',
     minHeight: '1.5rem',
-    caretColor: palette.text.secondary,
+    '&[contenteditable="true"]': {
+      caretColor: palette.text.secondary,
+    },
   }),
   removed: ({ palette }) => ({
     backgroundColor: palette.diff.removed,

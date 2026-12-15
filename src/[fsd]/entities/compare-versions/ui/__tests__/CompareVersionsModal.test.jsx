@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
 
+import ToastProvider from '@/[fsd]/shared/ui/toast/ToastProvider';
 import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -54,6 +55,17 @@ vi.mock('../steps', () => {
         </button>
         <button
           type="button"
+          onClick={() =>
+            props.onLeftEdit?.('skill-content:1', {
+              instructions: 'changed',
+              saved: { instructions: 'original' },
+            })
+          }
+        >
+          edit-shared-skill
+        </button>
+        <button
+          type="button"
           onClick={() => props.onLeftEdit?.('instructions', props.leftData?.instructions)}
         >
           revert-instructions
@@ -63,6 +75,18 @@ vi.mock('../steps', () => {
           onClick={() => props.onLeftEdit?.('instructions', 'edited')}
         >
           {`edit-${name}`}
+        </button>
+        <button
+          type="button"
+          onClick={() => props.onRightEdit?.('instructions', 'right edit')}
+        >
+          edit-right
+        </button>
+        <button
+          type="button"
+          onClick={() => props.onRightEdit?.('instructions', props.rightData?.instructions)}
+        >
+          revert-right
         </button>
         {props.onOpenSchedule && (
           <button
@@ -132,15 +156,17 @@ const loaded = {
 const renderModal = props =>
   render(
     <ThemeProvider theme={theme}>
-      <CompareVersionsModal
-        open
-        onClose={vi.fn()}
-        entityType="pipeline"
-        leftVersionId={1}
-        versions={VERSIONS}
-        onLoadVersions={vi.fn().mockResolvedValue(loaded)}
-        {...props}
-      />
+      <ToastProvider>
+        <CompareVersionsModal
+          open
+          onClose={vi.fn()}
+          entityType="pipeline"
+          leftVersionId={1}
+          versions={VERSIONS}
+          onLoadVersions={vi.fn().mockResolvedValue(loaded)}
+          {...props}
+        />
+      </ToastProvider>
     </ThemeProvider>,
   );
 
@@ -287,6 +313,126 @@ describe('CompareVersionsModal', () => {
     expect(screen.getByTestId('stub-user-interaction')).toHaveAttribute('data-header-save', 'false');
     fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
     expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-header-save', '');
+  });
+
+  it('saves all left edits from the last step without touching the right version', async () => {
+    const onSaveLeft = vi.fn();
+    const onSaveRight = vi.fn();
+    renderModal({ entityType: 'agent', onSaveLeft, onSaveRight });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByTestId('compare-step-user-interaction'));
+    fireEvent.click(screen.getByText('edit-starters'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSaveLeft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        versionId: 1,
+        fieldPayload: { instructions: 'edited', conversation_starters: ['Hi'] },
+      }),
+    );
+    expect(onSaveRight).not.toHaveBeenCalled();
+  });
+
+  it('creates a new version from the left edits and rejects duplicate names', async () => {
+    const onSaveAsVersion = vi.fn().mockResolvedValue({ created: true, complete: true });
+    const onClose = vi.fn();
+    renderModal({ entityType: 'skill', onSaveAsVersion, onClose });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByText('edit-file'));
+    fireEvent.click(screen.getByTestId('compare-step-run-settings'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Version' }));
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: 'v2' } });
+    expect(screen.getByText('A version with that name already exists.')).toBeVisible();
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: ' new ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(onSaveAsVersion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'new',
+          versionId: 1,
+          edits: { instructions: 'edited', 'file:scripts/fill.py': 'print(2)' },
+        }),
+      ),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Discard unsaved changes?')).not.toBeInTheDocument();
+  });
+
+  it('asks before discarding right-side edits after creating the left version', async () => {
+    const onClose = vi.fn();
+    renderModal({
+      entityType: 'agent',
+      onClose,
+      onSaveAsVersion: vi.fn().mockResolvedValue({ created: true, complete: true }),
+    });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByText('edit-right'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Version' }));
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: 'new' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+    expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'revert-right' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps unsaved edits and the comparison open after a partial creation', async () => {
+    const onClose = vi.fn();
+    renderModal({
+      entityType: 'agent',
+      onClose,
+      onSaveAsVersion: vi.fn().mockResolvedValue({ created: true, complete: false }),
+    });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Version' }));
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: 'new' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByTestId('compare-new-version-name')).not.toBeInTheDocument());
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument();
+  });
+
+  it('keeps the naming dialog open when version creation fails', async () => {
+    const onClose = vi.fn();
+    renderModal({ entityType: 'agent', onClose, onSaveAsVersion: vi.fn().mockResolvedValue(false) });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Version' }));
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: 'new' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(screen.getByTestId('compare-new-version-name')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('blocks creating a version while shared skill content is edited', async () => {
+    renderModal({ entityType: 'agent', onSaveAsVersion: vi.fn() });
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-shared-skill'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    expect(screen.getByRole('button', { name: 'Save as Version' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('blocks both footer saves when the pipeline editor has unsaved changes', async () => {
+    renderModal({ isEditorDirty: true, onSaveAsVersion: vi.fn() });
+    await openWizard();
+    fireEvent.click(screen.getByTestId('compare-step-run-settings-schedules'));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save as Version' })).toBeDisabled();
   });
 
   it('gives every editable pipeline step one header Save per side', async () => {
@@ -590,12 +736,40 @@ describe('CompareVersionsModal comparing with a public version', () => {
     );
   });
 
+  it('saves edits to the chosen local version and can create a version from it', async () => {
+    const onSaveLeft = vi.fn();
+    const onSaveAsVersion = vi.fn().mockResolvedValue({ created: true, complete: true });
+    const onClose = vi.fn();
+    renderPublic({ onSaveLeft, onSaveAsVersion, onClose });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Compare' })).toBeEnabled());
+    fireEvent.click(screen.getByText('pick-local-1'));
+    await openWizard();
+    fireEvent.click(screen.getByText('edit-instructions'));
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSaveLeft).toHaveBeenCalledWith(
+      expect.objectContaining({ versionId: 1, fieldPayload: { instructions: 'edited' } }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Version' }));
+    fireEvent.change(screen.getByTestId('compare-new-version-name'), { target: { value: 'new version' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(onSaveAsVersion).toHaveBeenCalledWith(
+        expect.objectContaining({ versionId: 1, name: 'new version', edits: { instructions: 'edited' } }),
+      ),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('makes both sides read only, without a Save, for a user who cannot edit the agent', async () => {
-    renderPublic({ canEditLeft: false });
+    renderPublic({ canEditLeft: false, onSaveAsVersion: vi.fn() });
     await openWizard();
     expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-left-read-only', 'true');
     expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-right-read-only', 'true');
     expect(screen.getByTestId('stub-instructions')).toHaveAttribute('data-header-save', '');
+    fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save as Version' })).not.toBeInTheDocument();
   });
 
   it('blocks the header Save while the editor has unsaved changes', async () => {
