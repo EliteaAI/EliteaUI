@@ -42,8 +42,7 @@ const AnalyticsPartsTable = memo(props => {
               <td>
                 <Box
                   component="i"
-                  sx={styles.dot}
-                  style={{ background: part.color }}
+                  sx={styles.dot(part.color)}
                 />
                 {part.label}
               </td>
@@ -91,13 +90,14 @@ const analyticsPartsTableStyles = () => ({
     '& th:not(:first-of-type)': { width: '6.875rem' },
     '& tr.total td': { fontWeight: 600, borderBottom: 'none' },
   }),
-  dot: {
+  dot: color => ({
     display: 'inline-block',
     width: '0.5rem',
     height: '0.5rem',
     borderRadius: '50%',
     marginRight: '0.5rem',
-  },
+    background: color,
+  }),
 });
 
 export default AnalyticsPartsTable;

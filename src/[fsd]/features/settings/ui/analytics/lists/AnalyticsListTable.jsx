@@ -199,7 +199,7 @@ const AnalyticsListTable = memo(props => {
                     <TableCell
                       key={column.key}
                       align={column.isText ? 'left' : 'right'}
-                      style={{ width: `${column.width / 16}rem` }}
+                      sx={styles.columnWidth(column.width)}
                       sortDirection={sortKey === column.key ? (ascending ? 'asc' : 'desc') : false}
                     >
                       <TableSortLabel

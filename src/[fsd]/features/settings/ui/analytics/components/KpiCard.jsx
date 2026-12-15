@@ -28,7 +28,7 @@ const KpiCard = memo(props => {
     sx = {},
   } = props;
 
-  const styles = kpiCardStyles(alert, prominent);
+  const styles = kpiCardStyles(alert, prominent, color);
 
   return (
     <Box
@@ -59,7 +59,7 @@ const KpiCard = memo(props => {
       <Box sx={styles.valueRow}>
         <Typography
           variant="headingMedium"
-          sx={[styles.kpiValue, color ? { color } : {}]}
+          sx={styles.kpiValue}
           data-testid={valueTestId}
         >
           {value}
@@ -75,7 +75,7 @@ const KpiCard = memo(props => {
         {badge && (
           <Typography
             variant="bodySmall"
-            sx={({ palette }) => ({ color: palette.status.published, fontWeight: 600, fontSize: '0.75rem' })}
+            sx={styles.badge}
           >
             {badge}
           </Typography>
@@ -98,7 +98,8 @@ const KpiCard = memo(props => {
 KpiCard.displayName = 'KpiCard';
 
 /** @type {MuiSx} */
-const kpiCardStyles = (alert, prominent) => ({
+const kpiCardStyles = (alert, prominent, color) => ({
+  badge: ({ palette }) => ({ color: palette.status.published, fontWeight: 600, fontSize: '0.75rem' }),
   valueRow: {
     display: 'flex',
     alignItems: 'baseline',
@@ -138,7 +139,7 @@ const kpiCardStyles = (alert, prominent) => ({
         fontSize: '0.6875rem',
       }),
   kpiValue: ({ palette }) => ({
-    color: alert ? palette.text.errorStrong : palette.text.secondary,
+    color: color || (alert ? palette.text.errorStrong : palette.text.secondary),
     ...(prominent && {
       fontSize: '1.5rem',
       fontWeight: 600,

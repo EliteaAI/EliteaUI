@@ -98,7 +98,7 @@ const AnalyticsCardTable = memo(props => {
                 <TableCell
                   key={column.key}
                   align={column.isText ? 'left' : 'right'}
-                  style={column.width ? { width: `${column.width / 16}rem` } : undefined}
+                  sx={styles.columnWidth(column.width)}
                   sortDirection={sort.key === column.key ? (sort.ascending ? 'asc' : 'desc') : false}
                 >
                   <TableSortLabel

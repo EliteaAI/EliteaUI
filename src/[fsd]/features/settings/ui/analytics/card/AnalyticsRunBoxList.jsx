@@ -30,7 +30,12 @@ const AnalyticsRunBoxList = memo(props => {
           {title}
         </Typography>
         {columns.map(column => (
-          <span key={column.label}>{column.label}</span>
+          <Box
+            component="span"
+            key={column.label}
+          >
+            {column.label}
+          </Box>
         ))}
       </Box>
       {(isAll ? rows : rows.slice(0, SHOWN)).map(row => (

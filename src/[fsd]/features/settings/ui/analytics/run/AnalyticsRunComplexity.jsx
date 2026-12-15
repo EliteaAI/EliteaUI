@@ -73,7 +73,7 @@ const AnalyticsRunComplexity = memo(props => {
                 >
                   <Box
                     component="span"
-                    sx={[styles.dot, { backgroundColor: palette[level.color].main }]}
+                    sx={styles.dot(palette[level.color].main)}
                   />
                   {level.text}
                 </Box>
@@ -131,7 +131,13 @@ AnalyticsRunComplexity.displayName = 'AnalyticsRunComplexity';
 const analyticsRunComplexityStyles = () => ({
   state: { display: 'flex', justifyContent: 'center', padding: '4rem' },
   level: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem' },
-  dot: { width: '0.5rem', height: '0.5rem', borderRadius: '50%', flexShrink: 0 },
+  dot: color => ({
+    width: '0.5rem',
+    height: '0.5rem',
+    borderRadius: '50%',
+    flexShrink: 0,
+    backgroundColor: color,
+  }),
   note: ({ palette }) => ({ marginTop: '0.75rem', color: palette.text.metrics || palette.text.disabled }),
 });
 

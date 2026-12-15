@@ -60,8 +60,7 @@ const AnalyticsSplitBar = memo(props => {
         {pieces.map(({ label, color, value }) => (
           <Box
             key={label}
-            sx={{ backgroundColor: color }}
-            style={{ flex: `${(value / total) * 100} 1 0` }}
+            sx={styles.piece(color, (value / total) * 100)}
           />
         ))}
       </Box>
@@ -77,7 +76,7 @@ const AnalyticsSplitBar = memo(props => {
             >
               <Box
                 component="span"
-                sx={[styles.dot, { backgroundColor: color }]}
+                sx={styles.dot(color)}
               />
               {label}
             </Typography>
@@ -120,7 +119,8 @@ const analyticsSplitBarStyles = () => ({
     gap: '0.375rem',
     color: palette.text.metrics || palette.text.disabled,
   }),
-  dot: { width: '0.5rem', height: '0.5rem', borderRadius: '50%' },
+  piece: (color, percent) => ({ backgroundColor: color, flex: `${percent} 1 0` }),
+  dot: color => ({ width: '0.5rem', height: '0.5rem', borderRadius: '50%', backgroundColor: color }),
   value: ({ palette }) => ({
     display: 'block',
     color: palette.text.secondary,

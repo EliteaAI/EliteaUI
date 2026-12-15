@@ -62,7 +62,10 @@ const AnalyticsRunBox = memo(props => {
       <Box sx={styles.facts}>
         <Box sx={styles.factList}>
           {facts.map(([name, value, isBad]) => (
-            <span key={name}>
+            <Box
+              component="span"
+              key={name}
+            >
               <Box
                 component="span"
                 sx={styles.factName}
@@ -75,7 +78,7 @@ const AnalyticsRunBox = memo(props => {
               >
                 {value}
               </Box>
-            </span>
+            </Box>
           ))}
         </Box>
         {openHref && (
@@ -96,7 +99,10 @@ const AnalyticsRunBox = memo(props => {
           data-testid="analytics-run-box-parts"
         >
           {parts.map(({ label, value, share }) => (
-            <span key={label}>
+            <Box
+              component="span"
+              key={label}
+            >
               <Box
                 component="span"
                 sx={styles.factName}
@@ -115,7 +121,7 @@ const AnalyticsRunBox = memo(props => {
               >
                 {percent(share)}
               </Box>
-            </span>
+            </Box>
           ))}
         </Box>
       )}

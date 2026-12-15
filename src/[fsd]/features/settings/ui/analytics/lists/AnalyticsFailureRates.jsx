@@ -78,11 +78,7 @@ const AnalyticsFailureRates = memo(props => {
                   aria-hidden
                 >
                   <Box
-                    sx={styles.bar}
-                    style={{
-                      width: `${Math.max(rate, failed ? 0.6 : 0)}%`,
-                      backgroundColor: alert ? COLORS.failure : COLORS.chart,
-                    }}
+                    sx={styles.bar(Math.max(rate, failed ? 0.6 : 0), alert ? COLORS.failure : COLORS.chart)}
                   />
                 </Box>
               </Box>
@@ -124,7 +120,12 @@ const analyticsFailureRatesStyles = () => ({
     overflow: 'hidden',
     backgroundColor: palette.components.usageMeter.trackBackground,
   }),
-  bar: { height: '100%', borderRadius: '0.25rem' },
+  bar: (width, color) => ({
+    height: '100%',
+    borderRadius: '0.25rem',
+    width: `${width}%`,
+    backgroundColor: color,
+  }),
   alert: ({ palette }) => ({ color: palette.text.errorStrong }),
 });
 

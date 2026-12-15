@@ -19,6 +19,8 @@ export const analyticsListStyles = () => ({
 // The table of a card (a list, a Breakdown, the responses of a chat): fixed columns, a quiet header, pages
 export const analyticsTableStyles = (width, padding = '0.625rem 0.5rem') => ({
   container: { overflowX: 'auto', marginTop: '0.75rem' },
+  // A header cell of the width its column asks for, in pixels
+  columnWidth: columnWidth => (columnWidth ? { width: `${columnWidth / 16}rem` } : undefined),
   table: ({ palette }) => ({
     tableLayout: 'fixed',
     minWidth: `${width / 16}rem`,

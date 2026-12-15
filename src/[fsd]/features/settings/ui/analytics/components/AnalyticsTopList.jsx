@@ -125,10 +125,7 @@ const AnalyticsTopList = memo(props => {
               </Typography>
             )}
             <Box sx={styles.track}>
-              <Box
-                sx={styles.bar}
-                style={{ width: `${Math.max(2, (getValue(row) / getValue(top[0])) * 100)}%` }}
-              />
+              <Box sx={styles.bar(Math.max(2, (getValue(row) / getValue(top[0])) * 100))} />
             </Box>
           </Box>
         </Tooltip>
@@ -184,7 +181,7 @@ const analyticsTopListStyles = (color, withChange) => ({
     overflow: 'hidden',
     backgroundColor: palette.components.usageMeter.trackBackground,
   }),
-  bar: { height: '100%', borderRadius: '0.1875rem', backgroundColor: color },
+  bar: width => ({ height: '100%', borderRadius: '0.1875rem', backgroundColor: color, width: `${width}%` }),
   empty: ({ palette }) => ({
     marginTop: '0.375rem',
     color: palette.text.metrics || palette.text.disabled,

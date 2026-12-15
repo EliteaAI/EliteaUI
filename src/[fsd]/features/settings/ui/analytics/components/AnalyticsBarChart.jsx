@@ -168,7 +168,7 @@ const AnalyticsBarChart = memo(props => {
             key={part.label}
             sx={styles.legendItem}
           >
-            <Box sx={[styles.dot, { backgroundColor: part.color }]} />
+            <Box sx={styles.dot(part.color)} />
             <Typography variant="bodySmall">{part.legend ?? part.label}</Typography>
           </Box>
         ))}
@@ -205,7 +205,7 @@ const analyticsBarChartStyles = () => ({
     color: palette.text.secondary,
   }),
   legendItem: { display: 'flex', alignItems: 'center', gap: '0.375rem' },
-  dot: { width: '0.5rem', height: '0.5rem', borderRadius: '50%' },
+  dot: color => ({ width: '0.5rem', height: '0.5rem', borderRadius: '50%', backgroundColor: color }),
   dash: ({ palette }) => ({
     width: '1rem',
     // the border takes the text colour: the dash matches the previous period's line

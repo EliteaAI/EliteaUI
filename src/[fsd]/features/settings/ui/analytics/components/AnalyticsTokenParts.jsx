@@ -32,7 +32,7 @@ const AnalyticsTokenParts = memo(props => {
           >
             <Box
               component="span"
-              sx={[styles.dot, { backgroundColor: color }]}
+              sx={styles.dot(color)}
             />
             {`${label} tokens`}
           </Typography>
@@ -66,7 +66,7 @@ const analyticsTokenPartsStyles = () => ({
     color: palette.text.metrics || palette.text.disabled,
   }),
   value: ({ palette }) => ({ color: palette.text.secondary, fontVariantNumeric: 'tabular-nums' }),
-  dot: { width: '0.5rem', height: '0.5rem', borderRadius: '50%' },
+  dot: color => ({ width: '0.5rem', height: '0.5rem', borderRadius: '50%', backgroundColor: color }),
 });
 
 export default AnalyticsTokenParts;

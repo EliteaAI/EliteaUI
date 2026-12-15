@@ -47,7 +47,7 @@ const AnalyticsBreakdownTable = memo(props => {
       <Box sx={tableStyles.titleRow}>
         <Typography
           variant="labelMedium"
-          sx={[styles.chartTitle, { marginBottom: 0 }]}
+          sx={[styles.chartTitle, tableStyles.titleText]}
         >
           {title}
         </Typography>
@@ -146,6 +146,7 @@ AnalyticsBreakdownTable.displayName = 'AnalyticsBreakdownTable';
 /** @type {MuiSx} */
 const analyticsBreakdownTableStyles = () => ({
   titleRow: { display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '0.25rem' },
+  titleText: { marginBottom: 0 },
   titleAction: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.75rem' },
   // Both header and list reserve the same scrollbar gutter, so a vertical scrollbar in the list
   // does not narrow the body columns relative to the header (non-overlay scrollbars)

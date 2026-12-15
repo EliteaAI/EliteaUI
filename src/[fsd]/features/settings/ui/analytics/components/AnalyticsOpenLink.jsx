@@ -6,12 +6,14 @@ import AnalyticsLink from './AnalyticsLink';
 const AnalyticsOpenLink = memo(props => {
   const { count, onClick, noun = '', testId } = props;
 
+  const styles = analyticsOpenLinkStyles();
+
   if (!count) return null;
 
   return (
     <AnalyticsLink
       onClick={onClick}
-      sx={{ marginTop: '0.625rem' }}
+      sx={styles.link}
       testId={testId}
     >
       {count > 5 ? `Show all ${count}${noun ? ` ${noun}` : ''}` : 'Open as table'}
@@ -20,5 +22,10 @@ const AnalyticsOpenLink = memo(props => {
 });
 
 AnalyticsOpenLink.displayName = 'AnalyticsOpenLink';
+
+/** @type {MuiSx} */
+const analyticsOpenLinkStyles = () => ({
+  link: { marginTop: '0.625rem' },
+});
 
 export default AnalyticsOpenLink;
