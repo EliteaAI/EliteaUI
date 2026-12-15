@@ -20,7 +20,11 @@ const PickerMcpStatus = memo(props => {
   // Logging in from a menu row must not pick the row
   const stopPropagation = useCallback(event => event.stopPropagation(), []);
 
-  if (mcp?.online || isLoggedIn) return null;
+  // A configured Authorization header is sent as is and never needs a browser login (#7988)
+  const usesAuthorizationHeader =
+    mcp?.type === 'mcp' && McpAuthHelpers.hasConfiguredAuthorization(mcp?.settings?.headers);
+
+  if (mcp?.online || isLoggedIn || usesAuthorizationHeader) return null;
 
   const styles = pickerMcpStatusStyles();
 

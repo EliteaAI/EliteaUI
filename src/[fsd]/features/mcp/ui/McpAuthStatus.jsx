@@ -24,7 +24,11 @@ import RouteDefinitions from '@/routes';
 const McpAuthStatus = memo((props = {}) => {
   const { authConfig, browserOnlyNote } = props;
   const { values } = useFormikContext();
-  const { id, type: toolkitType, settings: { url, client_id, client_secret, scopes } = {} } = values ?? {};
+  const {
+    id,
+    type: toolkitType,
+    settings: { url, headers, client_id, client_secret, scopes } = {},
+  } = values ?? {};
   const { values: formValues } = useFormikContext();
   const projectId = useSelectedProjectId();
 
@@ -33,6 +37,11 @@ const McpAuthStatus = memo((props = {}) => {
 
   // Check if this is a pre-built MCP (e.g., mcp_github)
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
+  // The runtime uses this header and never starts OAuth, so no login status applies (#7988)
+  const isHeaderAuthenticated = useMemo(
+    () => !authConfig && toolkitType === 'mcp' && McpAuthHelpers.hasConfiguredAuthorization(headers),
+    [authConfig, toolkitType, headers],
+  );
 
   // Use the token change hook to monitor login status.
   // authConfig.tokenOptions overrides the default derivation for non-MCP toolkits (e.g. SharePoint).
@@ -83,6 +92,7 @@ const McpAuthStatus = memo((props = {}) => {
 
   useAutoVerifyMcpConnection({
     values,
+    enabled: !isHeaderAuthenticated,
     authConfig,
     isRunning,
     patInvalid,
@@ -159,6 +169,23 @@ const McpAuthStatus = memo((props = {}) => {
   // For injected auth flows (authConfig), always render regardless of id/create-mode,
   // since the parent (e.g. SharepointOAuthStatus) already gates rendering on OAuth mode.
   const shouldRender = authConfig ? true : hasLoggedInToMcp || (!isFromCreateMcp && id);
+
+  if (isHeaderAuthenticated) {
+    return shouldRender ? (
+      <Box
+        sx={styles.headerAuthContainer}
+        data-tour={MCP_TOUR_TARGET_IDS.connectionStatus}
+      >
+        <Typography
+          data-testid="toolkit-connection-status"
+          variant="bodySmall"
+          sx={styles.headerAuthText}
+        >
+          Authenticated with a header
+        </Typography>
+      </Box>
+    ) : null;
+  }
 
   return shouldRender ? (
     <>
@@ -241,6 +268,20 @@ const getStyles = hasLoggedInToMcp => ({
   }),
   loginStatusText: ({ palette }) => ({
     color: hasLoggedInToMcp ? palette.components.mcp.text.loginSuccess : palette.components.mcp.text.logout,
+  }),
+  headerAuthContainer: ({ palette }) => ({
+    marginTop: '1rem',
+    marginBottom: '1rem',
+    height: '2.75rem',
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    padding: '.5rem 1rem',
+    borderRadius: '2.345rem',
+    border: `0.0625rem solid ${palette.border.lines}`,
+  }),
+  headerAuthText: ({ palette }) => ({
+    color: palette.text.secondary,
   }),
   browserOnlyNote: ({ palette }) => ({
     color: palette.text.secondary,
