@@ -389,8 +389,7 @@ const CompareVersionsModal = memo(props => {
   const leftSaveReason = leftSaveDisabledReason ?? leftInvalidReason;
   const hasSharedSkillEdits = Object.values(pickUnsavedEdits(leftEdits, leftData)).some(isSkillContentEdit);
   const saveAsReason =
-    leftSaveReason ??
-    (hasSharedSkillEdits ? 'Save or discard the shared skill edits before creating a version.' : undefined);
+    leftSaveReason ?? (hasSharedSkillEdits ? COMPARE_MESSAGES.sharedSkillEdits : undefined);
   const duplicateVersionName = versions.some(version => version.name === versionName.trim());
 
   const handleSaveAllLeft = useCallback(() => {

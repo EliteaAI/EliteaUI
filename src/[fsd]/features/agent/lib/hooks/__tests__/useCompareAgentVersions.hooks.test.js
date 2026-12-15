@@ -57,6 +57,7 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
     splitSkillEdits: editKinds.splitSkillEdits,
     toCompareSkill: helpers.toCompareSkill,
     COMPARE_ENTITY_TYPES: constants.COMPARE_ENTITY_TYPES,
+    COMPARE_MESSAGES: constants.COMPARE_MESSAGES,
     extractAgentCompareData: helpers.extractAgentCompareData,
     extractAgentCompareDataForPublic: helpers.extractAgentCompareDataForPublic,
     buildLocalNestedFetcher: helpers.buildLocalNestedFetcher,
@@ -140,10 +141,50 @@ describe('useCompareAgentVersions for pipelines', () => {
         copy_skills_from_version_id: 1,
         instructions: 'nodes: []\n',
         welcome_message: 'New welcome',
-        pipeline_settings: { nodes: [{ id: 'rebuilt' }], edges: [] },
+        pipeline_settings: { nodes: [{ id: 'rebuilt' }], edges: [], trigger: { type: 'chat_message' } },
       }),
     );
     expect(mocks.updateVersion).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds the canvas from YAML saved earlier and resets the source trigger', async () => {
+    const source = {
+      ...LEFT,
+      tools: [],
+      pipeline_settings: { ...LEFT.pipeline_settings, trigger: { type: 'webhook', webhook_id: 7 } },
+    };
+    mocks.fetchVersion.mockImplementation(({ versionId }) => unwrapping(versionId === 1 ? source : RIGHT));
+    mocks.createVersion.mockImplementation(() => unwrapping({ id: 8 }));
+    const { result } = renderPipelineHook();
+    let loaded;
+    await act(async () => {
+      loaded = await result.current.loadVersions(1, 2);
+      await result.current.onSaveLeft(saveArgs(loaded, { fieldPayload: { instructions: 'nodes: []\n' } }));
+      await result.current.onSaveAsVersion({ name: 'copy', versionId: 1, data: loaded.leftData, edits: {} });
+    });
+    expect(mocks.rebuild).toHaveBeenCalledWith('nodes: []\n', source.pipeline_settings);
+    expect(mocks.createVersion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instructions: 'nodes: []\n',
+        pipeline_settings: { nodes: [{ id: 'rebuilt' }], edges: [], trigger: { type: 'chat_message' } },
+      }),
+    );
+    expect(source.pipeline_settings.trigger).toEqual({ type: 'webhook', webhook_id: 7 });
+  });
+
+  it('does not create a pipeline version when its stored YAML cannot be parsed', async () => {
+    mocks.rebuild.mockReturnValueOnce(null);
+    const { result } = renderPipelineHook();
+    await act(async () => {
+      await result.current.loadVersions(1, 2);
+      expect(await result.current.onSaveAsVersion({ name: 'copy', versionId: 1, data: {}, edits: {} })).toBe(
+        false,
+      );
+    });
+    expect(mocks.createVersion).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'Failed to create version: The Pipeline YAML could not be parsed.',
+    );
   });
 
   it('reports a creation error without updating the source version', async () => {

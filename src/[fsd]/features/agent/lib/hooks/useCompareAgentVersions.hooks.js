@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 
 import {
   COMPARE_ENTITY_TYPES,
+  COMPARE_MESSAGES,
   SKILLS_EDIT_KEY,
   buildLocalNestedFetcher,
   extractAgentCompareData,
@@ -21,6 +22,7 @@ import {
   useSkillUpdateMutation,
   useUpdateSkillRelationMutation,
 } from '@/[fsd]/features/skill';
+import { WebhookConstants } from '@/[fsd]/shared/lib/constants';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
   useLazyGetApplicationVersionDetailQuery,
@@ -35,6 +37,7 @@ import { applySkillChanges } from '../helpers/skillSave.helpers';
 
 // The fields the compare wizard edits; every other field of the version is sent back as stored
 const EDITABLE_FIELDS = ['instructions', 'welcome_message', 'conversation_starters'];
+const { TRIGGER_TYPES } = WebhookConstants;
 
 const pickMeta = detail => ({
   id: detail.id,
@@ -338,16 +341,18 @@ export const useCompareAgentVersions = ({
       }
       const { skillEdits, fieldEdits } = splitSkillEdits(edits);
       if (Object.values(skillEdits).some(isSkillContentEdit)) {
-        toastError('Save or discard the shared skill edits before creating a version.');
+        toastError(COMPARE_MESSAGES.sharedSkillEdits);
         return false;
       }
       let created;
       try {
         const instructions = fieldEdits.instructions ?? source.instructions;
-        const pipelineSettings =
-          isPipeline && fieldEdits.instructions !== undefined
-            ? rebuildPipelineSettingsFromYaml(instructions, source.pipeline_settings)
-            : source.pipeline_settings;
+        let pipelineSettings = source.pipeline_settings;
+        if (isPipeline) {
+          pipelineSettings = rebuildPipelineSettingsFromYaml(instructions, source.pipeline_settings);
+          if (!pipelineSettings) throw new Error('The Pipeline YAML could not be parsed.');
+          pipelineSettings = { ...pipelineSettings, trigger: { type: TRIGGER_TYPES.chat_message } };
+        }
         created = await createVersion({
           ...source,
           id: undefined,
