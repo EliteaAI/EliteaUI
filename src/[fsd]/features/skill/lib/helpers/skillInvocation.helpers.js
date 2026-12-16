@@ -1,7 +1,9 @@
+import { SKILL_START_MODE } from '@/[fsd]/features/skill/lib/constants';
 import { ChatParticipantType } from '@/common/constants';
 
 const SKILL_PARTICIPANT = ChatParticipantType.Skills;
 const USER_INVOCABLE_KEY = 'user-invocable';
+const MODEL_INVOCATION_OFF_KEY = 'disable-model-invocation';
 const USER_INVOCABLE_META = 'user_invocable';
 const ARGUMENT_HINT_KEY = 'argument-hint';
 const ARGUMENT_HINT_META = 'argument_hint';
@@ -50,6 +52,13 @@ export const hasSkillVersionMetaChanged = (meta, versionDetails) => {
 };
 
 export const isUserInvocable = item => item?.[USER_INVOCABLE_META] !== false;
+
+export const skillStartMode = versionDetails => {
+  const frontmatter = versionDetails?.meta?.frontmatter;
+  if (frontmatter?.[USER_INVOCABLE_KEY] === false) return SKILL_START_MODE.assistantOnly;
+  if (frontmatter?.[MODEL_INVOCATION_OFF_KEY] === true) return SKILL_START_MODE.byName;
+  return SKILL_START_MODE.direct;
+};
 
 export const skillComposerPlaceholder = (activeParticipant, fallback) => {
   if (activeParticipant?.entity_name !== SKILL_PARTICIPANT) return fallback;

@@ -35,6 +35,13 @@ export const buildSkillRunConversation = ({ projectId, skillName, participant })
   participants: [buildParticipantCreatePayload(participant)],
 });
 
+export const buildSkillChatConversation = ({ projectId, skillName, participant }) => ({
+  projectId,
+  name: buildSkillRunName(skillName),
+  is_private: true,
+  participants: [buildParticipantCreatePayload(participant)],
+});
+
 export const findSkillParticipant = conversation =>
   conversation?.participants?.find(participant => participant.entity_name === ChatParticipantType.Skills);
 

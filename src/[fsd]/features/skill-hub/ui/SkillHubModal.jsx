@@ -62,10 +62,15 @@ const SkillHubModal = memo(props => {
   const [chosenRunVersionId, setChosenRunVersionId] = useState(null);
   const runVersionId = chosenRunVersionId ?? versionId;
 
+  const runVersionName = useMemo(
+    () => publishedVersions.find(version => version.id === chosenRunVersionId)?.name,
+    [chosenRunVersionId, publishedVersions],
+  );
+
   const handleRun = useCallback(async () => {
-    const hasStarted = await runCatalogSkill({ skill: { ...skill, name }, versionId: runVersionId });
+    const hasStarted = await runCatalogSkill({ skill: { ...skill, name }, versionName: runVersionName });
     if (hasStarted) onClose?.();
-  }, [name, onClose, runCatalogSkill, runVersionId, skill]);
+  }, [name, onClose, runCatalogSkill, runVersionName, skill]);
 
   const link = useMemo(() => {
     if (!skill?.id) return '';
