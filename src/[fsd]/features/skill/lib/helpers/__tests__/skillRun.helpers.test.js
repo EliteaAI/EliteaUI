@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SKILL_RUN_MATCH } from '@/[fsd]/features/skill/lib/constants';
 import {
+  buildSkillChatConversation,
   buildSkillRunConversation,
   buildSkillRunParticipant,
   findSkillParticipant,
@@ -103,6 +104,22 @@ describe('skill run conversation', () => {
       source: 'skill',
       meta: { single_participant: sent },
       participants: [sent],
+    });
+  });
+
+  it('creates a regular private chat with the skill as a participant and nothing that makes it a run', () => {
+    const conversation = buildSkillChatConversation({ projectId: 2, skillName: 'Reviewer', participant });
+    expect(conversation).toEqual({
+      projectId: 2,
+      name: 'Run Reviewer',
+      is_private: true,
+      participants: [
+        {
+          entity_name: 'skill',
+          entity_meta: { id: 10, project_id: 2 },
+          entity_settings: { version_id: 100 },
+        },
+      ],
     });
   });
 

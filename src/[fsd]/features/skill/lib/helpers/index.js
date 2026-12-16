@@ -5,6 +5,7 @@ export {
   hasSkillVersionMetaChanged,
   isUserInvocable,
   skillComposerPlaceholder,
+  skillStartMode,
   skillVersionMeta,
   userInvocableMeta,
   withSkillVersionMeta,
@@ -38,6 +39,7 @@ export {
   withRunSettings,
 } from './skillRunSettings.helpers';
 export {
+  buildSkillChatConversation,
   buildSkillRunConversation,
   buildSkillRunName,
   buildSkillRunParticipant,

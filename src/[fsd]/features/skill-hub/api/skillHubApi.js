@@ -83,7 +83,7 @@ const skillHubApi = eliteaApi
         query: ({ skillId, versionName }) => {
           let url = `${apiSlicePath}/public_skill/${mode}/${skillId}`;
           if (versionName) {
-            url += '/' + versionName;
+            url += '/' + encodeURIComponent(versionName);
           }
           return { url };
         },

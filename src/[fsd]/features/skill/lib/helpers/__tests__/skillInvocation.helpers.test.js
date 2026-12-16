@@ -5,6 +5,7 @@ import {
   argumentHintText,
   isUserInvocable,
   skillComposerPlaceholder,
+  skillStartMode,
   skillVersionMeta,
   userInvocableMeta,
   withSkillVersionMeta,
@@ -122,5 +123,29 @@ describe('skillComposerPlaceholder', () => {
     [undefined],
   ])('keeps the default prompt for %j', activeParticipant => {
     expect(skillComposerPlaceholder(activeParticipant, 'Type your message...')).toBe('Type your message...');
+  });
+});
+
+describe('skillStartMode', () => {
+  it('keeps an assistant-only version from being started by the user', () => {
+    expect(skillStartMode(modelOnly)).toBe('assistantOnly');
+  });
+
+  it('treats a version with both keys as assistant-only', () => {
+    const both = { meta: { frontmatter: { 'user-invocable': false, 'disable-model-invocation': true } } };
+    expect(skillStartMode(both)).toBe('assistantOnly');
+  });
+
+  it('starts a user-only version by its name', () => {
+    expect(skillStartMode({ meta: { frontmatter: { 'disable-model-invocation': true } } })).toBe('byName');
+  });
+
+  it.each([
+    plain,
+    { meta: { frontmatter: { 'user-invocable': true, 'disable-model-invocation': false } } },
+    {},
+    undefined,
+  ])('starts any other version directly %#', versionDetails => {
+    expect(skillStartMode(versionDetails)).toBe('direct');
   });
 });
