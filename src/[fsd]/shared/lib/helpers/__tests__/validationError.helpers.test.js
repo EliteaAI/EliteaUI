@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { connectionNoticeOf } from '../validationError.helpers';
+import { authorizationErrorsOf, connectionNoticeOf } from '../validationError.helpers';
 
 const SIGN_IN = {
   configuration_title: 'repro_dataverse',
@@ -99,5 +99,31 @@ describe('mixed connection errors name what blocks the chat (#7585 review)', () 
       requiresAuthorization: false,
     });
     expect(connectionNoticeOf([], [nestedMessage(WRONG_SECRET, SIGN_IN)]).message).toBe(WRONG_SECRET.message);
+  });
+});
+
+describe('credentials validation says need a sign-in (#7494)', () => {
+  it('names the credential of a toolkit entry that needs a sign-in', () => {
+    const entry = toolkitEntry('Sign in to Outlook', {
+      configuration_title: 'mail',
+      configuration_type: 'outlook',
+    });
+
+    expect(authorizationErrorsOf([entry], [])).toEqual([
+      { configuration_title: 'mail', configuration_type: 'outlook' },
+    ]);
+  });
+
+  it('names the credentials of an agent message, also when other errors sit next to them', () => {
+    const settingsError = { type: 'missing', loc: ['settings', 'url'], msg: 'Field required' };
+
+    expect(authorizationErrorsOf([settingsError], [nestedMessage(SIGN_IN, WRONG_SECRET)])).toEqual([
+      { configuration_title: 'repro_dataverse', configuration_type: 'dataverse' },
+    ]);
+  });
+
+  it('names nothing for errors a sign-in will not clear', () => {
+    expect(authorizationErrorsOf([], [nestedMessage(WRONG_SECRET)])).toEqual([]);
+    expect(authorizationErrorsOf([], [])).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useStoredLoginState } from '../useStoredLoginState.hooks';
 
 // #7494: "connected" is the toolkit page's rule, so the agent card and the chat panel agree with it
-const mocks = vi.hoisted(() => ({ lists: {}, tokens: {} }));
+const mocks = vi.hoisted(() => ({ lists: {}, tokens: {}, lookups: [] }));
 
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
   StoredLoginHelpers: await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers'),
@@ -14,10 +14,18 @@ vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
 vi.mock('react-redux', () => ({
   useSelector: selector => selector({ user: { personal_project_id: 77 } }),
 }));
-vi.mock('@/api/configurations', () => ({
-  useGetConfigurationsByTypeQuery: ({ projectId, type }, { skip }) => ({
-    data: skip ? undefined : { items: mocks.lists[`${projectId}:${type}`] ?? [] },
-  }),
+// the lookup is by exact title: the credentials a mock list holds are found by their title, as the server does
+vi.mock('../useStoredLoginCredentials.hooks.js', () => ({
+  getStoredLoginLookupKey: ({ projectId, type, title }) => `${projectId}:${type}:${title}`,
+  useStoredLoginCredentials: lookups => {
+    mocks.lookups = lookups;
+    return Object.fromEntries(
+      lookups.map(({ projectId, type, title }) => [
+        `${projectId}:${type}:${title}`,
+        (mocks.lists[`${projectId}:${type}`] ?? []).find(item => item.elitea_title === title),
+      ]),
+    );
+  },
 }));
 vi.mock('@/[fsd]/features/mcp', () => ({
   McpAuthConstants: { MCP_TOKEN_CHANGE_EVENT: 'elitea_mcp_token_change' },
@@ -100,6 +108,30 @@ describe('useStoredLoginState (#7494)', () => {
     mocks.lists['77:outlook'] = [outlook()];
     const privateEntry = { toolkitType: 'outlook', credentialRef: { elitea_title: 'mail', private: true } };
     expect(run([privateEntry]).firstLoggedOut?.toolkitType).toBe('outlook');
+  });
+
+  it('asks for each credential by its exact title, in the project or the personal project', () => {
+    mocks.lists['5:outlook'] = [outlook()];
+
+    run([
+      entry('outlook'),
+      { toolkitType: 'teams', credentialRef: { elitea_title: 'chat', private: true } },
+      { toolkitType: 'dataverse', credentialRef: { private: false } },
+    ]);
+
+    expect(mocks.lookups).toEqual([
+      { projectId: 5, type: 'outlook', title: 'mail' },
+      { projectId: 77, type: 'teams', title: 'chat' },
+    ]);
+  });
+
+  it('finds a credential however many others the project holds', () => {
+    mocks.lists['5:outlook'] = [
+      ...Array.from({ length: 40 }, (_, i) => outlook({}, { elitea_title: `m${i}` })),
+      outlook(),
+    ];
+
+    expect(run([entry('outlook')]).items[0]).toMatchObject({ isApplicable: true, isConnected: false });
   });
 
   it('reads the browser token again when it changes', () => {

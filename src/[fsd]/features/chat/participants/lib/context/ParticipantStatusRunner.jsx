@@ -21,7 +21,7 @@ const ParticipantStatusRunner = memo(props => {
 
   const shared = { participant, originalDetails, entity_meta, type, isToolkitParticipant };
 
-  const { hasMisconfigurationErrors, governedRefusal, connectionNotice, signInOnly } =
+  const { hasMisconfigurationErrors, governedRefusal, connectionNotice, signInOnly, authorizationErrors } =
     useParticipantValidation({
       ...shared,
       isPublishedParticipant,
@@ -31,7 +31,11 @@ const ParticipantStatusRunner = memo(props => {
     updateDetails,
   });
   const { someToolsAreUnavailable, blockedToolkitNames } = useParticipantToolAvailability(shared);
-  const { storedLoginLoggedOut, storedLoginConnection } = useParticipantStoredLogin(shared);
+  const {
+    storedLoginLoggedOut,
+    storedLoginConnection,
+    revalidate: onStoredLoginChange,
+  } = useParticipantStoredLogin({ ...shared, authorizationErrors });
   const { openApiConfig, openApiTokenKey, openAPIOAuthLoggedIn, openApiOAuthLoggedOut } =
     useParticipantOpenApiOAuth(shared);
 
@@ -90,6 +94,7 @@ const ParticipantStatusRunner = memo(props => {
       hasRemoteMcpLoggedIn,
       storedLoginLoggedOut,
       storedLoginConnection,
+      onStoredLoginChange,
       openAPIOAuthLoggedIn,
       openApiOAuthLoggedOut,
       openApiConfig,
@@ -115,6 +120,7 @@ const ParticipantStatusRunner = memo(props => {
     hasRemoteMcpLoggedIn,
     storedLoginLoggedOut,
     storedLoginConnection,
+    onStoredLoginChange,
     openAPIOAuthLoggedIn,
     openApiOAuthLoggedOut,
     openApiConfig,

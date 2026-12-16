@@ -6,13 +6,17 @@ import { cleanup, render } from '@testing-library/react';
 
 import ParticipantStatusRunner from '../ParticipantStatusRunner';
 
-const validation = vi.hoisted(() => ({ current: { hasMisconfigurationErrors: false } }));
+const validation = vi.hoisted(() => ({ current: { hasMisconfigurationErrors: false }, storedLogin: {} }));
+const storedLoginArgs = vi.hoisted(() => ({ current: null }));
 
 vi.mock('@/[fsd]/features/chat/participants/lib/hooks', () => ({
   useParticipantValidation: () => validation.current,
   useParticipantMcpStatus: () => ({}),
   useParticipantToolAvailability: () => ({ someToolsAreUnavailable: false, blockedToolkitNames: [] }),
-  useParticipantStoredLogin: () => ({}),
+  useParticipantStoredLogin: args => {
+    storedLoginArgs.current = args;
+    return validation.storedLogin;
+  },
   useParticipantOpenApiOAuth: () => ({}),
 }));
 
@@ -104,5 +108,37 @@ describe('ParticipantStatusRunner sign-in-only validation (#7585)', () => {
       signInOnly: true,
       connectionNotice,
     });
+  });
+});
+
+describe('ParticipantStatusRunner stored login (#7494)', () => {
+  afterEach(() => {
+    validation.current = { hasMisconfigurationErrors: false };
+    validation.storedLogin = {};
+    cleanup();
+  });
+
+  const agent = { entity_name: ChatParticipantType.Applications, entity_meta: { id: 1, project_id: 2 } };
+
+  it('hands the credentials validation rejected to the stored login state', () => {
+    const authorizationErrors = [{ configuration_title: 'mail', configuration_type: 'outlook' }];
+    validation.current = { hasMisconfigurationErrors: true, signInOnly: true, authorizationErrors };
+
+    statusOf(agent, {});
+
+    expect(storedLoginArgs.current.authorizationErrors).toBe(authorizationErrors);
+  });
+
+  it('puts the way to validate again in the status, with whether a sign-in is all that is missing', () => {
+    const revalidate = vi.fn();
+    validation.current = { hasMisconfigurationErrors: true, signInOnly: true };
+    validation.storedLogin = {
+      storedLoginLoggedOut: { toolkitType: 'outlook', label: 'Outlook' },
+      revalidate,
+    };
+
+    const status = statusOf(agent, {});
+
+    expect(status).toMatchObject({ hasError: true, signInOnly: true, onStoredLoginChange: revalidate });
   });
 });

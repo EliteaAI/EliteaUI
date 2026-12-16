@@ -42,8 +42,10 @@ export const useStoredOAuthLogin = ({
   // Everyone runs on a team credential's login, so Viewers may not log in or out (the server enforces it)
   const canManageLogin = Boolean(credentialRef?.private) || canManageTeamLogin;
 
+  // Exact title lookup, the request the chat and card login state read too: a project can hold more
+  // credentials of a type than one page, and refetching it refreshes theirs as well
   const { data, refetch } = useGetConfigurationsByTypeQuery(
-    { projectId: credProjectId, type: configurationType },
+    { projectId: credProjectId, type: configurationType, params: { elitea_title: eliteaTitle } },
     { skip: !eliteaTitle || !credProjectId },
   );
   const credential = useMemo(

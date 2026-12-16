@@ -32,11 +32,25 @@ const ParticipantWarning = memo(props => {
     originalDetails,
     entityMeta,
     storedLoginLoggedOut,
+    onStoredLoginChange,
+    signInOnly,
     openApiConfig,
     openApiOAuthLoggedOut,
   } = props;
 
   const styles = participantWarningStyles();
+
+  const storedLoginWarning = storedLoginLoggedOut ? (
+    <>
+      {`${storedLoginLoggedOut.label} requires authorization. `}
+      <StoredLoginLink
+        toolkitType={storedLoginLoggedOut.toolkitType}
+        credentialRef={storedLoginLoggedOut.credentialRef}
+        projectId={entityMeta?.project_id}
+        onLoginChange={onStoredLoginChange}
+      />
+    </>
+  ) : null;
 
   // Informational (NOT an error): a non-pipeline "container" agent whose own sub-agent chain is
   // already at the tier budget, attached to a chat but not the active agent, is not bound as a
@@ -68,6 +82,9 @@ const ParticipantWarning = memo(props => {
       </>
     );
   }
+
+  // A missing or rejected login is reported as a misconfiguration; when a sign-in is all it needs, offer the sign-in
+  if (hasMisconfigurationErrors && signInOnly && storedLoginLoggedOut) return storedLoginWarning;
 
   if (hasMisconfigurationErrors) {
     const isPipelineAgent = participant.entity_settings?.agent_type === 'pipeline';
@@ -122,18 +139,7 @@ const ParticipantWarning = memo(props => {
     );
   }
 
-  if (storedLoginLoggedOut) {
-    return (
-      <>
-        {`${storedLoginLoggedOut.label} requires authorization. `}
-        <StoredLoginLink
-          toolkitType={storedLoginLoggedOut.toolkitType}
-          credentialRef={storedLoginLoggedOut.credentialRef}
-          projectId={entityMeta?.project_id}
-        />
-      </>
-    );
-  }
+  if (storedLoginLoggedOut) return storedLoginWarning;
 
   if (openApiOAuthLoggedOut) {
     return (

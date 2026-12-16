@@ -56,6 +56,7 @@ const ParticipantAttentionCard = memo(
       remoteMcpLoggedOut,
       hasRemoteMcpLoggedIn,
       storedLoginLoggedOut,
+      onStoredLoginChange,
       openApiConfig,
       openApiOAuthLoggedOut,
     } = status;
@@ -164,6 +165,8 @@ const ParticipantAttentionCard = memo(
               originalDetails={originalDetails}
               entityMeta={entity_meta}
               storedLoginLoggedOut={storedLoginLoggedOut}
+              onStoredLoginChange={onStoredLoginChange}
+              signInOnly={signInOnly}
               openApiConfig={openApiConfig}
               openApiOAuthLoggedOut={openApiOAuthLoggedOut}
             />

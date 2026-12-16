@@ -33,8 +33,29 @@ const connectionErrorsOfMessage = msg => {
 
 const connectionErrorsOfToolkitEntry = entry =>
   entry?.type === 'connection_error' && !entry.code
-    ? [{ message: entry.msg, requires_authorization: entry.requires_authorization }]
+    ? [
+        {
+          message: entry.msg,
+          requires_authorization: entry.requires_authorization,
+          configuration_title: entry.configuration_title,
+          configuration_type: entry.configuration_type,
+        },
+      ]
     : null;
+
+/**
+ * The credentials validation says need a sign-in, as `{ configuration_title, configuration_type }`.
+ * Unlike `connectionNoticeOf` it also reads a participant that has other errors, so a credential whose saved
+ * login was rejected is never reported as connected.
+ */
+export const authorizationErrorsOf = (toolkitEntries = [], agentMessages = []) =>
+  [...toolkitEntries.map(connectionErrorsOfToolkitEntry), ...agentMessages.map(connectionErrorsOfMessage)]
+    .flat()
+    .filter(error => error?.requires_authorization === true)
+    .map(error => ({
+      configuration_title: error.configuration_title,
+      configuration_type: error.configuration_type,
+    }));
 
 /**
  * The notice a chat participant shows when every validation error it has is a connection error, else null.

@@ -4,25 +4,10 @@ import { useSelector } from 'react-redux';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { McpAuthConstants, McpAuthHelpers } from '@/[fsd]/features/mcp';
-import { useGetConfigurationsByTypeQuery } from '@/api/configurations';
+
+import { getStoredLoginLookupKey, useStoredLoginCredentials } from './useStoredLoginCredentials.hooks.js';
 
 const EMPTY_LIST = [];
-
-// The credentials of one type in the project and in the personal project; a type nobody asks about is skipped
-const useCredentialsOfType = (type, isNeeded, projectId, personalProjectId) => {
-  const { data: team } = useGetConfigurationsByTypeQuery(
-    { projectId, type },
-    { skip: !isNeeded || !projectId },
-  );
-  const { data: personal } = useGetConfigurationsByTypeQuery(
-    { projectId: personalProjectId, type },
-    { skip: !isNeeded || !personalProjectId },
-  );
-  return useMemo(
-    () => ({ team: team?.items ?? EMPTY_LIST, private: personal?.items ?? EMPTY_LIST }),
-    [team, personal],
-  );
-};
 
 // Browser tokens change without any Redux action: read them again when this or another tab changes one
 const useBrowserTokenVersion = keys => {
@@ -60,27 +45,34 @@ const useBrowserTokenVersion = keys => {
 export const useStoredLoginState = ({ entries = EMPTY_LIST, projectId }) => {
   const { personal_project_id } = useSelector(state => state.user);
 
-  const needs = type => entries.some(entry => entry.toolkitType === type);
-  const outlook = useCredentialsOfType('outlook', needs('outlook'), projectId, personal_project_id);
-  const teams = useCredentialsOfType('teams', needs('teams'), projectId, personal_project_id);
-  const sharepoint = useCredentialsOfType('sharepoint', needs('sharepoint'), projectId, personal_project_id);
-  const dataverse = useCredentialsOfType('dataverse', needs('dataverse'), projectId, personal_project_id);
+  // Each credential is fetched by its exact title: a project can hold more of a type than one page of the list
+  const entryLookups = useMemo(
+    () =>
+      entries.map(({ toolkitType, credentialRef }) => ({
+        projectId: credentialRef?.private ? personal_project_id : projectId,
+        type: StoredLoginHelpers.getCardStoredLoginConfig(toolkitType)?.configurationType ?? toolkitType,
+        title: credentialRef?.elitea_title,
+      })),
+    [entries, personal_project_id, projectId],
+  );
+  const lookups = useMemo(
+    () => entryLookups.filter(lookup => lookup.projectId && lookup.title),
+    [entryLookups],
+  );
+  const credentials = useStoredLoginCredentials(lookups);
 
-  const resolved = useMemo(() => {
-    const lists = { outlook, teams, sharepoint, dataverse };
-    return entries.map(entry => {
-      const { toolkitType, credentialRef } = entry;
-      const list = lists[toolkitType]?.[credentialRef?.private ? 'private' : 'team'] ?? EMPTY_LIST;
-      const credential = credentialRef?.elitea_title
-        ? list.find(item => item.elitea_title === credentialRef.elitea_title)
-        : undefined;
-      return {
-        ...entry,
-        credential,
-        tokenKey: StoredLoginHelpers.getStoredLoginBrowserTokenKey(toolkitType, credential),
-      };
-    });
-  }, [entries, outlook, teams, sharepoint, dataverse]);
+  const resolved = useMemo(
+    () =>
+      entries.map((entry, index) => {
+        const credential = credentials[getStoredLoginLookupKey(entryLookups[index])];
+        return {
+          ...entry,
+          credential,
+          tokenKey: StoredLoginHelpers.getStoredLoginBrowserTokenKey(entry.toolkitType, credential),
+        };
+      }),
+    [entries, entryLookups, credentials],
+  );
 
   const tokenKeys = useMemo(() => resolved.map(item => item.tokenKey).filter(Boolean), [resolved]);
   const tokenVersion = useBrowserTokenVersion(tokenKeys);

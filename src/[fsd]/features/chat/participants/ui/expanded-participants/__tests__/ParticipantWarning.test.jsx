@@ -12,7 +12,14 @@ import ParticipantWarning from '../ParticipantWarning';
 
 vi.mock('@/[fsd]/features/mcp', () => ({ McpLogInLink: () => null }));
 vi.mock('@/[fsd]/features/openapi', () => ({ OpenApiLogInLink: () => null }));
-vi.mock('@/[fsd]/features/credentials/ui', () => ({ StoredLoginLink: () => null }));
+vi.mock('@/[fsd]/features/credentials/ui', () => ({
+  StoredLoginLink: props => (
+    <button
+      data-testid="stored-login-link"
+      onClick={props.onLoginChange}
+    />
+  ),
+}));
 
 const theme = createTheme({ palette: darkPalette });
 const TEXT = 'Your Microsoft sign-in is not available to this run. Sign in with Microsoft again, then retry.';
@@ -101,5 +108,39 @@ describe('ParticipantWarning connection notice punctuation (#7585)', () => {
       screen.getByText('Authentication failed: Invalid credentials.', { exact: false }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/credentials\.\./)).not.toBeInTheDocument();
+  });
+});
+
+describe('ParticipantWarning stored login (#7494)', () => {
+  afterEach(() => cleanup());
+
+  const LOGGED_OUT = { toolkitType: 'outlook', label: 'Outlook', credentialRef: { elitea_title: 'mail' } };
+
+  it('offers the sign-in for a login validation rejected, before the misconfiguration notice', () => {
+    const onStoredLoginChange = vi.fn();
+    renderWarning({
+      signInOnly: true,
+      storedLoginLoggedOut: LOGGED_OUT,
+      onStoredLoginChange,
+      connectionNotice: { message: 'Sign in to Outlook', requiresAuthorization: true },
+    });
+
+    expect(screen.getByText('Outlook requires authorization.', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(/Misconfiguration errors found/)).not.toBeInTheDocument();
+    screen.getByTestId('stored-login-link').click();
+    expect(onStoredLoginChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the misconfiguration notice when a sign-in is not all the participant needs', () => {
+    renderWarning({ signInOnly: false, storedLoginLoggedOut: LOGGED_OUT });
+
+    expect(screen.getByText(/Misconfiguration errors found/)).toBeInTheDocument();
+    expect(screen.queryByTestId('stored-login-link')).not.toBeInTheDocument();
+  });
+
+  it('offers the sign-in when there is no validation error at all', () => {
+    renderWarning({ hasMisconfigurationErrors: false, storedLoginLoggedOut: LOGGED_OUT });
+
+    expect(screen.getByTestId('stored-login-link')).toBeInTheDocument();
   });
 });

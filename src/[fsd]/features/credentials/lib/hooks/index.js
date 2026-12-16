@@ -15,3 +15,4 @@ export { useChatStoredLogin } from './useChatStoredLogin.hooks.js';
 export { useTeamLoginAccess } from './useTeamLoginAccess.hooks.js';
 export { useCanManageTeamLogin } from './useCanManageTeamLogin.hooks.js';
 export { useStoredLoginState } from './useStoredLoginState.hooks.js';
+export { useStoredLoginCredentials, getStoredLoginLookupKey } from './useStoredLoginCredentials.hooks.js';

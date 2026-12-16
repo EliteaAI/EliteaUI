@@ -13,6 +13,7 @@ import { useToolValidation } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolValidationBanner } from '@/[fsd]/features/toolkits/ui/tool-validation-banner';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import ArrowRightIcon from '@/components/Icons/ArrowRightIcon';
+import { useManualValidateApplicationVersion } from '@/hooks/application/useValidateApplicationVersion';
 import EnhancedCardToolActions from '@/pages/Applications/Components/Tools/CardActions/EnhancedCardToolActions';
 
 import PickerEntityIcon from './PickerEntityIcon';
@@ -40,6 +41,15 @@ const PipelineToolCard = memo(props => {
   const [showTools, setShowTools] = useState(false);
   const toggleTools = useCallback(() => setShowTools(prev => !prev), []);
   const validation = useToolValidation({ projectId, applicationId, versionId, tool });
+  // After a login the version's validation runs again, so the banner drops the authorization error at once
+  const { doValidateVersion } = useManualValidateApplicationVersion({
+    applicationId,
+    projectId,
+    versionId,
+    tools: [],
+    toolId: tool?.id,
+    needValidateTheWholeAgent: false,
+  });
 
   const isApplication = kind === PICKER_KINDS.agent || kind === PICKER_KINDS.pipeline;
   const name = isApplication ? tool.name : getToolkitDisplayName(tool);
@@ -127,6 +137,7 @@ const PipelineToolCard = memo(props => {
               credentialRef={tool.settings?.[storedLoginConfig.settingsKey]}
               projectId={projectId}
               toolName={name}
+              onLoginChange={doValidateVersion}
             />
           )}
           {kind === PICKER_KINDS.mcp && <PickerMcpStatus mcp={tool} />}
