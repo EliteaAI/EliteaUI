@@ -8,6 +8,9 @@ import useValidateApplicationVersion, {
 } from '@/hooks/application/useValidateApplicationVersion';
 import useValidateToolkit, { useToolkitValidationInfo } from '@/hooks/application/useValidateToolkit';
 
+// Stable reference: a fresh `[]` each render would invalidate every memo downstream
+const EMPTY_TOOLS = [];
+
 export const useParticipantValidation = ({
   participant,
   originalDetails,
@@ -38,7 +41,7 @@ export const useParticipantValidation = ({
     applicationId: isPublishedParticipant ? undefined : entity_meta?.id,
     projectId: entity_meta?.project_id,
     versionId: participant.entity_settings?.version_id,
-    tools: isPublishedParticipant ? [] : originalDetails?.version_details?.tools || [],
+    tools: isPublishedParticipant ? EMPTY_TOOLS : originalDetails?.version_details?.tools || EMPTY_TOOLS,
   });
 
   const { toolkitValidationInfoList } = useToolkitValidationInfo(

@@ -9,7 +9,7 @@ import { useParticipantItem } from '../useParticipantItem.hooks';
 const details = vi.hoisted(() => ({ status: {} }));
 
 vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams()] }));
-vi.mock('@/[fsd]/features/chat/participants/lib/context/ParticipantDetailsContext', () => ({
+vi.mock('@/[fsd]/features/chat/participants/lib/context/useParticipantDetailsContext', () => ({
   useParticipantDetailsContext: () => ({
     getDetails: () => undefined,
     getParticipantStatus: () => details.status,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatParticipantType } from '@/common/constants';
 import { cleanup, renderHook } from '@testing-library/react';
@@ -8,9 +8,14 @@ import { useParticipantValidation } from '../useParticipantValidation.hooks';
 
 const validationInfo = vi.hoisted(() => ({ agent: [], toolkit: [] }));
 
+const toolsValidationSpy = vi.hoisted(() => vi.fn());
+
 vi.mock('@/hooks/application/useValidateApplicationVersion', () => ({
   default: () => undefined,
-  useToolsValidationInfo: () => ({ totalValidationInfo: validationInfo.agent }),
+  useToolsValidationInfo: args => {
+    toolsValidationSpy(args);
+    return { totalValidationInfo: validationInfo.agent };
+  },
 }));
 vi.mock('@/hooks/application/useValidateToolkit', () => ({
   default: () => undefined,
@@ -74,5 +79,37 @@ describe('useParticipantValidation sign-in-only participants (#7585)', () => {
       signInOnly: false,
       connectionNotice: null,
     });
+  });
+});
+
+describe('useParticipantValidation render stability', () => {
+  beforeEach(() => {
+    toolsValidationSpy.mockClear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it.each([
+    [
+      'published participant',
+      { isPublishedParticipant: true, originalDetails: { version_details: { tools: [{ id: 1 }] } } },
+    ],
+    ['participant without fetched details', { isPublishedParticipant: false, originalDetails: {} }],
+  ])('passes the same tools reference on every render for a %s', (_label, overrides) => {
+    const { rerender } = renderHook(() =>
+      useParticipantValidation({
+        participant: { entity_settings: { version_id: 338 } },
+        entity_meta: { id: 222, project_id: 2 },
+        type: ChatParticipantType.Applications,
+        isToolkitParticipant: false,
+        ...overrides,
+      }),
+    );
+    rerender();
+
+    const [first, second] = toolsValidationSpy.mock.calls.map(([args]) => args.tools);
+    expect(second).toBe(first);
   });
 });
