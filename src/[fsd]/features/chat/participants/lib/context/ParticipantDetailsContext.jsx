@@ -1,11 +1,10 @@
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useFetchParticipantDetails } from '@/[fsd]/features/chat/participants/lib/hooks';
 import { ChatParticipantType } from '@/common/constants';
 
 import ParticipantStatusRunner from './ParticipantStatusRunner';
-
-const ParticipantDetailsContext = createContext(null);
+import { ParticipantDetailsContextObject } from './useParticipantDetailsContext';
 
 const getCacheKey = (type, id, projectId) => `${type}::${id}::${projectId}`;
 
@@ -119,7 +118,7 @@ export const ParticipantDetailsProvider = memo(props => {
   );
 
   return (
-    <ParticipantDetailsContext.Provider value={value}>
+    <ParticipantDetailsContextObject.Provider value={value}>
       {nonUserParticipants.map(p => {
         const key = getCacheKey(p.entity_name, p.entity_meta.id, p.entity_meta.project_id);
         return (
@@ -135,18 +134,10 @@ export const ParticipantDetailsProvider = memo(props => {
         );
       })}
       {children}
-    </ParticipantDetailsContext.Provider>
+    </ParticipantDetailsContextObject.Provider>
   );
 });
 
 ParticipantDetailsProvider.displayName = 'ParticipantDetailsProvider';
-
-export const useParticipantDetailsContext = () => {
-  const context = useContext(ParticipantDetailsContext);
-  if (!context) {
-    throw new Error('useParticipantDetailsContext must be used within ParticipantDetailsProvider');
-  }
-  return context;
-};
 
 export default ParticipantDetailsProvider;

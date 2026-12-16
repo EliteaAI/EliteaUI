@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useSearchParams } from 'react-router-dom';
 
-import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/ParticipantDetailsContext';
+import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context';
 import {
   canParticipantBeActiveInChat,
   isSkippedContainerParticipant,

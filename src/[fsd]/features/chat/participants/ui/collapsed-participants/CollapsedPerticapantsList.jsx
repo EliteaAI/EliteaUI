@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { Box, IconButton, SvgIcon } from '@mui/material';
 
 import StyledTooltip from '@/ComponentsLib/Tooltip';
-import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context/ParticipantDetailsContext';
+import { useParticipantDetailsContext } from '@/[fsd]/features/chat/participants/lib/context';
 import {
   getChatParticipantUniqueId,
   groupParticipantsByKind,

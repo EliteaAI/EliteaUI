@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   lookup: vi.fn(),
 }));
 
+vi.mock('@/[fsd]/shared/config/store', () => ({ default: {} }));
 vi.mock('react-redux', () => ({ useSelector: selector => selector({ user: { personal_project_id: 77 } }) }));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({
@@ -22,7 +23,8 @@ vi.mock('@/hooks/useCheckPermission', () => ({
     permissionsLoaded: mocks.permissionsLoaded,
   }),
 }));
-vi.mock('@/api/configurations', () => ({
+vi.mock('@/api/configurations', async importOriginal => ({
+  ...(await importOriginal()),
   useGetConfigurationsByTypeQuery: (args, options) => {
     mocks.lookup(args, options);
     return { data: options?.skip ? undefined : { items: mocks.personalItems }, isFetching: mocks.isFetching };

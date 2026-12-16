@@ -128,6 +128,7 @@ describe('readSignInAuthMetadata', () => {
   });
 
   it('drops an allowed key that has no value and keeps the rest', () => {
+    // eslint-disable-next-line no-unused-vars
     const { server_url: _dropped, ...rest } = buildMetadata();
 
     expect(read({ ...buildMetadata(), server_url: undefined })).toEqual(rest);
