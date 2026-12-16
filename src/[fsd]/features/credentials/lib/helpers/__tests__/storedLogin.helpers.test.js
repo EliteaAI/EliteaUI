@@ -12,7 +12,6 @@ import {
   getSavedLoginAccount,
   getSignInButtonLabel,
   getSignInStatusText,
-  getStoredLoginBrowserTokenKey,
   getStoredLoginConfig,
   hasSavedLogin,
   isLoginExpired,
@@ -69,6 +68,10 @@ describe('storedLogin helpers', () => {
     expect(isLoginExpired('The Dataverse login expired or was revoked: log in again.')).toBe(true);
     expect(isLoginExpired('Connection timeout - Microsoft Graph is not responding')).toBe(false);
     expect(isLoginExpired(undefined)).toBe(false);
+    // the message a tool's validation parses to
+    expect(isLoginExpired({ message: 'Sign in to Outlook to connect this credential.' })).toBe(true);
+    expect(isLoginExpired({ message: 'Connection timeout' })).toBe(false);
+    expect(isLoginExpired({ error_type: 'other' })).toBe(false);
   });
 
   // #7917: the browser never holds the token; reads report a saved login as `saved_login`
@@ -209,22 +212,6 @@ describe('card stored login (#7494)', () => {
       settingsKey: 'sharepoint_configuration',
     });
     expect(getCardStoredLoginConfig('jira')).toBeNull();
-  });
-
-  it('keys the browser token of Outlook, Teams and SharePoint by credential and discovery endpoint, never Dataverse', () => {
-    const credential = {
-      uuid: 'u1',
-      data: { oauth_discovery_endpoint: 'https://login.microsoftonline.com/t' },
-    };
-    expect(getStoredLoginBrowserTokenKey('outlook', credential)).toBe(
-      'u1:https://login.microsoftonline.com/t',
-    );
-    expect(getStoredLoginBrowserTokenKey('teams', credential)).toBe('u1:https://login.microsoftonline.com/t');
-    expect(getStoredLoginBrowserTokenKey('sharepoint', credential)).toBe(
-      'u1:https://login.microsoftonline.com/t',
-    );
-    expect(getStoredLoginBrowserTokenKey('dataverse', credential)).toBe('');
-    expect(getStoredLoginBrowserTokenKey('outlook', { uuid: 'u1', data: {} })).toBe('');
   });
 
   it('treats Dataverse as always delegated, Outlook and Teams only with a discovery endpoint', () => {

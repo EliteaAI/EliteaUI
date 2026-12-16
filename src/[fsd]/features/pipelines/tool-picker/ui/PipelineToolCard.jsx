@@ -137,6 +137,7 @@ const PipelineToolCard = memo(props => {
               credentialRef={tool.settings?.[storedLoginConfig.settingsKey]}
               projectId={projectId}
               toolName={name}
+              loginExpired={StoredLoginHelpers.isLoginExpired(validation.toolValidationMessage)}
               onLoginChange={doValidateVersion}
             />
           )}

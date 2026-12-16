@@ -68,17 +68,6 @@ const CARD_STORED_LOGIN_TOOLKITS = Object.fromEntries(
 
 export const getCardStoredLoginConfig = toolkitType => CARD_STORED_LOGIN_TOOLKITS[toolkitType] ?? null;
 
-// Outlook, Teams and SharePoint may still hold a browser token of the credential; Dataverse never does,
-// because its browser token is dropped once the login is saved on the credential
-const BROWSER_TOKEN_TOOLKITS = new Set(['outlook', 'teams', 'sharepoint']);
-
-// Key of the browser token of a credential, `<credential uuid>:<oauth_discovery_endpoint>`; '' when it has none
-export const getStoredLoginBrowserTokenKey = (toolkitType, credential) => {
-  const authority = credential?.data?.oauth_discovery_endpoint;
-  if (!BROWSER_TOKEN_TOOLKITS.has(toolkitType) || !credential?.uuid || !authority) return '';
-  return `${credential.uuid}:${authority}`;
-};
-
 // Dataverse has no app-only mode; the others are delegated only once the credential has a discovery endpoint
 // (a SharePoint credential without one is app-only and needs no login)
 export const isStoredLoginCredential = (toolkitType, credential) =>
@@ -104,8 +93,11 @@ export const getCredentialAuthority = (type, settings) => {
 // Validation reports a rejected saved login as a connection error whose message asks the user to log in.
 const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
 
-export const isLoginExpired = errorMessage =>
-  typeof errorMessage === 'string' && LOGIN_REQUIRED_PATTERN.test(errorMessage);
+// Takes the message as the form errors keep it (text) or as the tool validation parses it ({ message })
+export const isLoginExpired = errorMessage => {
+  const text = typeof errorMessage === 'string' ? errorMessage : errorMessage?.message;
+  return typeof text === 'string' && LOGIN_REQUIRED_PATTERN.test(text);
+};
 
 // Team credentials are one shared account (a bot login) kept up by project editors and admins; Viewers uses a personal credential
 export const MANAGE_LOGIN_HINT = 'Viewers cannot log in or out on a team credential';

@@ -4,18 +4,25 @@ import { Box, Button, Tooltip } from '@mui/material';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useStoredOAuthLogin } from '@/[fsd]/features/credentials/lib/hooks';
-import { McpAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp';
+import { McpAuthModal } from '@/[fsd]/features/mcp';
 import OfflineIcon from '@/assets/offline-icon.svg?react';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
-// Login state of an Outlook / MS Teams / Dataverse toolkit on its agent or pipeline card, as SharePoint has it
+// Login state of an Outlook / MS Teams / SharePoint / Dataverse toolkit on its agent or pipeline card
 const StoredLoginCardButton = memo(props => {
   const { toolkitType, credentialRef, projectId, toolName, loginExpired, onLoginChange } = props;
 
   const config = StoredLoginHelpers.getCardStoredLoginConfig(toolkitType);
   const name = toolName || config?.label || toolkitType;
 
-  const { credential, isConnected, isBusy, canManageLogin, login, modalProps } = useStoredOAuthLogin({
+  const {
+    credential,
+    isConnected: isOnline,
+    isBusy,
+    canManageLogin,
+    login,
+    modalProps,
+  } = useStoredOAuthLogin({
     configurationType: config?.configurationType ?? toolkitType,
     credentialRef: config ? credentialRef : undefined,
     projectId,
@@ -24,13 +31,8 @@ const StoredLoginCardButton = memo(props => {
     onLoginChange,
   });
 
-  // Outlook and Teams count a browser token of the credential too, as the toolkit page does
-  const tokenKey = StoredLoginHelpers.getStoredLoginBrowserTokenKey(toolkitType, credential);
-  const { isLoggedIn: hasBrowserToken } = useMcpTokenChange(tokenKey ? { serverUrl: tokenKey } : null);
-
   if (!config || !StoredLoginHelpers.isStoredLoginCredential(toolkitType, credential)) return null;
 
-  const isOnline = isConnected || hasBrowserToken;
   const isLocked = !canManageLogin;
 
   const statusTip = isLocked
@@ -66,7 +68,10 @@ const StoredLoginCardButton = memo(props => {
               </Button>
             </Box>
           )}
-          {isOnline ? <OnlineIcon style={styles.statusIcon} /> : <OfflineIcon style={styles.statusIcon} />}
+          <Box
+            component={isOnline ? OnlineIcon : OfflineIcon}
+            sx={styles.statusIcon}
+          />
         </Box>
       </Tooltip>
       <McpAuthModal {...modalProps} />

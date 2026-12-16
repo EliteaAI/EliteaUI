@@ -1,39 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { useSelector } from 'react-redux';
 
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
-import { McpAuthConstants, McpAuthHelpers } from '@/[fsd]/features/mcp';
 
 import { getStoredLoginLookupKey, useStoredLoginCredentials } from './useStoredLoginCredentials.hooks.js';
 
 const EMPTY_LIST = [];
 
-// Browser tokens change without any Redux action: read them again when this or another tab changes one
-const useBrowserTokenVersion = keys => {
-  const [version, setVersion] = useState(0);
-  const hasKeys = keys.length > 0;
-
-  useEffect(() => {
-    if (!hasKeys) return undefined;
-    const bump = () => setVersion(value => value + 1);
-    window.addEventListener(McpAuthConstants.MCP_TOKEN_CHANGE_EVENT, bump);
-    window.addEventListener('storage', bump);
-    return () => {
-      window.removeEventListener(McpAuthConstants.MCP_TOKEN_CHANGE_EVENT, bump);
-      window.removeEventListener('storage', bump);
-    };
-  }, [hasKeys]);
-
-  return version;
-};
-
 /**
  * Login state of the Outlook, MS Teams, SharePoint and Dataverse toolkits an agent, pipeline or toolkit uses.
  *
- * "Connected" is the toolkit page's rule: a saved login on the credential that validation did not reject.
- * For Outlook, Teams and SharePoint a browser token of this credential (`<credential uuid>:<oauth_discovery_endpoint>`)
- * counts as well. Dataverse never has one, its browser token is dropped once the login is saved.
+ * "Connected" is the toolkit page's rule, `useStoredOAuthLogin`'s: a saved login on the credential that
+ * validation did not reject (`loginExpired`). A login kept only in the browser is not one: it serves no
+ * scheduled run, so the card offers the login that saves it on the credential.
  *
  * @param {Object} options
  * @param {Array<{ toolkitType: string, credentialRef: Object, loginExpired?: boolean }>} options.entries -
@@ -61,38 +41,20 @@ export const useStoredLoginState = ({ entries = EMPTY_LIST, projectId }) => {
   );
   const credentials = useStoredLoginCredentials(lookups);
 
-  const resolved = useMemo(
+  const items = useMemo(
     () =>
       entries.map((entry, index) => {
+        const { toolkitType, loginExpired = false } = entry;
         const credential = credentials[getStoredLoginLookupKey(entryLookups[index])];
         return {
           ...entry,
           credential,
-          tokenKey: StoredLoginHelpers.getStoredLoginBrowserTokenKey(entry.toolkitType, credential),
+          label: StoredLoginHelpers.getCardStoredLoginConfig(toolkitType)?.label,
+          isApplicable: StoredLoginHelpers.isStoredLoginCredential(toolkitType, credential),
+          isConnected: StoredLoginHelpers.hasSavedLogin(credential) && !loginExpired,
         };
       }),
     [entries, entryLookups, credentials],
-  );
-
-  const tokenKeys = useMemo(() => resolved.map(item => item.tokenKey).filter(Boolean), [resolved]);
-  const tokenVersion = useBrowserTokenVersion(tokenKeys);
-
-  const items = useMemo(
-    () =>
-      resolved.map(item => {
-        const { toolkitType, credential, tokenKey, loginExpired = false } = item;
-        const hasSavedLogin = StoredLoginHelpers.hasSavedLogin(credential) && !loginExpired;
-        const hasBrowserToken = Boolean(tokenKey) && McpAuthHelpers.getAccessToken(tokenKey) !== null;
-        return {
-          ...item,
-          label: StoredLoginHelpers.getCardStoredLoginConfig(toolkitType)?.label,
-          isApplicable: StoredLoginHelpers.isStoredLoginCredential(toolkitType, credential),
-          isConnected: hasSavedLogin || hasBrowserToken,
-        };
-      }),
-    // tokenVersion makes the memo read the browser tokens again after a change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [resolved, tokenVersion],
   );
 
   const firstLoggedOut = useMemo(() => items.find(item => item.isApplicable && !item.isConnected), [items]);

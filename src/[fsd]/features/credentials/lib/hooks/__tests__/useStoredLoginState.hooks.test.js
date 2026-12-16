@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 
 import { useStoredLoginState } from '../useStoredLoginState.hooks';
 
 // #7494: "connected" is the toolkit page's rule, so the agent card and the chat panel agree with it
-const mocks = vi.hoisted(() => ({ lists: {}, tokens: {}, lookups: [] }));
+const mocks = vi.hoisted(() => ({ lists: {}, lookups: [] }));
 
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
   StoredLoginHelpers: await vi.importActual('@/[fsd]/features/credentials/lib/helpers/storedLogin.helpers'),
@@ -27,11 +27,6 @@ vi.mock('../useStoredLoginCredentials.hooks.js', () => ({
     );
   },
 }));
-vi.mock('@/[fsd]/features/mcp', () => ({
-  McpAuthConstants: { MCP_TOKEN_CHANGE_EVENT: 'elitea_mcp_token_change' },
-  McpAuthHelpers: { getAccessToken: key => mocks.tokens[key] ?? null },
-}));
-
 const ENDPOINT = 'https://login.microsoftonline.com/t';
 const outlook = (data = {}, extra = {}) => ({
   uuid: 'u1',
@@ -51,7 +46,6 @@ const run = entries => renderHook(() => useStoredLoginState({ entries, projectId
 describe('useStoredLoginState (#7494)', () => {
   beforeEach(() => {
     mocks.lists = {};
-    mocks.tokens = {};
   });
 
   it('reports an Outlook credential without any login as logged out', () => {
@@ -70,23 +64,13 @@ describe('useStoredLoginState (#7494)', () => {
     expect(run([entry('outlook', { loginExpired: true })]).items[0].isConnected).toBe(false);
   });
 
-  it('counts a browser token of the credential for Outlook', () => {
+  it('does not count a login kept only in the browser: the card offers the login that saves it', () => {
     mocks.lists['5:outlook'] = [outlook()];
-    mocks.tokens[`u1:${ENDPOINT}`] = 'token';
 
-    expect(run([entry('outlook')]).items[0].isConnected).toBe(true);
+    expect(run([entry('outlook')]).items[0]).toMatchObject({ isApplicable: true, isConnected: false });
   });
 
-  it('never counts a browser token for Dataverse, only the saved login', () => {
-    mocks.lists['5:dataverse'] = [{ uuid: 'd1', elitea_title: 'crm', data: { tenant_id: 'tenant' } }];
-    mocks.tokens['d1:https://login.microsoftonline.com/tenant'] = 'token';
-
-    const { items } = run([entry('dataverse')]);
-
-    expect(items[0]).toMatchObject({ isApplicable: true, isConnected: false, label: 'Dataverse' });
-  });
-
-  it('treats SharePoint like the others: delegated needs a login, app-only does not', () => {
+  it('treats SharePoint like the others: delegated needs a saved login, app-only does not', () => {
     mocks.lists['5:sharepoint'] = [
       { uuid: 's1', elitea_title: 'site', data: { oauth_discovery_endpoint: ENDPOINT } },
     ];
@@ -94,7 +78,9 @@ describe('useStoredLoginState (#7494)', () => {
 
     expect(run([spEntry]).firstLoggedOut).toMatchObject({ toolkitType: 'sharepoint', label: 'SharePoint' });
 
-    mocks.tokens[`s1:${ENDPOINT}`] = 'token';
+    mocks.lists['5:sharepoint'] = [
+      { uuid: 's1', elitea_title: 'site', data: { oauth_discovery_endpoint: ENDPOINT, saved_login: true } },
+    ];
     expect(run([spEntry]).items[0].isConnected).toBe(true);
 
     mocks.lists['5:sharepoint'] = [{ uuid: 's1', elitea_title: 'site', data: { site_url: 'https://x' } }];
@@ -132,20 +118,5 @@ describe('useStoredLoginState (#7494)', () => {
     ];
 
     expect(run([entry('outlook')]).items[0]).toMatchObject({ isApplicable: true, isConnected: false });
-  });
-
-  it('reads the browser token again when it changes', () => {
-    mocks.lists['5:outlook'] = [outlook()];
-    const { result } = renderHook(() => useStoredLoginState({ entries: [entry('outlook')], projectId: 5 }));
-    expect(result.current.items[0].isConnected).toBe(false);
-
-    act(() => {
-      mocks.tokens[`u1:${ENDPOINT}`] = 'token';
-      window.dispatchEvent(
-        new CustomEvent('elitea_mcp_token_change', { detail: { serverUrl: `u1:${ENDPOINT}` } }),
-      );
-    });
-
-    expect(result.current.items[0].isConnected).toBe(true);
   });
 });

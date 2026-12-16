@@ -8,11 +8,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import StoredLoginCardButton from '../StoredLoginCardButton';
 
-// #7494: Outlook / MS Teams / Dataverse show the login state on the toolkit card, as SharePoint does
+// #7494: Outlook / MS Teams / SharePoint / Dataverse show the login state on the toolkit card, as SharePoint does
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   state: {},
-  browserToken: false,
 }));
 
 vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
@@ -21,10 +20,7 @@ vi.mock('@/[fsd]/features/credentials/lib/helpers', async () => ({
 vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
   useStoredOAuthLogin: () => ({ login: mocks.login, modalProps: {}, ...mocks.state }),
 }));
-vi.mock('@/[fsd]/features/mcp', () => ({
-  McpAuthModal: () => null,
-  useMcpTokenChange: () => ({ isLoggedIn: mocks.browserToken }),
-}));
+vi.mock('@/[fsd]/features/mcp', () => ({ McpAuthModal: () => null }));
 vi.mock('@/assets/offline-icon.svg?react', () => ({ default: () => null }));
 vi.mock('@/assets/online-icon.svg?react', () => ({ default: () => null }));
 
@@ -47,7 +43,6 @@ describe('StoredLoginCardButton', () => {
   afterEach(() => {
     cleanup();
     mocks.state = {};
-    mocks.browserToken = false;
     vi.clearAllMocks();
   });
 
@@ -68,12 +63,11 @@ describe('StoredLoginCardButton', () => {
     expect(screen.getByTestId('stored-login-card-status')).toBeInTheDocument();
   });
 
-  it('counts a browser token of the credential as connected', () => {
+  it('keeps Log in when validation rejected the saved login, so the way to recover stays on the card', () => {
     mocks.state = { credential: DELEGATED, isConnected: false, canManageLogin: true, isBusy: false };
-    mocks.browserToken = true;
     renderButton();
 
-    expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
   });
 
   it('keeps Log in off for a member on a team credential', () => {

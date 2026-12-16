@@ -488,6 +488,7 @@ const ToolCard = memo(props => {
                   credentialRef={tool?.settings?.[storedLoginConfig.settingsKey]}
                   projectId={projectId}
                   toolName={tool.name}
+                  loginExpired={StoredLoginHelpers.isLoginExpired(validation.toolValidationMessage)}
                   onLoginChange={doValidateVersion}
                 />
               )}
