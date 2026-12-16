@@ -527,7 +527,7 @@ export const VariableSources = {
 
 export const TIME_FORMAT = {
   DDMMYYYY: 'dd-mm-yyyy',
-  MMMDDyyyy: 'MMM dd, yyyy',
+  MMMDDYYYY: 'MMM dd, yyyy',
   MMMDD: 'MMM, dd',
 };
 

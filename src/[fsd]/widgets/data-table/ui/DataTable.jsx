@@ -215,7 +215,7 @@ const DataTable = memo(props => {
               variant="bodyMedium"
               component="span"
             >
-              {timeFormatter(value, TIME_FORMAT.MMMDDyyyy)}
+              {timeFormatter(value, TIME_FORMAT.MMMDDYYYY)}
             </Typography>
           </Box>
         ),

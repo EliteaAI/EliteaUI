@@ -228,7 +228,7 @@ const convertToMMMDD = (dateString, format) => {
   const day = dateObj.getDate().toString().padStart(2, '0');
   const month = monthNames[dateObj.getMonth()];
   switch (format) {
-    case TIME_FORMAT.MMMDDyyyy: {
+    case TIME_FORMAT.MMMDDYYYY: {
       const year = dateObj.getFullYear().toString();
       return `${month} ${day}, ${year}`;
     }
@@ -242,7 +242,7 @@ export const timeFormatter = (timeStamp = '', format) => {
     case TIME_FORMAT.DDMMYYYY:
       return convertToDDMMYYYY(timeStamp);
     case TIME_FORMAT.MMMDD:
-    case TIME_FORMAT.MMMDDyyyy:
+    case TIME_FORMAT.MMMDDYYYY:
       return convertToMMMDD(timeStamp, format);
     default:
       return 'unknow date';
