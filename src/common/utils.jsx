@@ -219,7 +219,7 @@ const convertToDDMMYYYY = dateString => {
   return `${day}.${month}.${year}`;
 };
 
-const convertToMMMDD = dateString => {
+const convertToMMMDD = (dateString, format) => {
   if (!dateString) {
     return '';
   }
@@ -227,7 +227,14 @@ const convertToMMMDD = dateString => {
   const dateObj = new Date(dateString);
   const day = dateObj.getDate().toString().padStart(2, '0');
   const month = monthNames[dateObj.getMonth()];
-  return `${month}, ${day}`;
+  switch (format) {
+    case TIME_FORMAT.MMMDDYYYY: {
+      const year = dateObj.getFullYear().toString();
+      return `${month} ${day}, ${year}`;
+    }
+    default:
+      return `${month}, ${day}`;
+  }
 };
 
 export const timeFormatter = (timeStamp = '', format) => {
@@ -235,7 +242,8 @@ export const timeFormatter = (timeStamp = '', format) => {
     case TIME_FORMAT.DDMMYYYY:
       return convertToDDMMYYYY(timeStamp);
     case TIME_FORMAT.MMMDD:
-      return convertToMMMDD(timeStamp);
+    case TIME_FORMAT.MMMDDYYYY:
+      return convertToMMMDD(timeStamp, format);
     default:
       return 'unknow date';
   }
