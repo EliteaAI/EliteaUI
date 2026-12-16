@@ -205,8 +205,8 @@ const DataTable = memo(props => {
       {
         id: SortFields.CreatedAt,
         label: 'Created',
-        minWidth: 120,
-        width: 140,
+        minWidth: 150,
+        width: 150,
         align: 'center',
         format: value => (
           <Box sx={styles.createdCell}>
@@ -215,7 +215,7 @@ const DataTable = memo(props => {
               variant="bodyMedium"
               component="span"
             >
-              {timeFormatter(value, TIME_FORMAT.MMMDD)}
+              {timeFormatter(value, TIME_FORMAT.MMMDDyyyy)}
             </Typography>
           </Box>
         ),
