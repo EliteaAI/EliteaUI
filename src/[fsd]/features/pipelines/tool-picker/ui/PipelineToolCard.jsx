@@ -2,6 +2,8 @@ import { memo, useCallback, useState } from 'react';
 
 import { Box, Chip, Typography } from '@mui/material';
 
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { StoredLoginCardButton } from '@/[fsd]/features/credentials/ui';
 import {
   PICKER_KINDS,
   PIPELINE_TOOL_CARD_ACTION_CLASS,
@@ -49,6 +51,8 @@ const PipelineToolCard = memo(props => {
     value: toolName,
     label: (toolName.charAt(0).toUpperCase() + toolName.slice(1)).replaceAll('_', ' '),
   }));
+  const storedLoginConfig =
+    kind === PICKER_KINDS.toolkit ? StoredLoginHelpers.getCardStoredLoginConfig(tool.type) : null;
   const styles = pipelineToolCardStyles(showTools);
 
   return (
@@ -117,6 +121,14 @@ const PipelineToolCard = memo(props => {
             entityLabel={ENTITY_LABELS[kind]}
             onRemove={onRemove}
           />
+          {storedLoginConfig && (
+            <StoredLoginCardButton
+              toolkitType={tool.type}
+              credentialRef={tool.settings?.[storedLoginConfig.settingsKey]}
+              projectId={projectId}
+              toolName={name}
+            />
+          )}
           {kind === PICKER_KINDS.mcp && <PickerMcpStatus mcp={tool} />}
         </Box>
 

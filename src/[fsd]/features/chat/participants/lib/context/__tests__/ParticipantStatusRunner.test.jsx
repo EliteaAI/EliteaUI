@@ -12,7 +12,7 @@ vi.mock('@/[fsd]/features/chat/participants/lib/hooks', () => ({
   useParticipantValidation: () => validation.current,
   useParticipantMcpStatus: () => ({}),
   useParticipantToolAvailability: () => ({ someToolsAreUnavailable: false, blockedToolkitNames: [] }),
-  useParticipantSpOAuth: () => ({}),
+  useParticipantStoredLogin: () => ({}),
   useParticipantOpenApiOAuth: () => ({}),
 }));
 

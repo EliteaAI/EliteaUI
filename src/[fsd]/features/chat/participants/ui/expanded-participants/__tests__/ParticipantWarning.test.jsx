@@ -12,7 +12,7 @@ import ParticipantWarning from '../ParticipantWarning';
 
 vi.mock('@/[fsd]/features/mcp', () => ({ McpLogInLink: () => null }));
 vi.mock('@/[fsd]/features/openapi', () => ({ OpenApiLogInLink: () => null }));
-vi.mock('@/[fsd]/features/sharepoint', () => ({ SharepointLogInLink: () => null }));
+vi.mock('@/[fsd]/features/credentials/ui', () => ({ StoredLoginLink: () => null }));
 
 const theme = createTheme({ palette: darkPalette });
 const TEXT = 'Your Microsoft sign-in is not available to this run. Sign in with Microsoft again, then retry.';

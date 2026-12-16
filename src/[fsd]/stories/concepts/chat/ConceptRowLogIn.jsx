@@ -6,7 +6,7 @@ import { memo } from 'react';
 
 import McpLogInRowButton from './McpLogInRowButton';
 import OpenApiLogInRowButton from './OpenApiLogInRowButton';
-import SharepointLogInRowButton from './SharepointLogInRowButton';
+import StoredLoginRowButton from './StoredLoginRowButton';
 
 // The row's «Log in» for the sign-in logInOnRow named
 const ConceptRowLogIn = memo(props => {
@@ -20,12 +20,11 @@ const ConceptRowLogIn = memo(props => {
         disabled={disabled}
       />
     );
-  if (kind === 'sharepoint')
+  if (kind === 'storedLogin')
     return (
-      <SharepointLogInRowButton
+      <StoredLoginRowButton
         projectId={projectId}
-        spConfig={status.spConfig}
-        toolkitId={toolkitId}
+        storedLogin={status.storedLoginLoggedOut}
         disabled={disabled}
       />
     );

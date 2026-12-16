@@ -6,7 +6,7 @@ import OfflineIcon from '@/assets/offline-icon.svg?react';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
 const ParticipantConnectionIcons = memo(props => {
-  const { mcpOnline, showMcp, spLoggedIn, showSp, openApiLoggedIn, showOpenApi } = props;
+  const { mcpOnline, showMcp, storedLoginConnected, showStoredLogin, openApiLoggedIn, showOpenApi } = props;
 
   const styles = participantConnectionIconsStyles();
 
@@ -24,8 +24,8 @@ const ParticipantConnectionIcons = memo(props => {
             sx={styles.offlineIcon}
           />
         ))}
-      {showSp &&
-        (spLoggedIn ? (
+      {showStoredLogin &&
+        (storedLoginConnected ? (
           <Box
             component={OnlineIcon}
             sx={styles.onlineIcon}

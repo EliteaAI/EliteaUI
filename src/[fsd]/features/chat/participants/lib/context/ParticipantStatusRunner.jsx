@@ -4,7 +4,7 @@ import { isParticipantOKForChat } from '@/[fsd]/features/chat/participants/lib/h
 import {
   useParticipantMcpStatus,
   useParticipantOpenApiOAuth,
-  useParticipantSpOAuth,
+  useParticipantStoredLogin,
   useParticipantToolAvailability,
   useParticipantValidation,
 } from '@/[fsd]/features/chat/participants/lib/hooks';
@@ -31,7 +31,7 @@ const ParticipantStatusRunner = memo(props => {
     updateDetails,
   });
   const { someToolsAreUnavailable, blockedToolkitNames } = useParticipantToolAvailability(shared);
-  const { spConfig, spOAuthLoggedIn, spOAuthLoggedOut } = useParticipantSpOAuth(shared);
+  const { storedLoginLoggedOut, storedLoginConnection } = useParticipantStoredLogin(shared);
   const { openApiConfig, openApiTokenKey, openAPIOAuthLoggedIn, openApiOAuthLoggedOut } =
     useParticipantOpenApiOAuth(shared);
 
@@ -62,7 +62,7 @@ const ParticipantStatusRunner = memo(props => {
     hasMisconfigurationErrors ||
     mcpIsDisconnected ||
     remoteMcpLoggedOut ||
-    spOAuthLoggedOut ||
+    Boolean(storedLoginLoggedOut) ||
     openApiOAuthLoggedOut ||
     someToolsAreUnavailable ||
     blockedToolkitNames.length > 0 ||
@@ -88,9 +88,8 @@ const ParticipantStatusRunner = memo(props => {
       mcpIsDisconnected,
       remoteMcpLoggedOut,
       hasRemoteMcpLoggedIn,
-      spOAuthLoggedOut,
-      spOAuthLoggedIn,
-      spConfig,
+      storedLoginLoggedOut,
+      storedLoginConnection,
       openAPIOAuthLoggedIn,
       openApiOAuthLoggedOut,
       openApiConfig,
@@ -114,9 +113,8 @@ const ParticipantStatusRunner = memo(props => {
     mcpIsDisconnected,
     remoteMcpLoggedOut,
     hasRemoteMcpLoggedIn,
-    spOAuthLoggedOut,
-    spOAuthLoggedIn,
-    spConfig,
+    storedLoginLoggedOut,
+    storedLoginConnection,
     openAPIOAuthLoggedIn,
     openApiOAuthLoggedOut,
     openApiConfig,

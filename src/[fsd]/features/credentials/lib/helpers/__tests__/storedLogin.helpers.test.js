@@ -5,16 +5,19 @@ import {
   buildAppSignInOptions,
   buildAppSignInPrompt,
   buildSaveLogin,
+  getCardStoredLoginConfig,
   getCredentialAuthority,
   getCredentialFormLoginConfig,
   getLockedLoginHint,
   getSavedLoginAccount,
   getSignInButtonLabel,
   getSignInStatusText,
+  getStoredLoginBrowserTokenKey,
   getStoredLoginConfig,
   hasSavedLogin,
   isLoginExpired,
   isSavedLoginExpired,
+  isStoredLoginCredential,
 } from '../storedLogin.helpers';
 
 describe('storedLogin helpers', () => {
@@ -187,5 +190,53 @@ describe('storedLogin helpers: Sign in option', () => {
       false,
     );
     expect(isSavedLoginExpired({ data: {} })).toBe(false);
+  });
+});
+
+describe('card stored login (#7494)', () => {
+  it('covers Outlook, MS Teams and Dataverse, with the name the user knows them by', () => {
+    expect(getCardStoredLoginConfig('outlook')).toMatchObject({
+      label: 'Outlook',
+      settingsKey: 'outlook_configuration',
+    });
+    expect(getCardStoredLoginConfig('teams')).toMatchObject({
+      label: 'MS Teams',
+      settingsKey: 'teams_configuration',
+    });
+    expect(getCardStoredLoginConfig('dataverse')).toMatchObject({ label: 'Dataverse' });
+    expect(getCardStoredLoginConfig('sharepoint')).toMatchObject({
+      label: 'SharePoint',
+      settingsKey: 'sharepoint_configuration',
+    });
+    expect(getCardStoredLoginConfig('jira')).toBeNull();
+  });
+
+  it('keys the browser token of Outlook, Teams and SharePoint by credential and discovery endpoint, never Dataverse', () => {
+    const credential = {
+      uuid: 'u1',
+      data: { oauth_discovery_endpoint: 'https://login.microsoftonline.com/t' },
+    };
+    expect(getStoredLoginBrowserTokenKey('outlook', credential)).toBe(
+      'u1:https://login.microsoftonline.com/t',
+    );
+    expect(getStoredLoginBrowserTokenKey('teams', credential)).toBe('u1:https://login.microsoftonline.com/t');
+    expect(getStoredLoginBrowserTokenKey('sharepoint', credential)).toBe(
+      'u1:https://login.microsoftonline.com/t',
+    );
+    expect(getStoredLoginBrowserTokenKey('dataverse', credential)).toBe('');
+    expect(getStoredLoginBrowserTokenKey('outlook', { uuid: 'u1', data: {} })).toBe('');
+  });
+
+  it('treats Dataverse as always delegated, Outlook and Teams only with a discovery endpoint', () => {
+    expect(isStoredLoginCredential('dataverse', { data: {} })).toBe(true);
+    expect(isStoredLoginCredential('dataverse', undefined)).toBe(false);
+    expect(isStoredLoginCredential('outlook', { data: { oauth_discovery_endpoint: 'https://x' } })).toBe(
+      true,
+    );
+    expect(isStoredLoginCredential('teams', { data: {} })).toBe(false);
+    // an app-only SharePoint credential (no discovery endpoint) needs no login
+    expect(isStoredLoginCredential('sharepoint', { data: { site_url: 'https://x.sharepoint.com' } })).toBe(
+      false,
+    );
   });
 });

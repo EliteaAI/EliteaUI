@@ -20,9 +20,8 @@ const EMPTY_STATUS = Object.freeze({
   mcpIsDisconnected: false,
   remoteMcpLoggedOut: false,
   hasRemoteMcpLoggedIn: false,
-  spOAuthLoggedOut: false,
-  spOAuthLoggedIn: false,
-  spConfig: null,
+  storedLoginLoggedOut: null,
+  storedLoginConnection: null,
 });
 
 export const ParticipantDetailsProvider = memo(props => {

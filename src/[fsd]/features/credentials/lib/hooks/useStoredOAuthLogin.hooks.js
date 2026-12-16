@@ -148,6 +148,7 @@ export const useStoredOAuthLogin = ({
   ]);
 
   return {
+    credential,
     hasCredential: Boolean(credential),
     credentialTitle: eliteaTitle,
     isConnected,

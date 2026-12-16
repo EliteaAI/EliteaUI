@@ -40,7 +40,7 @@ const ParticipantNormalCard = memo(
       ...restProps
     } = props;
 
-    const { hasRemoteMcpLoggedIn, spConfig, spOAuthLoggedIn, openApiConfig, openAPIOAuthLoggedIn } = status;
+    const { hasRemoteMcpLoggedIn, storedLoginConnection, openApiConfig, openAPIOAuthLoggedIn } = status;
 
     const containerInfoRow =
       !collapsed && isSkippedContainer ? (
@@ -123,8 +123,8 @@ const ParticipantNormalCard = memo(
                 <ParticipantConnectionIcons
                   showMcp={!!originalDetails?.meta?.mcp}
                   mcpOnline={originalDetails?.online}
-                  showSp={!!spConfig}
-                  spLoggedIn={spOAuthLoggedIn}
+                  showStoredLogin={!!storedLoginConnection}
+                  storedLoginConnected={storedLoginConnection?.isConnected}
                   showOpenApi={!!openApiConfig}
                   openApiLoggedIn={openAPIOAuthLoggedIn}
                 />

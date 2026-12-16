@@ -2,9 +2,9 @@ import { memo } from 'react';
 
 import { Typography } from '@mui/material';
 
+import { StoredLoginLink } from '@/[fsd]/features/credentials/ui';
 import { McpLogInLink } from '@/[fsd]/features/mcp';
 import { OpenApiLogInLink } from '@/[fsd]/features/openapi';
-import { SharepointLogInLink } from '@/[fsd]/features/sharepoint';
 import { Chip } from '@/[fsd]/shared/ui';
 import { ChatParticipantType } from '@/common/constants';
 
@@ -24,7 +24,6 @@ const ParticipantWarning = memo(props => {
     someToolsAreUnavailable,
     blockedToolkitNames,
     remoteMcpLoggedOut,
-    spOAuthLoggedOut,
     isSkippedContainer,
     participant,
     handleEditClick,
@@ -32,7 +31,7 @@ const ParticipantWarning = memo(props => {
     type,
     originalDetails,
     entityMeta,
-    spConfig,
+    storedLoginLoggedOut,
     openApiConfig,
     openApiOAuthLoggedOut,
   } = props;
@@ -123,14 +122,14 @@ const ParticipantWarning = memo(props => {
     );
   }
 
-  if (spOAuthLoggedOut) {
+  if (storedLoginLoggedOut) {
     return (
       <>
-        {'SharePoint requires authorization. '}
-        <SharepointLogInLink
+        {`${storedLoginLoggedOut.label} requires authorization. `}
+        <StoredLoginLink
+          toolkitType={storedLoginLoggedOut.toolkitType}
+          credentialRef={storedLoginLoggedOut.credentialRef}
           projectId={entityMeta?.project_id}
-          spConfig={spConfig}
-          toolkitId={entityMeta?.id}
         />
       </>
     );

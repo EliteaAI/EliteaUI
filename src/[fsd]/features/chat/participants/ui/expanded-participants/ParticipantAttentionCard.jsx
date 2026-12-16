@@ -54,9 +54,8 @@ const ParticipantAttentionCard = memo(
       someToolsAreUnavailable,
       blockedToolkitNames,
       remoteMcpLoggedOut,
-      spOAuthLoggedOut,
       hasRemoteMcpLoggedIn,
-      spConfig,
+      storedLoginLoggedOut,
       openApiConfig,
       openApiOAuthLoggedOut,
     } = status;
@@ -158,14 +157,13 @@ const ParticipantAttentionCard = memo(
               someToolsAreUnavailable={someToolsAreUnavailable}
               blockedToolkitNames={blockedToolkitNames}
               remoteMcpLoggedOut={remoteMcpLoggedOut}
-              spOAuthLoggedOut={spOAuthLoggedOut}
               participant={participant}
               handleEditClick={handleEditClick}
               isToolkitParticipant={isToolkitParticipant}
               type={type}
               originalDetails={originalDetails}
               entityMeta={entity_meta}
-              spConfig={spConfig}
+              storedLoginLoggedOut={storedLoginLoggedOut}
               openApiConfig={openApiConfig}
               openApiOAuthLoggedOut={openApiOAuthLoggedOut}
             />
