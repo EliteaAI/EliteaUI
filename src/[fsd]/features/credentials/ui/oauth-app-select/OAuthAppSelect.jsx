@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 
 import { useOAuthAppListQuery } from '@/[fsd]/features/credentials/api/oauthAppsApi';
-import { OAuthAppHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { OAuthAppHelpers, StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { SingleSelect } from '@/[fsd]/shared/ui/select';
 
@@ -25,17 +25,30 @@ const OAuthAppSelect = memo(props => {
     endpoint,
     disabled = false,
     appError,
+    baseUrl,
   } = props;
 
   const styles = oauthAppSelectStyles();
   const projectId = useSelectedProjectId();
-  const { data: { apps = [] } = {}, isFetching } = useOAuthAppListQuery(
+  const { data: { apps: allApps = [] } = {}, isFetching } = useOAuthAppListQuery(
     { projectId, type: credentialType },
     { skip: !projectId || !credentialType },
   );
+  const isPatCapable = StoredLoginHelpers.isPatCapableType(credentialType);
+  // A Data Center app signs in at its own instance only, so it is offered for a matching base URL
+  const apps = useMemo(
+    () => (isPatCapable ? StoredLoginHelpers.appsForBaseUrl(allApps, baseUrl) : allApps),
+    [allApps, baseUrl, isPatCapable],
+  );
 
-  const options = useMemo(() => apps.map(app => ({ label: app.name, value: app.id })), [apps]);
-  const selectedApp = useMemo(() => apps.find(app => app.id === value), [apps, value]);
+  const selectedApp = useMemo(() => allApps.find(app => app.id === value), [allApps, value]);
+  // Kept, not cleared, while the base URL is typed; the server refuses a mismatched save
+  const appOutsideBaseUrl = Boolean(selectedApp) && !apps.some(app => app.id === value);
+  const options = useMemo(
+    () =>
+      [...apps, ...(appOutsideBaseUrl ? [selectedApp] : [])].map(app => ({ label: app.name, value: app.id })),
+    [apps, appOutsideBaseUrl, selectedApp],
+  );
 
   // A new credential gets the admin's default app
   useEffect(() => {
@@ -48,9 +61,9 @@ const OAuthAppSelect = memo(props => {
   // (not secret, and dropped by the server on save) so sign-in and test connection share a key.
   // Switching to Custom app clears it again (ToolSection, see OAuthAppHelpers.APP_MIRRORED_FIELDS).
   useEffect(() => {
-    if (disabled || !selectedApp || selectedApp.oauth_discovery_endpoint === endpoint) return;
+    if (isPatCapable || disabled || !selectedApp || selectedApp.oauth_discovery_endpoint === endpoint) return;
     setDefaultField(endpointPath, selectedApp.oauth_discovery_endpoint);
-  }, [disabled, endpoint, endpointPath, selectedApp, setDefaultField]);
+  }, [disabled, endpoint, endpointPath, isPatCapable, selectedApp, setDefaultField]);
 
   if (!isFetching && !apps.length && !value) {
     return (
@@ -59,14 +72,18 @@ const OAuthAppSelect = memo(props => {
         data-testid={`toolkit-field-${k}-no-apps`}
       >
         <Typography variant="bodySmall">
-          No app is configured for this project. Ask your administrator to configure an app, or use Custom
-          app.
+          {isPatCapable
+            ? 'No sign-in app matches this base URL. Check the base URL, or use a token.'
+            : 'No app is configured for this project. Ask your administrator to configure an app, or use Custom app.'}
         </Typography>
       </Box>
     );
   }
 
-  const error = appError || (value && !isFetching && !selectedApp ? 'This app is no longer available' : '');
+  const error =
+    appError ||
+    (value && !isFetching && !selectedApp ? 'This app is no longer available' : '') ||
+    (appOutsideBaseUrl ? 'This app signs in at another instance than the base URL' : '');
 
   if (apps.length === 1 && selectedApp && !error) {
     return (
@@ -92,7 +109,9 @@ const OAuthAppSelect = memo(props => {
         customSelectedFontSize="0.875rem"
         disabled={disabled}
         error={Boolean(error)}
-        helperText={error ? `${error}. Switch to Custom app.` : ''}
+        helperText={
+          error ? `${error}. ${isPatCapable ? 'Use a token instead.' : 'Switch to Custom app.'}` : ''
+        }
       />
     </Box>
   );

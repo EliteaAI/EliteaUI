@@ -128,7 +128,10 @@ const CredentialTabBar = memo(props => {
   const isFormDirtyExcluding = useFormDirtyExcluding();
   // A new credential that keeps a server-side login is saved and connected in one step
   const connectAfterSave =
-    !isEditing && Boolean(StoredLoginHelpers.getStoredLoginConfig(credentialDetails?.type));
+    !isEditing &&
+    Boolean(
+      StoredLoginHelpers.getCredentialFormLoginConfig(credentialDetails?.type, formik.values?.settings),
+    );
 
   const isLoading = useMemo(() => isCreateLoading || isUpdateLoading, [isCreateLoading, isUpdateLoading]);
   const isNewLlmModel = isLlmModel && !isEditing;

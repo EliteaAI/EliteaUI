@@ -54,10 +54,41 @@ describe('useOAuthAppSubsections', () => {
 
   it('other credential types are left alone', () => {
     const { result } = renderHook(() =>
-      useOAuthAppSubsections({ credentialType: 'jira', subsections: SUBSECTIONS, settings: {} }),
+      useOAuthAppSubsections({ credentialType: 'github', subsections: SUBSECTIONS, settings: {} }),
     );
     expect(state.skip).toBe(true);
     expect(names(result)).toEqual(['Default app', 'Custom app']);
+  });
+
+  // #7919: Jira keeps its token options; Sign in is added only when the project has an Atlassian app
+  describe('Jira Sign in option', () => {
+    const JIRA_SUBSECTIONS = [
+      { name: 'Basic', key_fields: ['api_key'], fields: ['username', 'api_key'] },
+      { name: 'Bearer', key_fields: ['token'], fields: ['token'] },
+      { name: 'Sign in with Atlassian', key_fields: ['oauth_app_id'], fields: ['oauth_app_id'] },
+    ];
+    const renderJira = (settings = {}) =>
+      renderHook(() =>
+        useOAuthAppSubsections({ credentialType: 'jira', subsections: JIRA_SUBSECTIONS, settings }),
+      );
+
+    it('no app: only the token options', () => {
+      state.query = { currentData: { apps: [], mode: 'custom' }, isFetching: false };
+      expect(names(renderJira().result)).toEqual(['Basic', 'Bearer']);
+    });
+
+    it('a default app never hides the token options', () => {
+      state.query = {
+        currentData: { apps: [{ id: 'a', is_default: true }], mode: 'default' },
+        isFetching: false,
+      };
+      expect(names(renderJira({ token: 't' }).result)).toEqual(['Basic', 'Bearer', 'Sign in with Atlassian']);
+    });
+
+    it('a signed-in credential keeps Sign in even when its app is gone', () => {
+      state.query = { currentData: { apps: [], mode: 'custom' }, isFetching: false };
+      expect(names(renderJira({ oauth_app_id: 'gone' }).result)).toContain('Sign in with Atlassian');
+    });
   });
 
   it('switching tabs does not hide the tab left behind (App-only where a Default app applies)', () => {

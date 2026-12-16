@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
+import { useOAuthAppListQuery } from '@/[fsd]/features/credentials/api/oauthAppsApi';
 import {
   ConfigurationTitlesConstants,
   LlmModelFormConstants,
@@ -243,6 +244,15 @@ const CredentialForm = memo(props => {
     credential: credentialDetails?.id ? credentialDetails : null,
   });
   storedLoginRef.current = storedLogin;
+  // Jira/Confluence Sign in mode (#7919): the consent page comes from the picked admin app, not a 401
+  const isPatCapable = StoredLoginHelpers.isPatCapableType(credentialDetails?.type);
+  const appSignInId = isPatCapable ? credentialDetails?.settings?.oauth_app_id : undefined;
+  const { data: { apps: signInApps = [] } = {}, isFetching: isFetchingSignInApps } = useOAuthAppListQuery(
+    { projectId: credentialDetails?.project_id ?? selectedProjectId, type: credentialDetails?.type },
+    { skip: !appSignInId },
+  );
+  const signInApp = useMemo(() => signInApps.find(app => app.id === appSignInId), [signInApps, appSignInId]);
+  const isAppSignIn = Boolean(appSignInId);
   const configOAuth = useConfigOAuthModal({
     // A saved login reports through onSaved: a re-test would see no browser token and reopen the sign-in
     onSuccess: () => {
@@ -295,6 +305,8 @@ const CredentialForm = memo(props => {
   const storedLoginLocked = storedLogin.enabled && !storedLogin.canManageLogin;
   // A stored-login type is connected only by its saved login; the browser holds no token for it (#7917)
   const showsLoggedIn = storedLogin.enabled ? storedLogin.hasStoredLogin : isOAuthLoggedIn;
+  // The SDK checks of Jira/Confluence do not read the saved login yet (#7920), so a sign-in is the check
+  const hidesTestConnection = isAppSignIn;
   const onConfigAuthRequired = useCallback(
     (...args) => {
       if (storedLoginLocked) {
@@ -310,6 +322,24 @@ const CredentialForm = memo(props => {
     },
     [storedLoginLocked, storedLogin.enabled, setApiError, configOAuth],
   );
+
+  const onAppSignIn = useCallback(() => {
+    setApiError('');
+    if (!credentialDetails?.uuid) {
+      setApiError('Save the credential first, then sign in.');
+      return;
+    }
+    const prompt = StoredLoginHelpers.buildAppSignInPrompt(signInApp);
+    if (!prompt) {
+      setApiError('The selected sign-in app is not available. Pick another app or use a token.');
+      return;
+    }
+    onConfigAuthRequired(
+      prompt,
+      prompt.auth_metadata.server_url,
+      `${credentialDetails.uuid}:${signInApp.id}`,
+    );
+  }, [credentialDetails?.uuid, signInApp, onConfigAuthRequired, setApiError]);
 
   const onConfirmLogout = useCallback(async () => {
     if (!(await storedLogin.removeLogin())) return;
@@ -366,8 +396,24 @@ const CredentialForm = memo(props => {
   useEffect(() => {
     if (!connectPending || !storedLogin.enabled) return;
     setConnectPending(false);
-    if (!storedLogin.hasStoredLogin && storedLogin.canManageLogin) onTestConnection();
-  }, [connectPending, storedLogin, onTestConnection]);
+    if (storedLogin.hasStoredLogin || !storedLogin.canManageLogin) return;
+    if (!isAppSignIn) {
+      onTestConnection();
+    } else if (signInApp || !isFetchingSignInApps) {
+      // A missing app is reported by onAppSignIn instead of waiting for it forever
+      onAppSignIn();
+    } else {
+      setConnectPending(true);
+    }
+  }, [
+    connectPending,
+    storedLogin,
+    onTestConnection,
+    isAppSignIn,
+    signInApp,
+    isFetchingSignInApps,
+    onAppSignIn,
+  ]);
 
   const onClickTestConnection = useCallback(async () => {
     onTestConnection();
@@ -472,25 +518,64 @@ const CredentialForm = memo(props => {
       </Box>
       {!rendersOwnConnectionTest && (
         <Box sx={styles.testConnectionContainer}>
-          <Tooltip
-            title={testConnectionTooltipTitle}
-            placement="bottom"
-          >
-            <span data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}>
-              <Button.BaseBtn
-                variant="elitea"
-                color="secondary"
-                onClick={onClickTestConnection}
-                disabled={
-                  !credentialDetails?.has_test_connection || !isTestConnectionAllowed || isTestingConnection
-                }
-                loading={isTestingConnection}
-              >
-                {credentialDetails?.check_connection_label || 'Test connection'}
-              </Button.BaseBtn>
-            </span>
-          </Tooltip>
-          {oauthTokenKey && (
+          {!hidesTestConnection && (
+            <Tooltip
+              title={testConnectionTooltipTitle}
+              placement="bottom"
+            >
+              <span data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}>
+                <Button.BaseBtn
+                  variant="elitea"
+                  color="secondary"
+                  onClick={onClickTestConnection}
+                  disabled={
+                    !credentialDetails?.has_test_connection || !isTestConnectionAllowed || isTestingConnection
+                  }
+                  loading={isTestingConnection}
+                >
+                  {credentialDetails?.check_connection_label || 'Test connection'}
+                </Button.BaseBtn>
+              </span>
+            </Tooltip>
+          )}
+          {isAppSignIn && storedLogin.enabled && (
+            <Typography
+              variant="bodySmall"
+              data-testid="credential-sign-in-status"
+            >
+              {StoredLoginHelpers.getSignInStatusText(storedLogin)}
+            </Typography>
+          )}
+          {isAppSignIn && storedLogin.enabled && (
+            <Tooltip
+              title={
+                storedLoginLocked ? StoredLoginHelpers.getLockedLoginHint(storedLogin.hasStoredLogin) : ''
+              }
+              placement="bottom"
+            >
+              <span>
+                <Button.BaseBtn
+                  variant="elitea"
+                  color="secondary"
+                  onClick={onAppSignIn}
+                  disabled={storedLoginLocked}
+                >
+                  {StoredLoginHelpers.getSignInButtonLabel(storedLogin)}
+                </Button.BaseBtn>
+                {storedLogin.hasStoredLogin && (
+                  <Button.BaseBtn
+                    variant="elitea"
+                    color="secondary"
+                    onClick={onLogout}
+                    disabled={storedLoginLocked}
+                  >
+                    Log out
+                  </Button.BaseBtn>
+                )}
+              </span>
+            </Tooltip>
+          )}
+          {!isAppSignIn && oauthTokenKey && (
             <Tooltip
               title={
                 storedLoginLocked ? StoredLoginHelpers.getLockedLoginHint(storedLogin.hasStoredLogin) : ''

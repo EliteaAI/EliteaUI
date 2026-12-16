@@ -352,6 +352,7 @@ const buildAuthorizationUrl = options => {
     isOIDC,
     prompt,
     resource,
+    extraParams,
   } = options;
 
   const params = new URLSearchParams({
@@ -380,6 +381,15 @@ const buildAuthorizationUrl = options => {
 
   if (resource) {
     params.set('resource', resource);
+  }
+
+  if (extraParams) {
+    // Provider extras never replace what the flow itself sets (state, PKCE, client, callback)
+    Object.entries(extraParams).forEach(([key, value]) => {
+      if (!params.has(key) || key === 'prompt') params.set(key, value);
+    });
+    // Atlassian Cloud rejected '+'-encoded spaces; %20 is valid for every provider
+    return `${authorizationEndpoint}?${params.toString().replace(/\+/g, '%20')}`;
   }
 
   return `${authorizationEndpoint}?${params.toString()}`;
@@ -516,7 +526,8 @@ export const startMcpAuthFlow = async options => {
     // Many servers require PKCE even for confidential clients
     // PKCE is only applicable to the code flow
     const serverSupportsPKCE = asMetadata.code_challenge_methods_supported?.includes('S256');
-    const usePKCE = serverSupportsPKCE || !clientSecret;
+    // An admin app whose provider refuses PKCE (Atlassian Cloud) says so; its secret stays in Main
+    const usePKCE = asMetadata.pkce === false ? false : serverSupportsPKCE || !clientSecret;
     let codeVerifier, codeChallenge;
 
     if (usePKCE) {
@@ -539,8 +550,9 @@ export const startMcpAuthFlow = async options => {
       usePKCE,
       scope: normalizedScope,
       isOIDC,
-      prompt: getAuthorizationPrompt(authorizationEndpoint, isOIDC),
+      prompt: asMetadata.authorize_params?.prompt ?? getAuthorizationPrompt(authorizationEndpoint, isOIDC),
       resource,
+      extraParams: asMetadata.authorize_params,
     };
     // Build authorization URL
     const authUrl = buildAuthorizationUrl(buildingOptions);

@@ -12,7 +12,7 @@ export const useOAuthAppSubsections = ({ credentialType, subsections = [], setti
   const projectId = useSelectedProjectId();
   const openedSettings = useRef(settings).current;
   const hasAppSection = subsections.some(OAuthAppHelpers.isOAuthAppSection);
-  const enabled = hasAppSection && OAuthAppHelpers.isOAuthAppCredentialType(credentialType);
+  const enabled = hasAppSection && OAuthAppHelpers.isAppSignInCredentialType(credentialType);
   const { currentData: data, isFetching } = useOAuthAppListQuery(
     { projectId, type: credentialType },
     { skip: !enabled || !projectId },
@@ -22,7 +22,7 @@ export const useOAuthAppSubsections = ({ credentialType, subsections = [], setti
     if (!enabled) return { subsections, isResolving: false, mode: null };
     // No project yet: nothing will load, so show the Custom app form rather than nothing
     if (!projectId) {
-      const mode = OAuthAppHelpers.resolveOAuthAppMode(null, openedSettings);
+      const mode = OAuthAppHelpers.resolveOAuthAppMode(null, openedSettings, credentialType);
       return {
         subsections: OAuthAppHelpers.filterOAuthAppSubsections(subsections, mode),
         isResolving: false,
@@ -31,11 +31,11 @@ export const useOAuthAppSubsections = ({ credentialType, subsections = [], setti
     }
     // Hidden only until this project's apps first load; a background refetch keeps what the user is editing
     if (!data && isFetching) return { subsections, isResolving: true, mode: null };
-    const mode = OAuthAppHelpers.resolveOAuthAppMode(data, openedSettings);
+    const mode = OAuthAppHelpers.resolveOAuthAppMode(data, openedSettings, credentialType);
     return {
       subsections: OAuthAppHelpers.filterOAuthAppSubsections(subsections, mode),
       isResolving: false,
       mode,
     };
-  }, [data, enabled, isFetching, openedSettings, projectId, subsections]);
+  }, [credentialType, data, enabled, isFetching, openedSettings, projectId, subsections]);
 };

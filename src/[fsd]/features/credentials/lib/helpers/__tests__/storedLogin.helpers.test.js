@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  appsForBaseUrl,
+  buildAppSignInPrompt,
   buildSaveLogin,
   getCredentialAuthority,
+  getCredentialFormLoginConfig,
   getLockedLoginHint,
   getSavedLoginAccount,
+  getSignInButtonLabel,
+  getSignInStatusText,
   getStoredLoginConfig,
   hasSavedLogin,
   isLoginExpired,
+  isSavedLoginExpired,
 } from '../storedLogin.helpers';
 
 describe('storedLogin helpers', () => {
@@ -104,5 +110,74 @@ describe('storedLogin helpers', () => {
     expect(getCredentialAuthority('teams', settings)).toBe('https://login.microsoftonline.com/t');
     expect(getCredentialAuthority('sharepoint', settings)).toBe('https://login.microsoftonline.com/t');
     expect(getCredentialAuthority('github', {})).toBe('');
+  });
+});
+
+// #7919: the list follows the provider registry; Jira/Confluence keep a login only in Sign in mode
+describe('storedLogin helpers: Sign in option', () => {
+  it('toolkit pages still sign in only the Microsoft types', () => {
+    expect(getStoredLoginConfig('jira')).toBeNull();
+    expect(getStoredLoginConfig('confluence')).toBeNull();
+    expect(getStoredLoginConfig('outlook')).toMatchObject({ settingsKey: 'outlook_configuration' });
+  });
+
+  it('the credential form keeps a Jira login only when an app is picked', () => {
+    expect(getCredentialFormLoginConfig('jira', { token: 't' })).toBeNull();
+    expect(getCredentialFormLoginConfig('jira', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'jira',
+    });
+    expect(getCredentialFormLoginConfig('confluence', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'confluence',
+    });
+    // Microsoft types are unchanged: Custom app keeps its saved login too
+    expect(getCredentialFormLoginConfig('outlook', {})).toMatchObject({ configurationType: 'outlook' });
+    expect(getCredentialFormLoginConfig('github', { oauth_app_id: 'a' })).toBeNull();
+  });
+
+  it('builds the consent prompt from the app row, with no secret', () => {
+    const prompt = buildAppSignInPrompt({
+      client_id: 'cl',
+      authorize_endpoint: 'https://auth.atlassian.com/authorize',
+      token_endpoint: 'https://auth.atlassian.com/oauth/token',
+      authorize_params: { audience: 'api.atlassian.com', prompt: 'consent' },
+      sign_in_scopes: ['read:jira-work', 'offline_access'],
+      pkce: false,
+    });
+    const server = prompt.auth_metadata.resource_metadata.oauth_authorization_server;
+    expect(server).toMatchObject({ pkce: false, authorize_params: { audience: 'api.atlassian.com' } });
+    expect(prompt.auth_metadata.provided_settings).toMatchObject({
+      mcp_client_id: 'cl',
+      has_mcp_client_secret: true,
+    });
+    expect(JSON.stringify(prompt)).not.toMatch(/secret"\s*:\s*"/);
+    expect(buildAppSignInPrompt({ client_id: 'x' })).toBeNull();
+  });
+
+  it('offers a Data Center app only for a base URL under its instance', () => {
+    const apps = [
+      { id: 'dc', provider: 'atlassian_dc', instance_url: 'https://jira.corp.test/jira' },
+      { id: 'cloud', provider: 'atlassian_cloud', instance_url: null },
+    ];
+    expect(appsForBaseUrl(apps, 'https://jira.corp.test/jira/').map(a => a.id)).toEqual(['dc', 'cloud']);
+    expect(appsForBaseUrl(apps, 'https://jira.corp.test/jiraX').map(a => a.id)).toEqual(['cloud']);
+    expect(appsForBaseUrl(apps, '').map(a => a.id)).toEqual(['cloud']);
+  });
+
+  it('labels the sign-in states', () => {
+    const base = { hasStoredLogin: false, account: '', loginExpired: false, canManageLogin: true };
+    expect(getSignInStatusText({ ...base, hasStoredLogin: true, account: 'me' })).toBe('Connected as me');
+    expect(getSignInStatusText({ ...base, loginExpired: true })).toMatch(/expired/);
+    expect(getSignInStatusText({ ...base, canManageLogin: false })).toMatch(/project editor or admin/);
+    expect(getSignInButtonLabel({ ...base, hasStoredLogin: true })).toBe('Re-login');
+    expect(getSignInButtonLabel({ ...base, loginExpired: true })).toBe('Sign in again');
+    expect(getSignInButtonLabel(base)).toBe('Sign in');
+  });
+
+  it('an account without a token means the login was dropped', () => {
+    expect(isSavedLoginExpired({ data: {}, meta: { login: { account: 'me' } } })).toBe(true);
+    expect(isSavedLoginExpired({ data: { saved_login: true }, meta: { login: { account: 'me' } } })).toBe(
+      false,
+    );
+    expect(isSavedLoginExpired({ data: {} })).toBe(false);
   });
 });

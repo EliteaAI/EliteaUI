@@ -226,7 +226,8 @@ const McpAuthModal = memo(props => {
     };
     // A Default app (admin OAuth app) sign-in is a toolkit sign-in, not an MCP server's (#7474)
     if (effectiveOAuthAppId) {
-      return 'Sign in with your Microsoft account to use this toolkit. Sign-in settings are managed by your administrator.';
+      const provider = providedSettings?.provider_label || 'Microsoft';
+      return `Sign in with your ${provider} account to use this toolkit. Sign-in settings are managed by your administrator.`;
     }
     if (microsoftCredentialLabel) {
       const requestedCredentials = showsCredentialFields
@@ -240,6 +241,7 @@ const McpAuthModal = memo(props => {
     effectiveOAuthAppId,
     microsoftCredentialLabel,
     providedSettings?.has_pat,
+    providedSettings?.provider_label,
     hasAuthServerMetadata,
     showsCredentialFields,
     requiresClientSecret,
