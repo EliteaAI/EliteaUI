@@ -50,8 +50,20 @@ describe('useChatStoredLogin (#7917)', () => {
     expect(run('dataverse', { ...META, configuration_project_id: 77 }).isEnabled).toBe(true);
   });
 
+  it.each(['outlook', 'teams', 'sharepoint'])('saves a %s sign-in on its credential too', toolkitType => {
+    expect(run(toolkitType)).toEqual({
+      isEnabled: true,
+      projectId: 5,
+      saveLogin: { configurationUuid: 'u-dv', credentialType: toolkitType },
+    });
+  });
+
+  it('keeps a sign-in whose 401 names no credential project browser-only', () => {
+    expect(run('outlook', { configuration_uuid: 'u-dv' }).isEnabled).toBe(false);
+  });
+
   it('does nothing for other toolkits or without a credential', () => {
-    expect(run('outlook').isEnabled).toBe(false);
+    expect(run('jira').isEnabled).toBe(false);
     expect(run('dataverse', {}).isEnabled).toBe(false);
   });
 });

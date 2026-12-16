@@ -84,8 +84,9 @@ export const getStoredLoginBrowserTokenKey = (toolkitType, credential) => {
 export const isStoredLoginCredential = (toolkitType, credential) =>
   toolkitType === 'dataverse' ? Boolean(credential) : Boolean(credential?.data?.oauth_discovery_endpoint);
 
-// A chat sign-in is saved only where the run reads the login by credential uuid and tenant authority
-const CHAT_SAVED_LOGIN_TOOLKITS = new Set(['dataverse']);
+// A chat sign-in is saved only where the 401 names the credential's project (configuration_project_id), so the
+// server can save the login there, and the resumed run reads it back by credential uuid and authority
+const CHAT_SAVED_LOGIN_TOOLKITS = new Set(['dataverse', 'outlook', 'teams', 'sharepoint']);
 
 export const getChatStoredLoginConfig = toolkitType =>
   CHAT_SAVED_LOGIN_TOOLKITS.has(toolkitType) ? getStoredLoginConfig(toolkitType) : null;
