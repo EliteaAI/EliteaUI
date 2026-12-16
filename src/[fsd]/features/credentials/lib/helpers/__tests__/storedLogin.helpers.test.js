@@ -67,6 +67,13 @@ describe('storedLogin helpers', () => {
     ).toBe(true);
     expect(isLoginExpired('The Dataverse login expired or was revoked: log in again.')).toBe(true);
     expect(isLoginExpired('Connection timeout - Microsoft Graph is not responding')).toBe(false);
+    expect(isLoginExpired('Teams requires OAuth authorization. Please complete the OAuth flow.')).toBe(true);
+    // a message that only mentions authorization or a login is not a rejected saved login
+    expect(isLoginExpired('Invalid API key: the Authorization header is missing')).toBe(false);
+    expect(isLoginExpired('Authentication failed: log in to the admin console to rotate the secret')).toBe(
+      false,
+    );
+    expect(isLoginExpired('The client secret is wrong or expired.')).toBe(false);
     expect(isLoginExpired(undefined)).toBe(false);
     // the message a tool's validation parses to
     expect(isLoginExpired({ message: 'Sign in to Outlook to connect this credential.' })).toBe(true);

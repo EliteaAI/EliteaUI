@@ -90,8 +90,12 @@ export const getCredentialAuthority = (type, settings) => {
   return settings?.oauth_discovery_endpoint || '';
 };
 
-// Validation reports a rejected saved login as a connection error whose message asks the user to log in.
-const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
+// Validation reports a rejected saved login as a connection error. These are the SDK's own sentences for it:
+// "<Toolkit> requires OAuth authorization. Please complete the OAuth flow ..." (Outlook, Teams, SharePoint, MS Graph,
+// OpenAPI) and "Sign in to <Toolkit> to connect this credential." / "... log in again." (Dataverse).
+// A bare "authorization" is not enough: a bad API key can mention an Authorization header, and a login will not fix it.
+const LOGIN_REQUIRED_PATTERN =
+  /requires OAuth authori[sz]ation|complete the OAuth flow|sign in to .+ to connect|log in again/i;
 
 // Takes the message as the form errors keep it (text) or as the tool validation parses it ({ message })
 export const isLoginExpired = errorMessage => {
