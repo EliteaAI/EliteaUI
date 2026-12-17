@@ -5,7 +5,9 @@ import { Box, CircularProgress, Grid, Typography } from '@mui/material';
 import { IndexesPanel } from '@/[fsd]/features/toolkits/indexes/ui';
 import { useToolkitDetailNavigation } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitForm } from '@/[fsd]/features/toolkits/ui/form/toolkit-form';
+import { PERMISSIONS } from '@/common/constants';
 import DirtyDetector from '@/components/Formik/DirtyDetector.jsx';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 const ConfigurationTab = memo(props => {
   const {
@@ -28,6 +30,8 @@ const ConfigurationTab = memo(props => {
     shouldHideIndexes = true,
   } = props;
   const { goToRunHistory, goToTest } = useToolkitDetailNavigation({ toolkitId, isMCP });
+  const { checkPermission } = useCheckPermission();
+  const isReadOnly = !checkPermission(PERMISSIONS.toolkits.update);
 
   const hasSidePanel = !shouldHideIndexes;
   const styles = useMemo(() => configurationTabStyles(hasSidePanel), [hasSidePanel]);
@@ -94,6 +98,8 @@ const ConfigurationTab = memo(props => {
             handleShowTest={goToTest}
             isTestDisabled={dirty}
             showDiscoveryCheck
+            disabled={isReadOnly}
+            hideOperationButtons={isReadOnly}
           />
         </Grid>
         {hasSidePanel && (

@@ -30,6 +30,8 @@ const ApplicationSkills = memo(props => {
   const { style, disabled, entityProjectId } = props;
   const selectedProjectId = useSelectedProjectId();
   const projectId = entityProjectId || selectedProjectId;
+  // Skill ids are per project, so a skill from another project must not open against the selected one.
+  const isForeignProject = !!entityProjectId && String(entityProjectId) !== String(selectedProjectId);
   const { values } = useFormikContext();
 
   const entityVersionId = values?.version_details?.id;
@@ -122,6 +124,7 @@ const ApplicationSkills = memo(props => {
                   entityVersionId={entityVersionId}
                   disabled={disabled || isVersionLocked}
                   isPublicView={disabled}
+                  isForeignProject={isForeignProject}
                 />
               ))}
             </Box>
