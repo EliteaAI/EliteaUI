@@ -118,8 +118,8 @@ const ToolCard = memo(props => {
     return ViewMode.Public;
   }, [projectId, checkPermission, tool]);
 
-  // Use viewMode from URL if it exists, otherwise use permission-based view mode
-  const viewMode = viewModeFromUrl || getPermissionBasedViewMode;
+  // An owner-mode parent must not grant edit mode to a linked entity the user cannot update.
+  const viewMode = viewModeFromUrl === ViewMode.Public ? ViewMode.Public : getPermissionBasedViewMode;
 
   const { values } = useFormikContext();
   const versionId = values?.version_details?.id;
@@ -293,6 +293,9 @@ const ToolCard = memo(props => {
   const entityTypeLabel = entityType === 'MCP' ? 'MCP' : entityType.toLowerCase();
   const openTooltipText = `Open ${entityTypeLabel} in new tab`;
   const removeTooltipText = `Remove ${entityTypeLabel}`;
+  const isOpenDisabled =
+    (tool?.type === 'application' && !tool?.settings?.application_id) ||
+    (tool?.type !== 'application' && !tool?.id);
 
   const hasVariables = variables?.length > 0;
   const styles = toolCardStyles(showActions, isDuplicate, showVariables, hasVariables);
@@ -435,12 +438,12 @@ const ToolCard = memo(props => {
                   color="tertiary"
                   aria-label="open in new tab"
                   onClick={onOpenInNewTab}
-                  disabled={disabled || (!tool?.id && !tool?.settings?.application_id)}
+                  disabled={isOpenDisabled}
                   sx={styles.actionButton}
                 >
                   <OpenInNewIcon
                     sx={styles.actionIcon}
-                    fill={!disabled ? theme.palette.icon.default : theme.palette.icon.disabled}
+                    fill={!isOpenDisabled ? theme.palette.icon.default : theme.palette.icon.disabled}
                   />
                 </IconButton>
               </Tooltip>

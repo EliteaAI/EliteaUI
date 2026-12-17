@@ -10,9 +10,11 @@ import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useFormDirtyExcluding, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button, Modal } from '@/[fsd]/shared/ui';
 import { useToolkitEditMutation } from '@/api/toolkits';
+import { PERMISSIONS } from '@/common/constants';
 import eventEmitter from '@/common/eventEmitter';
 import { buildErrorMessage } from '@/common/utils';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import { ToolEvents, ValidateToolEventReason } from '@/pages/Applications/Components/Tools/consts';
 import useDiscardApplicationChanges from '@/pages/Applications/useDiscardApplicationChanges';
 import { TabBarItems } from '@/pages/Common/Components';
@@ -31,6 +33,8 @@ const ToolkitsTabBarContainer = memo(props => {
   const saveNewVersionButtonRef = useRef();
   const { toastError, toastSuccess } = useToast();
   const projectId = useSelectedProjectId();
+  const { checkPermission } = useCheckPermission();
+  const canUpdateToolkit = checkPermission(PERMISSIONS.toolkits.update);
 
   const { discardApplicationChanges } = useDiscardApplicationChanges(onDiscard);
 
@@ -80,6 +84,8 @@ const ToolkitsTabBarContainer = memo(props => {
 
   const onSaveEvent = useCallback(
     async reason => {
+      if (!canUpdateToolkit) return;
+
       if (reason === ValidateToolEventReason.saveLatestVersion) {
         setTimeout(async () => {
           const toolkitNameKey = Object.keys(toolSchema?.properties || {}).find(
@@ -101,7 +107,7 @@ const ToolkitsTabBarContainer = memo(props => {
         saveNewVersionButtonRef.current?.onSaveVersion();
       }
     },
-    [toolSchema?.properties, projectId, values, onSave, onClearEditTool, resetForm],
+    [canUpdateToolkit, toolSchema?.properties, projectId, values, onSave, onClearEditTool, resetForm],
   );
 
   const onDiscardAlertChanges = useCallback(() => {
@@ -112,10 +118,11 @@ const ToolkitsTabBarContainer = memo(props => {
   const shouldDisableSave = useMemo(
     () =>
       isSaving ||
+      !canUpdateToolkit ||
       !isCompositelyDirty ||
       reasonFor === ValidateToolEventReason.saveNewVersion ||
       hasValidationErrors,
-    [isSaving, isCompositelyDirty, reasonFor, hasValidationErrors],
+    [isSaving, canUpdateToolkit, isCompositelyDirty, reasonFor, hasValidationErrors],
   );
 
   const onResetValidateEvent = useCallback(async () => {

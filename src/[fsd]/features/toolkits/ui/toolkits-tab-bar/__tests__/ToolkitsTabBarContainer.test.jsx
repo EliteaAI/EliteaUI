@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+
+import ToolkitsTabBarContainer from '../ToolkitsTabBarContainer';
+
+const mocks = vi.hoisted(() => ({
+  canUpdate: false,
+}));
+
+vi.mock('formik', () => ({
+  useFormikContext: () => ({
+    values: { id: 42, name: 'Jira', settings: { embedding_model: 'old' } },
+    initialValues: { settings: { embedding_model: 'old' } },
+    resetForm: vi.fn(),
+  }),
+}));
+vi.mock('react-redux', () => ({ useSelector: () => false }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({
+  useFormDirtyExcluding: () => true,
+  useSelectedProjectId: () => 2,
+  useToast: () => ({ toastError: vi.fn(), toastSuccess: vi.fn() }),
+}));
+vi.mock('@/[fsd]/shared/ui', () => ({
+  Button: { DiscardButton: () => <button type="button">Discard</button> },
+  Modal: { BaseModal: () => null },
+}));
+vi.mock('@/api/toolkits', () => ({
+  useToolkitEditMutation: () => [
+    vi.fn(),
+    { isError: false, isSuccess: false, error: null, isLoading: false },
+  ],
+}));
+vi.mock('@/common/eventEmitter', () => ({
+  default: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
+}));
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({ checkPermission: () => mocks.canUpdate }),
+}));
+vi.mock('@/pages/Applications/useDiscardApplicationChanges', () => ({
+  default: () => ({ discardApplicationChanges: vi.fn() }),
+}));
+vi.mock('@/pages/Common/Components', () => ({
+  TabBarItems: ({ children }) => <div>{children}</div>,
+}));
+
+const renderContainer = () =>
+  render(
+    <ToolkitsTabBarContainer
+      onDiscard={vi.fn()}
+      onClearEditTool={vi.fn()}
+      toolSchema={{ properties: {} }}
+      editToolDetail={{ id: 42, name: 'changed' }}
+      publicToolkitData={{ id: 42, name: 'original' }}
+    />,
+  );
+
+describe('ToolkitsTabBarContainer permissions', () => {
+  beforeEach(() => {
+    mocks.canUpdate = false;
+  });
+  afterEach(cleanup);
+
+  it('disables Save on a dirty toolkit without update permission', () => {
+    renderContainer();
+
+    expect(screen.getByTestId('toolkit-detail-save-button')).toBeDisabled();
+  });
+
+  it('enables Save on a dirty toolkit with update permission', () => {
+    mocks.canUpdate = true;
+    renderContainer();
+
+    expect(screen.getByTestId('toolkit-detail-save-button')).toBeEnabled();
+  });
+});

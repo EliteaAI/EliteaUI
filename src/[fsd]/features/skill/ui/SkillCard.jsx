@@ -8,10 +8,11 @@ import { Banner, Modal } from '@/[fsd]/shared/ui';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 import SkillIcon from '@/assets/skill-icon.svg?react';
-import { SkillsTabs } from '@/common/constants';
+import { PERMISSIONS, SearchParams, SkillsTabs, ViewMode } from '@/common/constants';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
 import EliteAImage from '@/components/EliteAImage';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
+import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions, { getBasename } from '@/routes';
 
 import SkillVersionSelector from './SkillVersionSelector.jsx';
@@ -21,17 +22,19 @@ const SkillCard = memo(props => {
   const theme = useTheme();
   const [openAlert, setOpenAlert] = useState(false);
   const { detachSkill, isLoading } = useDetachSkill({ entityVersionId });
+  const { checkPermission } = useCheckPermission();
   const styles = useMemo(() => skillCardStyles(), []);
 
-  // A public/catalog agent has no standalone skill page to open; a locked-but-owned version still does.
-  const isOpenDisabled = isPublicView || !skill.skill_id;
+  const isOpenDisabled = !skill.skill_id;
+  const viewMode =
+    isPublicView || !checkPermission(PERMISSIONS.skills.update) ? ViewMode.Public : ViewMode.Owner;
 
   const onOpenInNewTab = useCallback(() => {
     const baseUrl = `${window.location.protocol}//${window.location.host}`;
     const basename = getBasename();
-    const url = `${baseUrl}${basename}${RouteDefinitions.Skills}/${SkillsTabs[0]}/${skill.skill_id}?name=${skill.name}`;
+    const url = `${baseUrl}${basename}${RouteDefinitions.Skills}/${SkillsTabs[0]}/${skill.skill_id}?${SearchParams.ViewMode}=${viewMode}&name=${encodeURIComponent(skill.name)}`;
     window.open(url, '_blank');
-  }, [skill.skill_id, skill.name]);
+  }, [skill.skill_id, skill.name, viewMode]);
 
   const onDelete = useCallback(() => setOpenAlert(true), []);
   const onCloseAlert = useCallback(() => setOpenAlert(false), []);
@@ -85,6 +88,7 @@ const SkillCard = memo(props => {
             >
               <IconButton
                 id="OpenInNewTabButton"
+                data-testid="skill-card-open-button"
                 variant="elitea"
                 color="tertiary"
                 aria-label="open in new tab"
