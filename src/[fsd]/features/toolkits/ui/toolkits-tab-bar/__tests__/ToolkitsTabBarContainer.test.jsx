@@ -18,6 +18,15 @@ vi.mock('formik', () => ({
   }),
 }));
 vi.mock('react-redux', () => ({ useSelector: () => false }));
+vi.mock('@/[fsd]/features/toolkits/indexes/model/indexes.slice', () => ({
+  selectIndexesAvailable: vi.fn(),
+}));
+vi.mock('@/[fsd]/shared/lib/constants', () => ({
+  ModalConstants: {
+    MODAL_VARIANT: { simple: 'simple' },
+    MODAL_ICON_TYPE: { warning: 'warning' },
+  },
+}));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFormDirtyExcluding: () => true,
   useSelectedProjectId: () => 2,
@@ -36,11 +45,26 @@ vi.mock('@/api/toolkits', () => ({
 vi.mock('@/common/eventEmitter', () => ({
   default: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
 }));
+vi.mock('@/common/utils', () => ({ buildErrorMessage: () => 'error' }));
+vi.mock('@/components/Chat/StyledComponents', () => ({
+  StyledCircleProgress: () => null,
+}));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: () => mocks.canUpdate }),
 }));
 vi.mock('@/pages/Applications/useDiscardApplicationChanges', () => ({
   default: () => ({ discardApplicationChanges: vi.fn() }),
+}));
+vi.mock('@/pages/Applications/Components/Tools/consts', () => ({
+  ToolEvents: {
+    SaveEvent: 'SaveEvent',
+    ResetValidateEvent: 'ResetValidateEvent',
+    ToolkitsUpdateToolkit: 'ToolkitsUpdateToolkit',
+  },
+  ValidateToolEventReason: {
+    saveLatestVersion: 'saveLatestVersion',
+    saveNewVersion: 'saveNewVersion',
+  },
 }));
 vi.mock('@/pages/Common/Components', () => ({
   TabBarItems: ({ children }) => <div>{children}</div>,
