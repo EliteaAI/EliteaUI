@@ -69,6 +69,7 @@ const McpAuthModal = memo(props => {
     formScopes,
     // Default app mode (#7149): the admin app's secret is resolved server-side from this id
     oauthAppId,
+    hasStoredClientSecret, // #7917: the saved credential holds a secret the server uses at exchange
     // Credential type (teams/outlook/sharepoint) the server checks the app serves
     oauthAppCredentialType,
     // { configurationUuid, configurationProjectId, credentialType } of a saved credential: the backend
@@ -190,9 +191,11 @@ const McpAuthModal = memo(props => {
     () =>
       McpClientRegistrationHelpers.getOAuthClientRequirements(
         oauthAuthorizationServer,
-        effectiveOAuthAppId ? { ...providedSettings, has_mcp_client_secret: true } : providedSettings,
+        effectiveOAuthAppId || hasStoredClientSecret
+          ? { ...providedSettings, has_mcp_client_secret: true }
+          : providedSettings,
       ),
-    [oauthAuthorizationServer, providedSettings, effectiveOAuthAppId],
+    [oauthAuthorizationServer, providedSettings, effectiveOAuthAppId, hasStoredClientSecret],
   );
   const hasAuthServerMetadata = Boolean(
     oauthAuthorizationServer?.authorization_endpoint &&

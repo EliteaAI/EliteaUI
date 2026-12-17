@@ -81,6 +81,7 @@ const renderModal = (
   authServers = ['https://mcp.example.com'],
   protectedResource,
   handlers,
+  extraProps = {},
 ) => {
   const modal = open => (
     <ThemeProvider theme={theme}>
@@ -98,6 +99,7 @@ const renderModal = (
         formClientId={formClientId}
         projectId={2}
         toolkitId={1}
+        {...extraProps}
         onClose={vi.fn()}
         onCancel={vi.fn()}
         {...handlers}
@@ -191,6 +193,43 @@ describe('McpAuthModal client secret requirement (#6689)', () => {
       expect(authorizeButton()).toBeEnabled();
     },
   );
+});
+
+describe('McpAuthModal sign-in of a saved Custom-app credential (#7917)', () => {
+  afterEach(() => cleanup());
+  const authorizeButton = () => screen.getByRole('button', { name: 'Authorize' });
+
+  // The server signals no secret for a Custom app; the saved credential holds it, so nothing is asked
+  it('asks for no Client Secret when the saved credential stores one', () => {
+    renderModal(
+      findServerMetadata('Entra v2 tenant'),
+      { mcp_client_id: 'cred-client-id' },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { hasStoredClientSecret: true, oauthAppCredentialType: 'sharepoint' },
+    );
+
+    expect(screen.queryByPlaceholderText('Enter OAuth client secret')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Please provide/)).not.toBeInTheDocument();
+    expect(authorizeButton()).toBeEnabled();
+  });
+
+  it('still asks for the secret when the credential stores none', () => {
+    renderModal(
+      findServerMetadata('Entra v2 tenant'),
+      { mcp_client_id: 'cred-client-id' },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { oauthAppCredentialType: 'sharepoint' },
+    );
+
+    expect(screen.getByPlaceholderText('Enter OAuth client secret')).toBeInTheDocument();
+    expect(authorizeButton()).toBeDisabled();
+  });
 });
 
 describe('McpAuthModal shows every scope of an admin app sign-in (#7449)', () => {
