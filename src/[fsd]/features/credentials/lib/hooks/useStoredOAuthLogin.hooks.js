@@ -73,7 +73,7 @@ export const useStoredOAuthLogin = ({
     credentials: {
       client_id: credential?.data?.client_id,
       // The secret stays on the server; the modal only needs to know one is stored
-      has_client_secret: Boolean(credential?.data?.client_secret),
+      has_mcp_client_secret: Boolean(credential?.data?.client_secret),
       scopes: credential?.data?.scopes,
       oauth_app_id: credential?.data?.oauth_app_id,
       credential_type: configurationType,

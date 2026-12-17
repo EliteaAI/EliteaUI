@@ -108,6 +108,14 @@ describe('useStoredOAuthLogin (#7917)', () => {
     expect(mocks.modalOptions.credentials.client_secret).toBeUndefined();
   });
 
+  it('tells the sign-in window whether the credential stores a client secret', () => {
+    render();
+    expect(mocks.modalOptions.credentials.has_mcp_client_secret).toBe(false);
+    mocks.items = [{ ...CREDENTIAL, data: { ...CREDENTIAL.data, client_secret: '{{secret.cs}}' } }];
+    render();
+    expect(mocks.modalOptions.credentials.has_mcp_client_secret).toBe(true);
+  });
+
   it('reloads the credential and reports success once the server saved the login', () => {
     const onLoginChange = vi.fn();
     render({ onLoginChange });
