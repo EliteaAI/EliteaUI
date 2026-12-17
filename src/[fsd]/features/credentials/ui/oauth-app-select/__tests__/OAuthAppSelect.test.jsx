@@ -95,4 +95,32 @@ describe('OAuthAppSelect', () => {
     renderSelect({ value: 'a', endpoint: null });
     expect(editField).toHaveBeenCalledWith('settings.oauth_discovery_endpoint', AUTHORITY);
   });
+
+  // #7919: a Jira Data Center app follows the base URL; typing it never clears the chosen app
+  describe('Jira Sign in', () => {
+    const DC = {
+      id: 'dc',
+      name: 'Corp DC',
+      provider: 'atlassian_dc',
+      instance_url: 'https://jira.corp.test',
+    };
+    const CLOUD = { id: 'cloud', name: 'Cloud', provider: 'atlassian_cloud', instance_url: null };
+
+    it('offers a DC app only under its instance', () => {
+      queryState.data = { apps: [DC, CLOUD] };
+      renderSelect({ credentialType: 'jira', value: null, baseUrl: 'https://other.test' });
+      expect(screen.getByTestId('app-select')).toHaveTextContent(/^Cloud\|/);
+      cleanup();
+      renderSelect({ credentialType: 'jira', value: null, baseUrl: 'https://jira.corp.test/' });
+      expect(screen.getByTestId('app-select')).toHaveTextContent(/^Corp DC,Cloud\|/);
+    });
+
+    it('keeps a chosen DC app while the base URL is edited and says it does not match', () => {
+      queryState.data = { apps: [DC, CLOUD] };
+      renderSelect({ credentialType: 'jira', value: 'dc', baseUrl: '' });
+      expect(editField).not.toHaveBeenCalled();
+      expect(screen.getByTestId('app-select')).toHaveTextContent('Corp DC');
+      expect(screen.getByTestId('app-select')).toHaveTextContent('another instance than the base URL');
+    });
+  });
 });

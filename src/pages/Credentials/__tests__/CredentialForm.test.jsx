@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   logout: vi.fn(),
   LogoutModal: vi.fn(() => null),
+  apps: [],
 }));
 
 // Heavy collaborators; this test reads what the form passes to the test connection and renders for errors
@@ -46,6 +47,9 @@ vi.mock('@/[fsd]/features/credentials/lib/helpers', async importOriginal => ({
     ...(await importOriginal()).CredentialProbeHelpers,
     getProbeConfigurationUuid: (details, dirty) => (dirty ? undefined : details?.uuid),
   },
+}));
+vi.mock('@/[fsd]/features/credentials/api/oauthAppsApi', () => ({
+  useOAuthAppListQuery: () => ({ data: { apps: mocks.apps }, isFetching: Boolean(mocks.appsFetching) }),
 }));
 vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
   useCredentialPageStoredLogin: () => mocks.storedLogin,
@@ -587,5 +591,147 @@ describe('CredentialForm sign-in by credential reference', () => {
 
     expect(mocks.oauthOptions.credentials.configuration_uuid).toBe('uuid-5');
     expect(mocks.oauthOptions.credentials.configuration_project_id).toBeUndefined();
+  });
+});
+
+// #7919: Jira/Confluence sign in with an admin app next to their PAT; the app row opens the consent page
+describe('CredentialForm Sign in mode (Jira)', () => {
+  const APP = {
+    id: 'app-dc',
+    provider: 'atlassian_dc',
+    client_id: 'dc-client',
+    authorize_endpoint: 'https://jira.corp.test/rest/oauth2/latest/authorize',
+    token_endpoint: 'https://jira.corp.test/rest/oauth2/latest/token',
+    authorize_params: {},
+    sign_in_scopes: ['WRITE'],
+    pkce: true,
+    provider_label: 'Atlassian Data Center',
+  };
+  const JIRA = {
+    id: 21,
+    project_id: 3,
+    type: 'jira',
+    uuid: 'uuid-21',
+    has_test_connection: true,
+    data: { base_url: 'https://jira.corp.test', oauth_app_id: 'app-dc' },
+    settings: { base_url: 'https://jira.corp.test', oauth_app_id: 'app-dc' },
+  };
+
+  beforeEach(() => {
+    mocks.isDirty = false;
+    mocks.apps = [APP];
+    mocks.storedLogin = {
+      enabled: true,
+      canManageLogin: true,
+      hasStoredLogin: false,
+      loginExpired: false,
+      account: '',
+      saveLogin: { configurationUuid: 'uuid-21', credentialType: 'jira' },
+      removeLogin: vi.fn().mockResolvedValue(true),
+    };
+    mocks.searchParams = new URLSearchParams();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection: vi.fn(), isTestingConnection: false });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    mocks.apps = [];
+  });
+
+  it('hides Test connection and offers Sign in', () => {
+    renderForm({ credentialDetails: JIRA });
+
+    expect(screen.queryByText('Test connection')).toBeNull();
+    expect(screen.getByText('Sign in')).toBeInTheDocument();
+    expect(screen.getByTestId('credential-sign-in-status')).toHaveTextContent('Not signed in');
+  });
+
+  it('Sign in opens the consent page of the picked app, never a test connection', () => {
+    const onTestConnection = vi.fn();
+    mocks.useCreateConfiguration.mockReturnValue({ onTestConnection, isTestingConnection: false });
+    renderForm({ credentialDetails: JIRA });
+
+    act(() => screen.getByText('Sign in').click());
+
+    expect(onTestConnection).not.toHaveBeenCalled();
+    const [prompt, serverUrl, storageKey] = mocks.handleConfigAuthRequired.mock.calls.at(-1);
+    expect(serverUrl).toBe(APP.authorize_endpoint);
+    expect(storageKey).toBe('uuid-21:app-dc');
+    const server = prompt.auth_metadata.resource_metadata.oauth_authorization_server;
+    expect(server.token_endpoint).toBe(APP.token_endpoint);
+    expect(prompt.auth_metadata.provided_settings).toMatchObject({
+      mcp_client_id: 'dc-client',
+      scopes: ['WRITE'],
+    });
+  });
+
+  it('shows the account with Re-login and Log out once signed in', () => {
+    mocks.storedLogin = { ...mocks.storedLogin, hasStoredLogin: true, account: 'admin' };
+    renderForm({ credentialDetails: JIRA });
+
+    expect(screen.getByTestId('credential-sign-in-status')).toHaveTextContent('Connected as admin');
+    expect(screen.getByText('Re-login')).toBeInTheDocument();
+    expect(screen.getByText('Log out')).toBeInTheDocument();
+  });
+
+  it('an expired login asks to sign in again', () => {
+    mocks.storedLogin = { ...mocks.storedLogin, loginExpired: true, account: 'admin' };
+    renderForm({ credentialDetails: JIRA });
+
+    expect(screen.getByText('Sign in again')).toBeInTheDocument();
+  });
+
+  it('a member of a team credential sees who manages the login and cannot sign in', () => {
+    mocks.storedLogin = { ...mocks.storedLogin, canManageLogin: false };
+    renderForm({ credentialDetails: JIRA });
+
+    expect(screen.getByTestId('credential-sign-in-status')).toHaveTextContent(
+      /ask a project editor or admin/,
+    );
+    expect(screen.getByText('Sign in').closest('button')).toBeDisabled();
+  });
+
+  it('a PAT Jira credential keeps Test connection and shows no sign-in', () => {
+    mocks.storedLogin = { ...mocks.storedLogin, enabled: false };
+    renderForm({
+      credentialDetails: {
+        ...JIRA,
+        data: { base_url: 'x', token: 't' },
+        settings: { base_url: 'x', token: 't' },
+      },
+    });
+
+    expect(screen.getByText('Test connection')).toBeInTheDocument();
+    expect(screen.queryByText('Sign in')).toBeNull();
+  });
+
+  it('Save & Connect starts the app sign-in once on arrival', () => {
+    mocks.searchParams = new URLSearchParams('connect=1');
+    renderForm({ credentialDetails: JIRA });
+
+    expect(mocks.handleConfigAuthRequired).toHaveBeenCalledTimes(1);
+  });
+
+  it('Save & Connect with an app that is gone says so instead of waiting', () => {
+    mocks.apps = [];
+    mocks.searchParams = new URLSearchParams('connect=1');
+    const setApiError = vi.fn();
+    renderForm({ credentialDetails: JIRA, setApiError });
+
+    expect(mocks.handleConfigAuthRequired).not.toHaveBeenCalled();
+    expect(setApiError).toHaveBeenCalledWith(expect.stringMatching(/not available/));
+  });
+
+  it('Save & Connect waits while the app list is still loading', () => {
+    mocks.apps = [];
+    mocks.appsFetching = true;
+    mocks.searchParams = new URLSearchParams('connect=1');
+    const setApiError = vi.fn();
+    renderForm({ credentialDetails: JIRA, setApiError });
+    mocks.appsFetching = false;
+
+    expect(mocks.handleConfigAuthRequired).not.toHaveBeenCalled();
+    expect(setApiError).not.toHaveBeenCalledWith(expect.stringMatching(/not available/));
   });
 });

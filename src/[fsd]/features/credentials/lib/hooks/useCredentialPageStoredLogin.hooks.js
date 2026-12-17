@@ -18,7 +18,10 @@ export const useCredentialPageStoredLogin = ({ credential }) => {
   const { canManageTeamLogin } = useCanManageTeamLogin();
   const [logoutSavedLogin] = useLogoutMcpSavedLoginMutation();
 
-  const isStoredLoginType = Boolean(StoredLoginHelpers.getStoredLoginConfig(credential?.type));
+  // Jira/Confluence keep a login only in their Sign in mode; the saved data says which mode they are in
+  const isStoredLoginType = Boolean(
+    StoredLoginHelpers.getCredentialFormLoginConfig(credential?.type, credential?.data),
+  );
   const isSaved = Boolean(credential?.id && credential?.uuid && credential?.project_id);
   const isPrivate = Boolean(personal_project_id) && credential?.project_id === personal_project_id;
   // Everyone runs on a team credential's login, so Viewers may not log in or out (the server enforces it)
@@ -26,6 +29,7 @@ export const useCredentialPageStoredLogin = ({ credential }) => {
   const enabled = isStoredLoginType && isSaved;
   const hasStoredLogin = enabled && StoredLoginHelpers.hasSavedLogin(credential);
   const account = enabled ? StoredLoginHelpers.getSavedLoginAccount(credential) : '';
+  const loginExpired = enabled && StoredLoginHelpers.isSavedLoginExpired(credential);
   const saveLogin = enabled ? StoredLoginHelpers.buildSaveLogin(credential) : undefined;
 
   return useMemo(
@@ -33,6 +37,7 @@ export const useCredentialPageStoredLogin = ({ credential }) => {
       enabled,
       hasStoredLogin,
       account,
+      loginExpired,
       canManageLogin,
       saveLogin,
       // Returns false when the saved login could not be removed, so the caller can keep the dialog open
@@ -52,6 +57,16 @@ export const useCredentialPageStoredLogin = ({ credential }) => {
         }
       },
     }),
-    [enabled, hasStoredLogin, account, canManageLogin, saveLogin, logoutSavedLogin, credential, toastError],
+    [
+      enabled,
+      hasStoredLogin,
+      account,
+      loginExpired,
+      canManageLogin,
+      saveLogin,
+      logoutSavedLogin,
+      credential,
+      toastError,
+    ],
   );
 };

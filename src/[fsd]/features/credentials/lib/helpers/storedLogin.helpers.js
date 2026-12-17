@@ -1,38 +1,54 @@
-// Toolkit types whose credential keeps a Microsoft login on the server, and how each one's login is keyed.
+// Credential types whose login the server keeps, and how each one's login is keyed.
 // Dataverse's 401 carries the Entra authority as server_url; the others use the credential's discovery endpoint.
 // After a saved sign-in the browser holds no token for any of them (#7917): runs get it injected server-side.
 const authorityFromServerUrl = (_credential, errorData) => errorData.auth_metadata?.server_url;
 const authorityFromDiscoveryEndpoint = credential => credential.data?.oauth_discovery_endpoint;
 
-const STORED_LOGIN_TOOLKITS = {
-  dataverse: {
-    configurationType: 'dataverse',
-    settingsKey: 'dataverse_configuration',
-    getAuthority: authorityFromServerUrl,
-  },
-  outlook: {
-    configurationType: 'outlook',
-    settingsKey: 'outlook_configuration',
-    getAuthority: authorityFromDiscoveryEndpoint,
-  },
-  teams: {
-    configurationType: 'teams',
-    settingsKey: 'teams_configuration',
-    getAuthority: authorityFromDiscoveryEndpoint,
-  },
-  sharepoint: {
-    configurationType: 'sharepoint',
-    settingsKey: 'sharepoint_configuration',
-    getAuthority: authorityFromDiscoveryEndpoint,
-  },
-  ms_graph: {
-    configurationType: 'ms_graph',
-    settingsKey: 'ms_graph_configuration',
-    getAuthority: authorityFromDiscoveryEndpoint,
-  },
+// Credential types each OAuth provider signs in (mirrors the configurations provider registry)
+export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
+  microsoft_entra: ['outlook', 'teams', 'sharepoint', 'ms_graph'],
+  atlassian_cloud: ['jira', 'confluence'],
+  atlassian_dc: ['jira', 'confluence'],
+};
+// These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
+export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence']);
+
+const buildStoredLoginToolkits = () => {
+  const toolkits = {
+    dataverse: {
+      configurationType: 'dataverse',
+      settingsKey: 'dataverse_configuration',
+      getAuthority: authorityFromServerUrl,
+    },
+  };
+  Object.values(OAUTH_PROVIDER_CREDENTIAL_TYPES)
+    .flat()
+    .forEach(type => {
+      toolkits[type] ??= {
+        configurationType: type,
+        settingsKey: `${type}_configuration`,
+        getAuthority: authorityFromDiscoveryEndpoint,
+        patCapable: PAT_CAPABLE_TYPES.has(type),
+      };
+    });
+  return toolkits;
 };
 
-export const getStoredLoginConfig = toolkitType => STORED_LOGIN_TOOLKITS[toolkitType] ?? null;
+const STORED_LOGIN_TOOLKITS = buildStoredLoginToolkits();
+
+// Toolkit pages, chat and schedules sign in only the Microsoft types; Jira/Confluence runs read the login from #7920
+const toolkitPageConfig = config => (config && !config.patCapable ? config : null);
+
+export const getStoredLoginConfig = toolkitType => toolkitPageConfig(STORED_LOGIN_TOOLKITS[toolkitType]);
+
+export const isPatCapableType = type => PAT_CAPABLE_TYPES.has(type);
+
+// Credential form: a PAT-capable credential keeps a server-side login only in its Sign in mode
+export const getCredentialFormLoginConfig = (type, settings) => {
+  const config = STORED_LOGIN_TOOLKITS[type];
+  if (!config) return null;
+  return config.patCapable && !settings?.oauth_app_id ? null : config;
+};
 
 // A chat sign-in is saved only where the run reads the login by credential uuid and tenant authority
 const CHAT_SAVED_LOGIN_TOOLKITS = new Set(['dataverse']);
@@ -71,6 +87,63 @@ export const hasSavedLogin = credential => Boolean(credential?.data?.saved_login
 // The account the saved login was made with, kept by the server next to it
 export const getSavedLoginAccount = credential => credential?.meta?.login?.account || '';
 
+// The provider dropped the login (account kept in meta, token cleared): the user signs in again
+export const isSavedLoginExpired = credential =>
+  !hasSavedLogin(credential) && Boolean(getSavedLoginAccount(credential));
+
 // What the auth modal sends so the server exchanges the code and saves the login
 export const buildSaveLogin = credential =>
   credential?.uuid ? { configurationUuid: credential.uuid, credentialType: credential.type } : undefined;
+
+// The sign-in prompt the config OAuth modal expects, built from an admin app row (#7919).
+// Main exchanges the code with the app's own client secret and endpoint; the browser only opens consent.
+// Provider settings of an admin app's consent; passed to the flow apart from any server metadata
+export const buildAppSignInOptions = app => ({
+  authorizeParams: app?.authorize_params || {},
+  pkce: app?.pkce !== false,
+});
+
+export const buildAppSignInPrompt = app => {
+  if (!app?.authorize_endpoint || !app?.token_endpoint) return null;
+  return {
+    auth_metadata: {
+      server_url: app.authorize_endpoint,
+      resource_metadata: {
+        authorization_servers: [app.authorize_endpoint],
+        oauth_authorization_server: {
+          authorization_endpoint: app.authorize_endpoint,
+          token_endpoint: app.token_endpoint,
+          code_challenge_methods_supported: app.pkce === false ? [] : ['S256'],
+        },
+      },
+      provided_settings: {
+        mcp_client_id: app.client_id,
+        has_mcp_client_secret: true,
+        scopes: app.sign_in_scopes || [],
+        provider_label: app.provider_label,
+      },
+    },
+  };
+};
+
+const isUnderInstance = (baseUrl, instanceUrl) => {
+  const base = (baseUrl || '').trim().replace(/\/+$/, '').toLowerCase();
+  const instance = (instanceUrl || '').replace(/\/+$/, '').toLowerCase();
+  return Boolean(instance) && (base === instance || base.startsWith(`${instance}/`));
+};
+
+// A Data Center app signs in only at its own instance, so it is offered only for a matching base URL
+export const appsForBaseUrl = (apps = [], baseUrl) =>
+  apps.filter(app => app.provider !== 'atlassian_dc' || isUnderInstance(baseUrl, app.instance_url));
+
+// Status line of a Sign in mode credential: connected account, expired, or not signed in yet
+export const getSignInStatusText = ({ hasStoredLogin, account, loginExpired, canManageLogin }) => {
+  if (hasStoredLogin) return account ? `Connected as ${account}` : 'Connected';
+  if (loginExpired) return 'The login expired or was revoked';
+  return canManageLogin ? 'Not signed in' : getLockedLoginHint(false);
+};
+
+export const getSignInButtonLabel = ({ hasStoredLogin, loginExpired }) => {
+  if (hasStoredLogin) return 'Re-login';
+  return loginExpired ? 'Sign in again' : 'Sign in';
+};

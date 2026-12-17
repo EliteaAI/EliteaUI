@@ -288,6 +288,7 @@ const ToolBaseProperty = memo(props => {
         endpoint={settings?.oauth_discovery_endpoint}
         disabled={disableConfigFields || disabled}
         appError={settings?.app_error}
+        baseUrl={settings?.base_url}
       />
     );
   }
