@@ -306,7 +306,7 @@ const CredentialForm = memo(props => {
   // A stored-login type is connected only by its saved login; the browser holds no token for it (#7917)
   const showsLoggedIn = storedLogin.enabled ? storedLogin.hasStoredLogin : isOAuthLoggedIn;
   // Jira checks the saved login since #7920; Confluence follows in #7921, until then a sign-in is its check
-  const hidesTestConnection = isAppSignIn && configurationType !== 'jira';
+  const hidesTestConnection = isAppSignIn && configurationType !== ToolTypes.jira.value;
   const onConfigAuthRequired = useCallback(
     (...args) => {
       if (storedLoginLocked) {
