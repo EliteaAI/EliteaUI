@@ -293,7 +293,10 @@ const ToolCard = memo(props => {
   const entityTypeLabel = entityType === 'MCP' ? 'MCP' : entityType.toLowerCase();
   const openTooltipText = `Open ${entityTypeLabel} in new tab`;
   const removeTooltipText = `Remove ${entityTypeLabel}`;
+  // A linked entity from another project (e.g. a public agent) cannot be opened here: ids are per project.
+  const isForeignProject = !!entityProjectId && String(entityProjectId) !== String(selectedProjectId);
   const isOpenDisabled =
+    isForeignProject ||
     (tool?.type === 'application' && !tool?.settings?.application_id) ||
     (tool?.type !== 'application' && !tool?.id);
 

@@ -18,14 +18,21 @@ import RouteDefinitions, { getBasename } from '@/routes';
 import SkillVersionSelector from './SkillVersionSelector.jsx';
 
 const SkillCard = memo(props => {
-  const { skill, entityVersionId, disabled, isPublicView, parentEntityType = 'agent' } = props;
+  const {
+    skill,
+    entityVersionId,
+    disabled,
+    isPublicView,
+    isForeignProject = false,
+    parentEntityType = 'agent',
+  } = props;
   const theme = useTheme();
   const [openAlert, setOpenAlert] = useState(false);
   const { detachSkill, isLoading } = useDetachSkill({ entityVersionId });
   const { checkPermission } = useCheckPermission();
   const styles = useMemo(() => skillCardStyles(), []);
 
-  const isOpenDisabled = !skill.skill_id;
+  const isOpenDisabled = isForeignProject || !skill.skill_id;
   const viewMode =
     isPublicView || !checkPermission(PERMISSIONS.skills.update) ? ViewMode.Public : ViewMode.Owner;
 

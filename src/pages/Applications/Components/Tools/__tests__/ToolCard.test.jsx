@@ -114,7 +114,7 @@ vi.mock('@/pages/Applications/Components/Tools/CardBodies/BaseCardBody.jsx', () 
 
 const theme = createTheme({ palette: darkPalette });
 
-const renderCard = disabled =>
+const renderCard = (disabled, props = {}) =>
   render(
     <ThemeProvider theme={theme}>
       <ToolCard
@@ -122,6 +122,7 @@ const renderCard = disabled =>
         index={0}
         applicationId={7}
         disabled={disabled}
+        {...props}
       />
     </ThemeProvider>,
   );
@@ -157,5 +158,28 @@ describe('ToolCard read-only access', () => {
     fireEvent.click(screen.getByTestId('toolkit-open-button'));
 
     expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=owner'), '_blank');
+  });
+
+  it('enables open when the linked toolkit belongs to the selected project', () => {
+    renderCard(true, { entityProjectId: 2 });
+
+    expect(screen.getByTestId('toolkit-open-button')).toBeEnabled();
+  });
+
+  it('disables open when the linked toolkit belongs to another project', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard(true, { entityProjectId: 5 });
+
+    const openButton = screen.getByTestId('toolkit-open-button');
+    expect(openButton).toBeDisabled();
+    fireEvent.click(openButton);
+
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('compares project ids as strings, so a string id matching the selected project stays enabled', () => {
+    renderCard(true, { entityProjectId: '2' });
+
+    expect(screen.getByTestId('toolkit-open-button')).toBeEnabled();
   });
 });

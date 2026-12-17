@@ -80,4 +80,15 @@ describe('SkillCard read-only access', () => {
 
     expect(open).toHaveBeenCalledWith(expect.stringContaining('/skills/all/42?viewMode=owner'), '_blank');
   });
+
+  it('disables open for a skill from another project', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard({ isPublicView: true, isForeignProject: true });
+
+    const openButton = screen.getByTestId('skill-card-open-button');
+    expect(openButton).toBeDisabled();
+    fireEvent.click(openButton);
+
+    expect(open).not.toHaveBeenCalled();
+  });
 });
