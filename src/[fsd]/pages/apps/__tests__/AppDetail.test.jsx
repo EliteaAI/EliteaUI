@@ -44,6 +44,17 @@ describe('AppDetail', () => {
     expect(iframeRef.current).toBe(iframe);
   });
 
+  it('the custom UI frame of an app allows downloads and keeps its other flags', () => {
+    mocks.appDetail = CUSTOM_UI;
+
+    render(<AppDetail />);
+
+    const flags = screen.getByTitle('Demo Custom UI').getAttribute('sandbox').split(' ');
+    expect([...flags].sort()).toEqual(
+      ['allow-downloads', 'allow-forms', 'allow-popups', 'allow-same-origin', 'allow-scripts'].sort(),
+    );
+  });
+
   it.each([
     ['is loading', { isFetching: true }],
     ['failed to load', { isError: true }],

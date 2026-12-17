@@ -6,6 +6,7 @@ import { useParams } from 'react-router-dom';
 import { Box, Grid } from '@mui/material';
 
 import { ToolkitForm } from '@/[fsd]/features/toolkits/ui/form/toolkit-form';
+import { AppFrameConstants } from '@/[fsd]/shared/lib/constants';
 import { useEliteATheme, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { NAV_BAR_HEIGHT_IN_PX } from '@/common/constants';
 import StyledTabs from '@/components/StyledTabs';
@@ -175,7 +176,7 @@ const CreateToolkit = memo(props => {
                             src={interpolatedCreateUrl}
                             style={{ width: '100%', height: '100%', border: 'none' }}
                             title={`Create ${toolSchema?.metadata?.label || 'Application'}`}
-                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-storage-access-by-user-activation"
+                            sandbox={AppFrameConstants.APP_FRAME_SANDBOX_WITH_STORAGE_ACCESS}
                             onError={handleIframeError}
                           />
                         </Box>

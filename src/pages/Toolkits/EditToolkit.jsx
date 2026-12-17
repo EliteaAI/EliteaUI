@@ -18,6 +18,7 @@ import {
 } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitsControls, ToolkitsTabBar } from '@/[fsd]/features/toolkits/ui';
+import { AppFrameConstants } from '@/[fsd]/shared/lib/constants';
 import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useEliteATheme, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { BreadcrumbsOrTitle } from '@/[fsd]/shared/ui';
@@ -368,7 +369,7 @@ const EditToolkit = memo(props => {
           src={interpolatedAppUrl}
           style={styles.iframe}
           title={`${publicToolkitData?.name || 'Application'} Custom UI`}
-          sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-storage-access-by-user-activation"
+          sandbox={AppFrameConstants.APP_FRAME_SANDBOX_WITH_STORAGE_ACCESS}
           onError={handleIframeError}
         />
         <AppSignInBridge iframeRef={iframeRef} />
