@@ -33,3 +33,4 @@ export * as WebhookConstants from './webhook.constants.js';
 export * as CodeBlockConstants from './codeBlock.constants.js';
 export * as MessageCopyConstants from './messageCopy.constants.js';
 export * as HitlGuardrailConstants from './hitlGuardrail.constants.js';
+export * as AppFrameConstants from './appFrame.constants.js';
