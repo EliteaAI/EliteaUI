@@ -63,10 +63,21 @@ export const useParticipantValidation = ({
     [toolkitValidationInfoList, totalValidationInfo],
   );
 
+  // the credentials validation rejected a login of: a saved login on one of them is not a working one (#7494)
+  const authorizationErrors = useMemo(
+    () =>
+      ValidationErrorHelpers.authorizationErrorsOf(
+        toolkitValidationInfoList || [],
+        totalValidationInfo || [],
+      ),
+    [toolkitValidationInfoList, totalValidationInfo],
+  );
+
   return {
     hasMisconfigurationErrors: totalValidationInfo?.length > 0 || toolkitValidationInfoList?.length > 0,
     governedRefusal,
     connectionNotice,
+    authorizationErrors,
     signInOnly: connectionNotice?.requiresAuthorization === true,
   };
 };

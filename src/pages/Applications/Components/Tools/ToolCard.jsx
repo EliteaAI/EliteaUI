@@ -5,14 +5,14 @@ import { useFormikContext } from 'formik';
 import { Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
 
 import { useDisassociateToolkit, useSaveAgentToolVariables } from '@/[fsd]/features/agent/lib/hooks';
+import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
+import { StoredLoginCardButton } from '@/[fsd]/features/credentials/ui';
 import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useMcpTokenChange } from '@/[fsd]/features/mcp/lib/hooks';
 import { McpLogInButton, McpLogoutButton } from '@/[fsd]/features/mcp/ui';
 import { useResolvedOpenApiConfig } from '@/[fsd]/features/openapi/lib/hooks';
 import { OpenApiDelegatedLoginButton } from '@/[fsd]/features/openapi/ui';
 import { useGetToolkitNameFromSchema } from '@/[fsd]/features/pipelines/flow-editor/lib/hooks';
-import { useResolvedSharepointConfig } from '@/[fsd]/features/sharepoint/lib/hooks';
-import { SharepointDelegatedLoginButton } from '@/[fsd]/features/sharepoint/ui';
 import { ToolkitsHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useToolValidation } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolValidationBanner } from '@/[fsd]/features/toolkits/ui/tool-validation-banner';
@@ -76,10 +76,8 @@ const ToolCard = memo(props => {
     () => tool.online || hasRemoteMcpLoggedIn,
     [tool.online, hasRemoteMcpLoggedIn],
   );
-  // SharePoint delegated OAuth: sharepoint_configuration only stores a stub
-  // { elitea_title, private }. Resolve the full credential via the shared hook.
-  const spConfigRef = tool.type === 'sharepoint' ? tool?.settings?.sharepoint_configuration : null;
-  const { spConfig, oauthEndpoint: spOauthEndpoint } = useResolvedSharepointConfig(spConfigRef, projectId);
+  // Outlook / MS Teams / SharePoint / Dataverse keep a saved login on the credential: the card shows it
+  const storedLoginConfig = StoredLoginHelpers.getCardStoredLoginConfig(tool.type);
 
   // OpenAPI delegated OAuth: resolve openapi_configuration reference (or read endpoint directly)
   const openApiConfigRef = tool.type === 'openapi' ? tool?.settings?.openapi_configuration : null;
@@ -484,12 +482,14 @@ const ToolCard = memo(props => {
                   sx={styles.actionButton}
                 />
               )}
-              {tool.type === 'sharepoint' && spOauthEndpoint && (
-                <SharepointDelegatedLoginButton
+              {storedLoginConfig && (
+                <StoredLoginCardButton
+                  toolkitType={tool.type}
+                  credentialRef={tool?.settings?.[storedLoginConfig.settingsKey]}
                   projectId={projectId}
-                  spConfig={spConfig}
                   toolName={tool.name}
-                  toolkitId={tool.id}
+                  loginExpired={StoredLoginHelpers.isLoginExpired(validation.toolValidationMessage)}
+                  onLoginChange={doValidateVersion}
                 />
               )}
               {tool.type === 'openapi' && effectiveOpenApiEndpoint && (

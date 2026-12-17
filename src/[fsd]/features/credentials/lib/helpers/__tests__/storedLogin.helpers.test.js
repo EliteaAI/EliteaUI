@@ -5,6 +5,7 @@ import {
   buildAppSignInOptions,
   buildAppSignInPrompt,
   buildSaveLogin,
+  getCardStoredLoginConfig,
   getCredentialAuthority,
   getCredentialFormLoginConfig,
   getLockedLoginHint,
@@ -15,6 +16,7 @@ import {
   hasSavedLogin,
   isLoginExpired,
   isSavedLoginExpired,
+  isStoredLoginCredential,
 } from '../storedLogin.helpers';
 
 describe('storedLogin helpers', () => {
@@ -65,7 +67,18 @@ describe('storedLogin helpers', () => {
     ).toBe(true);
     expect(isLoginExpired('The Dataverse login expired or was revoked: log in again.')).toBe(true);
     expect(isLoginExpired('Connection timeout - Microsoft Graph is not responding')).toBe(false);
+    expect(isLoginExpired('Teams requires OAuth authorization. Please complete the OAuth flow.')).toBe(true);
+    // a message that only mentions authorization or a login is not a rejected saved login
+    expect(isLoginExpired('Invalid API key: the Authorization header is missing')).toBe(false);
+    expect(isLoginExpired('Authentication failed: log in to the admin console to rotate the secret')).toBe(
+      false,
+    );
+    expect(isLoginExpired('The client secret is wrong or expired.')).toBe(false);
     expect(isLoginExpired(undefined)).toBe(false);
+    // the message a tool's validation parses to
+    expect(isLoginExpired({ message: 'Sign in to Outlook to connect this credential.' })).toBe(true);
+    expect(isLoginExpired({ message: 'Connection timeout' })).toBe(false);
+    expect(isLoginExpired({ error_type: 'other' })).toBe(false);
   });
 
   // #7917: the browser never holds the token; reads report a saved login as `saved_login`
@@ -187,5 +200,37 @@ describe('storedLogin helpers: Sign in option', () => {
       false,
     );
     expect(isSavedLoginExpired({ data: {} })).toBe(false);
+  });
+});
+
+describe('card stored login (#7494)', () => {
+  it('covers Outlook, MS Teams and Dataverse, with the name the user knows them by', () => {
+    expect(getCardStoredLoginConfig('outlook')).toMatchObject({
+      label: 'Outlook',
+      settingsKey: 'outlook_configuration',
+    });
+    expect(getCardStoredLoginConfig('teams')).toMatchObject({
+      label: 'MS Teams',
+      settingsKey: 'teams_configuration',
+    });
+    expect(getCardStoredLoginConfig('dataverse')).toMatchObject({ label: 'Dataverse' });
+    expect(getCardStoredLoginConfig('sharepoint')).toMatchObject({
+      label: 'SharePoint',
+      settingsKey: 'sharepoint_configuration',
+    });
+    expect(getCardStoredLoginConfig('jira')).toBeNull();
+  });
+
+  it('treats Dataverse as always delegated, Outlook and Teams only with a discovery endpoint', () => {
+    expect(isStoredLoginCredential('dataverse', { data: {} })).toBe(true);
+    expect(isStoredLoginCredential('dataverse', undefined)).toBe(false);
+    expect(isStoredLoginCredential('outlook', { data: { oauth_discovery_endpoint: 'https://x' } })).toBe(
+      true,
+    );
+    expect(isStoredLoginCredential('teams', { data: {} })).toBe(false);
+    // an app-only SharePoint credential (no discovery endpoint) needs no login
+    expect(isStoredLoginCredential('sharepoint', { data: { site_url: 'https://x.sharepoint.com' } })).toBe(
+      false,
+    );
   });
 });

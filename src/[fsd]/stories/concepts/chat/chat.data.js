@@ -475,7 +475,7 @@ export const routes = ({ context = contextStatus(), whoAnswers = false } = {}) =
   ['/platform_settings', { tool_spend: { web_search: { available: true } } }],
   [
     '/configurations/configurations/',
-    // the saved credentials of a type answer as «items» (useResolvedSharepointConfig reads them so)
+    // the saved credentials of a type answer as «items» (useStoredLoginState reads them so)
     url =>
       url.includes('type=sharepoint')
         ? { items: [SHAREPOINT_CREDENTIAL], total: 1 }

@@ -57,6 +57,20 @@ vi.mock('@/[fsd]/features/pipelines/tool-picker/lib/hooks/usePipelineAttachments
     },
   };
 });
+const validateVersion = vi.hoisted(() => vi.fn());
+vi.mock('@/[fsd]/features/credentials/ui', () => ({
+  StoredLoginCardButton: props => (
+    <button
+      data-testid="stored-login-card-button"
+      data-login-expired={String(Boolean(props.loginExpired))}
+      onClick={props.onLoginChange}
+    />
+  ),
+}));
+vi.mock('@/hooks/application/useValidateApplicationVersion', async importOriginal => ({
+  ...(await importOriginal()),
+  useManualValidateApplicationVersion: () => ({ doValidateVersion: validateVersion }),
+}));
 vi.mock('../PickerEntityIcon', () => ({ default: () => null }));
 vi.mock('../PickerMcpStatus', () => ({ default: () => null }));
 vi.mock('../PipelineToolVersionLabel', () => ({ default: () => null }));
@@ -187,5 +201,36 @@ describe('PipelineToolsSection', () => {
     renderSection({ tools: [jira, slack] });
     expect(screen.getByText('Jira connection failed')).toBeInTheDocument();
     expect(screen.getAllByTestId('pipeline-tool-card')).toHaveLength(2);
+  });
+
+  it('validates the version again after a login on a stored-login toolkit card', () => {
+    const outlook = {
+      id: 4,
+      type: 'outlook',
+      name: 'outlook',
+      toolkit_name: 'outlook',
+      settings: { outlook_configuration: { elitea_title: 'mail', private: false } },
+    };
+    renderSection({ tools: [outlook] });
+
+    fireEvent.click(screen.getByTestId('stored-login-card-button'));
+
+    expect(validateVersion).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a stored-login card its saved login was rejected when the tool validation says to sign in', () => {
+    const outlook = {
+      id: 4,
+      type: 'outlook',
+      name: 'outlook',
+      toolkit_name: 'outlook',
+      settings: { outlook_configuration: { elitea_title: 'mail', private: false } },
+    };
+    mocks.versionValidationInfo = {
+      'project-1_42_501': [{ loc: ['tools', 4], msg: 'Sign in to Outlook to connect this credential.' }],
+    };
+    renderSection({ tools: [outlook] });
+
+    expect(screen.getByTestId('stored-login-card-button')).toHaveAttribute('data-login-expired', 'true');
   });
 });

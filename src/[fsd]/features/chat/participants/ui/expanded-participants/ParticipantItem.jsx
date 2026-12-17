@@ -58,7 +58,7 @@ const ParticipantItem = memo(props => {
     hasMisconfigurationErrors,
     mcpIsDisconnected,
     remoteMcpLoggedOut,
-    spOAuthLoggedOut,
+    storedLoginLoggedOut,
     openApiOAuthLoggedOut,
     someToolsAreUnavailable,
     isVersionUnavailable,
@@ -72,7 +72,7 @@ const ParticipantItem = memo(props => {
     !hasMisconfigurationErrors &&
     !mcpIsDisconnected &&
     !remoteMcpLoggedOut &&
-    !spOAuthLoggedOut &&
+    !storedLoginLoggedOut &&
     !openApiOAuthLoggedOut &&
     !someToolsAreUnavailable &&
     !isVersionUnavailable &&

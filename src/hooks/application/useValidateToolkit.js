@@ -39,6 +39,9 @@ export default function useValidateToolkit({ projectId, toolkitId, forceSkip } =
         // the governed check of a saved credential refused it (#7281): its code, shown with the text
         ...(err.code && { code: err.code }),
         loc: [err.configuration_title || err.configuration_type],
+        // which credential needs the sign-in, so the chat panel can tell its saved login was rejected
+        configuration_title: err.configuration_title,
+        configuration_type: err.configuration_type,
         requires_authorization: err.requires_authorization,
         auth_metadata: err.auth_metadata,
       }));

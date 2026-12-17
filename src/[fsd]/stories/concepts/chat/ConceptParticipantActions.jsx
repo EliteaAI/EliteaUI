@@ -6,7 +6,7 @@
 //   the panel over the field, and only for the one who answers);
 // - concept: «Fix» on a misconfigured agent, pipeline or toolkit, always in view (today: the link «Check the <kind>» in
 //   the warning line); it does what the pencil does — opens the editor;
-// - concept: «Log in» on a remote MCP server, a SharePoint or an OpenAPI toolkit the user is logged out of, in the
+// - concept: «Log in» on a remote MCP server, an Outlook, MS Teams, SharePoint, Dataverse or an OpenAPI toolkit the user is logged out of, in the
 //   same place and look as «Fix» (today: the link «Log in.» in the warning line); it starts the same sign-in as that link
 //   (ConceptRowLogIn);
 // - Edit, ⚙ and Remove show under the pointer, as today.

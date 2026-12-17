@@ -50,8 +50,32 @@ export const getCredentialFormLoginConfig = (type, settings) => {
   return config.patCapable && !settings?.oauth_app_id ? null : config;
 };
 
-// A chat sign-in is saved only where the run reads the login by credential uuid and tenant authority
-const CHAT_SAVED_LOGIN_TOOLKITS = new Set(['dataverse']);
+// Toolkits that show their login state on the agent / pipeline card and in the chat participants panel.
+// The label is how the user knows the toolkit in those messages.
+const CARD_STORED_LOGIN_LABELS = {
+  outlook: 'Outlook',
+  teams: 'MS Teams',
+  sharepoint: 'SharePoint',
+  dataverse: 'Dataverse',
+};
+
+const CARD_STORED_LOGIN_TOOLKITS = Object.fromEntries(
+  Object.entries(CARD_STORED_LOGIN_LABELS).map(([toolkitType, label]) => [
+    toolkitType,
+    { ...STORED_LOGIN_TOOLKITS[toolkitType], toolkitType, label },
+  ]),
+);
+
+export const getCardStoredLoginConfig = toolkitType => CARD_STORED_LOGIN_TOOLKITS[toolkitType] ?? null;
+
+// Dataverse has no app-only mode; the others are delegated only once the credential has a discovery endpoint
+// (a SharePoint credential without one is app-only and needs no login)
+export const isStoredLoginCredential = (toolkitType, credential) =>
+  toolkitType === 'dataverse' ? Boolean(credential) : Boolean(credential?.data?.oauth_discovery_endpoint);
+
+// A chat sign-in is saved only where the 401 names the credential's project (configuration_project_id), so the
+// server can save the login there, and the resumed run reads it back by credential uuid and authority
+const CHAT_SAVED_LOGIN_TOOLKITS = new Set(['dataverse', 'outlook', 'teams', 'sharepoint']);
 
 export const getChatStoredLoginConfig = toolkitType =>
   CHAT_SAVED_LOGIN_TOOLKITS.has(toolkitType) ? getStoredLoginConfig(toolkitType) : null;
@@ -66,11 +90,18 @@ export const getCredentialAuthority = (type, settings) => {
   return settings?.oauth_discovery_endpoint || '';
 };
 
-// Validation reports a rejected saved login as a connection error whose message asks the user to log in.
-const LOGIN_REQUIRED_PATTERN = /sign in|log in|authori[sz]ation|oauth flow/i;
+// Validation reports a rejected saved login as a connection error. These are the SDK's own sentences for it:
+// "<Toolkit> requires OAuth authorization. Please complete the OAuth flow ..." (Outlook, Teams, SharePoint, MS Graph,
+// OpenAPI) and "Sign in to <Toolkit> to connect this credential." / "... log in again." (Dataverse).
+// A bare "authorization" is not enough: a bad API key can mention an Authorization header, and a login will not fix it.
+const LOGIN_REQUIRED_PATTERN =
+  /requires OAuth authori[sz]ation|complete the OAuth flow|sign in to .+ to connect|log in again/i;
 
-export const isLoginExpired = errorMessage =>
-  typeof errorMessage === 'string' && LOGIN_REQUIRED_PATTERN.test(errorMessage);
+// Takes the message as the form errors keep it (text) or as the tool validation parses it ({ message })
+export const isLoginExpired = errorMessage => {
+  const text = typeof errorMessage === 'string' ? errorMessage : errorMessage?.message;
+  return typeof text === 'string' && LOGIN_REQUIRED_PATTERN.test(text);
+};
 
 // Team credentials are one shared account (a bot login) kept up by project editors and admins; Viewers uses a personal credential
 export const MANAGE_LOGIN_HINT = 'Viewers cannot log in or out on a team credential';

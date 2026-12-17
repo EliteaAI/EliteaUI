@@ -2,9 +2,9 @@ import { memo } from 'react';
 
 import { Typography } from '@mui/material';
 
+import { StoredLoginLink } from '@/[fsd]/features/credentials/ui';
 import { McpLogInLink } from '@/[fsd]/features/mcp';
 import { OpenApiLogInLink } from '@/[fsd]/features/openapi';
-import { SharepointLogInLink } from '@/[fsd]/features/sharepoint';
 import { Chip } from '@/[fsd]/shared/ui';
 import { ChatParticipantType } from '@/common/constants';
 
@@ -24,7 +24,6 @@ const ParticipantWarning = memo(props => {
     someToolsAreUnavailable,
     blockedToolkitNames,
     remoteMcpLoggedOut,
-    spOAuthLoggedOut,
     isSkippedContainer,
     participant,
     handleEditClick,
@@ -32,12 +31,26 @@ const ParticipantWarning = memo(props => {
     type,
     originalDetails,
     entityMeta,
-    spConfig,
+    storedLoginLoggedOut,
+    onStoredLoginChange,
+    signInOnly,
     openApiConfig,
     openApiOAuthLoggedOut,
   } = props;
 
   const styles = participantWarningStyles();
+
+  const storedLoginWarning = storedLoginLoggedOut ? (
+    <>
+      {`${storedLoginLoggedOut.label} requires authorization. `}
+      <StoredLoginLink
+        toolkitType={storedLoginLoggedOut.toolkitType}
+        credentialRef={storedLoginLoggedOut.credentialRef}
+        projectId={entityMeta?.project_id}
+        onLoginChange={onStoredLoginChange}
+      />
+    </>
+  ) : null;
 
   // Informational (NOT an error): a non-pipeline "container" agent whose own sub-agent chain is
   // already at the tier budget, attached to a chat but not the active agent, is not bound as a
@@ -69,6 +82,9 @@ const ParticipantWarning = memo(props => {
       </>
     );
   }
+
+  // A missing or rejected login is reported as a misconfiguration; when a sign-in is all it needs, offer the sign-in
+  if (hasMisconfigurationErrors && signInOnly && storedLoginLoggedOut) return storedLoginWarning;
 
   if (hasMisconfigurationErrors) {
     const isPipelineAgent = participant.entity_settings?.agent_type === 'pipeline';
@@ -123,18 +139,7 @@ const ParticipantWarning = memo(props => {
     );
   }
 
-  if (spOAuthLoggedOut) {
-    return (
-      <>
-        {'SharePoint requires authorization. '}
-        <SharepointLogInLink
-          projectId={entityMeta?.project_id}
-          spConfig={spConfig}
-          toolkitId={entityMeta?.id}
-        />
-      </>
-    );
-  }
+  if (storedLoginLoggedOut) return storedLoginWarning;
 
   if (openApiOAuthLoggedOut) {
     return (

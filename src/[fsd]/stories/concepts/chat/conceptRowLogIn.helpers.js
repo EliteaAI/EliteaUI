@@ -14,7 +14,7 @@ export const logInOnRow = status => {
     status.someToolsAreUnavailable;
   if (before) return null;
   if (status.remoteMcpLoggedOut) return 'mcp';
-  if (status.spOAuthLoggedOut) return 'sharepoint';
+  if (status.storedLoginLoggedOut) return 'storedLogin';
   if (status.openApiOAuthLoggedOut) return 'openapi';
   return null;
 };
@@ -30,8 +30,9 @@ export const fixOnRow = status =>
   !status.isSkillVersionUnavailable;
 
 // The warning line of such a row: the team's text without the link
-export const LOG_IN_TEXT = {
-  mcp: 'Server is disconnected! Reconnect it to use.',
-  sharepoint: 'SharePoint requires authorization.',
-  openapi: 'OpenAPI requires authorization.',
-};
+export const getLogInText = (kind, status) =>
+  ({
+    mcp: 'Server is disconnected! Reconnect it to use.',
+    storedLogin: `${status.storedLoginLoggedOut?.label} requires authorization.`,
+    openapi: 'OpenAPI requires authorization.',
+  })[kind];
