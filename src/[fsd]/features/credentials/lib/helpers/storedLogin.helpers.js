@@ -97,6 +97,12 @@ export const buildSaveLogin = credential =>
 
 // The sign-in prompt the config OAuth modal expects, built from an admin app row (#7919).
 // Main exchanges the code with the app's own client secret and endpoint; the browser only opens consent.
+// Provider settings of an admin app's consent; passed to the flow apart from any server metadata
+export const buildAppSignInOptions = app => ({
+  authorizeParams: app?.authorize_params || {},
+  pkce: app?.pkce !== false,
+});
+
 export const buildAppSignInPrompt = app => {
   if (!app?.authorize_endpoint || !app?.token_endpoint) return null;
   return {
@@ -108,8 +114,6 @@ export const buildAppSignInPrompt = app => {
           authorization_endpoint: app.authorize_endpoint,
           token_endpoint: app.token_endpoint,
           code_challenge_methods_supported: app.pkce === false ? [] : ['S256'],
-          authorize_params: app.authorize_params || {},
-          pkce: app.pkce !== false,
         },
       },
       provided_settings: {

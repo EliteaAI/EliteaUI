@@ -1,4 +1,4 @@
-import { PAT_CAPABLE_TYPES } from './storedLogin.helpers';
+import { isPatCapableType } from './storedLogin.helpers';
 
 // Default app / Custom app modes of the Teams, Outlook, SharePoint and Microsoft Graph credentials (#7149).
 export const OAUTH_APP_FIELD = 'oauth_app_id';
@@ -9,13 +9,9 @@ export const APP_MIRRORED_FIELDS = ['oauth_discovery_endpoint'];
 
 export const OAUTH_APP_CREDENTIAL_TYPES = ['teams', 'outlook', 'sharepoint', 'ms_graph'];
 
-// Jira/Confluence: Sign in with an admin app is offered next to their PAT options (#7919)
-export const PAT_SIGN_IN_CREDENTIAL_TYPES = [...PAT_CAPABLE_TYPES];
-
 export const isOAuthAppCredentialType = type => OAUTH_APP_CREDENTIAL_TYPES.includes(type);
 
-export const isAppSignInCredentialType = type =>
-  isOAuthAppCredentialType(type) || PAT_SIGN_IN_CREDENTIAL_TYPES.includes(type);
+export const isAppSignInCredentialType = type => isOAuthAppCredentialType(type) || isPatCapableType(type);
 
 // The app preselected for a new credential: the admin's default, else the only one offered.
 export const pickDefaultOAuthApp = (apps = []) =>
@@ -35,7 +31,8 @@ export const hasOwnApp = settings => Boolean(settings?.client_id) && !usesOAuthA
 
 export const resolveOAuthAppMode = (data, settings, credentialType) => {
   // A PAT never gives way to a Default app: Sign in is one more choice, offered only when an app exists
-  if (PAT_SIGN_IN_CREDENTIAL_TYPES.includes(credentialType)) {
+  // Jira/Confluence (#7919)
+  if (isPatCapableType(credentialType)) {
     return data?.apps?.length || usesOAuthApp(settings) ? OAUTH_APP_MODES.choice : OAUTH_APP_MODES.custom;
   }
   const mode = data?.mode || OAUTH_APP_MODES.custom;

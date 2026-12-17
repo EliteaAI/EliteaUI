@@ -300,19 +300,25 @@ export const useConfigOAuthModal = (options = {}) => {
   // Kept separate from serverUrl so the modal can display a human-readable URL
   // while still storing/looking up the token under the per-credential key.
   const [tokenStorageKey, setTokenStorageKey] = useState('');
+  // Admin app sign-in only (#7919): set by the caller, never read from a server's metadata
+  const [appSignIn, setAppSignIn] = useState(null);
 
-  const handleConfigAuthRequired = useCallback((errorData, serverUrlOverride, tokenStorageKeyOverride) => {
-    const authMetadata = errorData?.auth_metadata;
-    if (!authMetadata) return;
-    const metadata = extractConfigAuthMetadata(authMetadata);
-    if (!metadata) return;
-    setMcpAuthMetadata(metadata);
-    setServerUrl(serverUrlOverride ?? authMetadata?.server_url ?? '');
-    // If a credential-scoped storage key is provided use it, otherwise fall back
-    // to the display URL so legacy callers continue to work unchanged.
-    setTokenStorageKey(tokenStorageKeyOverride ?? serverUrlOverride ?? authMetadata?.server_url ?? '');
-    setShowModal(true);
-  }, []);
+  const handleConfigAuthRequired = useCallback(
+    (errorData, serverUrlOverride, tokenStorageKeyOverride, appSignInOverride) => {
+      const authMetadata = errorData?.auth_metadata;
+      if (!authMetadata) return;
+      const metadata = extractConfigAuthMetadata(authMetadata);
+      if (!metadata) return;
+      setMcpAuthMetadata(metadata);
+      setServerUrl(serverUrlOverride ?? authMetadata?.server_url ?? '');
+      // If a credential-scoped storage key is provided use it, otherwise fall back
+      // to the display URL so legacy callers continue to work unchanged.
+      setTokenStorageKey(tokenStorageKeyOverride ?? serverUrlOverride ?? authMetadata?.server_url ?? '');
+      setAppSignIn(appSignInOverride || null);
+      setShowModal(true);
+    },
+    [],
+  );
 
   const handleCloseModal = useCallback(
     success => {
@@ -320,6 +326,7 @@ export const useConfigOAuthModal = (options = {}) => {
       setMcpAuthMetadata(null);
       setServerUrl('');
       setTokenStorageKey('');
+      setAppSignIn(null);
       if (success) {
         if (showSuccessToast) toastSuccess('Successful authentication!');
         onSuccess?.();
@@ -333,6 +340,7 @@ export const useConfigOAuthModal = (options = {}) => {
     setMcpAuthMetadata(null);
     setServerUrl('');
     setTokenStorageKey('');
+    setAppSignIn(null);
   }, []);
 
   const credentialUuid = credentials?.configuration_uuid;
@@ -364,6 +372,7 @@ export const useConfigOAuthModal = (options = {}) => {
       toolkitType: undefined,
       title: 'Configuration OAuth',
       saveLogin,
+      appSignIn,
       onSaved,
       onClose: handleCloseModal,
       onCancel: handleCancelModal,
@@ -382,6 +391,7 @@ export const useConfigOAuthModal = (options = {}) => {
       projectId,
       toolkitId,
       saveLogin,
+      appSignIn,
       onSaved,
       handleCloseModal,
       handleCancelModal,

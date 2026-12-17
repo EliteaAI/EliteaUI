@@ -338,6 +338,7 @@ const CredentialForm = memo(props => {
       prompt,
       prompt.auth_metadata.server_url,
       `${credentialDetails.uuid}:${signInApp.id}`,
+      StoredLoginHelpers.buildAppSignInOptions(signInApp),
     );
   }, [credentialDetails?.uuid, signInApp, onConfigAuthRequired, setApiError]);
 

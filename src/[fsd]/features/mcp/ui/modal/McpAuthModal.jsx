@@ -79,6 +79,7 @@ const McpAuthModal = memo(props => {
     toolkitType, // Pre-built MCP type (e.g., 'mcp_github') - used as storage key
     title, // Optional modal title override (e.g. 'Configuration OAuth')
     saveLogin, // #7643: { configurationUuid } - sign in once for unattended runs; the login stays server-side
+    appSignIn, // #7919: { authorizeParams, pkce } of an admin app sign-in
     onSaved,
     open,
     onClose,
@@ -347,6 +348,7 @@ const McpAuthModal = memo(props => {
         // Pass toolkitType for pre-built MCPs so tokens are stored under toolkitType key
         toolkitType: isPrebuildMcp ? toolkitType : undefined,
         saveLogin,
+        appSignIn,
         // The callback page closes the popup while the token exchange still runs
         onAuthCode: stopPopupWatch,
       });
@@ -406,6 +408,7 @@ const McpAuthModal = memo(props => {
     clientSecret,
     scope,
     saveLogin,
+    appSignIn,
     onSaved,
     onClose,
     projectId,

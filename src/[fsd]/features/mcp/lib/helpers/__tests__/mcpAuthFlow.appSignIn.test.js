@@ -27,18 +27,21 @@ vi.mock('../mcpAuthWindow.helpers', () => ({
 }));
 
 // #7919: an admin app's provider parameters (Atlassian Cloud) are added to the consent URL
-const authorizeWith = async authorizeParams => {
+const authorizeWith = async (authorizeParams, { asServerMetadata = false } = {}) => {
+  const server = {
+    authorization_endpoint: 'https://auth.atlassian.com/authorize',
+    token_endpoint: 'https://auth.atlassian.com/oauth/token',
+    code_challenge_methods_supported: ['S256'],
+  };
   await startMcpAuthFlow({
     serverUrl: 'https://auth.atlassian.com/authorize',
     resourceMetadata: {
       authorization_servers: ['https://auth.atlassian.com/authorize'],
-      oauth_authorization_server: {
-        authorization_endpoint: 'https://auth.atlassian.com/authorize',
-        token_endpoint: 'https://auth.atlassian.com/oauth/token',
-        authorize_params: authorizeParams,
-        pkce: false,
-      },
+      oauth_authorization_server: asServerMetadata
+        ? { ...server, authorize_params: authorizeParams, pkce: false }
+        : server,
     },
+    appSignIn: asServerMetadata ? undefined : { authorizeParams, pkce: false },
     clientId: 'cloud-client',
     scope: 'read:jira-work offline_access',
     authWindow: { closed: false },
@@ -73,5 +76,14 @@ describe('startMcpAuthFlow with provider authorize parameters', () => {
     expect(params.get('state')).not.toBe('evil');
     expect(params.get('client_id')).toBe('cloud-client');
     expect(params.get('redirect_uri')).not.toBe('https://evil.test');
+  });
+
+  it('ignores pkce and authorize_params sent in a server metadata', async () => {
+    // A remote MCP server must not turn PKCE off or add consent parameters
+    const url = await authorizeWith({ audience: 'evil' }, { asServerMetadata: true });
+    const params = new URL(url).searchParams;
+
+    expect(params.get('audience')).toBeNull();
+    expect(params.get('code_challenge')).not.toBeNull();
   });
 });

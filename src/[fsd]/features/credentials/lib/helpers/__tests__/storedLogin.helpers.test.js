@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   appsForBaseUrl,
+  buildAppSignInOptions,
   buildAppSignInPrompt,
   buildSaveLogin,
   getCredentialAuthority,
@@ -135,16 +136,23 @@ describe('storedLogin helpers: Sign in option', () => {
   });
 
   it('builds the consent prompt from the app row, with no secret', () => {
-    const prompt = buildAppSignInPrompt({
+    const app = {
       client_id: 'cl',
       authorize_endpoint: 'https://auth.atlassian.com/authorize',
       token_endpoint: 'https://auth.atlassian.com/oauth/token',
       authorize_params: { audience: 'api.atlassian.com', prompt: 'consent' },
       sign_in_scopes: ['read:jira-work', 'offline_access'],
       pkce: false,
-    });
+    };
+    const prompt = buildAppSignInPrompt(app);
     const server = prompt.auth_metadata.resource_metadata.oauth_authorization_server;
-    expect(server).toMatchObject({ pkce: false, authorize_params: { audience: 'api.atlassian.com' } });
+    // Provider settings travel apart from the metadata, so a server can never set them
+    expect(server.authorize_params).toBeUndefined();
+    expect(server.pkce).toBeUndefined();
+    expect(buildAppSignInOptions(app)).toEqual({
+      authorizeParams: { audience: 'api.atlassian.com', prompt: 'consent' },
+      pkce: false,
+    });
     expect(prompt.auth_metadata.provided_settings).toMatchObject({
       mcp_client_id: 'cl',
       has_mcp_client_secret: true,

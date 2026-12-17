@@ -60,12 +60,10 @@ describe('isOAuthAppCredentialType', () => {
   });
 });
 
-// #7919: one UI list of PAT-capable types; the other lists follow it
-describe('PAT-capable type lists', () => {
-  it('agree with each other and with the provider map', async () => {
-    const { PAT_SIGN_IN_CREDENTIAL_TYPES } = await import('../oauthApp.helpers');
+// #7919: the PAT-capable types are exactly the Atlassian provider types
+describe('PAT-capable types', () => {
+  it('match the Atlassian provider types', async () => {
     const { PAT_CAPABLE_TYPES, OAUTH_PROVIDER_CREDENTIAL_TYPES } = await import('../storedLogin.helpers');
-    expect(new Set(PAT_SIGN_IN_CREDENTIAL_TYPES)).toEqual(PAT_CAPABLE_TYPES);
     const atlassian = new Set([
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.atlassian_cloud,
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.atlassian_dc,
