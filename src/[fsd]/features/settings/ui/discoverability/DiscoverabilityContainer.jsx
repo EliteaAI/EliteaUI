@@ -11,8 +11,10 @@ import { useDebounceValue, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks
 import { AppLink } from '@/[fsd]/shared/ui';
 import { SingleSelect } from '@/[fsd]/shared/ui/select';
 import StyledSearchInput from '@/components/SearchInput';
+import useCheckPermission from '@/hooks/useCheckPermission';
 
 import DiscoveryCheckChip from './components/DiscoveryCheckChip';
+import DiscoverySwitch from './components/DiscoverySwitch';
 import { useDiscoverabilityListState } from './hooks/useDiscoverabilityListState.hooks';
 
 const {
@@ -21,6 +23,7 @@ const {
   CHECK_OPTIONS,
   CHECK_STATES,
   DISCOVERY_OFF_NOTE,
+  DISCOVERY_SWITCH_LABEL,
   INTRO,
   KIND_LABELS,
   KIND_OPTIONS,
@@ -38,6 +41,7 @@ const filterParam = filterValue => (filterValue === ALL_FILTER_VALUE ? undefined
 
 const DiscoverabilityContainer = memo(() => {
   const projectId = useSelectedProjectId();
+  const { checkPermission } = useCheckPermission();
 
   const { kind, check, search, sortBy, sortOrder, page, rowsPerPage, update } = useDiscoverabilityListState();
   const [searchText, setSearchText] = useState(search);
@@ -134,8 +138,25 @@ const DiscoverabilityContainer = memo(() => {
         flex: 1.2,
         render: row => DiscoverabilityHelpers.formatCheckedAt(row.checked_at),
       },
+      {
+        key: 'discovery_off',
+        label: DISCOVERY_SWITCH_LABEL,
+        flex: 1,
+        sortable: false,
+        render: row =>
+          DiscoverabilityHelpers.hasDiscoverySwitch(row) && (
+            <DiscoverySwitch
+              projectId={projectId}
+              toolkitId={row.entity_type === 'toolkit' ? row.entity_id : undefined}
+              applicationId={row.entity_id}
+              versionId={row.version_id}
+              listedState={{ discovery_off: row.discovery_off }}
+              disabled={!checkPermission(DiscoverabilityHelpers.getDiscoverySwitchPermission(row))}
+            />
+          ),
+      },
     ],
-    [styles.nameLink],
+    [styles.nameLink, projectId, checkPermission],
   );
 
   const rows = useMemo(

@@ -57,6 +57,22 @@ vi.mock('@/components/SearchInput', () => ({
   ),
 }));
 // The real table is exercised elsewhere; a thin double keeps the analytics barrel out of the graph
+const account = vi.hoisted(() => ({ permissions: [] }));
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({ checkPermission: permission => account.permissions.includes(permission) }),
+}));
+vi.mock('../components/DiscoverySwitch', () => ({
+  default: props => (
+    <div
+      data-testid="row-discovery-switch"
+      data-toolkit-id={props.toolkitId}
+      data-application-id={props.applicationId}
+      data-version-id={props.versionId}
+      data-off={String(props.listedState.discovery_off)}
+      data-disabled={String(props.disabled)}
+    />
+  ),
+}));
 vi.mock('@/[fsd]/features/settings/ui/analytics', () => ({
   AnalyticsBreakdownTable: props => (
     <div data-testid={props.testId}>
@@ -124,9 +140,43 @@ const lastArgs = () => useDiscoveryChecksQuery.mock.lastCall[0];
 const locationSearch = () => screen.getByTestId('history-location').dataset.search;
 const cellTexts = column => screen.getAllByTestId(`cell-${column}`).map(cell => cell.textContent);
 
+const SWITCH_ROWS = [
+  { ...ROWS[0], discovery_off: true, version_id: 70 },
+  { ...ROWS[2], discovery_off: false, version_id: null },
+  { ...ROWS[4], discovery_off: null, version_id: null },
+];
+const switchOf = position => screen.getAllByTestId('row-discovery-switch')[position].dataset;
+
 describe('Discoverability settings page', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    account.permissions = ['models.applications.version.update', 'models.applications.tool.update'];
+  });
   afterEach(cleanup);
+
+  it('offers the auto-discovery switch of each agent version and toolkit, and none for a skill', () => {
+    mockData({ rows: SWITCH_ROWS, total: 3, counts: COUNTS, meta: META });
+    renderAt();
+
+    expect(screen.getAllByTestId('row-discovery-switch')).toHaveLength(2);
+    expect(switchOf(0)).toMatchObject({
+      applicationId: '7',
+      versionId: '70',
+      off: 'true',
+      disabled: 'false',
+    });
+    expect(switchOf(0).toolkitId).toBeUndefined();
+    expect(switchOf(1)).toMatchObject({ toolkitId: '7', off: 'false', disabled: 'false' });
+  });
+
+  it('makes a switch read-only for someone who may not update that kind of entity', () => {
+    account.permissions = ['models.applications.tool.update'];
+    mockData({ rows: SWITCH_ROWS, total: 3, counts: COUNTS, meta: META });
+    renderAt();
+
+    expect(switchOf(0).disabled).toBe('true');
+    expect(switchOf(1).disabled).toBe('false');
+  });
 
   it('counts a single entity in the singular', () => {
     mockData({ rows: ROWS.slice(0, 1), total: 1, counts: COUNTS, meta: META });

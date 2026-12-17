@@ -20,6 +20,9 @@ vi.mock('@/[fsd]/features/entity-icon-editor', () => ({ EditableEntityIcon: () =
 vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckNotice', () => ({
   default: () => null,
 }));
+vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoverySwitch', () => ({
+  default: () => null,
+}));
 vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillButton: () => null }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFieldFocus: () => ({ toggleFieldFocus: vi.fn(), isFocused: () => false }),

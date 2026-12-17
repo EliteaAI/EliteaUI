@@ -121,6 +121,9 @@ const buildSkillsFromFrontmatter = frontmatter => {
   return { skills, skillRefs };
 };
 
+const isHeldBackFromDiscovery = switchValue =>
+  switchValue !== undefined && switchValue !== null && switchValue !== false;
+
 //   Always generate import_uuid for linking
 const buildApplicationObject = props => {
   const { frontmatter, versionName, instructions, agentType, allTools, pipelineSettings, skillRefs } = props;
@@ -148,6 +151,7 @@ const buildApplicationObject = props => {
           ...(frontmatter.ignore_project_context != null
             ? { ignore_project_context: frontmatter.ignore_project_context }
             : {}),
+          ...(isHeldBackFromDiscovery(frontmatter.discovery_off) ? { discovery_off: true } : {}),
         },
         tools: allTools,
         internal_tools: frontmatter.internal_tools || [],
