@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import { ApplicationTabBar } from '@/[fsd]/entities/application-tab-bar/ui';
 import { useIsVersionNotFound } from '@/[fsd]/entities/version/lib/hooks';
+import { useDetachAppliedSkills } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { DEFAULT_PIPELINE_KEY } from '@/[fsd]/features/pipelines/lib/constants';
 import { PipelineValidateSchema } from '@/[fsd]/features/pipelines/lib/validation';
 import { InstructionsInputRefProvider } from '@/[fsd]/shared/lib/context';
@@ -52,18 +53,24 @@ const EditPipeline = memo(() => {
   }, [dispatch]);
   const styles = useMemo(() => editPipelineStyles(), []);
 
+  // Skills attached by "Apply without Saving" of Edit with AI: detached on Discard and when leaving unsaved
+  const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills();
+
   const handleDiscard = useCallback(() => {
+    detachAppliedSkills();
     setDirty(false);
     setIsYamlDirty(false);
     dispatch(actions.resetPipeline());
     dispatch(editorActions.resetPipelineEditor());
     setUnsavedLLMSettings(undefined);
-  }, [dispatch]);
+  }, [dispatch, detachAppliedSkills]);
 
   const handleSuccess = useCallback(() => {
+    // Saved: the skills are part of the version now
+    clearAppliedSkills();
     setDirty(false);
     setIsYamlDirty(false);
-  }, []);
+  }, [clearAppliedSkills]);
 
   const blockOptions = useMemo(
     () => ({

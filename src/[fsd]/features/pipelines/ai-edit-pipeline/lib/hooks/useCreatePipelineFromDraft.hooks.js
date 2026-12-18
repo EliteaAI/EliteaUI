@@ -1,0 +1,77 @@
+import { useCallback } from 'react';
+
+import { useCreateFromDraftNavigation } from '@/[fsd]/entities/edit-entity-with-ai/lib/hooks/useCreateFromDraftNavigation.hooks';
+import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
+import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks';
+import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
+import { buildApplicationCreatePayload } from '@/[fsd]/features/pipelines/lib/helpers/applicationCreatePayload.helpers';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { useApplicationCreateMutation } from '@/api/applications';
+import { useCreateApplicationInitialValues } from '@/pages/Applications/useApplicationInitialValues';
+import RouteDefinitions from '@/routes';
+
+import { useAttachSkills } from './useAttachSkills.hooks';
+
+/**
+ * Creates the pipeline of a Build with AI draft, attaches the skills it suggested (the create request has no
+ * skills field, so they need the new version) and opens the new pipeline.
+ *
+ * Starts from the create page's own initial values (model, step limit, internal tools), so a pipeline built
+ * here is the same as one created there.
+ */
+export const useCreatePipelineFromDraft = () => {
+  const projectId = useSelectedProjectId();
+  const { releaseCreateForm, redirectToEntity } = useCreateFromDraftNavigation();
+  const { initialValues } = useCreateApplicationInitialValues(true);
+  const [createApplication] = useApplicationCreateMutation();
+  const refetchStartersLimit = useRefetchConversationStartersLimit();
+  const attachSkills = useAttachSkills();
+
+  return useCallback(
+    async ({ values, tools = [], skills = [] }) => {
+      const payloadValues = {
+        ...initialValues,
+        name: values.name,
+        description: values.description,
+        version_details: {
+          ...initialValues.version_details,
+          instructions: values.pipeline_yaml,
+          tools,
+          welcome_message: values.welcome_message,
+          conversation_starters: values.conversation_starters,
+        },
+      };
+
+      let result;
+      try {
+        result = await createApplication({
+          projectId,
+          ...buildApplicationCreatePayload({
+            values: payloadValues,
+            isPipeline: true,
+            yamlCode: values.pipeline_yaml,
+            orientation: FlowEditorConstants.ORIENTATION.vertical,
+          }),
+        }).unwrap();
+      } catch (error) {
+        // The limit may have changed since the modal opened; the review step picks up the new one
+        if (conversationStartersHelpers.isConversationStartersLimitError(error)) refetchStartersLimit();
+        throw error;
+      }
+
+      await attachSkills(skills, result.version_details?.id);
+
+      releaseCreateForm();
+      redirectToEntity(RouteDefinitions.Pipelines, result.id, result.name);
+    },
+    [
+      attachSkills,
+      createApplication,
+      initialValues,
+      projectId,
+      redirectToEntity,
+      refetchStartersLimit,
+      releaseCreateForm,
+    ],
+  );
+};

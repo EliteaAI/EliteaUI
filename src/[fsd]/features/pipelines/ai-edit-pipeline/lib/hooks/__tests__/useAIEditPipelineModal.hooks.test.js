@@ -17,6 +17,10 @@ import { useAttachSkills } from '../useAttachSkills.hooks';
 
 vi.mock('formik', () => ({ useFormikContext: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: vi.fn(), useStore: vi.fn() }));
+vi.mock('react-dom', async importOriginal => ({
+  ...(await importOriginal()),
+  flushSync: fn => fn(),
+}));
 vi.mock('js-yaml', () => ({ default: { load: vi.fn(() => ({})) } }));
 
 vi.mock('@/[fsd]/features/pipelines/api/generatePipelineApi', () => ({
@@ -71,6 +75,12 @@ vi.mock('@/api', () => ({
 vi.mock('@/hooks/application/useSaveNewVersion', () => ({
   default: vi.fn(() => ({ onCreateNewVersion: vi.fn() })),
 }));
+vi.mock('@/[fsd]/features/agent/lib/hooks/useSaveApplicationNameDescription.hooks', () => ({
+  useSaveApplicationNameDescription: () => mockSaveNameDescription,
+}));
+vi.mock('@/common/applicationUtils', () => ({
+  filterEmptyStrings: list => (list || []).filter(item => item?.trim()),
+}));
 
 vi.mock('@/slices/pipeline', () => ({
   actions: {
@@ -80,10 +90,18 @@ vi.mock('@/slices/pipeline', () => ({
   },
 }));
 
+vi.mock('@/[fsd]/features/pipelines/model', () => ({
+  pipelineSkillAttachmentsActions: {
+    addAttachedSkills: vi.fn(p => ({ type: 'skills/add', payload: p })),
+    clearAttachedSkills: vi.fn(() => ({ type: 'skills/clear' })),
+  },
+}));
+
 vi.mock('@/slices/pipelineEditor', () => ({
   actions: { resetPipelineEditor: vi.fn(() => ({ type: 'pipelineEditor/reset' })) },
 }));
 
+const mockSaveNameDescription = vi.hoisted(() => vi.fn());
 const mockSetFieldValue = vi.fn().mockResolvedValue(undefined);
 const mockResetForm = vi.fn();
 const mockAttachSkills = vi.fn().mockResolvedValue(undefined);
@@ -120,6 +138,7 @@ const toolsWritten = () => mockSetFieldValue.mock.calls.find(c => c[0] === 'vers
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockSaveNameDescription.mockResolvedValue(true);
   vi.mocked(useLazyApplicationDetailsQuery).mockReturnValue([vi.fn()]);
   vi.mocked(useLazyToolkitsDetailsQuery).mockReturnValue([vi.fn()]);
   vi.mocked(useAttachSkills).mockReturnValue(mockAttachSkills);
@@ -336,6 +355,38 @@ describe('useAIEditPipelineModal', () => {
       expect(mockSetFieldValue).toHaveBeenCalledWith('description', 'd');
     });
 
+    it('writes the welcome message and chat starters into the form', async () => {
+      const { result } = render(false);
+      await act(async () => {
+        await result.current.handleSave({
+          ...emptySuggestions,
+          pipeline_yaml: 'new: true',
+          welcome_message: 'Hello',
+          conversation_starters: ['One', '  ', 'Two'],
+        });
+      });
+      expect(mockSetFieldValue).toHaveBeenCalledWith('version_details.welcome_message', 'Hello');
+      expect(mockSetFieldValue).toHaveBeenCalledWith('version_details.conversation_starters', ['One', 'Two']);
+    });
+
+    it('leaves a field alone when its "Apply changes" is switched off', async () => {
+      const { result } = render(false);
+      act(() => result.current.handleToggleField('name'));
+      act(() => result.current.handleToggleField('pipeline_yaml'));
+      await act(async () => {
+        await result.current.handleSave({
+          ...emptySuggestions,
+          pipeline_yaml: 'new: true',
+          name: 'n',
+          description: 'd',
+        });
+      });
+      expect(mockSetFieldValue).not.toHaveBeenCalledWith('name', expect.anything());
+      expect(mockSetFieldValue).not.toHaveBeenCalledWith('version_details.instructions', expect.anything());
+      expect(calculateNodesAndEdges).not.toHaveBeenCalled();
+      expect(mockSetFieldValue).toHaveBeenCalledWith('description', 'd');
+    });
+
     it('lays the draft out with the saved canvas positions', async () => {
       const { result } = render(false);
       await act(async () => {
@@ -468,6 +519,21 @@ describe('useAIEditPipelineModal', () => {
       expect(mockAttachSkills).toHaveBeenCalledWith([{ id: 50, project_id: 1 }], 10);
     });
 
+    it('remembers the skills it attached, so Discard can detach them', async () => {
+      const attached = [{ skillId: 50, skillProjectId: 1, versionId: 10 }];
+      mockAttachSkills.mockResolvedValueOnce(attached);
+      const { result } = render(false);
+      act(() => result.current.handleToggleAddSkill(':50'));
+      await act(async () => {
+        await result.current.handleSave({
+          ...emptySuggestions,
+          pipeline_yaml: '',
+          suggested_skills: [{ id: 50 }],
+        });
+      });
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/add', payload: attached });
+    });
+
     it('keeps ticked skills pending in create mode, until the pipeline exists', async () => {
       const { result } = render(true);
       act(() => result.current.handleToggleAddSkill(':50'));
@@ -576,11 +642,68 @@ describe('useAIEditPipelineModal', () => {
       expect(create).toHaveBeenCalledWith('v2', { yamlCode: 'canvas_yaml: true' });
     });
 
-    it('does not apply the suggested name or description', async () => {
+    it('forgets the attached skills once the version exists: the new version carries them', async () => {
       await mockCreate();
       await confirm();
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/clear' });
+    });
+
+    it('keeps them remembered when the version could not be created', async () => {
+      await mockCreate({ data: undefined });
+      await confirm();
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
+    });
+
+    it('saves the suggested name and description only after the version was created', async () => {
+      const order = [];
+      mockSaveNameDescription.mockImplementation(async () => order.push('save name and description'));
+      const create = await mockCreate();
+      create.mockImplementation(async () => {
+        order.push('create version');
+        return { data: { id: 77 } };
+      });
+      await confirm();
+
+      expect(order).toEqual(['create version', 'save name and description']);
+      expect(mockSaveNameDescription).toHaveBeenCalledWith(
+        expect.objectContaining({
+          applicationId: 1,
+          name: 'ai suggested name',
+          description: 'ai suggested description',
+        }),
+      );
+    });
+
+    it('does not touch the form name or description before the version exists', async () => {
+      await mockCreate();
+      await confirm();
+
       expect(mockSetFieldValue).not.toHaveBeenCalledWith('name', expect.anything());
       expect(mockSetFieldValue).not.toHaveBeenCalledWith('description', expect.anything());
+    });
+
+    it('does not save name and description when both are switched off', async () => {
+      await mockCreate();
+      const { result } = renderHook(() =>
+        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
+      );
+      act(() => result.current.handleToggleField('name'));
+      act(() => result.current.handleToggleField('description'));
+      act(() => result.current.handleSaveAsVersion(draft));
+      act(() => result.current.setVersionName('v2'));
+      await act(async () => {
+        await result.current.handleConfirmSaveAsVersion();
+      });
+
+      expect(mockSaveNameDescription).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing and keeps the window open when the version was not created', async () => {
+      await mockCreate({ error: 'boom' });
+      await confirm();
+
+      expect(mockSaveNameDescription).not.toHaveBeenCalled();
+      expect(mockOnClose).not.toHaveBeenCalled();
     });
 
     it('leaves the form clean and marks the canvas saved, then closes', async () => {
@@ -588,7 +711,8 @@ describe('useAIEditPipelineModal', () => {
       const result = await confirm();
       expect(mockResetForm).toHaveBeenCalledWith({
         values: expect.objectContaining({
-          name: 'Test Pipeline',
+          name: 'ai suggested name',
+          description: 'ai suggested description',
           version_details: expect.objectContaining({ instructions: 'canvas_yaml: true' }),
         }),
       });

@@ -6,7 +6,7 @@ import { Box, useTheme } from '@mui/material';
 
 import { AgentInput } from '@/[fsd]/features/agent/ui/agent-details/configurations';
 import ApplicationAdvanceSettings from '@/[fsd]/features/agent/ui/agent-details/configurations/ApplicationAdvanceSettings';
-import { GenerateAgentButton } from '@/[fsd]/features/agent/ui/generate-agent-modal';
+import { GenerateAgentButton } from '@/[fsd]/features/agent/ui/build-agent-modal';
 import { EditableEntityIcon } from '@/[fsd]/features/entity-icon-editor';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
 import { useFieldFocus, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';

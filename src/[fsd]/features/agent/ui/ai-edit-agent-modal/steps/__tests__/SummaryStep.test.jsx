@@ -19,6 +19,21 @@ vi.mock('@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks', (
   useConversationStartersLimit: () => shared.max,
 }));
 
+vi.mock('@/[fsd]/entities/edit-entity-with-ai/ui/ToolItemCard', () => ({
+  default: ({ item, entityType }) => <div data-testid={`tool-${entityType}`}>{item.name}</div>,
+}));
+
+vi.mock('@/[fsd]/features/toolkits/ui', () => ({
+  ValidatedToolItemCard: ({ item, validationScope }) => (
+    <div
+      data-testid="validated-tool"
+      data-version={validationScope?.versionId}
+    >
+      {item.name}
+    </div>
+  ),
+}));
+
 const theme = createTheme(getDesignTokens('dark'));
 const noop = () => {};
 const toast = {
@@ -83,5 +98,71 @@ describe('SummaryStep chat starters limit', () => {
     expect(counter()).toHaveTextContent('7/4 added.');
     expect(counter()).toHaveAttribute('data-over-limit', 'true');
     expect(addButton()).toBeDisabled();
+  });
+});
+
+describe('SummaryStep tools and skills', () => {
+  afterEach(() => cleanup());
+
+  const renderTools = ({ currentTools, draftData, toolSelections }) =>
+    render(
+      <ThemeProvider theme={theme}>
+        <ToastContext.Provider value={toast}>
+          <SummaryStep
+            currentData={{ name: 'Agent', version_details: {} }}
+            currentTools={currentTools}
+            draftData={draftData}
+            onDraftChange={vi.fn()}
+            fieldApplyFlags={flags(false)}
+            onToggleField={vi.fn()}
+            toolSelections={toolSelections}
+            onValidationChange={vi.fn()}
+            validationScope={{ projectId: 1, applicationId: 2, versionId: 33 }}
+          />
+        </ToastContext.Provider>
+      </ThemeProvider>,
+    );
+
+  it('lists the kept tools, kept skills and the added suggestions in one list', () => {
+    renderTools({
+      currentTools: [
+        { id: 1, name: 'Kept toolkit', type: 'jira' },
+        { id: 2, name: 'Removed toolkit', type: 'github' },
+        { id: 5, name: 'Kept skill', type: 'skill' },
+      ],
+      draftData: {
+        suggested_toolkits: [{ id: 3, name: 'Added toolkit', type: 'confluence' }],
+        suggested_skills: [{ id: 9, name: 'Added skill' }],
+      },
+      toolSelections: {
+        toAdd: new Set(['toolkit:3', 'skill:9']),
+        toKeep: new Set(),
+        toRemove: new Set(['toolkit:2']),
+      },
+    });
+
+    expect(screen.getAllByText('Tools & Skills:')).toHaveLength(1);
+    ['Kept toolkit', 'Kept skill', 'Added toolkit', 'Added skill'].forEach(name =>
+      expect(screen.getByText(name)).toBeInTheDocument(),
+    );
+    expect(screen.queryByText('Removed toolkit')).not.toBeInTheDocument();
+  });
+
+  it('shows every tool of the list with the validated card, in the scope of the version', () => {
+    renderTools({
+      currentTools: [{ id: 1, name: 'Kept toolkit', type: 'jira' }],
+      draftData: { suggested_toolkits: [{ id: 3, name: 'Added toolkit', type: 'confluence' }] },
+      toolSelections: { toAdd: new Set(['toolkit:3']), toKeep: new Set(), toRemove: new Set() },
+    });
+
+    const cards = screen.getAllByTestId('validated-tool');
+    expect(cards.map(card => card.textContent)).toEqual(['Kept toolkit', 'Added toolkit']);
+    cards.forEach(card => expect(card).toHaveAttribute('data-version', '33'));
+  });
+
+  it('shows nothing for tools when nothing is attached or selected', () => {
+    renderTools({ currentTools: [], draftData: {}, toolSelections: {} });
+
+    expect(screen.queryByText('Tools & Skills:')).not.toBeInTheDocument();
   });
 });

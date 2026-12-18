@@ -3,11 +3,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { useImport } from '@/[fsd]/entities/import-wizard/lib/hooks';
-import { AiEditPipelineConstants } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { useSkillImport } from '@/[fsd]/features/skill/lib/hooks';
 import { useProjectType } from '@/[fsd]/shared/lib/hooks';
 import {
-  BUILD_WITH_AI_KINDS,
   IMPORT_KINDS,
   SECTION_PAGE_CONFIG,
 } from '@/[fsd]/widgets/section-page/lib/constants/sectionPage.constants';
@@ -48,14 +46,7 @@ export const useSectionAddActions = sectionKey => {
     else openFileDialog();
   }, [importKind, openFileDialog, openSkillFileDialog]);
 
-  const onBuildWithAi = useCallback(() => {
-    // The pipeline window writes into the create page's form, so it opens there
-    if (buildWithAi === BUILD_WITH_AI_KINDS.pipeline) {
-      navigateToCreate({ [AiEditPipelineConstants.OPEN_BUILD_WITH_AI_STATE_KEY]: true });
-      return;
-    }
-    setIsBuildWithAiOpen(true);
-  }, [buildWithAi, navigateToCreate]);
+  const onBuildWithAi = useCallback(() => setIsBuildWithAiOpen(true), []);
 
   const onCloseBuildWithAi = useCallback(() => setIsBuildWithAiOpen(false), []);
 

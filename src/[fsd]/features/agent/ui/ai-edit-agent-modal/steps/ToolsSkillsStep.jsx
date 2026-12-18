@@ -4,9 +4,10 @@ import { Box, Typography } from '@mui/material';
 
 import {
   EditEntityComparisonLayout,
-  ToolItemCard,
+  ToolSkillGroups,
   resolveEntityType,
 } from '@/[fsd]/entities/edit-entity-with-ai';
+import { ValidatedToolItemCard } from '@/[fsd]/features/toolkits/ui';
 import BaseCheckbox from '@/[fsd]/shared/ui/checkbox/BaseCheckbox';
 
 const normalizeToolItem = (item, entityType) => ({
@@ -15,7 +16,7 @@ const normalizeToolItem = (item, entityType) => ({
 });
 
 const ToolsSkillsStep = memo(props => {
-  const { currentTools = [], draftData, toolSelections, onToggleTool } = props;
+  const { currentTools = [], draftData, toolSelections, onToggleTool, validationScope } = props;
 
   const allSuggestedItems = useMemo(
     () => [
@@ -40,7 +41,15 @@ const ToolsSkillsStep = memo(props => {
 
     return {
       addItems: allSuggestedItems.filter(item => !currentKeys.has(`${item.entityType}:${item.id}`)),
-      keepItems: allSuggestedItems.filter(item => currentKeys.has(`${item.entityType}:${item.id}`)),
+      // a kept suggestion is the attached tool, so it keeps the id of the tool record its errors are found by
+      keepItems: allSuggestedItems
+        .filter(item => currentKeys.has(`${item.entityType}:${item.id}`))
+        .map(item => ({
+          ...item,
+          toolRecordId: currentTools.find(
+            t => `${resolveEntityType(t)}:${t.id}` === `${item.entityType}:${item.id}`,
+          )?.toolRecordId,
+        })),
       removeItems: currentTools
         .filter(t => !suggestedKeys.has(`${resolveEntityType(t)}:${t.id}`))
         .map(item => normalizeToolItem(item, resolveEntityType(item))),
@@ -52,113 +61,96 @@ const ToolsSkillsStep = memo(props => {
     [currentTools],
   );
 
+  const renderCheckboxItem = (selectionKey, isChecked, item) => {
+    const toolKey = `${item.entityType}:${item.id}`;
+    return (
+      <Box
+        sx={styles.checkboxRow}
+        onClick={() => onToggleTool(selectionKey, toolKey)}
+      >
+        <BaseCheckbox
+          size="small"
+          checked={isChecked(toolKey)}
+          onChange={() => onToggleTool(selectionKey, toolKey)}
+          onClick={e => e.stopPropagation()}
+          sx={styles.checkbox}
+        />
+        <ValidatedToolItemCard
+          item={item}
+          entityType={item.entityType}
+          validationScope={validationScope}
+        />
+      </Box>
+    );
+  };
+
+  // Tools and skills are listed in their own groups, each group with its own heading
+  const suggestedSections = [
+    {
+      id: 'toadd',
+      items: addItems,
+      toolsLabel: 'Suggested tools to add:',
+      skillsLabel: 'Suggested skills to add:',
+      render: item => renderCheckboxItem('toAdd', key => toolSelections.toAdd.has(key), item),
+    },
+    {
+      id: 'tokeep',
+      items: keepItems,
+      toolsLabel: 'Suggested tools to keep:',
+      skillsLabel: 'Suggested skills to keep:',
+      render: item => renderCheckboxItem('toKeep', key => toolSelections.toKeep?.has(key) ?? true, item),
+    },
+    {
+      id: 'toremove',
+      items: removeItems,
+      toolsLabel: 'Suggested tools to remove:',
+      skillsLabel: 'Suggested skills to remove:',
+      render: item => renderCheckboxItem('toRemove', key => toolSelections.toRemove.has(key), item),
+    },
+  ].filter(section => section.items.length > 0);
+
+  // Only additions are suggested (a new agent has nothing to keep or remove), so the headings need no "to add"
+  const onlyAdditions = suggestedSections.length === 1 && suggestedSections[0].id === 'toadd';
+
   return (
     <EditEntityComparisonLayout
       currentContent={
         <Box sx={styles.currentColumn}>
-          <Box sx={styles.cardList}>
-            {currentItemsNormalized.map(item => (
-              <ToolItemCard
-                key={`${item.entityType}:${item.id}`}
-                item={item}
-                entityType={item.entityType}
-              />
-            ))}
-            {currentItemsNormalized.length === 0 && (
-              <Typography sx={styles.emptyText}>No tools, agents, pipelines or skills attached</Typography>
-            )}
-          </Box>
+          {currentItemsNormalized.length > 0 ? (
+            <ToolSkillGroups
+              items={currentItemsNormalized}
+              toolsLabel="Tools:"
+              skillsLabel="Skills:"
+              testIdPrefix="ai-edit-agent-current"
+              renderItem={item => (
+                <ValidatedToolItemCard
+                  item={item}
+                  entityType={item.entityType}
+                  validationScope={validationScope}
+                />
+              )}
+            />
+          ) : (
+            <Typography sx={styles.emptyText}>No tools, agents, pipelines or skills attached</Typography>
+          )}
         </Box>
       }
       suggestedContent={
         <Box sx={styles.suggestedColumn}>
-          {addItems.length > 0 && (
-            <Box sx={styles.section}>
-              <Typography sx={styles.sectionLabel}>Suggested to Add:</Typography>
-              <Box sx={styles.cardList}>
-                {addItems.map(item => {
-                  const toolKey = `${item.entityType}:${item.id}`;
-                  return (
-                    <Box
-                      key={toolKey}
-                      sx={styles.checkboxRow}
-                      onClick={() => onToggleTool('toAdd', toolKey)}
-                    >
-                      <BaseCheckbox
-                        size="small"
-                        checked={toolSelections.toAdd.has(toolKey)}
-                        onChange={() => onToggleTool('toAdd', toolKey)}
-                        onClick={e => e.stopPropagation()}
-                        sx={styles.checkbox}
-                      />
-                      <ToolItemCard
-                        item={item}
-                        entityType={item.entityType}
-                      />
-                    </Box>
-                  );
-                })}
-              </Box>
+          {suggestedSections.map(section => (
+            <Box
+              key={section.id}
+              sx={styles.section}
+            >
+              <ToolSkillGroups
+                items={section.items}
+                toolsLabel={onlyAdditions ? 'Suggested tools:' : section.toolsLabel}
+                skillsLabel={onlyAdditions ? 'Suggested skills:' : section.skillsLabel}
+                testIdPrefix={`ai-edit-agent-${section.id}`}
+                renderItem={section.render}
+              />
             </Box>
-          )}
-          {keepItems.length > 0 && (
-            <Box sx={styles.section}>
-              <Typography sx={styles.sectionLabel}>Suggested to Keep:</Typography>
-              <Box sx={styles.cardList}>
-                {keepItems.map(item => {
-                  const toolKey = `${item.entityType}:${item.id}`;
-                  return (
-                    <Box
-                      key={toolKey}
-                      sx={styles.checkboxRow}
-                      onClick={() => onToggleTool('toKeep', toolKey)}
-                    >
-                      <BaseCheckbox
-                        size="small"
-                        checked={toolSelections.toKeep?.has(toolKey) ?? true}
-                        onChange={() => onToggleTool('toKeep', toolKey)}
-                        onClick={e => e.stopPropagation()}
-                        sx={styles.checkbox}
-                      />
-                      <ToolItemCard
-                        item={item}
-                        entityType={item.entityType}
-                      />
-                    </Box>
-                  );
-                })}
-              </Box>
-            </Box>
-          )}
-          {removeItems.length > 0 && (
-            <Box sx={styles.section}>
-              <Typography sx={styles.sectionLabel}>Suggested to Remove:</Typography>
-              <Box sx={styles.cardList}>
-                {removeItems.map(item => {
-                  const toolKey = `${item.entityType}:${item.id}`;
-                  return (
-                    <Box
-                      key={toolKey}
-                      sx={styles.checkboxRow}
-                      onClick={() => onToggleTool('toRemove', toolKey)}
-                    >
-                      <BaseCheckbox
-                        size="small"
-                        checked={toolSelections.toRemove.has(toolKey)}
-                        onChange={() => onToggleTool('toRemove', toolKey)}
-                        onClick={e => e.stopPropagation()}
-                        sx={styles.checkbox}
-                      />
-                      <ToolItemCard
-                        item={item}
-                        entityType={item.entityType}
-                      />
-                    </Box>
-                  );
-                })}
-              </Box>
-            </Box>
-          )}
+          ))}
         </Box>
       }
     />
@@ -183,19 +175,6 @@ const styles = {
     flexDirection: 'column',
     gap: '1rem',
     padding: '1.5rem 2rem 0',
-  },
-  sectionLabel: {
-    fontSize: '0.75rem',
-    fontWeight: 500,
-    lineHeight: '1rem',
-    letterSpacing: '0.045rem',
-    textTransform: 'uppercase',
-    color: 'text.primary',
-  },
-  cardList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.75rem',
   },
   checkboxRow: {
     display: 'flex',

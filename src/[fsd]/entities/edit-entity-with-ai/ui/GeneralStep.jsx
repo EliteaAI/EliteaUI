@@ -3,9 +3,10 @@ import { memo, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 
 import { Text } from '@/[fsd]/shared/ui';
-import BaseCheckbox from '@/[fsd]/shared/ui/checkbox/BaseCheckbox';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '@/common/constants';
 
+import { useEditEntityLayout } from '../lib/hooks/useEditEntityLayout.hooks';
+import ApplyChangesToggle from './ApplyChangesToggle';
 import EditEntityComparisonLayout from './EditEntityComparisonLayout';
 import TextDiffHighlight from './TextDiffHighlight';
 
@@ -19,10 +20,16 @@ const GeneralStep = memo(props => {
     nameMaxLength = MAX_NAME_LENGTH,
   } = props;
 
+  const { isBuildMode, isSingleLayout } = useEditEntityLayout();
+  const emptyDescriptionText = isBuildMode ? 'Not filled' : 'No description';
+
   const currentName = currentData.name || '';
   const currentDescription = currentData.description || '';
   const suggestedName = draftData.name || '';
   const suggestedDescription = draftData.description || '';
+  // Nothing to compare with in the one-column window: show the suggestion without highlights
+  const diffOriginalName = isSingleLayout ? suggestedName : currentName;
+  const diffOriginalDescription = isSingleLayout ? suggestedDescription : currentDescription;
 
   const handleNameChange = useCallback(
     newText => {
@@ -62,7 +69,7 @@ const GeneralStep = memo(props => {
                   mode="original"
                 />
               ) : (
-                <Typography sx={styles.emptyText}>No description</Typography>
+                <Typography sx={styles.emptyText}>{emptyDescriptionText}</Typography>
               )}
             </Box>
           </Box>
@@ -73,19 +80,15 @@ const GeneralStep = memo(props => {
           <Box sx={styles.fieldSection}>
             <Box sx={styles.fieldHeader}>
               <Typography sx={styles.fieldLabel}>Name</Typography>
-              <Box sx={styles.applyToggle}>
-                <Typography sx={styles.applyLabel}>Apply changes</Typography>
-                <BaseCheckbox
-                  size="small"
-                  checked={fieldApplyFlags.name}
-                  onChange={() => onToggleField('name')}
-                  sx={styles.checkbox}
-                />
-              </Box>
+              <ApplyChangesToggle
+                checked={fieldApplyFlags.name}
+                hidden={isBuildMode && !currentName}
+                onChange={() => onToggleField('name')}
+              />
             </Box>
             <Box sx={styles.editableCard}>
               <TextDiffHighlight
-                original={currentName}
+                original={diffOriginalName}
                 modified={suggestedName}
                 mode="modified"
                 editable
@@ -105,19 +108,15 @@ const GeneralStep = memo(props => {
           <Box sx={[styles.fieldSectionGrow, { minHeight: '15rem' }]}>
             <Box sx={styles.fieldHeader}>
               <Typography sx={styles.fieldLabel}>Description</Typography>
-              <Box sx={styles.applyToggle}>
-                <Typography sx={styles.applyLabel}>Apply changes</Typography>
-                <BaseCheckbox
-                  size="small"
-                  checked={fieldApplyFlags.description}
-                  onChange={() => onToggleField('description')}
-                  sx={styles.checkbox}
-                />
-              </Box>
+              <ApplyChangesToggle
+                checked={fieldApplyFlags.description}
+                hidden={isBuildMode && !currentDescription}
+                onChange={() => onToggleField('description')}
+              />
             </Box>
             <Box sx={styles.editableCardGrow}>
               <TextDiffHighlight
-                original={currentDescription}
+                original={diffOriginalDescription}
                 modified={suggestedDescription}
                 mode="modified"
                 editable
@@ -178,19 +177,6 @@ const styles = {
     fontWeight: 500,
     lineHeight: '1.5rem',
     color: 'text.primary',
-  },
-  applyToggle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-  },
-  applyLabel: {
-    fontSize: '0.75rem',
-    fontWeight: 500,
-    color: 'text.secondary',
-  },
-  checkbox: {
-    padding: '0.25rem',
   },
   readOnlyCard: ({ palette }) => ({
     padding: '0.5rem 1rem',
