@@ -14,3 +14,5 @@ export { useConversationStartersAddGate } from './useConversationStartersAddGate
 export { useAttachSuggestedSkills } from './useAttachSuggestedSkills.hooks';
 export { useCreateAgentFromDraft } from './useCreateAgentFromDraft.hooks';
 export { useDetachAppliedAgentTools } from './useDetachAppliedAgentTools.hooks';
+export { useDetachAgentAttachments } from './useDetachAgentAttachments.hooks';
+export { useDetachAppliedAgentToolsOnLeave } from './useDetachAppliedAgentToolsOnLeave.hooks';

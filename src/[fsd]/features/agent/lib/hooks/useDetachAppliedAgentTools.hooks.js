@@ -7,13 +7,10 @@ import {
   agentAppliedAttachmentsActions,
   selectAppliedAttachmentsOfVersion,
 } from '@/[fsd]/features/agent/model';
-import { useDetachSkills } from '@/[fsd]/features/skill/lib/hooks/useDetachSkills.hooks';
-import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
-import {
-  useLazyGetApplicationVersionDetailQuery,
-  useToolkitAssociateMutation,
-  useUpdateApplicationRelationMutation,
-} from '@/api';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { useLazyGetApplicationVersionDetailQuery } from '@/api';
+
+import { useDetachAgentAttachments } from './useDetachAgentAttachments.hooks';
 
 /**
  * Undoes the tools and skills "Apply without Saving" of Edit with AI attached to the open agent version straight
@@ -25,12 +22,9 @@ export const useDetachAppliedAgentTools = () => {
   const dispatch = useDispatch();
   const store = useStore();
   const projectId = useSelectedProjectId();
-  const { toastWarning } = useToast();
   const formik = useFormikContext();
-  const [associateToolkit] = useToolkitAssociateMutation();
-  const [updateApplicationRelation] = useUpdateApplicationRelationMutation();
   const [fetchVersionDetails] = useLazyGetApplicationVersionDetailQuery();
-  const detachSkills = useDetachSkills();
+  const detachAgentAttachments = useDetachAgentAttachments();
 
   // The refresh runs after requests, so it must see the form as it is then, not as it was at the click
   const formikRef = useRef(formik);
@@ -43,39 +37,7 @@ export const useDetachAppliedAgentTools = () => {
     // Forgotten first, so a second Discard does not detach twice
     dispatch(agentAppliedAttachmentsActions.removeAppliedAttachmentsOfVersion(versionId));
 
-    const skills = entries.filter(entry => entry.kind === 'skill');
-    const results = await Promise.allSettled([
-      ...entries
-        .filter(entry => entry.kind === 'toolkit')
-        .map(entry =>
-          associateToolkit({
-            projectId,
-            toolkitId: entry.toolkitId,
-            entity_version_id: entry.versionId,
-            entity_id: entry.entityId,
-            entity_type: 'agent',
-            has_relation: false,
-          }).unwrap(),
-        ),
-      ...entries
-        .filter(entry => entry.kind === 'application')
-        .map(entry =>
-          updateApplicationRelation({
-            projectId: entry.applicationProjectId,
-            selectedApplicationId: entry.applicationId,
-            selectedVersionId: entry.applicationVersionId,
-            application_id: entry.entityId,
-            version_id: entry.versionId,
-            has_relation: false,
-          }).unwrap(),
-        ),
-    ]);
-    const failedTools = results.filter(result => result.status === 'rejected').length;
-    // Reports its own failures
-    await detachSkills(skills);
-    if (failedTools) {
-      toastWarning(`${failedTools} tool(s) added by AI could not be detached. Remove them manually.`);
-    }
+    await detachAgentAttachments(entries);
 
     const { data: freshVersion } = await fetchVersionDetails({
       projectId,
@@ -90,14 +52,5 @@ export const useDetachAppliedAgentTools = () => {
         version_details: { ...initialValues.version_details, tools: freshVersion.tools },
       },
     });
-  }, [
-    associateToolkit,
-    detachSkills,
-    dispatch,
-    fetchVersionDetails,
-    projectId,
-    store,
-    toastWarning,
-    updateApplicationRelation,
-  ]);
+  }, [detachAgentAttachments, dispatch, fetchVersionDetails, projectId, store]);
 };
