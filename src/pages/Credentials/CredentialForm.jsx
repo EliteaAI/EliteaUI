@@ -305,8 +305,6 @@ const CredentialForm = memo(props => {
   const storedLoginLocked = storedLogin.enabled && !storedLogin.canManageLogin;
   // A stored-login type is connected only by its saved login; the browser holds no token for it (#7917)
   const showsLoggedIn = storedLogin.enabled ? storedLogin.hasStoredLogin : isOAuthLoggedIn;
-  // Jira checks the saved login since #7920; Confluence follows in #7921, until then a sign-in is its check
-  const hidesTestConnection = isAppSignIn && configurationType !== ToolTypes.jira.value;
   const onConfigAuthRequired = useCallback(
     (...args) => {
       if (storedLoginLocked) {
@@ -519,26 +517,24 @@ const CredentialForm = memo(props => {
       </Box>
       {!rendersOwnConnectionTest && (
         <Box sx={styles.testConnectionContainer}>
-          {!hidesTestConnection && (
-            <Tooltip
-              title={testConnectionTooltipTitle}
-              placement="bottom"
-            >
-              <span data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}>
-                <Button.BaseBtn
-                  variant="elitea"
-                  color="secondary"
-                  onClick={onClickTestConnection}
-                  disabled={
-                    !credentialDetails?.has_test_connection || !isTestConnectionAllowed || isTestingConnection
-                  }
-                  loading={isTestingConnection}
-                >
-                  {credentialDetails?.check_connection_label || 'Test connection'}
-                </Button.BaseBtn>
-              </span>
-            </Tooltip>
-          )}
+          <Tooltip
+            title={testConnectionTooltipTitle}
+            placement="bottom"
+          >
+            <span data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}>
+              <Button.BaseBtn
+                variant="elitea"
+                color="secondary"
+                onClick={onClickTestConnection}
+                disabled={
+                  !credentialDetails?.has_test_connection || !isTestConnectionAllowed || isTestingConnection
+                }
+                loading={isTestingConnection}
+              >
+                {credentialDetails?.check_connection_label || 'Test connection'}
+              </Button.BaseBtn>
+            </span>
+          </Tooltip>
           {isAppSignIn && storedLogin.enabled && (
             <Typography
               variant="bodySmall"
