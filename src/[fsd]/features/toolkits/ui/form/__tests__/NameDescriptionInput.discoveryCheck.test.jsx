@@ -29,6 +29,13 @@ vi.mock('@/[fsd]/features/settings/ui/discoverability', () => ({
       data-refresh-key={props.refreshKey}
     />
   ),
+  DiscoverySwitch: props => (
+    <div
+      data-testid="discovery-switch"
+      data-toolkit-id={props.toolkitId}
+      data-disabled={String(Boolean(props.disabled))}
+    />
+  ),
 }));
 // A type whose schema has its own name property, so the form hides Description
 vi.mock('@/[fsd]/features/toolkits/lib/hooks', () => ({
@@ -87,6 +94,21 @@ describe('toolkit name and description block with the discovery check', () => {
     api.isError = true;
     renderInput();
     expect(screen.queryByTestId('toolkit-form-description-input')).not.toBeInTheDocument();
+  });
+
+  it('offers the auto-discovery switch of the saved toolkit, read-only with the form', () => {
+    renderInput({ disabled: true });
+
+    expect(screen.getByTestId('discovery-switch').dataset).toMatchObject({
+      toolkitId: '36',
+      disabled: 'true',
+    });
+  });
+
+  it('offers no auto-discovery switch for a toolkit that is not saved yet', () => {
+    renderInput({ toolkitId: undefined });
+
+    expect(screen.queryByTestId('discovery-switch')).not.toBeInTheDocument();
   });
 
   it('hands the notice the saved toolkit', () => {

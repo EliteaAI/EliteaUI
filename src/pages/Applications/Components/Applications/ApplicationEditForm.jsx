@@ -6,7 +6,10 @@ import { Box, useTheme } from '@mui/material';
 
 import { AIEditAgentButton } from '@/[fsd]/features/agent/ui/ai-edit-agent-modal';
 import { EditableEntityIcon } from '@/[fsd]/features/entity-icon-editor';
-import { DiscoveryCheckNotice } from '@/[fsd]/features/settings/ui/discoverability';
+import {
+  AgentVersionDiscoverySwitch,
+  DiscoveryCheckNotice,
+} from '@/[fsd]/features/settings/ui/discoverability';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
 import { useFieldFocus, useIsFromPipelineDetail, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Input, Text } from '@/[fsd]/shared/ui';
@@ -177,6 +180,13 @@ const ApplicationEditForm = memo(props => {
                   entityType="application"
                   entityId={formik.values.id}
                   refreshKey={`${formik.initialValues?.name}|${formik.initialValues?.description}`}
+                />
+              )}
+              {Boolean(formik.values?.id) && (
+                <AgentVersionDiscoverySwitch
+                  projectId={projectId}
+                  applicationId={formik.values.id}
+                  versionId={formik.values.version_details?.id}
                 />
               )}
 

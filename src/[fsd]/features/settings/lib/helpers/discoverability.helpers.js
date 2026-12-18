@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
-import { SearchParams, ViewMode } from '@/common/constants';
+import { PERMISSIONS, SearchParams, ViewMode } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
 import { ENTITY_DETAIL_TAB } from '../constants/analytics.constants.js';
@@ -67,6 +67,11 @@ export const buildDuplicateLabel = duplicate => {
     ? `${author}, edited ${format(new Date(duplicate.changed_at), 'MMM d, yyyy')}`
     : author;
 };
+
+export const hasDiscoverySwitch = row => typeof row.discovery_off === 'boolean';
+
+export const getDiscoverySwitchPermission = row =>
+  row.entity_type === 'toolkit' ? PERMISSIONS.toolkits.update : PERMISSIONS.versions.update;
 
 export const formatCheckedAt = iso => (iso ? format(new Date(iso), 'MMM d, yyyy HH:mm') : '—');
 

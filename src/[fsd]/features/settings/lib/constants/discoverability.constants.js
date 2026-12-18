@@ -79,6 +79,19 @@ export const REWORK_REQUIREMENTS = [
   'tell it apart from similar ones in this project',
 ];
 
+export const DISCOVERY_SWITCH_LABEL = 'Auto-discovery';
+
+export const DISCOVERY_SWITCH_TOOLKIT_TOOLTIP =
+  'When on, chats can find and use this toolkit on their own. Turning it off does not affect the chats and agents it is added to.';
+
+export const DISCOVERY_SWITCH_VERSION_TOOLTIP =
+  'When on, chats can find and run this on their own while this version is the default. Turning it off does not affect the chats and agents it is added to.';
+
+export const DISCOVERY_SWITCH_FROZEN_TOOLTIP =
+  'A published version cannot be changed. Unpublish it, or save a new version and change auto-discovery there.';
+
+export const DISCOVERY_SWITCH_ERROR = 'Unable to change auto-discovery';
+
 export const KEY_WORDS_SENTENCE = 'Put the key words in the first 160 characters of the description.';
 
 export const DUPLICATES_ADVICE = "Describe this one differently, or delete copies you don't need.";
