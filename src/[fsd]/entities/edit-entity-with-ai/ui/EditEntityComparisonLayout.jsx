@@ -2,15 +2,28 @@ import { memo } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-// bottomContent (optional) scrolls with the columns, below them
+import { useEditEntityLayout } from '../lib/hooks/useEditEntityLayout.hooks';
+
+// bottomContent (optional) scrolls with the columns, below them.
+// Labels default to the ones the surrounding EditEntityModal provides (CURRENT / YOUR INPUT).
+// In a one-column window only the suggested content is shown.
 const EditEntityComparisonLayout = memo(props => {
-  const {
-    currentLabel = 'CURRENT',
-    suggestedLabel = 'SUGGESTED',
-    currentContent,
-    suggestedContent,
-    bottomContent,
-  } = props;
+  const { currentLabel, suggestedLabel, currentContent, suggestedContent, bottomContent } = props;
+
+  const layoutValue = useEditEntityLayout();
+  const resolvedCurrentLabel = currentLabel ?? layoutValue.currentLabel;
+  const resolvedSuggestedLabel = suggestedLabel ?? layoutValue.suggestedLabel;
+
+  if (layoutValue.isSingleLayout) {
+    return (
+      <Box sx={styles.singleContainer}>
+        <Box sx={styles.scrollable}>
+          {suggestedContent}
+          {bottomContent}
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={styles.container}>
@@ -20,7 +33,7 @@ const EditEntityComparisonLayout = memo(props => {
             component={Box}
             sx={styles.headerText}
           >
-            {currentLabel}
+            {resolvedCurrentLabel}
           </Typography>
         </Box>
         <Box sx={styles.headerCell}>
@@ -28,7 +41,7 @@ const EditEntityComparisonLayout = memo(props => {
             component={Box}
             sx={styles.headerText}
           >
-            {suggestedLabel}
+            {resolvedSuggestedLabel}
           </Typography>
         </Box>
       </Box>
@@ -66,6 +79,13 @@ const styles = {
       zIndex: 1,
     },
   }),
+  singleContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    flex: 1,
+    minHeight: 0,
+  },
   headerRow: ({ palette }) => ({
     display: 'flex',
     flexShrink: 0,

@@ -4,11 +4,9 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { useImport } from '@/[fsd]/entities/import-wizard/lib/hooks';
-import { AiEditPipelineConstants } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { useSkillImport } from '@/[fsd]/features/skill/lib/hooks';
 import { useProjectType } from '@/[fsd]/shared/lib/hooks';
 import {
-  BUILD_WITH_AI_KINDS,
   IMPORT_KINDS,
   SECTION_MODES,
   SECTION_PAGE_CONFIG,
@@ -50,47 +48,34 @@ export const useSectionAddActions = sectionKey => {
   const canBuildWithAi =
     Boolean(buildWithAi) && !isCreationBlocked && checkPermission(PERMISSIONS.applications.update);
 
-  const navigateToCreate = useCallback(
-    (extraState = {}) => {
-      const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
-      navigate(
-        { pathname: createRoute, search },
-        {
-          state: {
-            ...extraState,
-            routeStack: [
-              {
-                breadCrumb: title,
-                pagePath: `${listRoute}/${SECTION_MODES.project}?${search}`,
-              },
-              {
-                breadCrumb: `New ${entityLabel}`,
-                viewMode: ViewMode.Owner,
-                pagePath: `${createRoute}?${search}`,
-              },
-            ],
-          },
+  const onNew = useCallback(() => {
+    const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
+    navigate(
+      { pathname: createRoute, search },
+      {
+        state: {
+          routeStack: [
+            {
+              breadCrumb: title,
+              pagePath: `${listRoute}/${SECTION_MODES.project}?${search}`,
+            },
+            {
+              breadCrumb: `New ${entityLabel}`,
+              viewMode: ViewMode.Owner,
+              pagePath: `${createRoute}?${search}`,
+            },
+          ],
         },
-      );
-    },
-    [createRoute, entityLabel, listRoute, navigate, title],
-  );
-
-  const onNew = useCallback(() => navigateToCreate(), [navigateToCreate]);
+      },
+    );
+  }, [createRoute, entityLabel, listRoute, navigate, title]);
 
   const onImport = useCallback(() => {
     if (importKind === IMPORT_KINDS.skill) openSkillFileDialog();
     else openFileDialog();
   }, [importKind, openFileDialog, openSkillFileDialog]);
 
-  const onBuildWithAi = useCallback(() => {
-    // The pipeline window writes into the create page's form, so it opens there
-    if (buildWithAi === BUILD_WITH_AI_KINDS.pipeline) {
-      navigateToCreate({ [AiEditPipelineConstants.OPEN_BUILD_WITH_AI_STATE_KEY]: true });
-      return;
-    }
-    setIsBuildWithAiOpen(true);
-  }, [buildWithAi, navigateToCreate]);
+  const onBuildWithAi = useCallback(() => setIsBuildWithAiOpen(true), []);
 
   const onCloseBuildWithAi = useCallback(() => setIsBuildWithAiOpen(false), []);
 

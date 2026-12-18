@@ -210,6 +210,15 @@ describe('computeSummaryTools', () => {
     expect(result.map(toolKey)).toEqual(['toolkit:1', 'agent:50', 'toolkit:7']);
   });
 
+  it('keeps attached skills and lists them with the tools, even when a tool has the same id', () => {
+    const result = computeSummaryTools(
+      [...currentTools, { id: 50, type: 'skill', name: 'Attached skill' }],
+      draftData,
+      { ...emptySelections, removeToolRecordIds: new Set([50]) },
+    );
+    expect(result.map(toolKey)).toEqual(['toolkit:1', 'skill::50']);
+  });
+
   it('returns an empty list when nothing is attached or selected', () => {
     expect(computeSummaryTools([], {}, emptySelections)).toEqual([]);
   });

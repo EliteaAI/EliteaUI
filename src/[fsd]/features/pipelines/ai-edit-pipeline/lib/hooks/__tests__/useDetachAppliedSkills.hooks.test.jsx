@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { createElement } from 'react';
+
+import { Provider } from 'react-redux';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import reducer, {
+  actions,
+  name,
+  selectAttachedSkills,
+} from '@/[fsd]/features/pipelines/model/pipelineSkillAttachments.slice';
+import { configureStore } from '@reduxjs/toolkit';
+import { act, renderHook } from '@testing-library/react';
+
+import { useDetachAppliedSkills } from '../useDetachAppliedSkills.hooks';
+
+const mocks = vi.hoisted(() => ({ detachSkills: vi.fn() }));
+
+vi.mock('@/[fsd]/features/skill/lib/hooks/useDetachSkills.hooks', () => ({
+  useDetachSkills: () => mocks.detachSkills,
+}));
+vi.mock('@/[fsd]/shared/config/reducerRegistry', () => ({ registerReducer: vi.fn() }));
+
+const ENTRIES = [
+  { skillId: 1, skillProjectId: 6, versionId: 10 },
+  { skillId: 2, skillProjectId: 1, versionId: 10 },
+];
+
+const setup = () => {
+  const store = configureStore({ reducer: { [name]: reducer } });
+  store.dispatch(actions.addAttachedSkills(ENTRIES));
+  const hook = renderHook(() => useDetachAppliedSkills(), {
+    wrapper: ({ children }) => createElement(Provider, { store }, children),
+  });
+  return { store, hook };
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.detachSkills.mockResolvedValue(0);
+});
+
+describe('useDetachAppliedSkills', () => {
+  it('detaches exactly the skills the Apply attached and forgets them', async () => {
+    const { store, hook } = setup();
+
+    await act(async () => {
+      await hook.result.current.detachAppliedSkills();
+    });
+
+    expect(mocks.detachSkills).toHaveBeenCalledWith(ENTRIES);
+    expect(selectAttachedSkills(store.getState())).toEqual([]);
+  });
+
+  it('does nothing when no skill was attached by an Apply', async () => {
+    const { store, hook } = setup();
+    store.dispatch(actions.clearAttachedSkills());
+
+    await act(async () => {
+      await hook.result.current.detachAppliedSkills();
+    });
+
+    expect(mocks.detachSkills).not.toHaveBeenCalled();
+  });
+
+  it('keeps the skills on Save: the list is cleared without detaching', async () => {
+    const { store, hook } = setup();
+
+    act(() => hook.result.current.clearAppliedSkills());
+    hook.unmount();
+
+    expect(selectAttachedSkills(store.getState())).toEqual([]);
+    expect(mocks.detachSkills).not.toHaveBeenCalled();
+  });
+
+  it('detaches when the page is left without saving', () => {
+    const { hook } = setup();
+
+    hook.unmount();
+
+    expect(mocks.detachSkills).toHaveBeenCalledWith(ENTRIES);
+  });
+
+  it('detaches once when Discard is followed by leaving the page', async () => {
+    const { hook } = setup();
+
+    await act(async () => {
+      await hook.result.current.detachAppliedSkills();
+    });
+    hook.unmount();
+
+    expect(mocks.detachSkills).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not throw when the detach reports failures', async () => {
+    mocks.detachSkills.mockResolvedValue(2);
+    const { hook } = setup();
+
+    await expect(
+      act(async () => {
+        await hook.result.current.detachAppliedSkills();
+      }),
+    ).resolves.not.toThrow();
+  });
+});

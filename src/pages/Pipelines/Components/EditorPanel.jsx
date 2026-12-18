@@ -15,10 +15,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Box, Typography, useTheme } from '@mui/material';
 
 import StyledTooltip from '@/ComponentsLib/Tooltip.jsx';
-import {
-  AIEditPipelineButton,
-  useOpenBuildWithAiOnArrival,
-} from '@/[fsd]/features/pipelines/ai-edit-pipeline';
+import { AIEditPipelineButton } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import {
   DumpYamlHelpers,
   NodeRenameSyncHelpers,
@@ -60,19 +57,30 @@ const EditorPanel = forwardRef((props, ref) => {
     stopRun,
     display,
     sx,
-    disabled,
+    disabled: disabledProp,
     isVisible = true,
     onTestPipeline,
     testDisabledReason,
     isTestPanelOpen = false,
     onCanvasNodeInteraction,
     isCreateMode = false,
+    // The editor as a view or a sub-editor (the AI wizard): a read-only editor cannot be changed at all,
+    // hideTestAndAi leaves out the buttons that would open another window over it, miniCardsOnly keeps the
+    // canvas on the compact cards
+    readOnly = false,
+    // Only the Flow canvas is read only (nodes cannot be moved, connected, selected or opened; zoom and fit work),
+    // the Yaml view stays as editable as `disabled` and `readOnly` allow
+    flowReadOnly = false,
+    hideTestAndAi = false,
+    miniCardsOnly = false,
   } = props;
+  const disabled = disabledProp || readOnly;
+  const isFlowReadOnly = readOnly || flowReadOnly;
+  const isFlowDisabled = disabled || isFlowReadOnly;
   const dispatch = useDispatch();
   const { isSmallWindow } = useIsSmallWindow();
   const theme = useTheme();
   const isFromChat = useIsFrom(RouteDefinitions.Chat);
-  const shouldOpenBuildWithAi = useOpenBuildWithAiOnArrival(isCreateMode && !isFromChat);
   const [mode, setMode] = useState(PipelineEditorMode.Flow);
   const [isYamlFullScreen, setIsYamlFullScreen] = useState(false);
   const flowEditorRef = useRef();
@@ -227,14 +235,13 @@ const EditorPanel = forwardRef((props, ref) => {
         onAddNode={onAddNode}
         onTestPipeline={isTestPanelOpen ? undefined : onTestPipeline}
         testDisabledReason={testDisabledReason || flowTestDisabledReason}
-        disabled={disabled}
+        disabled={isFlowDisabled}
         isCompact={isFromChat}
         extraActions={
-          !isFromChat ? (
+          !isFromChat && !hideTestAndAi ? (
             <AIEditPipelineButton
               label={isCreateMode ? 'Build with AI' : 'Edit with AI'}
               isCreateMode={isCreateMode}
-              defaultOpen={shouldOpenBuildWithAi}
             />
           ) : undefined
         }
@@ -290,10 +297,12 @@ const EditorPanel = forwardRef((props, ref) => {
                 ref={flowEditorRef}
                 setYamlJsonObject={setYamlJsonObject}
                 noBorder={isFromChat}
-                disabled={disabled}
+                disabled={isFlowDisabled}
                 isVisible={isVisible}
                 onNodeIssuesChange={setNodeIssuesById}
                 onCanvasNodeInteraction={onCanvasNodeInteraction}
+                readOnly={isFlowReadOnly}
+                miniCardsOnly={miniCardsOnly}
               />
             </Suspense>
           </ErrorBoundary>

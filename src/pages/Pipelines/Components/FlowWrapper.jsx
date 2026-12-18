@@ -16,6 +16,8 @@ const FlowWrapper = forwardRef(
       isVisible = true,
       onNodeIssuesChange,
       onCanvasNodeInteraction,
+      readOnly = false,
+      miniCardsOnly = false,
     },
     ref,
   ) => {
@@ -34,6 +36,8 @@ const FlowWrapper = forwardRef(
           isVisible={isVisible}
           onNodeIssuesChange={onNodeIssuesChange}
           onCanvasNodeInteraction={onCanvasNodeInteraction}
+          readOnly={readOnly}
+          miniCardsOnly={miniCardsOnly}
         />
       </ReactFlowProvider>
     );

@@ -18,3 +18,5 @@ export { useToolkitDetailNavigation } from './useToolkitDetailNavigation.hooks.j
 export { useDelegatedOauthToolkits } from './useDelegatedOauthToolkits.hooks.js';
 export { useToolkitConfigurationProperties } from './useToolkitConfigurationProperties.hooks';
 export { useToolValidation } from './useToolValidation.hooks.js';
+export { useSuggestedApplicationValidation } from './useSuggestedApplicationValidation.hooks.js';
+export { useToolkitItemValidation } from './useToolkitItemValidation.hooks.js';

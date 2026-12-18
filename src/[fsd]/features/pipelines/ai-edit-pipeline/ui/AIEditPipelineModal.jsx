@@ -2,20 +2,26 @@ import { memo, useCallback, useMemo } from 'react';
 
 import { useFormikContext } from 'formik';
 
-import { Alert, Box } from '@mui/material';
+import { Box } from '@mui/material';
 
-import { EditEntityModal } from '@/[fsd]/entities/edit-entity-with-ai';
+import {
+  EDIT_ENTITY_MODES,
+  EditEntityGeneralStep,
+  EditEntityModal,
+  VersionNameDialog,
+} from '@/[fsd]/entities/edit-entity-with-ai';
+import { UserInteractionStep } from '@/[fsd]/features/agent/ui/ai-edit-agent-modal/steps';
 import { AiEditPipelineConstants } from '@/[fsd]/features/pipelines/ai-edit-pipeline/lib/constants';
 import { useAIEditPipelineModal } from '@/[fsd]/features/pipelines/ai-edit-pipeline/lib/hooks';
-import { Input, Modal } from '@/[fsd]/shared/ui';
-import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { MAX_NAME_LENGTH } from '@/common/constants';
 
-import PipelineRunSettingsDiffStep from './PipelineRunSettingsDiffStep';
+import PipelineDraftWarnings from './PipelineDraftWarnings';
 import PipelineSummaryStep from './PipelineSummaryStep';
 import PipelineToolsDiffStep from './PipelineToolsDiffStep';
-import PipelineYamlDiffStep from './PipelineYamlDiffStep';
+import PipelineYamlFlowStep from './PipelineYamlFlowStep';
 
-const { AI_EDIT_PIPELINE_STEPS } = AiEditPipelineConstants;
+const { AI_EDIT_PIPELINE_STEPS, AI_EDIT_PIPELINE_STEP_KEYS } = AiEditPipelineConstants;
 
 const AIEditPipelineModal = memo(props => {
   const { open, onClose, isCreateMode = false } = props;
@@ -26,12 +32,15 @@ const AIEditPipelineModal = memo(props => {
     generateError,
     resetGenerate,
     currentTools,
+    currentSkills,
     addToolkitIds,
     addMcpIds,
     addAgentIds,
     addPipelineIds,
     addSkillIds,
     removeToolRecordIds,
+    fieldApplyFlags,
+    handleToggleField,
     handleToggleAddToolkit,
     handleToggleAddMcp,
     handleToggleAddAgent,
@@ -52,60 +61,73 @@ const AIEditPipelineModal = memo(props => {
 
   const styles = useMemo(() => aiEditPipelineModalStyles(), []);
 
+  // The version whose tool validation errors the tool items show
+  const projectId = useSelectedProjectId();
+  const validationScope = useMemo(
+    () => ({ projectId, applicationId: formik.values?.id, versionId: formik.values?.version_details?.id }),
+    [projectId, formik.values?.id, formik.values?.version_details?.id],
+  );
+
+  // The Summary lists what the pipeline has attached: its tools and its skills
+  const summaryTools = useMemo(() => [...currentTools, ...currentSkills], [currentTools, currentSkills]);
+
   const renderStep = useCallback(
     (stepKey, draftData, setDraftData, onValidationChange) => {
-      const warnings = draftData?.validation_result?.warnings ?? [];
-      const warningBanner =
-        warnings.length > 0 ? (
-          <Alert
-            severity="warning"
-            sx={styles.warningBanner}
-          >
-            {warnings.map((w, i) => (
-              <Box
-                key={i}
-                component="span"
-                sx={styles.warningItem}
-              >
-                {w.node_id ? `[${w.node_id}] ` : ''}
-                {w.message}
-              </Box>
-            ))}
-          </Alert>
-        ) : null;
+      const warningBanner = <PipelineDraftWarnings draftData={draftData} />;
 
-      if (stepKey === 'yaml') {
+      if (stepKey === AI_EDIT_PIPELINE_STEP_KEYS.GENERAL) {
         return (
           <Box sx={styles.stepRoot}>
             {warningBanner}
-            <PipelineYamlDiffStep
+            <EditEntityGeneralStep
+              currentData={formik.values}
+              draftData={draftData}
+              onDraftChange={setDraftData}
+              fieldApplyFlags={fieldApplyFlags}
+              onToggleField={handleToggleField}
+              nameMaxLength={MAX_NAME_LENGTH}
+            />
+          </Box>
+        );
+      }
+
+      if (stepKey === AI_EDIT_PIPELINE_STEP_KEYS.YAML_FLOW) {
+        return (
+          <Box sx={styles.stepRoot}>
+            {warningBanner}
+            <PipelineYamlFlowStep
               originalYaml={formik.values?.version_details?.instructions ?? ''}
               proposedYaml={draftData?.pipeline_yaml ?? ''}
+              apply={fieldApplyFlags.pipeline_yaml}
+              onToggleApply={() => handleToggleField('pipeline_yaml')}
+              onYamlChange={yaml => setDraftData({ ...draftData, pipeline_yaml: yaml })}
             />
           </Box>
         );
       }
 
-      if (stepKey === 'run-settings') {
+      if (stepKey === AI_EDIT_PIPELINE_STEP_KEYS.USER_INTERACTION) {
         return (
           <Box sx={styles.stepRoot}>
             {warningBanner}
-            <PipelineRunSettingsDiffStep
-              currentName={formik.values?.name ?? ''}
-              currentDescription={formik.values?.description ?? ''}
-              proposedName={draftData?.name ?? ''}
-              proposedDescription={draftData?.description ?? ''}
+            <UserInteractionStep
+              currentData={formik.values}
+              draftData={draftData}
+              onDraftChange={setDraftData}
+              fieldApplyFlags={fieldApplyFlags}
+              onToggleField={handleToggleField}
             />
           </Box>
         );
       }
 
-      if (stepKey === 'tools-skills') {
+      if (stepKey === AI_EDIT_PIPELINE_STEP_KEYS.TOOLS_SKILLS) {
         return (
           <Box sx={styles.stepRoot}>
             {warningBanner}
             <PipelineToolsDiffStep
               currentTools={currentTools}
+              validationScope={validationScope}
               draftData={draftData}
               addToolkitIds={addToolkitIds}
               onToggleAddToolkit={handleToggleAddToolkit}
@@ -124,12 +146,16 @@ const AIEditPipelineModal = memo(props => {
         );
       }
 
-      if (stepKey === 'summary') {
+      if (stepKey === AI_EDIT_PIPELINE_STEP_KEYS.SUMMARY) {
         return (
           <PipelineSummaryStep
-            currentTools={currentTools}
+            currentData={formik.values}
+            currentTools={summaryTools}
+            validationScope={validationScope}
             draftData={draftData}
             onDraftChange={setDraftData}
+            fieldApplyFlags={fieldApplyFlags}
+            onToggleField={handleToggleField}
             addToolkitIds={addToolkitIds}
             addMcpIds={addMcpIds}
             addAgentIds={addAgentIds}
@@ -146,7 +172,11 @@ const AIEditPipelineModal = memo(props => {
     [
       styles,
       formik.values,
+      fieldApplyFlags,
+      handleToggleField,
       currentTools,
+      summaryTools,
+      validationScope,
       addToolkitIds,
       handleToggleAddToolkit,
       addMcpIds,
@@ -179,7 +209,8 @@ const AIEditPipelineModal = memo(props => {
         onSave={handleSave}
         onSaveAsVersion={isCreateMode ? undefined : handleSaveAsVersion}
         isSavingAsVersion={isSavingAsVersion}
-        saveLabel="Apply to Editor"
+        mode={EDIT_ENTITY_MODES.edit}
+        saveLabel={isCreateMode ? 'Apply to Editor' : 'Apply without Saving'}
         savingLabel="Applying..."
         modalTestId="ai-edit-pipeline-modal"
         closeButtonTestId="ai-edit-pipeline-close-button"
@@ -191,48 +222,17 @@ const AIEditPipelineModal = memo(props => {
         loadingText={isCreateMode ? 'Building pipeline...' : 'Generating pipeline changes...'}
       />
 
-      {showVersionModal && (
-        <Modal.BaseModal
-          open={showVersionModal}
-          title="Save as New Version"
-          onClose={() => setShowVersionModal(false)}
-          content={
-            <Box sx={styles.versionModalContent}>
-              <Input.InputBase
-                label="Version name"
-                fullWidth
-                size="small"
-                value={versionName}
-                onChange={e => setVersionName(e.target.value)}
-                autoFocus
-                inputProps={{ 'data-testid': 'ai-edit-pipeline-version-name-input' }}
-              />
-            </Box>
-          }
-          actions={
-            <>
-              <Box sx={styles.versionModalSpacer} />
-              <BaseBtn
-                variant={BUTTON_VARIANTS.secondary}
-                size="small"
-                onClick={() => setShowVersionModal(false)}
-                disabled={isSavingAsVersion}
-              >
-                Cancel
-              </BaseBtn>
-              <BaseBtn
-                variant={BUTTON_VARIANTS.elitea}
-                size="small"
-                onClick={handleConfirmSaveAsVersion}
-                disabled={isSavingAsVersion || !versionName.trim()}
-                data-testid="ai-edit-pipeline-save-version-button"
-              >
-                {isSavingAsVersion ? 'Saving...' : 'Save Version'}
-              </BaseBtn>
-            </>
-          }
-        />
-      )}
+      <VersionNameDialog
+        open={showVersionModal}
+        title="Save as New Version"
+        name={versionName}
+        onNameChange={setVersionName}
+        onConfirm={handleConfirmSaveAsVersion}
+        onCancel={() => setShowVersionModal(false)}
+        isSaving={isSavingAsVersion}
+        confirmButtonTestId="ai-edit-pipeline-save-version-button"
+        inputTestId="ai-edit-pipeline-version-name-input"
+      />
     </>
   );
 });
@@ -246,21 +246,6 @@ const aiEditPipelineModalStyles = () => ({
     flexDirection: 'column',
     flex: 1,
     minHeight: 0,
-  },
-  warningBanner: {
-    mx: '1.5rem',
-    mt: '0.5rem',
-    flexShrink: 0,
-  },
-  warningItem: {
-    display: 'block',
-    fontSize: '0.8125rem',
-  },
-  versionModalContent: {
-    padding: '1rem 1.5rem',
-  },
-  versionModalSpacer: {
-    flex: 1,
   },
 });
 
