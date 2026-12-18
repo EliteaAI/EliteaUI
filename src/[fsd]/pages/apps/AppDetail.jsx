@@ -3,6 +3,7 @@ import { memo, useRef } from 'react';
 import { Alert, Box, CircularProgress } from '@mui/material';
 
 import { AppDetailHeader, AppSignInBridge, useAppDetail } from '@/[fsd]/features/apps';
+import { AppFrameConstants } from '@/[fsd]/shared/lib/constants';
 import { buildErrorMessage } from '@/common/utils.jsx';
 import EditToolkit from '@/pages/Toolkits/EditToolkit';
 
@@ -44,7 +45,7 @@ const AppDetail = memo(() => {
           src={iframeUrl}
           style={styles.iframe}
           title={`${appName} Custom UI`}
-          sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+          sandbox={AppFrameConstants.APP_FRAME_SANDBOX}
         />
         <AppSignInBridge iframeRef={iframeRef} />
       </Box>

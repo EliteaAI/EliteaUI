@@ -137,6 +137,22 @@ describe('the app frame of the toolkit page', () => {
     expect(mocks.useLazyConfigurations).not.toHaveBeenCalled();
   });
 
+  it('the app frame of the toolkit page allows downloads and keeps its other flags', () => {
+    renderToolkitPage();
+
+    const flags = screen.getByTitle('Demo app Custom UI').getAttribute('sandbox').split(' ');
+    expect([...flags].sort()).toEqual(
+      [
+        'allow-downloads',
+        'allow-forms',
+        'allow-popups',
+        'allow-same-origin',
+        'allow-scripts',
+        'allow-storage-access-by-user-activation',
+      ].sort(),
+    );
+  });
+
   it('runs no sign-in bridge on a page with no app frame', () => {
     mocks.toolkit = mocks.toolkitOfType('redirect');
 
