@@ -69,6 +69,7 @@ vi.mock('../components/DiscoverySwitch', () => ({
       data-application-id={props.applicationId}
       data-version-id={props.versionId}
       data-off={String(props.listedState.discovery_off)}
+      data-frozen={String(props.listedState.frozen)}
       data-disabled={String(props.disabled)}
     />
   ),
@@ -176,6 +177,18 @@ describe('Discoverability settings page', () => {
 
     expect(switchOf(0).disabled).toBe('true');
     expect(switchOf(1).disabled).toBe('false');
+  });
+
+  it('tells the switch which rows belong to a published version', () => {
+    const rows = [
+      { ...SWITCH_ROWS[0], frozen: true },
+      { ...SWITCH_ROWS[1], frozen: false },
+    ];
+    mockData({ rows, total: 2, counts: COUNTS, meta: META });
+    renderAt();
+
+    expect(switchOf(0).frozen).toBe('true');
+    expect(switchOf(1).frozen).toBe('false');
   });
 
   it('counts a single entity in the singular', () => {

@@ -150,7 +150,7 @@ const DiscoverabilityContainer = memo(() => {
               toolkitId={row.entity_type === 'toolkit' ? row.entity_id : undefined}
               applicationId={row.entity_id}
               versionId={row.version_id}
-              listedState={{ discovery_off: row.discovery_off }}
+              listedState={{ discovery_off: row.discovery_off, frozen: row.frozen }}
               disabled={!checkPermission(DiscoverabilityHelpers.getDiscoverySwitchPermission(row))}
             />
           ),

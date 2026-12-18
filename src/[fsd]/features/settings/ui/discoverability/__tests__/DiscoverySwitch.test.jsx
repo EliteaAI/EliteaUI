@@ -112,6 +112,13 @@ describe('auto-discovery switch', () => {
     expect(api.versionQuery.queryOptions.skip).toBe(true);
   });
 
+  it('is read-only in a list row of a published version', () => {
+    renderSwitch({ applicationId: 7, versionId: 70, listedState: { discovery_off: false, frozen: true } });
+
+    expect(switchInput()).toBeDisabled();
+    expect(api.versionQuery.queryOptions.skip).toBe(true);
+  });
+
   it('uses the state a list row already has, without asking again', () => {
     renderSwitch({ applicationId: 7, versionId: 70, listedState: { discovery_off: true } });
 
