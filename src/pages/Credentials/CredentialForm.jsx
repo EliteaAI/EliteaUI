@@ -521,7 +521,10 @@ const CredentialForm = memo(props => {
             title={testConnectionTooltipTitle}
             placement="bottom"
           >
-            <span data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}>
+            <Box
+              component="span"
+              data-tour={CREDENTIALS_TOUR_TARGET_IDS.testConnection}
+            >
               <Button.BaseBtn
                 variant="elitea"
                 color="secondary"
@@ -533,7 +536,7 @@ const CredentialForm = memo(props => {
               >
                 {credentialDetails?.check_connection_label || 'Test connection'}
               </Button.BaseBtn>
-            </span>
+            </Box>
           </Tooltip>
           {isAppSignIn && storedLogin.enabled && (
             <Typography

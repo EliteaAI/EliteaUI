@@ -639,10 +639,13 @@ describe('CredentialForm Sign in mode (Jira)', () => {
     mocks.apps = [];
   });
 
-  it('hides Test connection and offers Sign in', () => {
-    renderForm({ credentialDetails: JIRA });
+  it.each([
+    ['jira', JIRA],
+    ['confluence', { ...JIRA, type: 'confluence' }],
+  ])('shows Test connection next to Sign in for %s', (_type, credentialDetails) => {
+    renderForm({ credentialDetails });
 
-    expect(screen.queryByText('Test connection')).toBeNull();
+    expect(screen.getByText('Test connection')).toBeInTheDocument();
     expect(screen.getByText('Sign in')).toBeInTheDocument();
     expect(screen.getByTestId('credential-sign-in-status')).toHaveTextContent('Not signed in');
   });
