@@ -3,17 +3,23 @@ import { memo, useCallback, useMemo } from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
-import { EditEntityComparisonLayout, TextDiffHighlight } from '@/[fsd]/entities/edit-entity-with-ai';
+import {
+  ApplyChangesToggle,
+  EditEntityComparisonLayout,
+  TextDiffHighlight,
+  useEditEntityLayout,
+} from '@/[fsd]/entities/edit-entity-with-ai';
 import { useConversationStartersAddGate } from '@/[fsd]/features/agent/lib/hooks';
 import { Input, Text } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
-import BaseCheckbox from '@/[fsd]/shared/ui/checkbox/BaseCheckbox';
 import PlusIcon from '@/assets/plus-icon.svg?react';
 import { MAX_CONVERSATION_STARTER_LENGTH } from '@/common/constants';
 import CloseIcon from '@/components/Icons/CloseIcon';
 
 const UserInteractionStep = memo(props => {
   const { currentData, draftData, onDraftChange, fieldApplyFlags, onToggleField } = props;
+
+  const { isBuildMode, isSingleLayout } = useEditEntityLayout();
 
   const currentWelcome = currentData.version_details?.welcome_message || '';
 
@@ -68,7 +74,8 @@ const UserInteractionStep = memo(props => {
 
   const filteredCurrentStarters = useMemo(() => currentStarters.filter(Boolean), [currentStarters]);
 
-  const hasStarters = filteredCurrentStarters.length > 0 || suggestedStarters.length > 0;
+  // When building there is no earlier list, so the section is always offered (the user may add starters)
+  const hasStarters = isBuildMode || filteredCurrentStarters.length > 0 || suggestedStarters.length > 0;
 
   return (
     <EditEntityComparisonLayout
@@ -84,7 +91,9 @@ const UserInteractionStep = memo(props => {
                   mode="original"
                 />
               ) : (
-                <Typography sx={styles.emptyText}>No welcome message</Typography>
+                <Typography sx={styles.emptyText}>
+                  {isBuildMode ? 'Not filled' : 'No welcome message'}
+                </Typography>
               )}
             </Box>
           </Box>
@@ -114,7 +123,9 @@ const UserInteractionStep = memo(props => {
                   );
                 })}
                 {filteredCurrentStarters.length === 0 && (
-                  <Typography sx={styles.emptyText}>No chat starters</Typography>
+                  <Typography sx={styles.emptyText}>
+                    {isBuildMode ? 'Not filled' : 'No chat starters'}
+                  </Typography>
                 )}
               </Box>
             </Box>
@@ -126,19 +137,15 @@ const UserInteractionStep = memo(props => {
           <Box sx={styles.fieldSection}>
             <Box sx={styles.fieldHeader}>
               <Typography sx={styles.fieldLabel}>Welcome Message</Typography>
-              <Box sx={styles.applyToggle}>
-                <Typography sx={styles.applyLabel}>Apply changes</Typography>
-                <BaseCheckbox
-                  size="small"
-                  checked={fieldApplyFlags.welcome_message}
-                  onChange={() => onToggleField('welcome_message')}
-                  sx={styles.checkbox}
-                />
-              </Box>
+              <ApplyChangesToggle
+                checked={fieldApplyFlags.welcome_message}
+                hidden={isBuildMode && !currentWelcome}
+                onChange={() => onToggleField('welcome_message')}
+              />
             </Box>
             <Box sx={styles.editableCard}>
               <TextDiffHighlight
-                original={currentWelcome}
+                original={isSingleLayout ? suggestedWelcome : currentWelcome}
                 modified={suggestedWelcome}
                 mode="modified"
                 editable
@@ -150,20 +157,16 @@ const UserInteractionStep = memo(props => {
             <Box sx={styles.fieldSectionGrow}>
               <Box sx={styles.fieldHeader}>
                 <Typography sx={styles.sectionLabel}>Chat Starters:</Typography>
-                <Box sx={styles.applyToggle}>
-                  <Typography sx={styles.applyLabel}>Apply changes</Typography>
-                  <BaseCheckbox
-                    size="small"
-                    checked={fieldApplyFlags.conversation_starters}
-                    onChange={() => onToggleField('conversation_starters')}
-                    sx={styles.checkbox}
-                  />
-                </Box>
+                <ApplyChangesToggle
+                  checked={fieldApplyFlags.conversation_starters}
+                  hidden={isBuildMode && filteredCurrentStarters.length === 0}
+                  onChange={() => onToggleField('conversation_starters')}
+                />
               </Box>
               <Box sx={styles.startersList}>
                 {suggestedStarters.map((starter, index) => {
                   const pairedCurrent = filteredCurrentStarters[index];
-                  const hasPair = pairedCurrent != null && pairedCurrent !== '';
+                  const hasPair = !isSingleLayout && pairedCurrent != null && pairedCurrent !== '';
                   const isOverLimit = starter && starter.length > MAX_CONVERSATION_STARTER_LENGTH;
 
                   return (
@@ -291,19 +294,6 @@ const styles = {
     fontWeight: 500,
     lineHeight: '1.5rem',
     color: 'text.primary',
-  },
-  applyToggle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-  },
-  applyLabel: {
-    fontSize: '0.75rem',
-    fontWeight: 500,
-    color: 'text.secondary',
-  },
-  checkbox: {
-    padding: '0.25rem',
   },
   readOnlyCard: ({ palette }) => ({
     padding: '0.5rem 1rem',

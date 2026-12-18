@@ -245,6 +245,32 @@ describe('useSaveVersion', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith('The pipeline has been updated');
   });
 
+  it('forgets what Edit with AI attached straight away once the save succeeded, so Discard keeps it', async () => {
+    mocks.saveFn.mockResolvedValue(savedResponse(PIPELINE_A));
+    const { result } = renderSave();
+
+    await act(async () => {
+      await result.current.onSave();
+    });
+
+    expect(mocks.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
+    );
+  });
+
+  it('keeps what Edit with AI attached when the save failed, so Discard can still detach it', async () => {
+    mocks.saveFn.mockResolvedValue({ error: { status: 400 } });
+    const { result } = renderSave();
+
+    await act(async () => {
+      await result.current.onSave();
+    });
+
+    expect(mocks.dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
+    );
+  });
+
   it('leaves the next pipeline untouched when the save resolves after the user moved to it', async () => {
     let resolveSave;
     mocks.saveFn.mockReturnValue(new Promise(resolve => (resolveSave = resolve)));

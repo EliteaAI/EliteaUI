@@ -4,12 +4,14 @@ export const normaliseCurrentTool = t => {
     return {
       ...t,
       id: t.settings?.application_id ?? t.id,
+      toolRecordId: t.id,
       entityType: t.agent_type === 'pipeline' ? 'pipeline' : 'agent',
     };
   }
+  const fallbackType = t.type === 'skill' ? 'skill' : t.type?.toLowerCase() === 'mcp' ? 'mcp' : 'toolkit';
   return {
     ...t,
-    entityType: t.entity_type ?? (t.type?.toLowerCase() === 'mcp' ? 'mcp' : 'toolkit'),
+    entityType: t.entity_type ?? fallbackType,
   };
 };
 
@@ -48,7 +50,8 @@ export const computeSummaryTools = (currentTools, draftData, selections) => {
   const currentKeys = new Set(leftTools.map(toolKey));
   const removeIds = selections.removeToolRecordIds ?? new Set();
 
-  const kept = leftTools.filter(t => !removeIds.has(getRemoveId(t)));
+  // Skills are not removed from here, and a skill id can equal a tool id, so only tools are checked
+  const kept = leftTools.filter(t => t.entityType === 'skill' || !removeIds.has(getRemoveId(t)));
   const added = normaliseSuggestedTools(draftData).filter(
     t => !currentKeys.has(toolKey(t)) && isSuggestionSelected(t, selections),
   );

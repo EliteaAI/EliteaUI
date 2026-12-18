@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 
+import { SKILL_VERSION_MISSING_MESSAGE } from '@/[fsd]/features/skill/lib/constants';
 import { useDetachSkill } from '@/[fsd]/features/skill/lib/hooks';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { Banner, Modal } from '@/[fsd]/shared/ui';
@@ -132,9 +133,7 @@ const SkillCard = memo(props => {
             </Tooltip>
           </Box>
         </Box>
-        {skill.version_missing && (
-          <Banner.BannerMessage message="The attached skill version no longer exists. Select a valid version or remove this skill." />
-        )}
+        {skill.version_missing && <Banner.BannerMessage message={SKILL_VERSION_MISSING_MESSAGE} />}
         <Modal.DeleteEntityModal
           open={openAlert}
           onClose={onCloseAlert}

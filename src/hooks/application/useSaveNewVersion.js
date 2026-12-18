@@ -1,10 +1,11 @@
 import { useCallback, useEffect } from 'react';
 
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks';
+import { agentAppliedAttachmentsActions } from '@/[fsd]/features/agent/model';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import {
@@ -32,6 +33,7 @@ const useSaveNewVersion = ({
   onSuccess,
   webhook_secret,
 }) => {
+  const dispatch = useDispatch();
   const selectedProjectId = useSelectedProjectId();
   const navigate = useNavigate();
   const { state: locationState, pathname } = useLocation();
@@ -65,6 +67,8 @@ const useSaveNewVersion = ({
         return;
       }
       if (newVersionData?.id) {
+        // The new version carries what Edit with AI attached straight away, so Discard must not detach it
+        dispatch(agentAppliedAttachmentsActions.clearAppliedAttachments());
         // Use the new version ID directly from the response
         const newVersionId = newVersionData.id;
         const newPath = replaceVersionInPath(newVersionId, pathname, currentVersionId, applicationId);
@@ -109,6 +113,7 @@ const useSaveNewVersion = ({
       }
     },
     [
+      dispatch,
       currentVersionId,
       locationState,
       name,

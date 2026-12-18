@@ -2,27 +2,34 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useFormikContext } from 'formik';
 import { flushSync } from 'react-dom';
+import { useDispatch } from 'react-redux';
 
 import {
   EditEntityGeneralStep,
   EditEntityInstructionsStep,
   EditEntityModal,
+  VersionNameDialog,
+  getSuggestedToolKeys,
   resolveEntityType,
+  snapshotCurrentTools,
 } from '@/[fsd]/entities/edit-entity-with-ai';
+import { useFieldApplyFlags } from '@/[fsd]/entities/edit-entity-with-ai/lib/hooks/useFieldApplyFlags.hooks';
 import { useGenerateAgentDraftMutation } from '@/[fsd]/features/agent/api';
-import { EDIT_STEP_KEYS } from '@/[fsd]/features/agent/lib/constants';
+import { DEFAULT_AGENT_FIELD_FLAGS, EDIT_STEP_KEYS } from '@/[fsd]/features/agent/lib/constants';
 import { AgentAIEditionStepsHelpers } from '@/[fsd]/features/agent/lib/helpers';
 import { useAttachSuggestedSkills } from '@/[fsd]/features/agent/lib/hooks';
+import { useSaveApplicationNameDescription } from '@/[fsd]/features/agent/lib/hooks/useSaveApplicationNameDescription.hooks';
+import { agentAppliedAttachmentsActions } from '@/[fsd]/features/agent/model';
 import {
   useGetApplicationSkillsQuery,
+  useLazyGetApplicationSkillsQuery,
   useLazySkillDetailsQuery,
   useUpdateSkillRelationMutation,
 } from '@/[fsd]/features/skill';
-import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
-import { Input, Modal } from '@/[fsd]/shared/ui';
 import {
   useLazyApplicationDetailsQuery,
+  useLazyGetApplicationVersionDetailQuery,
   useToolkitAssociateMutation,
   useUpdateApplicationRelationMutation,
 } from '@/api';
@@ -30,17 +37,8 @@ import { filterEmptyStrings } from '@/common/applicationUtils';
 import { buildErrorMessage } from '@/common/utils';
 import { mapAssociationError } from '@/hooks/application/useAgentPipelineAssociation';
 import useSaveNewVersion from '@/hooks/application/useSaveNewVersion';
-import useSaveVersion from '@/hooks/application/useSaveVersion';
 
 import { SummaryStep, ToolsSkillsStep, UserInteractionStep } from './steps';
-
-const DEFAULT_FIELD_FLAGS = {
-  name: true,
-  description: true,
-  instructions: true,
-  welcome_message: true,
-  conversation_starters: true,
-};
 
 const AIEditAgentModal = memo(props => {
   const { open, onClose } = props;
@@ -48,9 +46,9 @@ const AIEditAgentModal = memo(props => {
   const currentDataRef = useRef(null);
   const pendingDraftDataRef = useRef(null);
   const onCreateNewVersionRef = useRef(null);
-  const saveVersionRef = useRef(null);
 
   const formik = useFormikContext();
+  const dispatch = useDispatch();
   const projectId = useSelectedProjectId();
   const { toastWarning, toastError, toastSuccess } = useToast();
 
@@ -59,11 +57,15 @@ const AIEditAgentModal = memo(props => {
   const [updateApplicationRelation] = useUpdateApplicationRelationMutation();
   const [updateSkillRelation] = useUpdateSkillRelationMutation();
   const [fetchApplicationDetails] = useLazyApplicationDetailsQuery();
+  const [fetchVersionDetails] = useLazyGetApplicationVersionDetailQuery();
   const [fetchSkillDetails] = useLazySkillDetailsQuery();
+  const [fetchVersionSkills] = useLazyGetApplicationSkillsQuery();
   const attachSkills = useAttachSuggestedSkills();
+  const saveNameDescription = useSaveApplicationNameDescription();
 
   const [steps, setSteps] = useState([]);
-  const [fieldApplyFlags, setFieldApplyFlags] = useState(DEFAULT_FIELD_FLAGS);
+  const { fieldApplyFlags, handleToggleField, resetFieldApplyFlags } =
+    useFieldApplyFlags(DEFAULT_AGENT_FIELD_FLAGS);
   const [toolSelections, setToolSelections] = useState({
     toAdd: new Set(),
     toRemove: new Set(),
@@ -87,13 +89,10 @@ const AIEditAgentModal = memo(props => {
 
   onCreateNewVersionRef.current = onCreateNewVersion;
 
-  const { onSave: saveVersion } = useSaveVersion({ isAgent: true });
-  saveVersionRef.current = saveVersion;
-
   useEffect(() => {
     if (!open) {
       setSteps([]);
-      setFieldApplyFlags(DEFAULT_FIELD_FLAGS);
+      resetFieldApplyFlags();
       setToolSelections({ toAdd: new Set(), toRemove: new Set(), toKeep: new Set() });
       setShowVersionModal(false);
       setVersionName('');
@@ -101,7 +100,7 @@ const AIEditAgentModal = memo(props => {
       currentDataRef.current = null;
       pendingDraftDataRef.current = null;
     }
-  }, [open]);
+  }, [open, resetFieldApplyFlags]);
 
   const entityVersionId = formik.values.version_details?.id;
   const { data: applicationSkills } = useGetApplicationSkillsQuery(
@@ -139,27 +138,16 @@ const AIEditAgentModal = memo(props => {
       const visibleSteps = AgentAIEditionStepsHelpers.computeVisibleSteps(currentDataRef.current, filtered);
 
       setSteps(visibleSteps);
-      setFieldApplyFlags({ ...DEFAULT_FIELD_FLAGS });
+      resetFieldApplyFlags();
 
-      const snapshotTools = (currentDataRef.current?.version_details?.tools || []).map(t =>
-        t.type === 'application' ? { ...t, id: t.settings?.application_id ?? t.id } : t,
+      const allCurrentTools = snapshotCurrentTools(
+        currentDataRef.current?.version_details?.tools,
+        applicationSkills?.skills,
       );
-      const snapshotSkills = (applicationSkills?.skills || []).map(s => ({
-        ...s,
-        id: s.skill_id,
-        type: 'skill',
-      }));
-      const allCurrentTools = [...snapshotTools, ...snapshotSkills];
 
       const currentKeys = new Set(allCurrentTools.map(t => `${resolveEntityType(t)}:${t.id}`));
 
-      const allSuggestedKeys = new Set([
-        ...(filtered.suggested_toolkits || []).map(t => `toolkit:${t.id}`),
-        ...(filtered.suggested_mcp || []).map(m => `mcp:${m.id}`),
-        ...(filtered.suggested_agents || []).map(a => `agent:${a.id}`),
-        ...(filtered.suggested_pipelines || []).map(p => `pipeline:${p.id}`),
-        ...(filtered.suggested_skills || []).map(s => `skill:${s.id}`),
-      ]);
+      const allSuggestedKeys = getSuggestedToolKeys(filtered);
 
       const addIds = new Set([...allSuggestedKeys].filter(key => !currentKeys.has(key)));
       const keepIds = new Set([...allSuggestedKeys].filter(key => currentKeys.has(key)));
@@ -169,12 +157,8 @@ const AIEditAgentModal = memo(props => {
 
       return filtered;
     },
-    [applicationSkills?.skills],
+    [applicationSkills?.skills, resetFieldApplyFlags],
   );
-
-  const handleToggleField = useCallback(field => {
-    setFieldApplyFlags(prev => ({ ...prev, [field]: !prev[field] }));
-  }, []);
 
   const handleToggleTool = useCallback((group, id) => {
     setToolSelections(prev => {
@@ -191,25 +175,13 @@ const AIEditAgentModal = memo(props => {
       const entityId = formik.values.id;
       const versionId = targetVersionId || formik.values.version_details?.id;
 
-      if (!versionId) return;
+      if (!versionId) return false;
 
-      const snapshotTools = (formik.values.version_details?.tools || []).map(t =>
-        t.type === 'application' ? { ...t, id: t.settings?.application_id ?? t.id } : t,
+      const allCurrent = snapshotCurrentTools(
+        formik.values.version_details?.tools,
+        applicationSkills?.skills,
       );
-      const snapshotSkills = (applicationSkills?.skills || []).map(s => ({
-        ...s,
-        id: s.skill_id,
-        type: 'skill',
-      }));
-      const allCurrent = [...snapshotTools, ...snapshotSkills];
-
-      const allSuggestedKeys = new Set([
-        ...(draftData.suggested_toolkits || []).map(t => `toolkit:${t.id}`),
-        ...(draftData.suggested_mcp || []).map(m => `mcp:${m.id}`),
-        ...(draftData.suggested_agents || []).map(a => `agent:${a.id}`),
-        ...(draftData.suggested_pipelines || []).map(p => `pipeline:${p.id}`),
-        ...(draftData.suggested_skills || []).map(s => `skill:${s.id}`),
-      ]);
+      const allSuggestedKeys = getSuggestedToolKeys(draftData);
 
       const toolkitsToRemove = [];
       const appsToRemove = [];
@@ -244,8 +216,21 @@ const AIEditAgentModal = memo(props => {
         toolSelections.toAdd.has(`skill:${s.id}`),
       );
 
+      const hasRelationChanges = Boolean(
+        toolkitsToAdd.length ||
+        toolkitsToRemove.length ||
+        appsToAdd.length ||
+        appsToRemove.length ||
+        skillsToAdd.length ||
+        skillsToRemove.length,
+      );
+
+      // What this call attaches, so Discard can detach it again. Only "Apply without Saving" (no target version) is
+      // undone by Discard: a new version is saved with what is attached to it.
+      const attachedNow = [];
+
       if (toolkitsToAdd.length > 0) {
-        await Promise.allSettled(
+        const results = await Promise.allSettled(
           toolkitsToAdd.map(t =>
             associateToolkit({
               projectId,
@@ -257,6 +242,11 @@ const AIEditAgentModal = memo(props => {
             }).unwrap(),
           ),
         );
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            attachedNow.push({ kind: 'toolkit', toolkitId: toolkitsToAdd[index].id, entityId, versionId });
+          }
+        });
       }
 
       if (toolkitsToRemove.length > 0) {
@@ -285,7 +275,7 @@ const AIEditAgentModal = memo(props => {
 
             if (!appDetails?.version_details?.id) return;
             try {
-              return await updateApplicationRelation({
+              const attached = await updateApplicationRelation({
                 projectId: appProjectId,
                 selectedApplicationId: a.id,
                 selectedVersionId: appDetails.version_details.id,
@@ -293,6 +283,15 @@ const AIEditAgentModal = memo(props => {
                 version_id: versionId,
                 has_relation: true,
               }).unwrap();
+              attachedNow.push({
+                kind: 'application',
+                applicationId: a.id,
+                applicationProjectId: appProjectId,
+                applicationVersionId: appDetails.version_details.id,
+                entityId,
+                versionId,
+              });
+              return attached;
             } catch (error) {
               throw { name: a.name, entityLabel: a.agent_type === 'pipeline' ? 'pipeline' : 'agent', error };
             }
@@ -331,7 +330,23 @@ const AIEditAgentModal = memo(props => {
         );
       }
 
-      if (skillsToAdd.length > 0) await attachSkills(skillsToAdd, versionId);
+      if (skillsToAdd.length > 0) {
+        // A catalog skill is attached as a copy in this project, so what was attached is found by comparing the
+        // skills of the version before and after
+        const before = new Set(snapshotCurrentTools([], applicationSkills?.skills).map(skill => skill.id));
+        await attachSkills(skillsToAdd, versionId);
+        const { data: after } = await fetchVersionSkills({ projectId, appVersionId: versionId });
+        (after?.skills || [])
+          .filter(skill => !before.has(skill.skill_id))
+          .forEach(skill =>
+            attachedNow.push({
+              kind: 'skill',
+              skillId: skill.skill_id,
+              skillProjectId: projectId,
+              versionId,
+            }),
+          );
+      }
 
       if (skillsToRemove.length > 0) {
         await Promise.allSettled(
@@ -353,6 +368,12 @@ const AIEditAgentModal = memo(props => {
           }),
         );
       }
+
+      if (!targetVersionId && attachedNow.length > 0) {
+        dispatch(agentAppliedAttachmentsActions.addAppliedAttachments(attachedNow));
+      }
+
+      return hasRelationChanges;
     },
     [
       formik.values,
@@ -364,6 +385,8 @@ const AIEditAgentModal = memo(props => {
       fetchApplicationDetails,
       fetchSkillDetails,
       attachSkills,
+      fetchVersionSkills,
+      dispatch,
       projectId,
       toastWarning,
     ],
@@ -390,28 +413,40 @@ const AIEditAgentModal = memo(props => {
     [fieldApplyFlags, formik],
   );
 
+  // "Apply without Saving": the suggested fields go into the form only, so the agent is saved (or discarded)
+  // with the page's own Save and Discard. Tools and skills are relations the backend stores straight away,
+  // as when they are picked on the agent page, so the form's tool list is refreshed to match.
   const handleSave = useCallback(
     async draftData => {
-      // flushSync forces a synchronous re-render so useSaveVersion picks up
-      // the updated formik values before saveVersionRef.current is called below.
-      flushSync(() => {
-        applyFieldChanges(draftData);
-      });
-      await applyToolAssociations(draftData);
-      await saveVersionRef.current();
+      const hasRelationChanges = await applyToolAssociations(draftData);
 
-      // useSaveVersion resets formik with stale version_details.tools (it reads
-      // tools from formik which was not updated by applyToolAssociations).
-      // Refetch application details to get the updated tools list.
-      const { data: freshData } = await fetchApplicationDetails({
-        projectId,
-        applicationId: formik.values.id,
-      });
-      if (freshData) {
-        formik.resetForm({ values: freshData });
+      if (hasRelationChanges) {
+        const versionId = formik.values.version_details?.id;
+        const { data: freshVersion } = await fetchVersionDetails({
+          projectId,
+          applicationId: formik.values.id,
+          versionId,
+        });
+        if (!freshVersion) {
+          toastError(
+            'The tools and skills were applied, but the agent could not be refreshed. Reload the page.',
+          );
+          return false;
+        }
+        // The backend has the new tools already, so they belong to the saved baseline (Discard keeps them), while
+        // everything else the user changed on the page stays an unsaved edit
+        const currentValues = formik.values;
+        const withFreshTools = values => ({
+          ...values,
+          version_details: { ...values.version_details, tools: freshVersion.tools },
+        });
+        formik.resetForm({ values: withFreshTools(formik.initialValues) });
+        formik.setValues(withFreshTools(currentValues));
       }
+
+      applyFieldChanges(draftData);
     },
-    [applyFieldChanges, applyToolAssociations, fetchApplicationDetails, projectId, formik],
+    [applyFieldChanges, applyToolAssociations, fetchVersionDetails, formik, projectId, toastError],
   );
 
   const handleSaveAsVersionClick = useCallback(draftData => {
@@ -434,17 +469,13 @@ const AIEditAgentModal = memo(props => {
 
     setIsSavingAsVersion(true);
 
-    try {
-      // Name/description are application-level (shared across versions).
-      // Save them via the proven useSaveVersion path before creating the new version.
-      if (fieldApplyFlags.name || fieldApplyFlags.description) {
-        flushSync(() => {
-          if (fieldApplyFlags.name) formik.setFieldValue('name', (draftData.name || '').trim());
-          if (fieldApplyFlags.description) formik.setFieldValue('description', draftData.description || '');
-        });
-        await saveVersionRef.current();
-      }
+    const previousVersionFields = {
+      instructions: formik.values.version_details?.instructions,
+      welcome_message: formik.values.version_details?.welcome_message,
+      conversation_starters: formik.values.version_details?.conversation_starters,
+    };
 
+    try {
       // Apply version-level fields to formik so useSaveNewVersion picks them up.
       flushSync(() => {
         if (fieldApplyFlags.instructions)
@@ -462,8 +493,29 @@ const AIEditAgentModal = memo(props => {
       const result = await onCreateNewVersionRef.current(trimmedName);
       const newVersionId = result?.data?.id;
 
-      if (newVersionId) {
-        await applyToolAssociations(draftData, newVersionId);
+      if (!newVersionId) {
+        // The version was not created (the error is already toasted): nothing is saved, the window stays open
+        // and the form goes back to what it held
+        flushSync(() => {
+          Object.entries(previousVersionFields).forEach(([field, value]) =>
+            formik.setFieldValue(`version_details.${field}`, value),
+          );
+        });
+        setIsSavingAsVersion(false);
+        return;
+      }
+
+      await applyToolAssociations(draftData, newVersionId);
+
+      // Name and description are application-level (shared across versions), so they are saved only now,
+      // once the version exists, and without touching any version.
+      if (fieldApplyFlags.name || fieldApplyFlags.description) {
+        await saveNameDescription({
+          applicationId: formik.values.id,
+          name: fieldApplyFlags.name ? draftData.name : undefined,
+          description: fieldApplyFlags.description ? draftData.description || '' : undefined,
+          agentType: formik.values.version_details?.agent_type,
+        });
       }
 
       setShowVersionModal(false);
@@ -473,7 +525,7 @@ const AIEditAgentModal = memo(props => {
     } catch {
       setIsSavingAsVersion(false);
     }
-  }, [versionName, formik, toastError, fieldApplyFlags, applyToolAssociations, onClose]);
+  }, [versionName, formik, toastError, fieldApplyFlags, applyToolAssociations, saveNameDescription, onClose]);
 
   const handleCancelVersion = useCallback(() => {
     setShowVersionModal(false);
@@ -481,25 +533,18 @@ const AIEditAgentModal = memo(props => {
     pendingDraftDataRef.current = null;
   }, []);
 
-  const handleVersionKeyDown = useCallback(
-    e => {
-      if (e.key === 'Enter' && versionName.trim()) {
-        e.preventDefault();
-        handleConfirmVersion();
-      }
-    },
-    [versionName, handleConfirmVersion],
-  );
-
   const currentData = currentDataRef.current || formik.values;
 
-  const currentTools = useMemo(() => {
-    const tools = (currentData?.version_details?.tools || []).map(t =>
-      t.type === 'application' ? { ...t, id: t.settings?.application_id ?? t.id } : t,
-    );
-    const skills = (applicationSkills?.skills || []).map(s => ({ ...s, id: s.skill_id, type: 'skill' }));
-    return [...tools, ...skills];
-  }, [currentData?.version_details?.tools, applicationSkills?.skills]);
+  const currentTools = useMemo(
+    () => snapshotCurrentTools(currentData?.version_details?.tools, applicationSkills?.skills),
+    [currentData?.version_details?.tools, applicationSkills?.skills],
+  );
+
+  // The version whose tool validation errors the tool items show
+  const validationScope = useMemo(
+    () => ({ projectId, applicationId: formik.values.id, versionId: formik.values.version_details?.id }),
+    [projectId, formik.values.id, formik.values.version_details?.id],
+  );
 
   const renderStep = useCallback(
     (stepKey, draftData, setDraftData, onValidationChange) => {
@@ -525,6 +570,7 @@ const AIEditAgentModal = memo(props => {
               draftData={draftData}
               toolSelections={toolSelections}
               onToggleTool={handleToggleTool}
+              validationScope={validationScope}
             />
           );
         case EDIT_STEP_KEYS.SUMMARY:
@@ -538,13 +584,22 @@ const AIEditAgentModal = memo(props => {
               onToggleField={handleToggleField}
               toolSelections={toolSelections}
               onValidationChange={onValidationChange}
+              validationScope={validationScope}
             />
           );
         default:
           return null;
       }
     },
-    [currentData, currentTools, fieldApplyFlags, handleToggleField, toolSelections, handleToggleTool],
+    [
+      currentData,
+      currentTools,
+      fieldApplyFlags,
+      handleToggleField,
+      toolSelections,
+      handleToggleTool,
+      validationScope,
+    ],
   );
 
   return (
@@ -563,8 +618,8 @@ const AIEditAgentModal = memo(props => {
         onSave={handleSave}
         onSaveAsVersion={handleSaveAsVersionClick}
         isSavingAsVersion={isSavingAsVersion}
-        saveLabel="Save"
-        savingLabel="Saving..."
+        saveLabel="Apply without Saving"
+        savingLabel="Applying..."
         modalTestId="ai-edit-agent-modal"
         closeButtonTestId="ai-edit-agent-close-button"
         promptInputTestId="ai-edit-agent-prompt-input"
@@ -573,28 +628,17 @@ const AIEditAgentModal = memo(props => {
         generateButtonTestId="ai-edit-agent-generate-button"
         cancelButtonTestId="ai-edit-agent-cancel-button"
       />
-      <Modal.BaseModal
+      <VersionNameDialog
         open={showVersionModal}
-        variant={ModalConstants.MODAL_VARIANT.simple}
-        titleIcon={ModalConstants.MODAL_ICON_TYPE.success}
-        title="Create version"
-        onClose={isSavingAsVersion ? undefined : handleCancelVersion}
+        name={versionName}
+        onNameChange={setVersionName}
         onConfirm={handleConfirmVersion}
-        confirmButtonText="Save"
-        confirming={!versionName.trim() || isSavingAsVersion}
-        onKeyDown={handleVersionKeyDown}
+        onCancel={handleCancelVersion}
+        isSaving={isSavingAsVersion}
         closeButtonTestId="ai-edit-version-dialog-close-button"
         cancelButtonTestId="ai-edit-version-dialog-cancel-button"
         confirmButtonTestId="ai-edit-version-dialog-save-button"
-        content={
-          <Input.InputBase
-            label="Name"
-            value={versionName}
-            onChange={e => setVersionName(e.target.value)}
-            inputProps={{ maxLength: 255, 'data-testid': 'ai-edit-version-dialog-name-input' }}
-            autoFocus
-          />
-        }
+        inputTestId="ai-edit-version-dialog-name-input"
       />
     </>
   );

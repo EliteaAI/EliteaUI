@@ -1,4 +1,8 @@
-export { default as AIEditPipelineButton } from './ui/AIEditPipelineButton';
-export { default as AIEditPipelineModal } from './ui/AIEditPipelineModal';
-export { useAIEditPipelineModal, useAttachSkills, useOpenBuildWithAiOnArrival } from './lib/hooks';
+export { AIEditPipelineButton, AIEditPipelineModal, BuildPipelineWithAiModal } from './ui';
+export {
+  useAIEditPipelineModal,
+  useAttachSkills,
+  useCreatePipelineFromDraft,
+  useDetachAppliedSkills,
+} from './lib/hooks';
 export { AiEditPipelineConstants } from './lib/constants';

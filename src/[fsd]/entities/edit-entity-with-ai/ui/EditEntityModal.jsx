@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Alert, Box, CircularProgress, Typography } from '@mui/material';
 
@@ -6,6 +6,13 @@ import { AiDraftErrorHelpers } from '@/[fsd]/shared/lib/helpers';
 import { Input, Modal } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
+import {
+  BUILD_CURRENT_LABEL,
+  BUILD_SUGGESTED_LABEL,
+  EDIT_ENTITY_LAYOUTS,
+  EDIT_ENTITY_MODES,
+} from '../lib/constants/editEntityLayout.constants';
+import { EditEntityLayoutContext } from '../lib/context/EditEntityLayoutContext';
 import EditEntityStepIndicator from './EditEntityStepIndicator';
 
 const PHASES = {
@@ -36,6 +43,12 @@ const EditEntityModal = memo(props => {
     saveDisabled = false,
     saveAsVersionDisabled = false,
     skipPrompt = false,
+    // 'comparison' = two columns over the full window; 'single' = one column in an 800 px window
+    layout = EDIT_ENTITY_LAYOUTS.comparison,
+    // 'edit' = CURRENT / SUGGESTED with "Apply changes"; 'build' = YOUR INPUT / SUGGESTED with "Use suggested"
+    mode = EDIT_ENTITY_MODES.edit,
+    currentLabel,
+    suggestedLabel,
     loadingText,
     modalTestId,
     closeButtonTestId,
@@ -176,6 +189,19 @@ const EditEntityModal = memo(props => {
     [handleGenerate, phase],
   );
 
+  const isSingleLayout = layout === EDIT_ENTITY_LAYOUTS.single;
+  const isBuildMode = mode === EDIT_ENTITY_MODES.build;
+
+  const layoutContextValue = useMemo(
+    () => ({
+      layout,
+      mode,
+      currentLabel: currentLabel ?? (isBuildMode ? BUILD_CURRENT_LABEL : 'CURRENT'),
+      suggestedLabel: suggestedLabel ?? (isBuildMode ? BUILD_SUGGESTED_LABEL : 'SUGGESTED'),
+    }),
+    [layout, mode, currentLabel, suggestedLabel, isBuildMode],
+  );
+
   const isLastStep = steps && activeStepIndex === steps.length - 1;
   const isBusy = isSaving || isSavingAsVersion;
   const isSaveDisabled = isBusy || !isDraftValid || saveDisabled;
@@ -223,7 +249,9 @@ const EditEntityModal = memo(props => {
             activeStepIndex={activeStepIndex}
           />
           <Box sx={styles.stepContent}>
-            {renderStep(activeStep.key, draftData, setDraftData, setIsDraftValid)}
+            <EditEntityLayoutContext.Provider value={layoutContextValue}>
+              {renderStep(activeStep.key, draftData, setDraftData, setIsDraftValid)}
+            </EditEntityLayoutContext.Provider>
           </Box>
         </Box>
       );
@@ -386,7 +414,7 @@ const EditEntityModal = memo(props => {
       actions={renderActions()}
       footer={renderWizardFooter()}
       dialogSx={styles.dialogContent}
-      sx={phase === PHASES.WIZARD ? styles.dialogWizard : styles.dialog}
+      sx={getDialogSx(phase === PHASES.WIZARD, isSingleLayout)}
       data-testid={modalTestId}
       closeButtonTestId={closeButtonTestId}
     />
@@ -394,6 +422,11 @@ const EditEntityModal = memo(props => {
 });
 
 EditEntityModal.displayName = 'EditEntityModal';
+
+const getDialogSx = (isWizard, isSingleLayout) => {
+  if (!isWizard) return styles.dialog;
+  return isSingleLayout ? styles.dialogWizardSingle : styles.dialogWizard;
+};
 
 /** @type {MuiSx} */
 const styles = {
@@ -405,6 +438,13 @@ const styles = {
     width: 'calc(100vw - 6rem) !important',
     maxWidth: '90vw !important',
     height: 'calc(100vh - 6rem) !important',
+    maxHeight: '90vh !important',
+  }),
+  // One column: 800 px wide, as tall as the window allows (never taller than the viewport minus margins)
+  dialogWizardSingle: () => ({
+    width: '50rem !important',
+    maxWidth: '90vw !important',
+    height: 'min(44rem, calc(100vh - 6rem)) !important',
     maxHeight: '90vh !important',
   }),
   dialogContent: {

@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import { ApplicationTabBar } from '@/[fsd]/entities/application-tab-bar/ui';
 import { useIsVersionNotFound } from '@/[fsd]/entities/version/lib/hooks';
+import { useDetachAppliedAgentToolsOnLeave } from '@/[fsd]/features/agent/lib/hooks/useDetachAppliedAgentToolsOnLeave.hooks';
 import { InstructionsInputRefProvider } from '@/[fsd]/shared/lib/context';
 import { useToast, useViewMode } from '@/[fsd]/shared/lib/hooks';
 import { BreadcrumbsOrTitle } from '@/[fsd]/shared/ui';
@@ -48,6 +49,9 @@ const EditApplication = memo(() => {
   useEffect(() => {
     setUnsavedLLMSettings(undefined);
   }, [version]);
+
+  // Tools and skills "Apply without Saving" of Edit with AI attached are detached again when leaving unsaved
+  useDetachAppliedAgentToolsOnLeave(initialValues?.version_details?.id);
 
   const styles = useMemo(() => editApplicationStyles(), []);
 

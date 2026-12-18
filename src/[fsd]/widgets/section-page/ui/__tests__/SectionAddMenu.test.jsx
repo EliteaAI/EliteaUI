@@ -17,7 +17,8 @@ const fixture = vi.hoisted(() => ({
 vi.mock('@/[fsd]/widgets/section-page/lib/hooks', () => ({
   useSectionAddActions: () => fixture.actions,
 }));
-vi.mock('@/[fsd]/features/agent/ui/generate-agent-modal', () => ({ GenerateAgentModal: () => null }));
+vi.mock('@/[fsd]/features/agent/ui/build-agent-modal', () => ({ BuildAgentWithAiModal: () => null }));
+vi.mock('@/[fsd]/features/pipelines/ai-edit-pipeline', () => ({ BuildPipelineWithAiModal: () => null }));
 vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillModal: () => null }));
 vi.mock('@/[fsd]/features/skill/ui/import/SkillImportModal', () => ({
   default: props => {

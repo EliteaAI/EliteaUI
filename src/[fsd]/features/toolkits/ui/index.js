@@ -1,5 +1,6 @@
 export * as ToolkitForm from './form';
 export * from './list';
+export * from './validated-tool-item-card';
 
 export { default as ToolkitTestPanel } from './toolkit-test/ToolkitTestPanel';
 export { default as ToolkitTestResults } from './toolkit-test/ToolkitTestResults';
