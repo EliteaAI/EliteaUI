@@ -56,7 +56,6 @@ vi.mock('@/components/SearchInput', () => ({
     />
   ),
 }));
-// The real table is exercised elsewhere; a thin double keeps the analytics barrel out of the graph
 const account = vi.hoisted(() => ({ permissions: [] }));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: permission => account.permissions.includes(permission) }),
@@ -74,6 +73,7 @@ vi.mock('../components/DiscoverySwitch', () => ({
     />
   ),
 }));
+// The real table is exercised elsewhere; a thin double keeps the analytics barrel out of the graph
 vi.mock('@/[fsd]/features/settings/ui/analytics', () => ({
   AnalyticsBreakdownTable: props => (
     <div data-testid={props.testId}>
