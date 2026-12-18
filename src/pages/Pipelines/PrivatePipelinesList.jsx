@@ -16,7 +16,7 @@ import {
 import { useLoadApplications } from '@/[fsd]/features/agent/lib/hooks';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
-import { ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
+import { ContentType, PERMISSIONS, SearchParams, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import Categories from '@/components/Categories';
@@ -149,7 +149,29 @@ const PrivatePipelinesList = memo(props => {
       title: 'No pipelines yet',
       description:
         'Create your first pipeline to start automating tasks and workflows. Or take a quick tour to see how it works.',
-      onCreateClick: canCreate ? () => navigate(RouteDefinitions.CreatePipeline) : null,
+      onCreateClick: canCreate
+        ? () => {
+            const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
+            navigate(
+              { pathname: RouteDefinitions.CreatePipeline, search },
+              {
+                state: {
+                  routeStack: [
+                    {
+                      breadCrumb: 'Pipelines',
+                      pagePath: `${RouteDefinitions.Pipelines}/all?${search}`,
+                    },
+                    {
+                      breadCrumb: 'New Pipeline',
+                      viewMode: ViewMode.Owner,
+                      pagePath: `${RouteDefinitions.CreatePipeline}?${search}`,
+                    },
+                  ],
+                },
+              },
+            );
+          }
+        : null,
     }),
     [canCreate, navigate],
   );

@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViewMode } from '@/common/constants.js';
+import { PERMISSIONS, ViewMode } from '@/common/constants.js';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 import PipelineConfigurationForm from '../PipelineConfigurationForm';
 
 const stub = vi.hoisted(() => id => Object.assign(() => <div data-testid={id} />, { displayName: id }));
+const permissionFixture = vi.hoisted(() => ({ permissions: [] }));
 
 vi.mock('formik', () => ({ useFormikContext: () => ({ initialValues: { name: 'Saved' } }) }));
 vi.mock('@/[fsd]/features/agent/ui/agent-details/configurations', () => ({
-  AgentInput: { InstructionsInput: stub('instructions'), WelcomeMessageInput: stub('welcome') },
+  AgentInput: {
+    InstructionsInput: stub('instructions'),
+    WelcomeMessageInput: ({ disabled }) => <div data-testid="welcome">{String(disabled)}</div>,
+  },
   ApplicationTools: stub('tools'),
 }));
 vi.mock('@/[fsd]/features/agent/ui/agent-details/configurations/ApplicationAdvanceSettings', () => ({
@@ -32,7 +36,9 @@ vi.mock('@/[fsd]/widgets/entity-schedules-section', () => ({
 }));
 vi.mock('@/components/ApplicationVariables.jsx', () => ({ default: stub('variables') }));
 vi.mock('@/components/ConversationStarters', () => ({ default: stub('starters') }));
-vi.mock('@/hooks/useCheckPermission', () => ({ default: () => ({ checkPermission: () => true }) }));
+vi.mock('@/hooks/useCheckPermission', () => ({
+  default: () => ({ checkPermission: permission => permissionFixture.permissions.includes(permission) }),
+}));
 vi.mock('@/pages/Applications/Components/Applications/ApplicationEditForm', () => ({
   default: stub('edit-form'),
 }));
@@ -44,6 +50,9 @@ const order = () =>
   screen.getAllByTestId(/^(starters|schedules|webhooks|advanced)$/).map(node => node.dataset.testid);
 
 describe('PipelineConfigurationForm section order', () => {
+  beforeEach(() => {
+    permissionFixture.permissions = [PERMISSIONS.applications.create, PERMISSIONS.applications.update];
+  });
   afterEach(cleanup);
 
   it('Schedules follows Chat starters and precedes Advanced', () => {
@@ -76,5 +85,31 @@ describe('PipelineConfigurationForm section order', () => {
     );
     expect(screen.getByTestId('schedules')).toHaveTextContent('true');
     expect(screen.getByTestId('webhooks')).toHaveTextContent('true');
+  });
+
+  it('keeps the welcome message editable in create mode with create permission', () => {
+    permissionFixture.permissions = [PERMISSIONS.applications.create];
+
+    render(
+      <PipelineConfigurationForm
+        viewMode={ViewMode.Public}
+        isCreateMode
+      />,
+    );
+
+    expect(screen.getByTestId('welcome')).toHaveTextContent('false');
+  });
+
+  it('disables the welcome message in create mode without create permission', () => {
+    permissionFixture.permissions = [];
+
+    render(
+      <PipelineConfigurationForm
+        viewMode={ViewMode.Owner}
+        isCreateMode
+      />,
+    );
+
+    expect(screen.getByTestId('welcome')).toHaveTextContent('true');
   });
 });

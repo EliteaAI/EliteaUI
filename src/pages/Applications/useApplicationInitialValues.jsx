@@ -67,6 +67,7 @@ export const useCreateApplicationInitialValues = forPipeline => {
         conversation_starters: [],
         llm_settings: generateLLMSettings(defaultModel, {}, { includeModelInfo: true }),
         instructions: '',
+        welcome_message: '',
         pipeline_settings: forPipeline
           ? {
               nodes: [],
