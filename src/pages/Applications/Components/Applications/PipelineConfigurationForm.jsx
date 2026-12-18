@@ -31,8 +31,11 @@ const PipelineConfigurationForm = memo(props => {
   const { initialValues, values } = useFormikContext();
   const { checkPermission } = useCheckPermission();
   const isDisabled = useMemo(
-    () => viewMode !== ViewMode.Owner || !checkPermission(PERMISSIONS.applications.update),
-    [viewMode, checkPermission],
+    () =>
+      isCreateMode
+        ? !checkPermission(PERMISSIONS.applications.create)
+        : viewMode !== ViewMode.Owner || !checkPermission(PERMISSIONS.applications.update),
+    [isCreateMode, viewMode, checkPermission],
   );
 
   const styles = useMemo(() => pipelineConfigurationFormStyles(isChatView), [isChatView]);
