@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CreateToolkit from '@/pages/Toolkits/CreateToolkit.jsx';
 import '@testing-library/jest-dom/vitest';
@@ -52,6 +52,12 @@ const renderCreatePage = () =>
   );
 
 describe('the create frame of an app', () => {
+  beforeEach(() => {
+    mocks.schema = {
+      metadata: { label: 'Demo app', interface: { create_url: '/ui_host/demo/create' } },
+    };
+  });
+
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
