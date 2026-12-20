@@ -43,6 +43,12 @@ const CONCEPT_SWAPS = [
     source: 'src/[fsd]/features/settings/ui/analytics/AnalyticsPage',
     to: 'src/[fsd]/stories/concepts/analytics/swaps/AnalyticsContainer.swap.jsx',
   },
+  // project quality: one Settings page with tabs in place of Complexity, Monitoring and Discoverability
+  {
+    importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
+    source: 'src/[fsd]/pages/monitoring',
+    to: 'src/[fsd]/stories/concepts/project-quality/swaps/MonitoringPage.swap.jsx',
+  },
 ];
 
 // A one-line change to a team file, seen only by the listed importer: the import gets its own patched copy of the
@@ -50,6 +56,73 @@ const CONCEPT_SWAPS = [
 // If the team changes the line, the concept story shows dev's behaviour and the build prints a warning: these stories
 // live on main, where a team change must never break the whole Storybook, which is public.
 const CONCEPT_PATCHES = [
+  {
+    // project quality: the Settings menu shows one item «Project Quality» (at /settings/monitoring in the stories) in
+    // place of Complexity, Monitoring and Discoverability; the item is there when any of the three would be
+    importers: ['src/[fsd]/pages/settings/index.js'],
+    source: 'src/[fsd]/pages/settings/Settings',
+    query: 'concept-project-quality',
+    edits: [
+      {
+        from: "      {\n        id: 'complexity',\n        label: 'Complexity',\n        icon: <PieChartIcon />,\n        permission: PERMISSIONS.complexity.view,\n      },\n",
+        to: '',
+      },
+      {
+        from: "        label: 'Monitoring',\n        icon: <MonitoringIcon />,\n        permission: PERMISSIONS.monitoring.read,",
+        to: "        label: 'Project Quality',\n        icon: <MonitoringIcon />,\n        anyPermission: [PERMISSIONS.monitoring.read, PERMISSIONS.complexity.view, PERMISSIONS.discoverability.view],",
+      },
+      {
+        from: "      {\n        id: 'discoverability',\n        label: 'Discoverability',\n        icon: <InventorySearchIcon />,\n        permission: PERMISSIONS.discoverability.view,\n      },\n",
+        to: '',
+      },
+    ],
+  },
+  {
+    // project quality: a row of the breakdown table can open below into more (renderExpanded), as Monitoring's
+    // «What happened → Next step», by a click anywhere on the row that can open (onRowClick, canOpenRow); every other
+    // table draws as it is
+    importers: [
+      'src/[fsd]/stories/concepts/project-quality/QualityMonitoring.jsx',
+      'src/[fsd]/stories/concepts/project-quality/QualityComplexity.jsx',
+      'src/[fsd]/stories/concepts/project-quality/QualityDiscoverability.jsx',
+    ],
+    source: 'src/[fsd]/features/settings/ui/analytics/components/AnalyticsBreakdownTable',
+    query: 'concept-quality-table',
+    edits: [
+      {
+        from: '    titleAction,\n  } = props;',
+        to: '    titleAction,\n    renderExpanded,\n    onRowClick,\n    canOpenRow,\n  } = props;',
+      },
+      {
+        from: '            rows.map((row, index) => (\n              <Box\n                key={rowKey(row, index)}\n                sx={styles.tableRow}',
+        to:
+          '            rows.map((row, index) => [\n              <Box\n                key={rowKey(row, index)}\n' +
+          "                sx={[styles.tableRow, canOpenRow?.(row) && { cursor: 'pointer' }]}\n" +
+          '                onClick={onRowClick ? event => onRowClick(row, event) : undefined}',
+      },
+      // column headers and values as Analytics' list tables: 12 px, headers as written, values 12 px
+      {
+        from: '              <Box\n                key={column.key}\n                sx={[styles.tableCell, analyticsHeaderCellSx, analyticsColumnSx(column)]}',
+        to:
+          '              <Box\n                key={column.key}\n' +
+          "                sx={[styles.tableCell, analyticsHeaderCellSx, { fontSize: '0.75rem', fontWeight: 500, textTransform: 'none' }, analyticsColumnSx(column)]}",
+      },
+      {
+        from: '              <Typography\n                key={column.key}\n                sx={[styles.tableCell, analyticsHeaderCellSx, analyticsColumnSx(column)]}',
+        to:
+          '              <Typography\n                key={column.key}\n' +
+          "                sx={[styles.tableCell, analyticsHeaderCellSx, { fontSize: '0.75rem', fontWeight: 500, textTransform: 'none' }, analyticsColumnSx(column)]}",
+      },
+      {
+        from: 'sx={[styles.tableCellValue, analyticsColumnSx(column)]}',
+        to: "sx={[styles.tableCellValue, { fontSize: '0.75rem' }, analyticsColumnSx(column)]}",
+      },
+      {
+        from: '                ))}\n              </Box>\n            ))}',
+        to: '                ))}\n              </Box>,\n              renderExpanded?.(row),\n            ])}',
+      },
+    ],
+  },
   {
     // concept: the field's placeholder stays while the field is empty, also with focus
     importers: ['src/[fsd]/stories/concepts/chat/ConceptChatInput.jsx'],
