@@ -15,6 +15,7 @@ import {
   getStoredLoginConfig,
   hasSavedLogin,
   isLoginExpired,
+  isPatCapableType,
   isSavedLoginExpired,
   isStoredLoginCredential,
 } from '../storedLogin.helpers';
@@ -145,7 +146,11 @@ describe('storedLogin helpers: Sign in option', () => {
     });
     // Microsoft types are unchanged: Custom app keeps its saved login too
     expect(getCredentialFormLoginConfig('outlook', {})).toMatchObject({ configurationType: 'outlook' });
-    expect(getCredentialFormLoginConfig('github', { oauth_app_id: 'a' })).toBeNull();
+    expect(getCredentialFormLoginConfig('github', { access_token: 't' })).toBeNull();
+    expect(getCredentialFormLoginConfig('github', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'github',
+    });
+    expect(getCredentialFormLoginConfig('gitlab', { oauth_app_id: 'a' })).toBeNull();
   });
 
   it('builds the consent prompt from the app row, with no secret', () => {
@@ -182,6 +187,20 @@ describe('storedLogin helpers: Sign in option', () => {
     expect(appsForBaseUrl(apps, 'https://jira.corp.test/jira/').map(a => a.id)).toEqual(['dc', 'cloud']);
     expect(appsForBaseUrl(apps, 'https://jira.corp.test/jiraX').map(a => a.id)).toEqual(['cloud']);
     expect(appsForBaseUrl(apps, '').map(a => a.id)).toEqual(['cloud']);
+  });
+
+  it('offers a GitHub Enterprise app only under its instance, github.com only for api.github.com (#7923)', () => {
+    const apps = [
+      { id: 'ghes', provider: 'github_enterprise', instance_url: 'https://ghe.corp.test' },
+      { id: 'gh', provider: 'github', instance_url: null },
+    ];
+    expect(appsForBaseUrl(apps, 'https://ghe.corp.test/api/v3').map(a => a.id)).toEqual(['ghes']);
+    expect(appsForBaseUrl(apps, 'https://api.github.com').map(a => a.id)).toEqual(['gh']);
+  });
+
+  it('treats GitHub as a PAT-capable sign-in type (#7923)', () => {
+    expect(isPatCapableType('github')).toBe(true);
+    expect(getStoredLoginConfig('github')).toBeNull();
   });
 
   it('labels the sign-in states', () => {
@@ -232,5 +251,17 @@ describe('card stored login (#7494)', () => {
     expect(isStoredLoginCredential('sharepoint', { data: { site_url: 'https://x.sharepoint.com' } })).toBe(
       false,
     );
+  });
+});
+
+describe('#7923 D12: github.com apps only for api.github.com', () => {
+  const apps = [
+    { id: 'o', provider: 'github' },
+    { id: 'g', provider: 'github_app' },
+    { id: 'e', provider: 'github_enterprise', instance_url: 'https://ghe.corp.test' },
+  ];
+  it('offers github.com apps for the github.com API and GHES apps under their instance', () => {
+    expect(appsForBaseUrl(apps, 'https://api.github.com/').map(a => a.id)).toEqual(['o', 'g']);
+    expect(appsForBaseUrl(apps, 'https://ghe.corp.test/api/v3').map(a => a.id)).toEqual(['e']);
   });
 });

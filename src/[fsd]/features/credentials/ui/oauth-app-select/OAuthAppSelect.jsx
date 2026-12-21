@@ -35,7 +35,7 @@ const OAuthAppSelect = memo(props => {
     { skip: !projectId || !credentialType },
   );
   const isPatCapable = StoredLoginHelpers.isPatCapableType(credentialType);
-  // A Data Center app signs in at its own instance only, so it is offered for a matching base URL
+  // A self-hosted app (Data Center, GitHub Enterprise) signs in at its own instance only
   const apps = useMemo(
     () => (isPatCapable ? StoredLoginHelpers.appsForBaseUrl(allApps, baseUrl) : allApps),
     [allApps, baseUrl, isPatCapable],

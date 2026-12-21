@@ -528,6 +528,8 @@ const McpAuthModal = memo(props => {
             // A saved login keeps its client on the credential, so a per-tab "remember" makes no sense there
             showSaveCredentials={showsCredentialFields && !saveLogin}
             scopeLocked={isScopeLocked}
+            // GitHub Apps: access comes from the App's permissions, the only scope is offline_access (#7923)
+            hideScope={providedSettings?.uses_scopes === false}
           />
         ) : (
           // Closing clears the metadata while the dialog is still fading out: that is not a discovery failure
