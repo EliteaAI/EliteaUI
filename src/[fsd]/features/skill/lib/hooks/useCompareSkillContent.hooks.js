@@ -39,6 +39,8 @@ export const useCompareSkillContent = (skill, edit) => {
   return {
     instructions,
     ignoreProjectContext,
+    // What the stored version sets, for the run settings the compare shows (model and sampling settings)
+    runSettings: stored?.run_settings ?? null,
     saved,
     isLocked: isSkillVersionLocked(stored?.status),
     isLoading: isFetching && !detail,

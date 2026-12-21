@@ -5,7 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const { mocks } = vi.hoisted(() => ({ mocks: { stored: {}, files: {} } }));
 
@@ -41,6 +41,9 @@ const renderDiff = props =>
       <CompareSkillContentDiff {...props} />
     </ThemeProvider>,
   );
+
+// The details of a skill without differences start collapsed: open them, as the user would
+const openDetails = skillId => fireEvent.click(screen.getByTestId(`compare-skill-toggle-details-${skillId}`));
 
 const skill = (versionId, extra = {}) => ({ skill_id: 1, version_id: versionId, ...extra });
 const stored = (instructions, ignoreProjectContext = false) => ({
@@ -86,9 +89,11 @@ describe('CompareSkillContentDiff', () => {
     expect(screen.queryByTestId('compare-skill-diff-same-1')).not.toBeInTheDocument();
   });
 
-  it('says so when the instructions are the same', () => {
+  it('says so when the instructions are the same, behind the details', () => {
     mocks.stored = { 10: stored('same'), 11: stored('same') };
     renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.queryByTestId('compare-skill-diff-same-1')).not.toBeInTheDocument();
+    openDetails(1);
     expect(screen.getByTestId('compare-skill-diff-same-1')).toBeInTheDocument();
   });
 
@@ -119,6 +124,7 @@ describe('CompareSkillContentDiff', () => {
       other: skill(11),
       edit: { instructions: 'a', ignoreProjectContext: true, saved: { instructions: 'a' } },
     });
+    openDetails(1);
     expect(screen.getByTestId('compare-skill-diff-context-1-input')).not.toBeChecked();
     expect(screen.queryByTestId('compare-skill-diff-context-1-note')).not.toBeInTheDocument();
   });
@@ -127,9 +133,11 @@ describe('CompareSkillContentDiff', () => {
     mocks.stored = { 10: stored('text', false), 11: stored('text', false) };
     const onChange = vi.fn();
     renderDiff({ skill: skill(10), other: skill(11), onChange });
+    openDetails(1);
     expect(screen.getByTestId('compare-skill-diff-context-1-input')).toBeDisabled();
     cleanup();
     renderDiff({ skill: skill(10), other: skill(11), editable: true, onChange });
+    openDetails(1);
     fireEvent.click(screen.getByTestId('compare-skill-diff-context-1-input'));
     expect(onChange).toHaveBeenCalledWith({
       skillId: 1,
@@ -147,6 +155,7 @@ describe('CompareSkillContentDiff', () => {
       11: stored('a'),
     };
     renderDiff({ skill: skill(10), other: skill(11), editable: true });
+    openDetails(1);
     expect(screen.getByTestId('compare-skill-diff-context-1-input')).toBeDisabled();
   });
 
@@ -167,6 +176,7 @@ describe('CompareSkillContentDiff', () => {
     mocks.stored = { 10: stored('a'), 11: stored('a') };
     mocks.files = { 10: [file('same.md', 'x')], 11: [file('same.md', 'x')] };
     renderDiff({ skill: skill(10), other: skill(11) });
+    openDetails(1);
     expect(screen.getByTestId('compare-skill-files-summary-1')).toHaveTextContent('the same');
   });
 
@@ -174,9 +184,11 @@ describe('CompareSkillContentDiff', () => {
     mocks.stored = { 10: stored('a'), 11: stored('a') };
     mocks.files = { 10: [], 11: [] };
     renderDiff({ skill: skill(10), other: skill(11), editable: true });
+    openDetails(1);
     expect(screen.getByTestId('files-bar')).toHaveAttribute('data-can-add', 'true');
     cleanup();
     renderDiff({ skill: skill(10), other: skill(11) });
+    openDetails(1);
     expect(screen.getByTestId('files-bar')).toHaveAttribute('data-can-add', 'false');
   });
 
@@ -190,16 +202,19 @@ describe('CompareSkillContentDiff', () => {
       editLabel: 'Edit',
       editTestId: 'edit-here',
     });
+    openDetails(1);
     fireEvent.click(screen.getByTestId('edit-here'));
     expect(onEdit).toHaveBeenCalledTimes(1);
     cleanup();
     renderDiff({ skill: skill(10), other: skill(11), editTestId: 'edit-here' });
+    openDetails(1);
     expect(screen.queryByTestId('edit-here')).not.toBeInTheDocument();
   });
 
   it('still shows the instructions, with Edit, for a skill that is only on this side', () => {
     mocks.stored = { 10: stored('only here') };
     renderDiff({ skill: skill(10), onEdit: vi.fn(), editTestId: 'edit-here' });
+    // Without a counterpart there is nothing to compare, so the details are shown as they are (no toggle)
     expect(screen.getByTestId('edit-here')).toBeInTheDocument();
     expect(screen.getByTestId('text-diff')).toHaveAttribute('data-modified', 'only here');
     expect(screen.getByTestId('text-diff')).toHaveAttribute('data-original', 'only here');
@@ -213,14 +228,93 @@ describe('CompareSkillContentDiff', () => {
     mocks.stored = { 10: stored('a'), 11: stored('a') };
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderDiff({ skill: skill(10), other: skill(11) });
+    openDetails(1);
     fireEvent.click(screen.getByTestId('files-open'));
     expect(open.mock.calls[0][0]).toMatch(/\/skills\/all\/1\/10\?.*view=files/);
     open.mockRestore();
   });
 
+  it('shows Changed, with the differences open, when the content differs, and No differences, collapsed, when it does not', () => {
+    mocks.stored = { 10: stored('mine'), 11: stored('other') };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    expect(screen.getByTestId('compare-skill-toggle-details-1')).toHaveAttribute('aria-expanded', 'true');
+    cleanup();
+    mocks.stored = { 10: stored('same'), 11: stored('same') };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('No differences');
+    expect(screen.getByTestId('compare-skill-toggle-details-1')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('counts a change in a run setting or in the files as Changed', () => {
+    mocks.stored = {
+      10: {
+        version_details: {
+          instructions: 'a',
+          run_settings: { ignore_project_context: false, llm_settings: { reasoning_effort: 'low' } },
+        },
+      },
+      11: {
+        version_details: {
+          instructions: 'a',
+          run_settings: { ignore_project_context: false, llm_settings: { reasoning_effort: 'high' } },
+        },
+      },
+    };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('low');
+    cleanup();
+    mocks.stored = { 10: stored('a'), 11: stored('a') };
+    mocks.files = { 10: [file('x.md', '1')], 11: [file('x.md', '2')] };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+  });
+
+  it('shows the project context under Run settings and the model settings in their own block', () => {
+    mocks.stored = {
+      10: {
+        version_details: {
+          instructions: 'a',
+          run_settings: {
+            ignore_project_context: false,
+            llm_settings: { reasoning_effort: 'low', temperature: 0.8 },
+          },
+        },
+      },
+      11: stored('a'),
+    };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    // The two sides differ in the model settings, so the details are already open for this skill
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    const runSettings = screen.getByTestId('compare-skill-diff-run-settings-1');
+    const modelSettings = screen.getByTestId('compare-skill-diff-model-settings-1');
+    expect(within(runSettings).getByTestId('compare-skill-diff-context-1')).toBeInTheDocument();
+    expect(within(runSettings).getByText('Run settings')).toBeInTheDocument();
+    expect(within(modelSettings).getByText('Model settings')).toBeInTheDocument();
+    expect(within(modelSettings).getByText('Reasoning effort')).toBeInTheDocument();
+    expect(within(modelSettings).getByText('Max Tokens')).toBeInTheDocument();
+    expect(within(modelSettings).getByText('Temperature')).toBeInTheDocument();
+    expect(within(modelSettings).getByTestId('compare-skill-model-setting-temperature-1')).toHaveTextContent(
+      '0.8',
+    );
+    expect(within(modelSettings).getByTestId('compare-skill-model-setting-max_tokens-1')).toHaveTextContent(
+      'Default',
+    );
+  });
+
+  it('does not show a skill as equal while its project context is unknown', () => {
+    // The public side's details cannot be read (no stored version): its project context is unknown
+    mocks.stored = { 10: stored('a', false) };
+    renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'a' }) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+  });
+
   it('does not offer to open the files of a skill of a published agent', () => {
     mocks.stored = { 10: stored('a'), 99: stored('a') };
-    renderDiff({ skill: skill(99, { isPublic: true }), other: skill(10) });
+    // A public skill carries its instructions in its payload, the same as its stored version here: no differences
+    renderDiff({ skill: skill(99, { isPublic: true, instructions: 'a' }), other: skill(10) });
+    openDetails(1);
     expect(screen.getByTestId('files-bar')).toHaveAttribute('data-can-open', 'false');
   });
 });

@@ -1,6 +1,6 @@
 import { buildVersionOption, formatVersionMeta } from '@/[fsd]/entities/version';
 
-import { dependencyKey } from './compareSkills.helpers';
+import { dependencyKey, sameSkillLists } from './compareSkills.helpers';
 
 export { formatVersionMeta };
 
@@ -83,6 +83,16 @@ export const extractAgentCompareDataForPublic = versionDetail => {
   return { ...data, tools: data.tools.map(tool => ({ ...tool, matchKey: buildPublicCompareKey(tool) })) };
 };
 
+/**
+ * A public skill with the content the compare reads that its runtime payload does not carry: the run settings and the
+ * files of the skill version it links to. `details` and `files` come from the skill of the public project.
+ */
+export const enrichPublicSkill = (skill, details, files) => ({
+  ...skill,
+  run_settings: details?.version_details?.run_settings ?? skill.run_settings ?? null,
+  files: files ?? skill.files ?? [],
+});
+
 /** A skill of the public version: read only, known by name and by the version the public agent links to. */
 export const toPublicCompareSkill = skill => ({
   skill_id: skill.skill_id,
@@ -93,9 +103,11 @@ export const toPublicCompareSkill = skill => ({
   icon_meta: skill.icon_meta,
   version_id: skill.skill_version_id,
   version_name: skill.version_name,
-  // The public runtime payload carries the content of the skill version
+  // The runtime payload carries the instructions and the files of the skill version; its run settings are read
+  // from the skill details (see `enrichPublicSkill`)
   instructions: skill.instructions ?? '',
-  run_settings: skill.run_settings,
+  run_settings: skill.run_settings ?? null,
+  files: skill.files ?? [],
   entityType: 'skill',
   isPublic: true,
   matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
@@ -136,6 +148,10 @@ const sameList = (left = [], right = []) =>
 
 const sortedToolKeys = tools => (tools ?? []).map(tool => tool.matchKey).sort();
 
+// The skills of a version, read from its tools (where the compare data keeps them)
+const skillsOf = data => (data?.tools ?? []).filter(tool => tool.entityType === 'skill');
+const nonSkillTools = data => (data?.tools ?? []).filter(tool => tool.entityType !== 'skill');
+
 /** One sub-agent (an agent or pipeline attached as a tool) in the nested comparison. */
 export const NESTED_STATUS = {
   same: 'same',
@@ -144,6 +160,11 @@ export const NESTED_STATUS = {
   onlyRight: 'only-right',
 };
 
+/**
+ * A sub-agent is the same when its own text, its tools and its attached skills are. A change inside an attached skill
+ * (its instructions, run settings or files) makes the sub-agent changed too. `comparePinnedVersion` is set on the data
+ * of a same-agent comparison, where a skill attached at another version is a change.
+ */
 export const getNestedAgentStatus = (left, right) => {
   if (!left) return NESTED_STATUS.onlyRight;
   if (!right) return NESTED_STATUS.onlyLeft;
@@ -151,7 +172,10 @@ export const getNestedAgentStatus = (left, right) => {
     left.instructions === right.instructions &&
     left.welcome_message === right.welcome_message &&
     sameList(left.conversation_starters, right.conversation_starters) &&
-    sameList(sortedToolKeys(left.tools), sortedToolKeys(right.tools));
+    sameList(sortedToolKeys(nonSkillTools(left)), sortedToolKeys(nonSkillTools(right))) &&
+    sameSkillLists(skillsOf(left), skillsOf(right), {
+      comparePinnedVersion: Boolean(left.comparePinnedVersion),
+    });
   return same ? NESTED_STATUS.same : NESTED_STATUS.changed;
 };
 
@@ -256,22 +280,57 @@ export const resolveLinkedPublicVersionName = (response, linkedVersionId) => {
 };
 
 /**
+ * The attached skills of one version, each with the content the compare reads: its instructions, run settings and
+ * files. Each one is read by its skill and version id, so a skill read by another list is served from the cache.
+ *
+ * @param {object} api `{ fetchSkills, fetchSkillDetails, fetchSkillFiles }`: the lazy RTK Query triggers
+ * @param {number|string} projectId the project the skills are read in
+ * @param {number|string} appVersionId the agent version the skills are attached to
+ */
+export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
+  const { skills = [] } = await api.fetchSkills({ projectId, appVersionId }, PREFER_CACHED_RESULT).unwrap();
+  return Promise.all(
+    skills.map(async skill => {
+      const key = { projectId, skillId: skill.skill_id, versionId: skill.version_id };
+      const [details, files] = await Promise.all([
+        api.fetchSkillDetails(key, PREFER_CACHED_RESULT).unwrap(),
+        api.fetchSkillFiles(key, PREFER_CACHED_RESULT).unwrap(),
+      ]);
+      return {
+        ...skill,
+        entityType: 'skill',
+        matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
+        instructions: details?.version_details?.instructions ?? '',
+        run_settings: details?.version_details?.run_settings ?? null,
+        files: files ?? [],
+      };
+    }),
+  );
+};
+
+/**
  * The `fetchChild` of `loadNestedAgents` for the sub-agents of this project: each one is read at the version the
- * linking tool names. A sub-agent is only read, so a result already in the cache is used instead of asking again.
+ * linking tool names, with the skills attached to that version. A sub-agent is only read, so a result already in the
+ * cache is used instead of asking again.
  *
  * @param {Function} fetchVersion the lazy `getApplicationVersionDetail` trigger
  * @param {number|string} projectId the project the sub-agents live in
+ * @param {object} [skillApi] the skill lazy triggers, see `loadAttachedSkills`; without it no skill is compared
  */
-export const buildLocalNestedFetcher = (fetchVersion, projectId) => async tool => {
+export const buildLocalNestedFetcher = (fetchVersion, projectId, skillApi) => async tool => {
+  const versionId = tool.settings.application_version_id;
   const detail = await fetchVersion(
-    {
-      projectId,
-      applicationId: tool.settings.application_id,
-      versionId: tool.settings.application_version_id,
-    },
+    { projectId, applicationId: tool.settings.application_id, versionId },
     PREFER_CACHED_RESULT,
   ).unwrap();
-  return { data: extractAgentCompareDataForPublic(detail), tools: detail.tools };
+  const skills = skillApi
+    ? await loadAttachedSkills({ api: skillApi, projectId, appVersionId: versionId })
+    : [];
+  const data = extractAgentCompareDataForPublic({ ...detail, skills });
+  return {
+    data: { ...data, comparePinnedVersion: true },
+    tools: detail.tools,
+  };
 };
 
 /** The tools of a version that are sub-agents or pipelines, with the ids needed to load them. */

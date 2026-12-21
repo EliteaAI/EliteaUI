@@ -1,5 +1,94 @@
+import { DEFAULT_MAX_TOKENS } from '@/[fsd]/shared/lib/constants/llmSettings.constants';
+
 /** How tools and skills pair up: by `matchKey` when the side provides one, otherwise by type and id. */
 export const dependencyKey = d => d.matchKey ?? `${d.entityType}:${d.id}`;
+
+export const SKILL_STATUS = {
+  same: 'same',
+  changed: 'changed',
+  onlyLeft: 'only-left',
+  onlyRight: 'only-right',
+};
+
+const sameText = (left = '', right = '') => (left ?? '') === (right ?? '');
+
+// Unset values and key order do not count: the same settings always give the same text
+const settingsText = settings =>
+  JSON.stringify(
+    Object.keys(settings ?? {})
+      .filter(key => settings[key] !== null && settings[key] !== undefined)
+      .sort()
+      .map(key => [key, settings[key]]),
+  );
+
+const sameLlmSettings = (left, right) => settingsText(left) === settingsText(right);
+
+// Files are compared by their content hash; a file present on one side only differs
+const sameFiles = (left = [], right = []) => {
+  const leftByPath = new Map(left.map(file => [file.path, file.sha256]));
+  const rightByPath = new Map(right.map(file => [file.path, file.sha256]));
+  if (leftByPath.size !== rightByPath.size) return false;
+  return [...leftByPath].every(([path, sha]) => rightByPath.has(path) && rightByPath.get(path) === sha);
+};
+
+/**
+ * Whether the content of an attached skill differs between its two sides: its instructions, "Include project context",
+ * the model and sampling settings (`llm_settings`), and its files. `left` and `right` are skill compare entries with
+ * `instructions`, `run_settings` and `files`. A pinned version (same-agent comparison) also differs when the two
+ * sides attach different skill versions; a public comparison never compares version ids, as they never agree.
+ */
+export const isSkillContentChanged = (left, right, { comparePinnedVersion = false } = {}) => {
+  if (comparePinnedVersion && left.version_id !== right.version_id) return true;
+  // A side whose project context could not be read is unknown, and an unknown value is never shown as equal
+  const contextKnown = left.contextUnknown !== true && right.contextUnknown !== true;
+  return !(
+    contextKnown &&
+    sameText(left.instructions, right.instructions) &&
+    Boolean(left.run_settings?.ignore_project_context) ===
+      Boolean(right.run_settings?.ignore_project_context) &&
+    sameLlmSettings(left.run_settings?.llm_settings, right.run_settings?.llm_settings) &&
+    sameFiles(left.files, right.files)
+  );
+};
+
+/**
+ * The model settings of a skill version as they are stored: reasoning effort, max tokens and temperature. Each value is
+ * shown as it is saved, so the compare shows what the skill really uses. A value that is not saved shows `unsetLabel`.
+ * Only these named values are shown; the model and the other settings stay out of the view.
+ */
+export const buildSkillModelSettingsRows = (runSettings, labels, defaultLabel) => {
+  const llm = runSettings?.llm_settings ?? {};
+  const valueOf = value =>
+    value === null || value === undefined || value === '' ? defaultLabel : String(value);
+  // Max tokens of -1 is the Default option of the model settings, not a number of tokens
+  const maxTokens = llm.max_tokens === DEFAULT_MAX_TOKENS ? defaultLabel : valueOf(llm.max_tokens);
+  return [
+    { key: 'reasoning_effort', label: labels.reasoning, value: valueOf(llm.reasoning_effort) },
+    { key: 'max_tokens', label: labels.maxTokens, value: maxTokens },
+    { key: 'temperature', label: labels.temperature, value: valueOf(llm.temperature) },
+  ];
+};
+
+/** Status of one attached skill across two sides, paired by `matchKey` (or by skill id). */
+export const getSkillStatus = (left, right, options) => {
+  if (!left) return SKILL_STATUS.onlyRight;
+  if (!right) return SKILL_STATUS.onlyLeft;
+  return isSkillContentChanged(left, right, options) ? SKILL_STATUS.changed : SKILL_STATUS.same;
+};
+
+/**
+ * Whether two lists of attached skills are the same: the same skills, each with the same content. Skills pair by
+ * `matchKey`; order does not matter.
+ */
+export const sameSkillLists = (leftSkills = [], rightSkills = [], options) => {
+  const leftByKey = new Map(leftSkills.map(skill => [dependencyKey(skill), skill]));
+  const rightByKey = new Map(rightSkills.map(skill => [dependencyKey(skill), skill]));
+  if (leftByKey.size !== rightByKey.size) return false;
+  return [...leftByKey].every(([key, skill]) => {
+    const other = rightByKey.get(key);
+    return Boolean(other) && getSkillStatus(skill, other, options) === SKILL_STATUS.same;
+  });
+};
 
 // The edits the Tools & Skills step stages. `skills` is the wanted set of attached skills: { items: [skill] }.
 // `skill-content:<skillId>` is an edit of the attached skill version itself (see isSkillContentEdit).

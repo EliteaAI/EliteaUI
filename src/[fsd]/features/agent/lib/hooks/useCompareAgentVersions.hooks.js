@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useDispatch } from 'react-redux';
 
@@ -19,6 +19,7 @@ import { rebuildPipelineSettingsFromYaml } from '@/[fsd]/features/pipelines/lib/
 import {
   useLazyGetApplicationSkillsQuery,
   useLazySkillDetailsQuery,
+  useLazySkillVersionFilesQuery,
   useSkillUpdateMutation,
   useUpdateSkillRelationMutation,
 } from '@/[fsd]/features/skill';
@@ -63,7 +64,13 @@ export const useCompareAgentVersions = ({
   const [fetchApplicationSkills] = useLazyGetApplicationSkillsQuery();
   const [updateSkillRelation] = useUpdateSkillRelationMutation();
   const [fetchSkillDetails] = useLazySkillDetailsQuery();
+  const [fetchSkillFiles] = useLazySkillVersionFilesQuery();
   const [updateSkillVersion] = useSkillUpdateMutation();
+  // The skills of a sub-agent are read the same way as the skills of the compared versions
+  const skillApi = useMemo(
+    () => ({ fetchSkills: fetchApplicationSkills, fetchSkillDetails, fetchSkillFiles }),
+    [fetchApplicationSkills, fetchSkillDetails, fetchSkillFiles],
+  );
 
   const versionDetailsRef = useRef({ left: null, right: null });
   const savedLeftFieldsRef = useRef({});
@@ -107,7 +114,7 @@ export const useCompareAgentVersions = ({
       versionDetailsRef.current = { left: leftDetail, right: rightDetail };
 
       // A sub-agent that cannot be read is kept as unavailable by the loader, so the rest still compares
-      const fetchChild = buildLocalNestedFetcher(fetchAgentVersion, projectId);
+      const fetchChild = buildLocalNestedFetcher(fetchAgentVersion, projectId, skillApi);
       const [leftNested, rightNested] = await Promise.all([
         loadNestedAgents({ tools: leftDetail.tools, fetchChild }),
         loadNestedAgents({ tools: rightDetail.tools, fetchChild }),
@@ -121,7 +128,7 @@ export const useCompareAgentVersions = ({
         rightVersionMeta: pickMeta(rightDetail),
       };
     },
-    [fetchAgentVersion, fetchApplicationSkills, isPipeline, projectId, applicationId],
+    [fetchAgentVersion, fetchApplicationSkills, isPipeline, projectId, applicationId, skillApi],
   );
 
   const saveVersion = useCallback(

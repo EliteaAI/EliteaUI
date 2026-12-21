@@ -48,8 +48,6 @@ const CompareToolsSkillsStep = memo(props => {
     leftSkillsSave,
     rightSkillsSave,
     emptyText = COMPARE_MESSAGES.noAgentTools,
-    // Shown under the right column, e.g. what the comparison leaves out
-    rightNote,
   } = props;
   // Finds the skill of this project to attach in place of a skill of the other side (public comparison)
   const { resolveSkillToAttach } = useCompareSkillControls();
@@ -179,7 +177,6 @@ const CompareToolsSkillsStep = memo(props => {
 
   const renderColumn = side => {
     const isLeft = side === 'left';
-    const showRightNote = !isLeft && rightNote;
     return (
       <Box sx={compareToolsSkillsStepStyles.column}>
         {noDiff && (
@@ -215,16 +212,6 @@ const CompareToolsSkillsStep = memo(props => {
             sx={compareToolsSkillsStepStyles.emptyText}
           >
             {emptyText}
-          </Typography>
-        )}
-        {showRightNote && (
-          <Typography
-            variant="bodySmall"
-            color="text.primary"
-            sx={compareToolsSkillsStepStyles.emptyText}
-            data-testid="compare-tools-right-note"
-          >
-            {rightNote}
           </Typography>
         )}
         {isLeft && hasLockedSide && (
