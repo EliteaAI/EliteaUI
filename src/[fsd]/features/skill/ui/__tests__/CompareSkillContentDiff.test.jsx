@@ -7,7 +7,9 @@ import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-const { mocks } = vi.hoisted(() => ({ mocks: { stored: {}, files: {}, filesFailed: [] } }));
+const { mocks } = vi.hoisted(() => ({
+  mocks: { stored: {}, files: {}, filesFailed: [], lastFiles: undefined },
+}));
 
 vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
   TextDiffHighlight: props => (
@@ -28,8 +30,10 @@ vi.mock('@/[fsd]/features/skill/api', () => ({
     data: options?.skip ? undefined : mocks.stored[versionId],
     isFetching: false,
   }),
+  // Like RTK Query: `data` keeps the last successful result, `currentData` is the result of this version only
   useSkillVersionFilesQuery: ({ versionId }) => ({
-    data: mocks.files[versionId],
+    data: mocks.files[versionId] ?? mocks.lastFiles,
+    currentData: mocks.files[versionId],
     isFetching: false,
     isError: mocks.filesFailed.includes(versionId),
   }),
@@ -316,6 +320,31 @@ describe('CompareSkillContentDiff', () => {
     renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'same' }) });
     expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
     mocks.filesFailed = [];
+  });
+
+  it('does not take the files of the previous version when the new version fails to load', () => {
+    // The fork skill switches from version 10 (with a file) to version 12, whose files read fails. Its text and
+    // settings match the public skill, so only the files decide. The previous version's file must not count.
+    mocks.stored = { 10: stored('same'), 12: stored('same') };
+    mocks.files = { 10: [file('x.md', '1')] };
+    mocks.lastFiles = [file('x.md', '1')];
+    mocks.filesFailed = [12];
+    const other = skill(99, { isPublic: true, instructions: 'same' });
+    mocks.stored[99] = stored('same');
+    const { rerender } = renderDiff({ skill: skill(10), other });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    rerender(
+      <ThemeProvider theme={theme}>
+        <CompareSkillContentDiff
+          skill={skill(12)}
+          other={other}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    expect(screen.queryByTestId('compare-skill-status-1')).not.toHaveTextContent('No differences');
+    mocks.filesFailed = [];
+    mocks.lastFiles = undefined;
   });
 
   it('counts a different attached version as Changed for the same agent, but not against a public skill', () => {
