@@ -264,4 +264,9 @@ describe('#7923 D12: github.com apps only for api.github.com', () => {
     expect(appsForBaseUrl(apps, 'https://api.github.com/').map(a => a.id)).toEqual(['o', 'g']);
     expect(appsForBaseUrl(apps, 'https://ghe.corp.test/api/v3').map(a => a.id)).toEqual(['e']);
   });
+  it('offers a GHES app only for its exact /api/v3 base, or a blank base URL', () => {
+    expect(appsForBaseUrl(apps, 'https://ghe.corp.test').map(a => a.id)).toEqual([]);
+    expect(appsForBaseUrl(apps, 'https://ghe.corp.test/org/repo').map(a => a.id)).toEqual([]);
+    expect(appsForBaseUrl(apps, '').map(a => a.id)).toEqual(['o', 'g', 'e']);
+  });
 });

@@ -172,10 +172,14 @@ const isUnderInstance = (baseUrl, instanceUrl) => {
 const SELF_HOSTED_PROVIDERS = new Set(['atlassian_dc', 'github_enterprise', 'github_enterprise_app']);
 // github.com apps sign in for one API host only; Main refuses any other base URL on save
 const FIXED_API_BASE = { github: 'https://api.github.com', github_app: 'https://api.github.com' };
+// GitHub Enterprise apps sign in for <instance>/api/v3 only; Main sets it for a blank base URL
+const GITHUB_ENTERPRISE_PROVIDERS = new Set(['github_enterprise', 'github_enterprise_app']);
+const ghesApiBase = app => `${(app.instance_url || '').replace(/\/+$/, '').toLowerCase()}/api/v3`;
 const sameBase = (baseUrl, fixed) => (baseUrl || '').trim().replace(/\/+$/, '').toLowerCase() === fixed;
 export const appsForBaseUrl = (apps = [], baseUrl) =>
   apps.filter(app => {
     if (FIXED_API_BASE[app.provider]) return !baseUrl || sameBase(baseUrl, FIXED_API_BASE[app.provider]);
+    if (GITHUB_ENTERPRISE_PROVIDERS.has(app.provider)) return !baseUrl || sameBase(baseUrl, ghesApiBase(app));
     return !SELF_HOSTED_PROVIDERS.has(app.provider) || isUnderInstance(baseUrl, app.instance_url);
   });
 
