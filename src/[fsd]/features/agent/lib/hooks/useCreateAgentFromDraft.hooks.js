@@ -121,7 +121,11 @@ export const useCreateAgentFromDraft = ({ onAgentCreated } = {}) => {
             {
               name: LATEST_VERSION_NAME,
               instructions: values.instructions || '',
-              variables: contextResolver(values.instructions).map(name => ({ name, value: '' })),
+              // The values the user set on the create page stay; a variable no longer in the instructions is dropped
+              variables: contextResolver(values.instructions).map(name => ({
+                name,
+                value: formDetails.variables?.find(variable => variable.name === name)?.value ?? '',
+              })),
               tools: [],
               tags: formDetails.tags || [],
               llm_settings: formDetails.llm_settings?.model_name

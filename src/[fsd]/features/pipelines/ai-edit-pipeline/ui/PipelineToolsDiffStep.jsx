@@ -98,7 +98,7 @@ const PipelineToolsDiffStep = memo(props => {
                     sx={[styles.rowSlot, !row.right && styles.removeSlot]}
                   >
                     <Box sx={styles.removeRow}>
-                      {!row.right && (
+                      {!row.right && onToggleRemoveTool && (
                         <BaseCheckbox
                           size="small"
                           checked={removeToolRecordIds.has(getRemoveId(row.left))}

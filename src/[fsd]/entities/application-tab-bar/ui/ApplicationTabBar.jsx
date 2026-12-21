@@ -7,7 +7,6 @@ import { Box } from '@mui/material';
 
 import { useRefetchAgentDetails } from '@/[fsd]/entities/application-tab-bar/lib/hooks';
 import { ApplicationVersionSelect } from '@/[fsd]/entities/application-tab-bar/ui';
-import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import { TourTargetConstants } from '@/[fsd]/shared/lib/constants';
 import {
   useFormDirtyExcluding,
@@ -27,7 +26,7 @@ import useDiscardApplicationChanges from '@/pages/Applications/useDiscardApplica
 import useIsPipelineYamlCodeDirty from '@/pages/Pipelines/useIsPipelineYamlCodeDirty';
 
 const ApplicationTabBar = memo(props => {
-  const { onSuccess, onDiscard } = props;
+  const { onSuccess, onDiscard, onSetDefaultSuccess, hasPendingChanges = false } = props;
   const viewMode = useViewMode();
 
   const projectId = useSelectedProjectId();
@@ -40,8 +39,6 @@ const ApplicationTabBar = memo(props => {
 
   const isYamlCodeDirty = useIsPipelineYamlCodeDirty();
   const isLayoutDirty = useIsPipelineLayoutDirty();
-  // Tools and skills Edit with AI attached straight away: not in the form, but not saved yet either
-  const hasPendingAttachments = useHasPendingAiAttachments(values?.version_details?.id);
   const isFromApplications = useFromApplications();
   const isFromPipeline = useIsFromPipelineDetail();
   const selectedProjectId = useSelectedProjectId();
@@ -74,7 +71,7 @@ const ApplicationTabBar = memo(props => {
           <ApplicationVersionSelect
             enableVersionListAvatar={isFromApplications && isPublic && projectId !== personal_project_id}
             isFromPipeline={isFromPipeline}
-            onSuccess={onSuccess}
+            onSuccess={onSetDefaultSuccess ?? onSuccess}
           />
         </Box>
         <Box sx={styles.rightBlock}>
@@ -86,9 +83,7 @@ const ApplicationTabBar = memo(props => {
                 dataTestId="discard-button"
                 modalDataTestId="discard-confirm-modal"
                 confirmButtonDataTestId="discard-confirm-button"
-                disabled={
-                  !isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty && !hasPendingAttachments
-                }
+                disabled={!isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty && !hasPendingChanges}
                 onDiscard={discardApplicationChanges}
               />
             </>

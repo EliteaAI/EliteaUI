@@ -25,10 +25,16 @@ const pipelineSkillAttachmentsSlice = createSlice({
     clearAttachedSkills: state => {
       state.attached = [];
     },
+    // The skills of one version were detached again (the user moved to another version): forget only those
+    removeAttachedSkillsOfVersion: (state, action) => {
+      state.attached = state.attached.filter(entry => entry.versionId !== action.payload);
+    },
   },
 });
 
 export const selectAttachedSkills = state => state[pipelineSkillAttachmentsSlice.name]?.attached ?? [];
+export const selectAttachedSkillsOfVersion = (state, versionId) =>
+  selectAttachedSkills(state).filter(entry => entry.versionId === versionId);
 
 export const { name, actions } = pipelineSkillAttachmentsSlice;
 registerReducer(pipelineSkillAttachmentsSlice.name, pipelineSkillAttachmentsSlice.reducer);

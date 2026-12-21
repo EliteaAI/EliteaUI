@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   setBlockNav: vi.fn(),
   navigate: vi.fn(),
   toastWarning: vi.fn(),
+  variableNames: [],
   order: [],
 }));
 
@@ -50,7 +51,10 @@ vi.mock('@/common/constants', () => ({
   SearchParams: { DestTab: 'tab', ViewMode: 'view' },
   ViewMode: { Owner: 'owner' },
 }));
-vi.mock('@/common/utils', () => ({ buildErrorMessage: () => 'err', contextResolver: () => [] }));
+vi.mock('@/common/utils', () => ({
+  buildErrorMessage: () => 'err',
+  contextResolver: () => mocks.variableNames,
+}));
 vi.mock('@/hooks/application/useAgentPipelineAssociation', () => ({ mapAssociationError: () => 'mapped' }));
 vi.mock('@/hooks/useNavBlocker', () => ({ default: () => ({ setBlockNav: mocks.setBlockNav }) }));
 vi.mock('@/routes', () => ({ default: { Applications: '/agents' } }));
@@ -81,6 +85,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   mocks.order.length = 0;
+  mocks.variableNames = [];
   mocks.createApplication.mockReturnValue(unwrapping({ id: 9, name: 'Bot', version_details: { id: 90 } }));
   mocks.attachSkills.mockResolvedValue([]);
 });
@@ -121,6 +126,33 @@ describe('useCreateAgentFromDraft', () => {
     const version = mocks.createApplication.mock.calls[0][0].versions[0];
     expect(version.tags).toEqual([{ name: 'support' }]);
     expect(version.meta).toEqual({ icon_meta: { url: 'icon.png' }, step_limit: 40 });
+  });
+
+  it('keeps the values of the variables the user set on the create page', async () => {
+    mocks.variableNames = ['team', 'tone'];
+    const hook = render();
+    await run(hook, {
+      ...VALUES,
+      formValues: { version_details: { variables: [{ name: 'team', value: 'payments' }] } },
+    });
+
+    expect(mocks.createApplication.mock.calls[0][0].versions[0].variables).toEqual([
+      { name: 'team', value: 'payments' },
+      { name: 'tone', value: '' },
+    ]);
+  });
+
+  it('drops a variable that is no longer in the instructions and starts new ones empty', async () => {
+    mocks.variableNames = ['tone'];
+    const hook = render();
+    await run(hook, {
+      ...VALUES,
+      formValues: { version_details: { variables: [{ name: 'team', value: 'payments' }] } },
+    });
+
+    expect(mocks.createApplication.mock.calls[0][0].versions[0].variables).toEqual([
+      { name: 'tone', value: '' },
+    ]);
   });
 
   it('releases the create form before opening the new agent when there is no callback', async () => {

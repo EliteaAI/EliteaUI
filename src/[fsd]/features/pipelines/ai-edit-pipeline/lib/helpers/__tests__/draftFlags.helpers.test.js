@@ -46,6 +46,29 @@ describe('applyDraftFlags', () => {
   });
 });
 
+describe('chat starters of a draft that has none', () => {
+  it.each([undefined, null])('are left out, not turned into an empty list, when the draft has %s', value => {
+    const applied = applyDraftFlags({ ...draft, conversation_starters: value }, ALL_ON);
+    expect(applied.conversation_starters).toBeUndefined();
+  });
+
+  it('are cleared only by an explicit empty list', () => {
+    expect(applyDraftFlags({ ...draft, conversation_starters: [] }, ALL_ON).conversation_starters).toEqual(
+      [],
+    );
+  });
+
+  it.each([undefined, null])('keep the current ones in the Summary when the draft has %s', value => {
+    const merged = mergeDraftWithCurrent({ ...draft, conversation_starters: value }, current, ALL_ON);
+    expect(merged.conversation_starters).toEqual(['Current starter']);
+  });
+
+  it('show an empty list in the Summary when the draft clears them', () => {
+    const merged = mergeDraftWithCurrent({ ...draft, conversation_starters: [] }, current, ALL_ON);
+    expect(merged.conversation_starters).toEqual([]);
+  });
+});
+
 describe('mergeDraftWithCurrent', () => {
   it('shows the draft where applied and the current value where not', () => {
     const merged = mergeDraftWithCurrent(draft, current, {

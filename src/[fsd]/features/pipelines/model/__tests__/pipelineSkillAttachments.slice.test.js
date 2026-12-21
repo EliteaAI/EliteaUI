@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import reducer, { actions, name, selectAttachedSkills } from '../pipelineSkillAttachments.slice';
+import reducer, {
+  actions,
+  name,
+  selectAttachedSkills,
+  selectAttachedSkillsOfVersion,
+} from '../pipelineSkillAttachments.slice';
 
 const entry = (skillId, versionId = 10, skillProjectId = 1) => ({ skillId, skillProjectId, versionId });
 
@@ -36,5 +41,23 @@ describe('pipelineSkillAttachments slice', () => {
     );
 
     expect(state.attached).toEqual([]);
+  });
+
+  it('forgets only the skills of the version that was left', () => {
+    const state = reducer(
+      reducer(undefined, actions.addAttachedSkills([entry(1, 10), entry(2, 10), entry(3, 11)])),
+      actions.removeAttachedSkillsOfVersion(10),
+    );
+
+    expect(state.attached.map(e => e.skillId)).toEqual([3]);
+  });
+
+  it('selects the skills of one version', () => {
+    const root = {
+      [name]: reducer(undefined, actions.addAttachedSkills([entry(1, 10), entry(2, 11)])),
+    };
+
+    expect(selectAttachedSkillsOfVersion(root, 11).map(e => e.skillId)).toEqual([2]);
+    expect(selectAttachedSkillsOfVersion(root, 12)).toEqual([]);
   });
 });

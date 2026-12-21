@@ -104,6 +104,7 @@ const EditApplication = memo(() => {
           <ApplicationTabBar
             onSuccess={handleSuccess}
             onDiscard={handleDiscard}
+            hasPendingChanges={hasPendingAttachments}
           />
         ) : null,
         rightToolbar: isFetching ? null : (
@@ -140,6 +141,7 @@ const EditApplication = memo(() => {
       isFullScreenChat,
       handleSuccess,
       handleDiscard,
+      hasPendingAttachments,
       setBlockNav,
     ],
   );

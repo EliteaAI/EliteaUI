@@ -14,11 +14,16 @@ const mocks = vi.hoisted(() => ({
   refetchLimit: vi.fn(),
   setBlockNav: vi.fn(),
   navigate: vi.fn(),
+  dispatch: vi.fn(),
   buildPayload: vi.fn(),
   order: [],
 }));
 
+vi.mock('react-redux', () => ({ useDispatch: () => mocks.dispatch }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('@/slices/pipeline', () => ({
+  actions: { markPipelineSaved: () => ({ type: 'markPipelineSaved' }) },
+}));
 vi.mock('@/[fsd]/features/agent/lib/helpers', () => ({
   conversationStartersHelpers: { isConversationStartersLimitError: e => e?.limit === true },
 }));
@@ -150,6 +155,29 @@ describe('useCreatePipelineFromDraft', () => {
     expect(mocks.setBlockNav).toHaveBeenCalledWith(false);
     expect(mocks.navigate.mock.calls[0][0].pathname).toBe('/pipelines/all/9');
     expect(mocks.navigate.mock.calls[0][1]).toMatchObject({ replace: true });
+  });
+
+  it('marks the pipeline as saved before the form is released, so the tab bar does not block the redirect', async () => {
+    const formik = {
+      initialValues: { name: 'start' },
+      resetForm: vi.fn(() => mocks.order.push('release')),
+    };
+    mocks.dispatch.mockImplementation(action => mocks.order.push(action.type));
+    await run(render(formik));
+
+    expect(mocks.order.indexOf('markPipelineSaved')).toBeGreaterThanOrEqual(0);
+    expect(mocks.order.indexOf('markPipelineSaved')).toBeLessThan(mocks.order.indexOf('release'));
+  });
+
+  it('does not mark the pipeline as saved when the create fails', async () => {
+    mocks.createApplication.mockReturnValue({ unwrap: () => Promise.reject({ status: 400 }) });
+    const hook = render();
+
+    await act(async () => {
+      await expect(hook.result.current(DRAFT)).rejects.toBeDefined();
+    });
+
+    expect(mocks.dispatch).not.toHaveBeenCalled();
   });
 
   it('opens the new pipeline from the list page, where there is no form', async () => {

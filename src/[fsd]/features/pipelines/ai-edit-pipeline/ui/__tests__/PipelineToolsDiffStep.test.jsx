@@ -45,7 +45,15 @@ vi.mock('@/[fsd]/features/toolkits/ui', () => ({
     </span>
   ),
 }));
-vi.mock('@/[fsd]/shared/ui/checkbox/BaseCheckbox', () => ({ default: () => <input type="checkbox" /> }));
+vi.mock('@/[fsd]/shared/ui/checkbox/BaseCheckbox', () => ({
+  default: ({ onChange }) => (
+    <input
+      type="checkbox"
+      data-testid="remove-checkbox"
+      onChange={onChange}
+    />
+  ),
+}));
 vi.mock('../../lib/helpers', () => ({
   getAddId: item => item.id,
   getRemoveId: item => item.id,
@@ -64,7 +72,7 @@ const SUGGESTED = [
   { id: 2, name: 'summarizer', entityType: 'skill' },
 ];
 
-const renderStep = () =>
+const renderStep = (props = {}) =>
   render(
     <ThemeProvider theme={theme}>
       <PipelineToolsDiffStep
@@ -82,6 +90,7 @@ const renderStep = () =>
         onToggleAddPipeline={vi.fn()}
         onToggleAddSkill={vi.fn()}
         onToggleRemoveTool={vi.fn()}
+        {...props}
       />
     </ThemeProvider>,
   );
@@ -108,5 +117,24 @@ describe('PipelineToolsDiffStep groups', () => {
 
     expect(within(skills).getByText('old skill')).toBeInTheDocument();
     expect(screen.getByTestId('ai-edit-pipeline-tools-current-tools')).toBeInTheDocument();
+  });
+});
+
+describe('PipelineToolsDiffStep removal checkbox', () => {
+  afterEach(cleanup);
+
+  it('is shown for a current tool the draft does not have when removal is possible', () => {
+    renderStep();
+
+    const current = screen.getByTestId('current-side');
+    expect(within(current).getByTestId('remove-checkbox')).toBeInTheDocument();
+  });
+
+  it('is not shown when the window has no way to remove tools', () => {
+    renderStep({ onToggleRemoveTool: undefined });
+
+    const current = screen.getByTestId('current-side');
+    expect(within(current).queryByTestId('remove-checkbox')).not.toBeInTheDocument();
+    expect(within(current).getByText('old skill')).toBeInTheDocument();
   });
 });

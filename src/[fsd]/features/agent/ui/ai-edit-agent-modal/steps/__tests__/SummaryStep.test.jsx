@@ -170,7 +170,7 @@ describe('SummaryStep tools and skills', () => {
 describe('SummaryStep validation', () => {
   afterEach(() => cleanup());
 
-  const renderValidation = ({ name, description }) => {
+  const renderValidation = ({ name, description, isBuildMode = true }) => {
     const onValidationChange = vi.fn();
     render(
       <ThemeProvider theme={theme}>
@@ -183,6 +183,7 @@ describe('SummaryStep validation', () => {
             onToggleField={vi.fn()}
             toolSelections={{}}
             onValidationChange={onValidationChange}
+            isBuildMode={isBuildMode}
           />
         </ToastContext.Provider>
       </ThemeProvider>,
@@ -204,5 +205,12 @@ describe('SummaryStep validation', () => {
     const onValidationChange = renderValidation({ name: 'Bot', description: '' });
     expect(onValidationChange).toHaveBeenLastCalledWith(false);
     expect(screen.getByText('Description is required')).toBeInTheDocument();
+  });
+
+  it('does not require a name or a description when editing an existing agent', () => {
+    const onValidationChange = renderValidation({ name: '', description: '', isBuildMode: false });
+    expect(onValidationChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByText('Name is required')).not.toBeInTheDocument();
+    expect(screen.queryByText('Description is required')).not.toBeInTheDocument();
   });
 });

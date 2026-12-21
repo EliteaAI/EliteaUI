@@ -149,6 +149,7 @@ const BuildAgentWithAiModal = memo(props => {
               currentTools={[]}
               toolSelections={toolSelections}
               onValidationChange={onValidationChange}
+              isBuildMode
             />
           );
         default:

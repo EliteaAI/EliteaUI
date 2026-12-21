@@ -55,7 +55,9 @@ const EditPipeline = memo(() => {
   const styles = useMemo(() => editPipelineStyles(), []);
 
   // Skills attached by "Apply without Saving" of Edit with AI: detached on Discard and when leaving unsaved
-  const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills();
+  const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(
+    initialValues?.version_details?.id,
+  );
   // Not in the form, but leaving would detach them, so they count as unsaved changes
   const hasPendingSkills = useHasPendingAiAttachments();
 
@@ -74,6 +76,12 @@ const EditPipeline = memo(() => {
     setDirty(false);
     setIsYamlDirty(false);
   }, [clearAppliedSkills]);
+
+  // Setting the default version saves nothing: the skills Apply without Saving attached stay pending
+  const handleSetDefaultSuccess = useCallback(() => {
+    setDirty(false);
+    setIsYamlDirty(false);
+  }, []);
 
   const blockOptions = useMemo(
     () => ({
@@ -109,6 +117,8 @@ const EditPipeline = memo(() => {
           <ApplicationTabBar
             onSuccess={handleSuccess}
             onDiscard={handleDiscard}
+            onSetDefaultSuccess={handleSetDefaultSuccess}
+            hasPendingChanges={hasPendingSkills}
           />
         ) : null,
         rightToolbar: isFetching ? null : <ApplicationControls setBlockNav={setBlockNav} />,
@@ -125,7 +135,17 @@ const EditPipeline = memo(() => {
         ),
       },
     ],
-    [isFetching, isError, applicationId, unsavedLLMSettings, handleSuccess, handleDiscard, setBlockNav],
+    [
+      isFetching,
+      isError,
+      applicationId,
+      unsavedLLMSettings,
+      handleSuccess,
+      handleSetDefaultSuccess,
+      handleDiscard,
+      hasPendingSkills,
+      setBlockNav,
+    ],
   );
 
   if (shouldShowNotFoundPage) {

@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import { useDispatch } from 'react-redux';
+
 import { useCreateFromDraftNavigation } from '@/[fsd]/entities/edit-entity-with-ai/lib/hooks/useCreateFromDraftNavigation.hooks';
 import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks';
@@ -9,6 +11,7 @@ import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useApplicationCreateMutation } from '@/api/applications';
 import { useCreateApplicationInitialValues } from '@/pages/Applications/useApplicationInitialValues';
 import RouteDefinitions from '@/routes';
+import { actions as pipelineActions } from '@/slices/pipeline';
 
 import { useAttachSkills } from './useAttachSkills.hooks';
 
@@ -21,6 +24,7 @@ import { useAttachSkills } from './useAttachSkills.hooks';
  * so a pipeline built here is the same as one created there.
  */
 export const useCreatePipelineFromDraft = () => {
+  const dispatch = useDispatch();
   const projectId = useSelectedProjectId();
   const { releaseCreateForm, redirectToEntity } = useCreateFromDraftNavigation();
   const { initialValues } = useCreateApplicationInitialValues(true);
@@ -66,12 +70,16 @@ export const useCreatePipelineFromDraft = () => {
 
       await attachSkills(skills, result.version_details?.id);
 
+      // The create page's YAML and canvas count as saved, or the tab bar would block the redirect again once the
+      // form is clean (its unsaved-changes check also looks at the pipeline state)
+      dispatch(pipelineActions.markPipelineSaved());
       releaseCreateForm();
       redirectToEntity(RouteDefinitions.Pipelines, result.id, result.name);
     },
     [
       attachSkills,
       createApplication,
+      dispatch,
       initialValues,
       projectId,
       redirectToEntity,

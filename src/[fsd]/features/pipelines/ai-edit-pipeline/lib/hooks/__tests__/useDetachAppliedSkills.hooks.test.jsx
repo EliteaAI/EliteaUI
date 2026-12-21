@@ -26,10 +26,11 @@ const ENTRIES = [
   { skillId: 2, skillProjectId: 1, versionId: 10 },
 ];
 
-const setup = () => {
+const setup = (versionId = 10) => {
   const store = configureStore({ reducer: { [name]: reducer } });
   store.dispatch(actions.addAttachedSkills(ENTRIES));
-  const hook = renderHook(() => useDetachAppliedSkills(), {
+  const hook = renderHook(({ id }) => useDetachAppliedSkills(id), {
+    initialProps: { id: versionId },
     wrapper: ({ children }) => createElement(Provider, { store }, children),
   });
   return { store, hook };
@@ -101,5 +102,47 @@ describe('useDetachAppliedSkills', () => {
         await hook.result.current.detachAppliedSkills();
       }),
     ).resolves.not.toThrow();
+  });
+
+  describe('when another version of the same pipeline is opened', () => {
+    it('detaches the skills of the version that was open and forgets only those', () => {
+      const { store, hook } = setup(10);
+      const other = { skillId: 9, skillProjectId: 1, versionId: 11 };
+      act(() => {
+        store.dispatch(actions.addAttachedSkills([other]));
+      });
+
+      hook.rerender({ id: 11 });
+
+      expect(mocks.detachSkills).toHaveBeenCalledTimes(1);
+      expect(mocks.detachSkills).toHaveBeenCalledWith(ENTRIES);
+      expect(selectAttachedSkills(store.getState())).toEqual([other]);
+    });
+
+    it('does not detach twice when the page is left right after', () => {
+      const { hook } = setup(10);
+
+      hook.rerender({ id: 11 });
+      hook.unmount();
+
+      expect(mocks.detachSkills).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not treat a version that is still loading as a change', () => {
+      const { hook } = setup(10);
+
+      hook.rerender({ id: undefined });
+      hook.rerender({ id: 10 });
+
+      expect(mocks.detachSkills).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the version that was open had no attached skills', () => {
+      const { hook } = setup(12);
+
+      hook.rerender({ id: 13 });
+
+      expect(mocks.detachSkills).not.toHaveBeenCalled();
+    });
   });
 });

@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   detachAppliedSkills: vi.fn(),
   clearAppliedSkills: vi.fn(),
   tabBarProps: null,
+  hasPendingSkills: false,
+  skillDetachVersionId: null,
 }));
 
 vi.mock('formik', () => ({
@@ -29,19 +31,23 @@ vi.mock('@/[fsd]/entities/application-tab-bar/ui', () => ({
       <>
         <button onClick={props.onDiscard}>discard</button>
         <button onClick={props.onSuccess}>saved</button>
+        <button onClick={props.onSetDefaultSuccess}>default set</button>
       </>
     );
   },
 }));
 vi.mock('@/[fsd]/entities/version/lib/hooks', () => ({ useIsVersionNotFound: () => false }));
 vi.mock('@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks', () => ({
-  useHasPendingAiAttachments: () => false,
+  useHasPendingAiAttachments: () => mocks.hasPendingSkills,
 }));
 vi.mock('@/[fsd]/features/pipelines/ai-edit-pipeline', () => ({
-  useDetachAppliedSkills: () => ({
-    detachAppliedSkills: mocks.detachAppliedSkills,
-    clearAppliedSkills: mocks.clearAppliedSkills,
-  }),
+  useDetachAppliedSkills: versionId => {
+    mocks.skillDetachVersionId = versionId;
+    return {
+      detachAppliedSkills: mocks.detachAppliedSkills,
+      clearAppliedSkills: mocks.clearAppliedSkills,
+    };
+  },
 }));
 vi.mock('@/[fsd]/features/pipelines/lib/constants', () => ({ DEFAULT_PIPELINE_KEY: 'default' }));
 vi.mock('@/[fsd]/features/pipelines/lib/validation', () => ({ PipelineValidateSchema: {} }));
@@ -61,7 +67,12 @@ vi.mock('@/components/StyledTabs', () => ({
 vi.mock('@/hooks/application/useCorrectUserNameInUrl', () => ({ default: () => {} }));
 vi.mock('@/hooks/useNavBlocker', () => ({ default: () => ({ setBlockNav: vi.fn() }) }));
 vi.mock('@/pages/Applications/useApplicationInitialValues', () => ({
-  default: () => ({ initialValues: { name: 'Flow' }, isFetching: false, isError: false, applicationId: 5 }),
+  default: () => ({
+    initialValues: { name: 'Flow', version_details: { id: 7 } },
+    isFetching: false,
+    isError: false,
+    applicationId: 5,
+  }),
 }));
 vi.mock('@/pages/Page404.jsx', () => ({ default: () => null }));
 vi.mock('@/slices/pipeline', () => ({
@@ -78,6 +89,8 @@ vi.mock('@/slices/pipelineEditor', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.tabBarProps = null;
+  mocks.hasPendingSkills = false;
+  mocks.skillDetachVersionId = null;
 });
 afterEach(cleanup);
 
@@ -100,6 +113,35 @@ describe('EditPipeline', () => {
 
     expect(mocks.clearAppliedSkills).toHaveBeenCalledTimes(1);
     expect(mocks.detachAppliedSkills).not.toHaveBeenCalled();
+  });
+
+  it('keeps the attached skills pending when the default version is set, because nothing was saved', () => {
+    render(<EditPipeline />);
+
+    fireEvent.click(screen.getByText('default set'));
+
+    expect(mocks.clearAppliedSkills).not.toHaveBeenCalled();
+    expect(mocks.detachAppliedSkills).not.toHaveBeenCalled();
+  });
+
+  it('gives the open version to the skill detach, so another version is handled like leaving the page', () => {
+    render(<EditPipeline />);
+
+    expect(mocks.skillDetachVersionId).toBe(7);
+  });
+
+  it('tells the tab bar that there are no unsaved skills when none are attached', () => {
+    render(<EditPipeline />);
+
+    expect(mocks.tabBarProps.hasPendingChanges).toBe(false);
+  });
+
+  it('tells the tab bar that skills attached by Edit with AI are still unsaved', () => {
+    mocks.hasPendingSkills = true;
+
+    render(<EditPipeline />);
+
+    expect(mocks.tabBarProps.hasPendingChanges).toBe(true);
   });
 
   it('points the pipeline state at the default key and clears it when the page is left', () => {

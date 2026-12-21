@@ -34,6 +34,7 @@ const SummaryStep = memo(props => {
     toolSelections,
     onValidationChange,
     validationScope,
+    isBuildMode = false,
   } = props;
 
   const { mergedName, mergedDescription, mergedInstructions, mergedWelcome, mergedStarters } = useMemo(
@@ -111,9 +112,10 @@ const SummaryStep = memo(props => {
     [mergedStarters],
   );
 
-  // The same rules as the create form: an agent needs a name and a description
-  const isNameValid = mergedName.trim().length > 0;
-  const isDescriptionValid = mergedDescription.trim().length > 0;
+  // Only when building: the same rules as the create form. An existing agent may have no description
+  // (the chat editor starts without one), and Apply must not be blocked by that.
+  const isNameValid = !isBuildMode || mergedName.trim().length > 0;
+  const isDescriptionValid = !isBuildMode || mergedDescription.trim().length > 0;
   const isValid = isNameValid && isDescriptionValid && !hasStarterErrors;
 
   useEffect(() => {
