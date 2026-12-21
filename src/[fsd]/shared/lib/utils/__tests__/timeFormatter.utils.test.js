@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TIME_FORMAT } from '@/common/constants';
 import { timeFormatter } from '@/common/utils';
+
+vi.mock('@/[fsd]/shared/config', () => ({ store: {} }));
 
 describe('timeFormatter', () => {
   it('formats MMMDD without the year', () => {
