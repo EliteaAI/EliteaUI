@@ -54,7 +54,7 @@ describe('useOAuthAppSubsections', () => {
 
   it('other credential types are left alone', () => {
     const { result } = renderHook(() =>
-      useOAuthAppSubsections({ credentialType: 'github', subsections: SUBSECTIONS, settings: {} }),
+      useOAuthAppSubsections({ credentialType: 'gitlab', subsections: SUBSECTIONS, settings: {} }),
     );
     expect(state.skip).toBe(true);
     expect(names(result)).toEqual(['Default app', 'Custom app']);

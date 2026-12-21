@@ -9,9 +9,13 @@ export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
   microsoft_entra: ['outlook', 'teams', 'sharepoint', 'ms_graph'],
   atlassian_cloud: ['jira', 'confluence'],
   atlassian_dc: ['jira', 'confluence'],
+  github: ['github'],
+  github_enterprise: ['github'],
+  github_app: ['github'],
+  github_enterprise_app: ['github'],
 };
 // These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
-export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence']);
+export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github']);
 
 const buildStoredLoginToolkits = () => {
   const toolkits = {
@@ -152,6 +156,7 @@ export const buildAppSignInPrompt = app => {
         has_mcp_client_secret: true,
         scopes: app.sign_in_scopes || [],
         provider_label: app.provider_label,
+        uses_scopes: app.uses_scopes,
       },
     },
   };
@@ -163,9 +168,20 @@ const isUnderInstance = (baseUrl, instanceUrl) => {
   return Boolean(instance) && (base === instance || base.startsWith(`${instance}/`));
 };
 
-// A Data Center app signs in only at its own instance, so it is offered only for a matching base URL
+// A self-hosted app (Data Center, GitHub Enterprise) signs in only at its own instance, so it is offered only for a matching base URL
+const SELF_HOSTED_PROVIDERS = new Set(['atlassian_dc', 'github_enterprise', 'github_enterprise_app']);
+// github.com apps sign in for one API host only; Main refuses any other base URL on save
+const FIXED_API_BASE = { github: 'https://api.github.com', github_app: 'https://api.github.com' };
+// GitHub Enterprise apps sign in for <instance>/api/v3 only; Main sets it for a blank base URL
+const GITHUB_ENTERPRISE_PROVIDERS = new Set(['github_enterprise', 'github_enterprise_app']);
+const ghesApiBase = app => `${(app.instance_url || '').replace(/\/+$/, '').toLowerCase()}/api/v3`;
+const sameBase = (baseUrl, fixed) => (baseUrl || '').trim().replace(/\/+$/, '').toLowerCase() === fixed;
 export const appsForBaseUrl = (apps = [], baseUrl) =>
-  apps.filter(app => app.provider !== 'atlassian_dc' || isUnderInstance(baseUrl, app.instance_url));
+  apps.filter(app => {
+    if (FIXED_API_BASE[app.provider]) return !baseUrl || sameBase(baseUrl, FIXED_API_BASE[app.provider]);
+    if (GITHUB_ENTERPRISE_PROVIDERS.has(app.provider)) return !baseUrl || sameBase(baseUrl, ghesApiBase(app));
+    return !SELF_HOSTED_PROVIDERS.has(app.provider) || isUnderInstance(baseUrl, app.instance_url);
+  });
 
 // Status line of a Sign in mode credential: connected account, expired, or not signed in yet
 export const getSignInStatusText = ({ hasStoredLogin, account, loginExpired, canManageLogin }) => {

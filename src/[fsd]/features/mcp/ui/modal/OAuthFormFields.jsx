@@ -22,6 +22,7 @@ const OAuthFormFields = memo(props => {
     onSaveCredentialsChange,
     showSaveCredentials = false,
     scopeLocked = false,
+    hideScope = false,
   } = props;
   const styles = getStyles({ scope });
   return (
@@ -50,38 +51,40 @@ const OAuthFormFields = memo(props => {
           required={isSecretRequired}
         />
       )}
-      <Input.StyledInputEnhancer
-        autoComplete="off"
-        label={
-          <Typography
-            variant="bodyMedium"
-            color="text.primary"
-            sx={styles.labelWithIcon}
-          >
-            {scopeLocked ? 'Scope' : 'Scope (optional)'}
-            {scopeLocked && (
-              <InfoTooltip
-                infoTooltip="Set by your administrator or required by this credential."
-                sx={styles.infoIconWrapper}
-              />
-            )}
-            {!scopeLocked && availableScopes.length > 0 && (
-              <InfoTooltip
-                infoTooltip={`MCP server supports: ${availableScopes.join(', ')}.`}
-                sx={styles.infoIconWrapper}
-              />
-            )}
-          </Typography>
-        }
-        onChange={onScopeChange}
-        value={scope}
-        placeholder="Enter OAuth scopes (space-separated)"
-        enableAutoBlur={false}
-        // Locked scopes wrap and stay selectable instead of a disabled one-line field cut off with "..." (#7449)
-        multiline={scopeLocked}
-        inputProps={scopeLocked ? { readOnly: true } : undefined}
-        data-testid="oauth-scope-input"
-      />
+      {!hideScope && (
+        <Input.StyledInputEnhancer
+          autoComplete="off"
+          label={
+            <Typography
+              variant="bodyMedium"
+              color="text.primary"
+              sx={styles.labelWithIcon}
+            >
+              {scopeLocked ? 'Scope' : 'Scope (optional)'}
+              {scopeLocked && (
+                <InfoTooltip
+                  infoTooltip="Set by your administrator or required by this credential."
+                  sx={styles.infoIconWrapper}
+                />
+              )}
+              {!scopeLocked && availableScopes.length > 0 && (
+                <InfoTooltip
+                  infoTooltip={`MCP server supports: ${availableScopes.join(', ')}.`}
+                  sx={styles.infoIconWrapper}
+                />
+              )}
+            </Typography>
+          }
+          onChange={onScopeChange}
+          value={scope}
+          placeholder="Enter OAuth scopes (space-separated)"
+          enableAutoBlur={false}
+          // Locked scopes wrap and stay selectable instead of a disabled one-line field cut off with "..." (#7449)
+          multiline={scopeLocked}
+          inputProps={scopeLocked ? { readOnly: true } : undefined}
+          data-testid="oauth-scope-input"
+        />
+      )}
       {showSaveCredentials && (
         <FormControlLabel
           control={
