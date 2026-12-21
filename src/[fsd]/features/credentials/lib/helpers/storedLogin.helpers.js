@@ -6,7 +6,7 @@ const authorityFromDiscoveryEndpoint = credential => credential.data?.oauth_disc
 
 // Credential types each OAuth provider signs in (mirrors the configurations provider registry)
 export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
-  microsoft_entra: ['outlook', 'teams', 'sharepoint', 'ms_graph'],
+  microsoft_entra: ['outlook', 'teams', 'sharepoint', 'ms_graph', 'ado'],
   atlassian_cloud: ['jira', 'confluence'],
   atlassian_dc: ['jira', 'confluence'],
   github: ['github'],
@@ -15,7 +15,7 @@ export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
   github_enterprise_app: ['github'],
 };
 // These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
-export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github']);
+export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github', 'ado']);
 
 const buildStoredLoginToolkits = () => {
   const toolkits = {
