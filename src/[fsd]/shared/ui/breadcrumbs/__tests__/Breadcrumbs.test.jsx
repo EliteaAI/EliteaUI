@@ -95,22 +95,22 @@ describe('Breadcrumbs', () => {
     );
   });
 
-  it('adds owner view mode to an entity detail crumb', () => {
+  it.each([
+    ['public', '?viewMode=public&name=Published%20agent'],
+    ['owner', '?run=68&viewMode=owner'],
+  ])('preserves %s view mode on the evaluation history agent crumb', (_mode, search) => {
     trail.current = [
       { ...crumb('/agents/:tab/:agentId', 'Agent', false), to: '/agents/all/1' },
       crumb('/agents/:tab/:agentId/evaluate/history', 'Results History', true),
     ];
     render(
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={['/agents/all/1/evaluate/history?run=68']}>
+        <MemoryRouter initialEntries={[`/agents/all/1/evaluate/history${search}`]}>
           <Breadcrumbs menus={{}} />
         </MemoryRouter>
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute(
-      'href',
-      '/agents/all/1?run=68&viewMode=owner',
-    );
+    expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute('href', `/agents/all/1${search}`);
   });
 });
