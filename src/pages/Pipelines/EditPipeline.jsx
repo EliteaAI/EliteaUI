@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import { ApplicationTabBar } from '@/[fsd]/entities/application-tab-bar/ui';
 import { useIsVersionNotFound } from '@/[fsd]/entities/version/lib/hooks';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import { useDetachAppliedSkills } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { DEFAULT_PIPELINE_KEY } from '@/[fsd]/features/pipelines/lib/constants';
 import { PipelineValidateSchema } from '@/[fsd]/features/pipelines/lib/validation';
@@ -55,6 +56,8 @@ const EditPipeline = memo(() => {
 
   // Skills attached by "Apply without Saving" of Edit with AI: detached on Discard and when leaving unsaved
   const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills();
+  // Not in the form, but leaving would detach them, so they count as unsaved changes
+  const hasPendingSkills = useHasPendingAiAttachments();
 
   const handleDiscard = useCallback(() => {
     detachAppliedSkills();
@@ -74,9 +77,9 @@ const EditPipeline = memo(() => {
 
   const blockOptions = useMemo(
     () => ({
-      blockCondition: viewMode === ViewMode.Owner && (dirty || isYamlDirty),
+      blockCondition: viewMode === ViewMode.Owner && (dirty || isYamlDirty || hasPendingSkills),
     }),
-    [dirty, isYamlDirty, viewMode],
+    [dirty, hasPendingSkills, isYamlDirty, viewMode],
   );
 
   const { setBlockNav } = useNavBlocker(blockOptions);

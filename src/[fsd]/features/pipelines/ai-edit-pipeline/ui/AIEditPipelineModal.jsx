@@ -24,7 +24,7 @@ import PipelineYamlFlowStep from './PipelineYamlFlowStep';
 const { AI_EDIT_PIPELINE_STEPS, AI_EDIT_PIPELINE_STEP_KEYS } = AiEditPipelineConstants;
 
 const AIEditPipelineModal = memo(props => {
-  const { open, onClose, isCreateMode = false } = props;
+  const { open, onClose } = props;
 
   const formik = useFormikContext();
 
@@ -57,7 +57,7 @@ const AIEditPipelineModal = memo(props => {
     setVersionName,
     isSavingAsVersion,
     handleConfirmSaveAsVersion,
-  } = useAIEditPipelineModal({ isCreateMode, onClose });
+  } = useAIEditPipelineModal({ onClose });
 
   const styles = useMemo(() => aiEditPipelineModalStyles(), []);
 
@@ -197,7 +197,7 @@ const AIEditPipelineModal = memo(props => {
       <EditEntityModal
         open={open}
         onClose={onClose}
-        title={isCreateMode ? 'Create Pipeline with AI' : 'Edit Pipeline with AI'}
+        title="Edit Pipeline with AI"
         entityLabel="pipeline"
         placeholder="Describe the changes you want to make to this pipeline."
         onGenerate={handleGenerate}
@@ -207,10 +207,10 @@ const AIEditPipelineModal = memo(props => {
         steps={AI_EDIT_PIPELINE_STEPS}
         renderStep={renderStep}
         onSave={handleSave}
-        onSaveAsVersion={isCreateMode ? undefined : handleSaveAsVersion}
+        onSaveAsVersion={handleSaveAsVersion}
         isSavingAsVersion={isSavingAsVersion}
         mode={EDIT_ENTITY_MODES.edit}
-        saveLabel={isCreateMode ? 'Apply to Editor' : 'Apply without Saving'}
+        saveLabel="Apply without Saving"
         savingLabel="Applying..."
         modalTestId="ai-edit-pipeline-modal"
         closeButtonTestId="ai-edit-pipeline-close-button"
@@ -219,7 +219,7 @@ const AIEditPipelineModal = memo(props => {
         loadingIndicatorTestId="ai-edit-pipeline-loading-indicator"
         generateButtonTestId="ai-edit-pipeline-submit-button"
         cancelButtonTestId="ai-edit-pipeline-cancel-button"
-        loadingText={isCreateMode ? 'Building pipeline...' : 'Generating pipeline changes...'}
+        loadingText="Generating pipeline changes..."
       />
 
       <VersionNameDialog

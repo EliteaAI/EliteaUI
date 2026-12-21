@@ -16,8 +16,9 @@ import { useAttachSkills } from './useAttachSkills.hooks';
  * Creates the pipeline of a Build with AI draft, attaches the skills it suggested (the create request has no
  * skills field, so they need the new version) and opens the new pipeline.
  *
- * Starts from the create page's own initial values (model, step limit, internal tools), so a pipeline built
- * here is the same as one created there.
+ * Starts from the create page's own initial values (model, step limit, internal tools) and, when the window was
+ * opened on the create page, from what the user already set there (`formValues`: tags, icon, step limit, notes),
+ * so a pipeline built here is the same as one created there.
  */
 export const useCreatePipelineFromDraft = () => {
   const projectId = useSelectedProjectId();
@@ -28,13 +29,17 @@ export const useCreatePipelineFromDraft = () => {
   const attachSkills = useAttachSkills();
 
   return useCallback(
-    async ({ values, tools = [], skills = [] }) => {
+    async ({ values, formValues, tools = [], skills = [] }) => {
+      // What the user already set on the create page (tags, icon, step limit, notes, model) is kept; only the
+      // fields the draft decides are replaced
       const payloadValues = {
         ...initialValues,
+        ...formValues,
         name: values.name,
         description: values.description,
         version_details: {
           ...initialValues.version_details,
+          ...formValues?.version_details,
           instructions: values.pipeline_yaml,
           tools,
           welcome_message: values.welcome_message,

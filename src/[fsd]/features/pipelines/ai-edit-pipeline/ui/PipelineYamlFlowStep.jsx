@@ -81,14 +81,14 @@ const pipelineYamlFlowStepStyles = isSingleLayout => ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingX: '1rem',
+    px: '1rem',
   },
   fieldLabel: {
     fontSize: '0.875rem',
     fontWeight: 500,
     lineHeight: '1.5rem',
     color: 'text.primary',
-    paddingX: '1rem',
+    px: '1rem',
   },
   // The editor needs a definite height: the window height minus its header, steps and buttons
   editor: {

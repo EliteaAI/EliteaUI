@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useFormikContext } from 'formik';
 import { useSelector } from 'react-redux';
 
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import {
   useFormDirtyExcluding,
   useIsFrom,
@@ -25,6 +26,7 @@ export default function SaveApplicationButton({ onSuccess, isAgent }) {
   const { stateValidationErrors } = useSelector(selectActivePipeline);
 
   const isFormDirtyExcluding = useFormDirtyExcluding();
+  const hasPendingAttachments = useHasPendingAiAttachments(values?.version_details?.id);
 
   const { onSave, isSaving } = useSaveVersion({ isAgent });
 
@@ -43,7 +45,8 @@ export default function SaveApplicationButton({ onSuccess, isAgent }) {
   }, [stateValidationErrors]);
 
   const isButtonDisabled = useMemo(() => {
-    const hasNoChanges = !isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty;
+    const hasNoChanges =
+      !isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty && !hasPendingAttachments;
 
     // In chat context (edit mode), skip field validation since version data comes without description
     if (isFromChat && !!values?.id) {
@@ -57,6 +60,7 @@ export default function SaveApplicationButton({ onSuccess, isAgent }) {
     isFormDirtyExcluding,
     isYamlCodeDirty,
     isLayoutDirty,
+    hasPendingAttachments,
     values?.name,
     values?.description,
     values?.id,

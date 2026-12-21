@@ -166,3 +166,43 @@ describe('SummaryStep tools and skills', () => {
     expect(screen.queryByText('Tools & Skills:')).not.toBeInTheDocument();
   });
 });
+
+describe('SummaryStep validation', () => {
+  afterEach(() => cleanup());
+
+  const renderValidation = ({ name, description }) => {
+    const onValidationChange = vi.fn();
+    render(
+      <ThemeProvider theme={theme}>
+        <ToastContext.Provider value={toast}>
+          <SummaryStep
+            currentData={{ name: '', description: '', version_details: {} }}
+            draftData={{ name, description }}
+            onDraftChange={vi.fn()}
+            fieldApplyFlags={{ ...flags(false), name: true, description: true }}
+            onToggleField={vi.fn()}
+            toolSelections={{}}
+            onValidationChange={onValidationChange}
+          />
+        </ToastContext.Provider>
+      </ThemeProvider>,
+    );
+    return onValidationChange;
+  };
+
+  it('is valid with a name and a description', () => {
+    expect(renderValidation({ name: 'Bot', description: 'Helps' })).toHaveBeenLastCalledWith(true);
+  });
+
+  it('is invalid without a name, and says so', () => {
+    const onValidationChange = renderValidation({ name: '  ', description: 'Helps' });
+    expect(onValidationChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByText('Name is required')).toBeInTheDocument();
+  });
+
+  it('is invalid without a description, as in the create form, and says so', () => {
+    const onValidationChange = renderValidation({ name: 'Bot', description: '' });
+    expect(onValidationChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByText('Description is required')).toBeInTheDocument();
+  });
+});

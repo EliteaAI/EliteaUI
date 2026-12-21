@@ -225,9 +225,11 @@ const AIEditAgentModal = memo(props => {
         skillsToRemove.length,
       );
 
-      // What this call attaches, so Discard can detach it again. Only "Apply without Saving" (no target version) is
+      // What this call attaches, so Discard can detach it again (and attach again what it removes). Only "Apply without Saving" (no target version) is
       // undone by Discard: a new version is saved with what is attached to it.
       const attachedNow = [];
+      // What this call removes, so Discard can attach it again, with what is needed to attach it as it was
+      const removedNow = [];
 
       if (toolkitsToAdd.length > 0) {
         const results = await Promise.allSettled(
@@ -250,7 +252,7 @@ const AIEditAgentModal = memo(props => {
       }
 
       if (toolkitsToRemove.length > 0) {
-        await Promise.allSettled(
+        const results = await Promise.allSettled(
           toolkitsToRemove.map(t =>
             associateToolkit({
               projectId,
@@ -262,6 +264,18 @@ const AIEditAgentModal = memo(props => {
             }).unwrap(),
           ),
         );
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            const toolkit = toolkitsToRemove[index];
+            removedNow.push({
+              kind: 'toolkit',
+              toolkitId: toolkit.id,
+              entityId,
+              versionId,
+              selectedTools: toolkit.settings?.selected_tools,
+            });
+          }
+        });
       }
 
       if (appsToAdd.length > 0) {
@@ -318,7 +332,7 @@ const AIEditAgentModal = memo(props => {
             });
 
             if (!appDetails?.version_details?.id) return;
-            return updateApplicationRelation({
+            const removed = await updateApplicationRelation({
               projectId: appProjectId,
               selectedApplicationId: a.id,
               selectedVersionId: appDetails.version_details.id,
@@ -326,6 +340,15 @@ const AIEditAgentModal = memo(props => {
               version_id: versionId,
               has_relation: false,
             }).unwrap();
+            removedNow.push({
+              kind: 'application',
+              applicationId: a.id,
+              applicationProjectId: appProjectId,
+              applicationVersionId: appDetails.version_details.id,
+              entityId,
+              versionId,
+            });
+            return removed;
           }),
         );
       }
@@ -358,19 +381,29 @@ const AIEditAgentModal = memo(props => {
 
             if (!skillDetails?.version_details?.id) return;
 
-            return updateSkillRelation({
+            const removed = await updateSkillRelation({
               projectId,
               skillId: skill.id,
               entity_version_id: versionId,
               skill_version_id: skillDetails.version_details.id,
               has_relation: false,
             }).unwrap();
+            removedNow.push({
+              kind: 'skill',
+              skillId: skill.id,
+              skillProjectId: projectId,
+              skillVersionId: skillDetails.version_details.id,
+              versionId,
+            });
+            return removed;
           }),
         );
       }
 
-      if (!targetVersionId && attachedNow.length > 0) {
-        dispatch(agentAppliedAttachmentsActions.addAppliedAttachments(attachedNow));
+      if (!targetVersionId) {
+        if (attachedNow.length > 0)
+          dispatch(agentAppliedAttachmentsActions.addAppliedAttachments(attachedNow));
+        if (removedNow.length > 0) dispatch(agentAppliedAttachmentsActions.addRemovedAttachments(removedNow));
       }
 
       return hasRelationChanges;

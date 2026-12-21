@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { ApplicationTabBar } from '@/[fsd]/entities/application-tab-bar/ui';
 import { useIsVersionNotFound } from '@/[fsd]/entities/version/lib/hooks';
 import { useDetachAppliedAgentToolsOnLeave } from '@/[fsd]/features/agent/lib/hooks/useDetachAppliedAgentToolsOnLeave.hooks';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import { InstructionsInputRefProvider } from '@/[fsd]/shared/lib/context';
 import { useToast, useViewMode } from '@/[fsd]/shared/lib/hooks';
 import { BreadcrumbsOrTitle } from '@/[fsd]/shared/ui';
@@ -52,6 +53,8 @@ const EditApplication = memo(() => {
 
   // Tools and skills "Apply without Saving" of Edit with AI attached are detached again when leaving unsaved
   useDetachAppliedAgentToolsOnLeave(initialValues?.version_details?.id);
+  // They are not in the form, but leaving would detach them, so they count as unsaved changes
+  const hasPendingAttachments = useHasPendingAiAttachments(initialValues?.version_details?.id);
 
   const styles = useMemo(() => editApplicationStyles(), []);
 
@@ -67,9 +70,11 @@ const EditApplication = memo(() => {
   const blockOptions = useMemo(
     () => ({
       blockCondition:
-        viewMode === ViewMode.Owner && dirty && checkPermission(PERMISSIONS.applications.update),
+        viewMode === ViewMode.Owner &&
+        (dirty || hasPendingAttachments) &&
+        checkPermission(PERMISSIONS.applications.update),
     }),
-    [dirty, viewMode, checkPermission],
+    [dirty, hasPendingAttachments, viewMode, checkPermission],
   );
 
   const { setBlockNav } = useNavBlocker(blockOptions);

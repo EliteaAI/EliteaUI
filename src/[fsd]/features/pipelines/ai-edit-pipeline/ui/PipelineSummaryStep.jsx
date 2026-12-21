@@ -147,6 +147,14 @@ const PipelineSummaryStep = memo(props => {
             testId="ai-edit-pipeline-summary-editor"
           />
         </Box>
+        {yamlError && (
+          <Typography
+            sx={styles.pipelineError}
+            data-testid="ai-edit-pipeline-summary-yaml-error"
+          >
+            {yamlError}
+          </Typography>
+        )}
       </Box>
       <SummaryField
         label="Welcome Message"
@@ -187,6 +195,10 @@ const pipelineSummaryStepStyles = () => ({
     fontWeight: 500,
     lineHeight: '1.5rem',
     color: 'text.primary',
+  },
+  pipelineError: {
+    fontSize: '0.75rem',
+    color: 'error.main',
   },
   // The editor needs a definite height; the step scrolls around it
   editor: {

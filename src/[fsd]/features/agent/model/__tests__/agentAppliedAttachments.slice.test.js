@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import reducer, { actions, selectAppliedAttachmentsOfVersion } from '../agentAppliedAttachments.slice';
+import reducer, {
+  actions,
+  selectAppliedAttachmentsOfVersion,
+  selectRemovedAttachmentsOfVersion,
+} from '../agentAppliedAttachments.slice';
 
 const toolkit = { kind: 'toolkit', toolkitId: 1, entityId: 9, versionId: 5 };
 const skill = { kind: 'skill', skillId: 1, skillProjectId: 3, versionId: 5 };
@@ -37,6 +41,37 @@ describe('agentAppliedAttachments slice', () => {
     const state = run(actions.addAppliedAttachments([toolkit]), actions.clearAppliedAttachments());
 
     expect(state.attached).toEqual([]);
+  });
+
+  it('keeps what an Apply removed, once, so Discard can attach it again', () => {
+    const removed = { ...toolkit, selectedTools: ['a'] };
+    const state = run(actions.addRemovedAttachments([removed]), actions.addRemovedAttachments([removed]));
+
+    expect(state.removed).toEqual([removed]);
+    expect(selectRemovedAttachmentsOfVersion({ agentAppliedAttachments: state }, 5)).toEqual([removed]);
+    expect(selectRemovedAttachmentsOfVersion({ agentAppliedAttachments: state }, 6)).toEqual([]);
+  });
+
+  it('leaves no trace when an Apply removes what an earlier Apply attached', () => {
+    const state = run(actions.addAppliedAttachments([toolkit]), actions.addRemovedAttachments([toolkit]));
+
+    expect(state.attached).toEqual([]);
+    expect(state.removed).toEqual([]);
+  });
+
+  it('leaves no trace when an Apply attaches again what an earlier Apply removed', () => {
+    const state = run(actions.addRemovedAttachments([toolkit]), actions.addAppliedAttachments([toolkit]));
+
+    expect(state.attached).toEqual([]);
+    expect(state.removed).toEqual([]);
+  });
+
+  it('forgets the removed ones of a version, or all after a save', () => {
+    const other = { ...toolkit, versionId: 6 };
+    const both = run(actions.addRemovedAttachments([toolkit, other]));
+
+    expect(reducer(both, actions.removeAppliedAttachmentsOfVersion(5)).removed).toEqual([other]);
+    expect(reducer(both, actions.clearAppliedAttachments()).removed).toEqual([]);
   });
 
   it('selects the entries of one version', () => {

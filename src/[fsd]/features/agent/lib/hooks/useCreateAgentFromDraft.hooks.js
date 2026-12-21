@@ -107,7 +107,9 @@ export const useCreateAgentFromDraft = ({ onAgentCreated } = {}) => {
   );
 
   return useCallback(
-    async ({ values, selected }) => {
+    async ({ values, formValues, selected }) => {
+      // What the user already set on the create page (tags, icon, step limit, model) is kept
+      const formDetails = formValues?.version_details || {};
       let result;
       try {
         result = await createApplication({
@@ -121,13 +123,16 @@ export const useCreateAgentFromDraft = ({ onAgentCreated } = {}) => {
               instructions: values.instructions || '',
               variables: contextResolver(values.instructions).map(name => ({ name, value: '' })),
               tools: [],
-              tags: [],
-              llm_settings: generateLLMSettings(defaultModel, {}, { includeModelInfo: true }),
+              tags: formDetails.tags || [],
+              llm_settings: formDetails.llm_settings?.model_name
+                ? formDetails.llm_settings
+                : generateLLMSettings(defaultModel, {}, { includeModelInfo: true }),
               conversation_starters: filterEmptyStrings(values.conversation_starters),
               agent_type: 'openai',
               welcome_message: values.welcome_message || '',
               meta: {
-                step_limit: 25,
+                icon_meta: formDetails.meta?.icon_meta,
+                step_limit: formDetails.meta?.step_limit || 25,
               },
             },
           ],

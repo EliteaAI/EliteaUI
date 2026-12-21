@@ -13,6 +13,7 @@ import { useFieldApplyFlags } from '@/[fsd]/entities/edit-entity-with-ai/lib/hoo
 import { UserInteractionStep } from '@/[fsd]/features/agent/ui/ai-edit-agent-modal/steps';
 import { useGeneratePipelineDraftMutation } from '@/[fsd]/features/pipelines/api/generatePipelineApi';
 import { toggleSet } from '@/[fsd]/features/pipelines/lib/helpers';
+import { getAttachmentKey } from '@/[fsd]/features/pipelines/tool-picker/lib/helpers/attachmentDiff.helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { MAX_NAME_LENGTH } from '@/common/constants';
 import { buildErrorMessage } from '@/common/utils';
@@ -41,7 +42,10 @@ import PipelineYamlFlowStep from './PipelineYamlFlowStep';
 
 const PLACEHOLDER = "Describe your pipeline's goal, the steps it should run, and the tools it needs.";
 
-const EMPTY_SELECTION = () => new Set();
+const createEmptySelection = () => new Set();
+
+// Shared, never mutated: the build window cannot remove tools, so the step always gets the same empty set
+const NO_REMOVED_TOOLS = new Set();
 
 /**
  * Build with AI for a new pipeline, from the Pipelines list or the create page. Which window opens is decided
@@ -88,11 +92,11 @@ const BuildPipelineWithAiModal = memo(props => {
   const { fieldApplyFlags, handleToggleField, resetFieldApplyFlags } = useFieldApplyFlags(
     DEFAULT_PIPELINE_FIELD_FLAGS,
   );
-  const [addToolkitIds, setAddToolkitIds] = useState(EMPTY_SELECTION);
-  const [addMcpIds, setAddMcpIds] = useState(EMPTY_SELECTION);
-  const [addAgentIds, setAddAgentIds] = useState(EMPTY_SELECTION);
-  const [addPipelineIds, setAddPipelineIds] = useState(EMPTY_SELECTION);
-  const [addSkillIds, setAddSkillIds] = useState(EMPTY_SELECTION);
+  const [addToolkitIds, setAddToolkitIds] = useState(createEmptySelection);
+  const [addMcpIds, setAddMcpIds] = useState(createEmptySelection);
+  const [addAgentIds, setAddAgentIds] = useState(createEmptySelection);
+  const [addPipelineIds, setAddPipelineIds] = useState(createEmptySelection);
+  const [addSkillIds, setAddSkillIds] = useState(createEmptySelection);
 
   useEffect(() => {
     if (!open) {
@@ -124,7 +128,11 @@ const BuildPipelineWithAiModal = memo(props => {
   const handleDraftGenerated = useCallback(
     generatedDraft => {
       const draftData = withoutAttachedSkills(generatedDraft, new Set());
-      const selections = computeInitialSelections(draftData, []);
+      // What the user already attached on the create page is not suggested (or attached) a second time
+      const selections = computeInitialSelections(
+        draftData,
+        currentDataRef.current.version_details?.tools || [],
+      );
       setSteps(computePipelineBuildSteps(draftData));
       setAddToolkitIds(selections.addToolkitIds);
       setAddMcpIds(selections.addMcpIds);
@@ -153,10 +161,13 @@ const BuildPipelineWithAiModal = memo(props => {
           pipelineIds: addPipelineIds,
         });
         const skills = (draft.suggested_skills || []).filter(s => addSkillIds.has(skillSelectionKey(s)));
+        // What the user already attached on the create page stays attached, and is not attached twice
+        const keptTools = currentDataRef.current.version_details?.tools || [];
+        const keptKeys = new Set(keptTools.map(getAttachmentKey));
         await createPipeline({
           values: mergePipelineBuildDraft(currentDataRef.current, draft, fieldApplyFlags),
-          // What the user already attached on the create page stays attached
-          tools: [...(currentDataRef.current.version_details?.tools || []), ...tools],
+          formValues: formik?.values,
+          tools: [...keptTools, ...tools.filter(tool => !keptKeys.has(getAttachmentKey(tool)))],
           skills,
         });
       } catch (error) {
@@ -174,6 +185,7 @@ const BuildPipelineWithAiModal = memo(props => {
       buildSuggestedAttachments,
       createPipeline,
       fieldApplyFlags,
+      formik,
       toastError,
     ],
   );
@@ -239,7 +251,7 @@ const BuildPipelineWithAiModal = memo(props => {
                 onToggleAddPipeline={handleToggleAddPipeline}
                 addSkillIds={addSkillIds}
                 onToggleAddSkill={handleToggleAddSkill}
-                removeToolRecordIds={EMPTY_SELECTION()}
+                removeToolRecordIds={NO_REMOVED_TOOLS}
                 onToggleRemoveTool={undefined}
               />
             </>
@@ -254,7 +266,7 @@ const BuildPipelineWithAiModal = memo(props => {
               addAgentIds={addAgentIds}
               addPipelineIds={addPipelineIds}
               addSkillIds={addSkillIds}
-              removeToolRecordIds={EMPTY_SELECTION()}
+              removeToolRecordIds={NO_REMOVED_TOOLS}
               onValidationChange={onValidationChange}
             />
           );

@@ -58,12 +58,15 @@ vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
     ...tools,
     ...skills.map(s => ({ ...s, id: s.skill_id, type: 'skill' })),
   ],
-  EditEntityModal: ({ onSave, onSaveAsVersion, onDraftGenerated, saveLabel }) => (
+  EditEntityModal: ({ onSave, onSaveAsVersion, onGenerate, onDraftGenerated, saveLabel }) => (
     <div>
       <span data-testid="save-label">{saveLabel}</span>
       <button
         data-testid="generate"
-        onClick={() => onDraftGenerated(mocks.draft)}
+        onClick={() => {
+          onGenerate('describe');
+          onDraftGenerated(mocks.draft);
+        }}
       />
       <button
         data-testid="save"
@@ -254,6 +257,52 @@ describe('AIEditAgentModal saving', () => {
       );
       expect(mocks.setValues.mock.calls[0][0].version_details.tools).toEqual([{ id: 8, type: 'jira' }]);
       expect(mocks.setFieldValue).toHaveBeenCalledWith('version_details.instructions', 'AI instructions');
+    });
+
+    it('remembers a toolkit it removed, with its selected tools, so Discard can attach it again', async () => {
+      const values = {
+        id: 45,
+        name: 'Old name',
+        versions: [{ id: 50, name: 'base' }],
+        version_details: {
+          id: 50,
+          agent_type: 'openai',
+          instructions: 'old',
+          tools: [{ id: 3, type: 'github', settings: { selected_tools: ['read_file'] } }],
+        },
+      };
+      vi.mocked(useFormikContext).mockReturnValue({
+        values,
+        initialValues: values,
+        setFieldValue: mocks.setFieldValue,
+        setValues: mocks.setValues,
+        resetForm: mocks.resetForm,
+      });
+      renderModal();
+      fireEvent.click(screen.getByTestId('generate'));
+
+      fireEvent.click(screen.getByTestId('save'));
+
+      await waitFor(() =>
+        expect(mocks.associateToolkit).toHaveBeenCalledWith(
+          expect.objectContaining({ toolkitId: 3, has_relation: false }),
+        ),
+      );
+      await waitFor(() =>
+        expect(mocks.dispatch).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: expect.stringContaining('addRemovedAttachments'),
+            payload: [
+              expect.objectContaining({
+                kind: 'toolkit',
+                toolkitId: 3,
+                versionId: 50,
+                selectedTools: ['read_file'],
+              }),
+            ],
+          }),
+        ),
+      );
     });
 
     it('does not remember anything when nothing was attached', async () => {

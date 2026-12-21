@@ -111,9 +111,14 @@ const SummaryStep = memo(props => {
     [mergedStarters],
   );
 
+  // The same rules as the create form: an agent needs a name and a description
+  const isNameValid = mergedName.trim().length > 0;
+  const isDescriptionValid = mergedDescription.trim().length > 0;
+  const isValid = isNameValid && isDescriptionValid && !hasStarterErrors;
+
   useEffect(() => {
-    onValidationChange?.(!hasStarterErrors);
-  }, [hasStarterErrors, onValidationChange]);
+    onValidationChange?.(isValid);
+  }, [isValid, onValidationChange]);
 
   return (
     <SummaryStepLayout>
@@ -123,6 +128,8 @@ const SummaryStep = memo(props => {
         onChange={value => handleFieldChange('name', value)}
         maxLength={MAX_NAME_LENGTH}
         showCounter
+        isInvalid={!isNameValid}
+        error={isNameValid ? '' : 'Name is required'}
       />
       <SummaryField
         label="Description"
@@ -132,6 +139,8 @@ const SummaryStep = memo(props => {
         maxRows={3}
         maxLength={MAX_DESCRIPTION_LENGTH}
         showCounter
+        isInvalid={!isDescriptionValid}
+        error={isDescriptionValid ? '' : 'Description is required'}
       />
       <SummaryField
         label="Instructions"

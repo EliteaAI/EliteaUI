@@ -35,7 +35,7 @@ import { useSuggestedAttachments } from './useSuggestedAttachments.hooks';
 const CANVAS_SETTLE_INTERVAL_MS = 100;
 const CANVAS_SETTLE_MAX_CHECKS = 30;
 
-export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
+export const useAIEditPipelineModal = ({ onClose }) => {
   const formik = useFormikContext();
   const dispatch = useDispatch();
   const store = useStore();
@@ -51,7 +51,7 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
   const versionId = formik.values?.version_details?.id;
   const { data: versionSkills } = useGetApplicationSkillsQuery(
     { projectId, appVersionId: versionId },
-    { skip: isCreateMode || !projectId || !versionId },
+    { skip: !projectId || !versionId },
   );
 
   const [showVersionModal, setShowVersionModal] = useState(false);
@@ -164,11 +164,9 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
           // an unparsable draft leaves an empty canvas, as the YAML editor does
         }
         dispatch(editorActions.resetPipelineEditor());
-        // On an existing pipeline the draft is an unsaved edit, so Discard must still return to the saved
-        // version; the create page has no saved version, so the draft becomes its starting point
-        const loadPipeline = isCreateMode ? actions.initThePipeline : actions.applyPipelineDraft;
+        // The draft is an unsaved edit, so Discard must still return to the saved version
         dispatch(
-          loadPipeline({
+          actions.applyPipelineDraft({
             nodes: nodes.map(node => FlowEditorHelpers.convertNode(node, layoutVersion)),
             edges,
             yamlJsonObject,
@@ -194,14 +192,9 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
       await formik.setFieldValue('version_details.tools', [...kept, ...added]);
 
       const skills = (rawDraft.suggested_skills || []).filter(s => addSkillIds.has(skillSelectionKey(s)));
-      if (isCreateMode) {
-        // A skill relation needs a version, which only exists after the first Save of a new pipeline
-        await formik.setFieldValue('pending_skills', skills);
-      } else {
-        // Remembered so Discard (or leaving without saving) can detach what this Apply attached
-        const attached = await attachSkills(skills, formik.values?.version_details?.id);
-        dispatch(pipelineSkillAttachmentsActions.addAttachedSkills(attached));
-      }
+      // Remembered so Discard (or leaving without saving) can detach what this Apply attached
+      const attached = await attachSkills(skills, formik.values?.version_details?.id);
+      dispatch(pipelineSkillAttachmentsActions.addAttachedSkills(attached));
     },
     [
       addAgentIds,
@@ -214,7 +207,6 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
       dispatch,
       fieldApplyFlags,
       formik,
-      isCreateMode,
       removeToolRecordIds,
     ],
   );
@@ -255,8 +247,22 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
       // The version was not created (the error is already toasted): nothing else is saved and the window stays open
       if (!result?.data?.id) return;
 
+      // The form and canvas (YAML and layout) now hold the saved version; marking them clean lets the redirect
+      // to it through instead of being blocked as leaving with unsaved changes. This comes before the slower
+      // name and description request: the new version opens in 300 ms and, resetting after it, the form would
+      // be put back to the values of the version that was left.
+      formik.resetForm({
+        values: {
+          ...formik.values,
+          version_details: { ...formik.values.version_details, instructions: yamlCode },
+        },
+      });
+      dispatch(actions.markPipelineSaved({ nodes: store.getState().pipelineEditor.nodes }));
+      // The new version has the skills now (the backend copies them), so there is nothing left to undo
+      dispatch(pipelineSkillAttachmentsActions.clearAttachedSkills());
+
       // Name and description belong to the pipeline, not to a version, so they are saved only now that the
-      // version exists, and without touching any version
+      // version exists, and without touching any version. The opened pipeline picks them up when it reloads.
       const savedFields = {
         ...(fieldApplyFlags.name && draftData.name ? { name: draftData.name.trim() } : {}),
         ...(fieldApplyFlags.description && draftData.description != null
@@ -271,18 +277,6 @@ export const useAIEditPipelineModal = ({ isCreateMode, onClose }) => {
         });
       }
 
-      // The form and canvas (YAML and layout) now hold the saved version; marking them clean lets the redirect
-      // to it through instead of being blocked as leaving with unsaved changes
-      formik.resetForm({
-        values: {
-          ...formik.values,
-          ...savedFields,
-          version_details: { ...formik.values.version_details, instructions: yamlCode },
-        },
-      });
-      dispatch(actions.markPipelineSaved({ nodes: store.getState().pipelineEditor.nodes }));
-      // The new version has the skills now (the backend copies them), so there is nothing left to undo
-      dispatch(pipelineSkillAttachmentsActions.clearAttachedSkills());
       setShowVersionModal(false);
       onClose();
     } catch {

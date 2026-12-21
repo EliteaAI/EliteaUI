@@ -34,6 +34,9 @@ vi.mock('@/[fsd]/entities/application-tab-bar/ui', () => ({
   },
 }));
 vi.mock('@/[fsd]/entities/version/lib/hooks', () => ({ useIsVersionNotFound: () => false }));
+vi.mock('@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks', () => ({
+  useHasPendingAiAttachments: () => false,
+}));
 vi.mock('@/[fsd]/features/pipelines/ai-edit-pipeline', () => ({
   useDetachAppliedSkills: () => ({
     detachAppliedSkills: mocks.detachAppliedSkills,

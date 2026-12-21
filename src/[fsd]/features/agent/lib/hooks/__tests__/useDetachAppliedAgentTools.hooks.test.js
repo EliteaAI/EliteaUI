@@ -7,10 +7,12 @@ import { useDetachAppliedAgentTools } from '../useDetachAppliedAgentTools.hooks'
 
 const mocks = vi.hoisted(() => ({
   entries: [],
+  removed: [],
   dispatch: vi.fn(),
   associateToolkit: vi.fn(),
   updateApplicationRelation: vi.fn(),
   detachSkills: vi.fn(),
+  reattach: vi.fn(),
   fetchVersion: vi.fn(),
   resetForm: vi.fn(),
   toastWarning: vi.fn(),
@@ -28,6 +30,11 @@ vi.mock('@/[fsd]/features/agent/model', () => ({
   },
   selectAppliedAttachmentsOfVersion: (state, versionId) =>
     mocks.entries.filter(entry => entry.versionId === versionId),
+  selectRemovedAttachmentsOfVersion: (state, versionId) =>
+    mocks.removed.filter(entry => entry.versionId === versionId),
+}));
+vi.mock('../useReattachAgentAttachments.hooks', () => ({
+  useReattachAgentAttachments: () => mocks.reattach,
 }));
 vi.mock('@/[fsd]/features/skill/lib/hooks/useDetachSkills.hooks', () => ({
   useDetachSkills: () => mocks.detachSkills,
@@ -50,6 +57,7 @@ const run = () => renderHook(() => useDetachAppliedAgentTools()).result.current(
 describe('useDetachAppliedAgentTools', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.removed = [];
     mocks.entries = [
       { kind: 'toolkit', toolkitId: 8, entityId: 2, versionId: 50 },
       {
@@ -106,11 +114,24 @@ describe('useDetachAppliedAgentTools', () => {
     expect(values.name).toBe('Agent');
   });
 
+  it('attaches again what Apply removed from this version', async () => {
+    const removed = { kind: 'toolkit', toolkitId: 3, entityId: 2, versionId: 50, selectedTools: ['a'] };
+    mocks.entries = [];
+    mocks.removed = [removed, { ...removed, toolkitId: 4, versionId: 51 }];
+
+    await run();
+
+    expect(mocks.dispatch).toHaveBeenCalledWith({ type: 'remove', payload: 50 });
+    expect(mocks.reattach).toHaveBeenCalledWith([removed]);
+    expect(mocks.fetchVersion).toHaveBeenCalled();
+  });
+
   it('does nothing when no Apply attached anything to this version', async () => {
     mocks.entries = [];
 
     await run();
 
+    expect(mocks.reattach).not.toHaveBeenCalled();
     expect(mocks.dispatch).not.toHaveBeenCalled();
     expect(mocks.associateToolkit).not.toHaveBeenCalled();
     expect(mocks.fetchVersion).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { Input, Text } from '@/[fsd]/shared/ui';
@@ -80,14 +80,14 @@ const SummaryStartersEditor = memo(props => {
                   </Box>
                 )}
               </Box>
-              <IconButton
+              <BaseBtn
+                variant={BUTTON_VARIANTS.tertiary}
                 size="small"
+                aria-label="Remove starter"
                 onClick={() => handleRemove(index)}
-                sx={styles.removeBtn}
+                startIcon={<CloseIcon sx={styles.removeIcon} />}
                 data-testid={`${testIdPrefix}-starter-remove-${index}`}
-              >
-                <CloseIcon sx={styles.removeIcon} />
-              </IconButton>
+              />
             </Box>
           );
         })}
@@ -200,16 +200,6 @@ const summaryStartersEditorStyles = () => ({
       margin: '0 !important',
     },
     padding: 0,
-  }),
-  removeBtn: ({ palette }) => ({
-    padding: '0.5rem',
-    color: palette.text.primary,
-    '&:hover': {
-      backgroundColor: palette.background.interactiveItem.hover,
-    },
-    '&:active': {
-      backgroundColor: palette.components.button.background.tertiary.pressed,
-    },
   }),
   removeIcon: {
     fontSize: '1rem',

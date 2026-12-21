@@ -116,14 +116,6 @@ describe('AIEditPipelineModal', () => {
     expect(mocks.modalProps.mode).toBe('edit');
   });
 
-  it('offers no Save as Version while a pipeline is created and applies to the editor instead', () => {
-    renderModal({ isCreateMode: true });
-
-    expect(mocks.modalProps.title).toBe('Create Pipeline with AI');
-    expect(mocks.modalProps.saveLabel).toBe('Apply to Editor');
-    expect(mocks.modalProps.onSaveAsVersion).toBeUndefined();
-  });
-
   it('shows the current YAML next to the proposed one and writes edits back to the draft', () => {
     renderModal();
     const setDraft = vi.fn();

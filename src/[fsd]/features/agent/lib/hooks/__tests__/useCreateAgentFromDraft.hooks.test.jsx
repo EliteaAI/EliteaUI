@@ -106,6 +106,23 @@ describe('useCreateAgentFromDraft', () => {
     expect(payload.versions[0].tools).toEqual([]);
   });
 
+  it('keeps the tags, icon and step limit the user set on the create page', async () => {
+    const hook = render();
+    await run(hook, {
+      ...VALUES,
+      formValues: {
+        version_details: {
+          tags: [{ name: 'support' }],
+          meta: { icon_meta: { url: 'icon.png' }, step_limit: 40 },
+        },
+      },
+    });
+
+    const version = mocks.createApplication.mock.calls[0][0].versions[0];
+    expect(version.tags).toEqual([{ name: 'support' }]);
+    expect(version.meta).toEqual({ icon_meta: { url: 'icon.png' }, step_limit: 40 });
+  });
+
   it('releases the create form before opening the new agent when there is no callback', async () => {
     const formik = { initialValues: { name: '' }, resetForm: vi.fn() };
     const hook = render({}, formik);

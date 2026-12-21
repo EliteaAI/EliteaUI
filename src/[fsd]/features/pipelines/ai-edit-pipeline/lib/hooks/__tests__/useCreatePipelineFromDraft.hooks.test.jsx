@@ -105,6 +105,31 @@ describe('useCreatePipelineFromDraft', () => {
     expect(mocks.createApplication).toHaveBeenCalledWith({ projectId: 2, name: 'Flow' });
   });
 
+  it('keeps what the user set on the create page: tags, icon, step limit and notes', async () => {
+    await run(render(), {
+      ...DRAFT,
+      formValues: {
+        name: 'Typed name',
+        version_details: {
+          tags: [{ name: 'ops' }],
+          notes: 'remember',
+          meta: { icon_meta: { url: 'icon.png' }, step_limit: 40 },
+        },
+      },
+    });
+
+    const { values } = mocks.buildPayload.mock.calls[0][0];
+    // The draft decides the name, the YAML and the other fields it generated
+    expect(values.name).toBe('Flow');
+    expect(values.version_details).toMatchObject({
+      tags: [{ name: 'ops' }],
+      notes: 'remember',
+      meta: { icon_meta: { url: 'icon.png' }, step_limit: 40 },
+      instructions: 'nodes: []',
+      llm_settings: { model: 'm' },
+    });
+  });
+
   it('attaches the skills to the new version after the pipeline exists', async () => {
     mocks.createApplication.mockImplementation(() => {
       mocks.order.push('create');

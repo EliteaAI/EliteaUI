@@ -16,3 +16,5 @@ export { useCreateAgentFromDraft } from './useCreateAgentFromDraft.hooks';
 export { useDetachAppliedAgentTools } from './useDetachAppliedAgentTools.hooks';
 export { useDetachAgentAttachments } from './useDetachAgentAttachments.hooks';
 export { useDetachAppliedAgentToolsOnLeave } from './useDetachAppliedAgentToolsOnLeave.hooks';
+export { useHasPendingAiAttachments } from './useHasPendingAiAttachments.hooks';
+export { useReattachAgentAttachments } from './useReattachAgentAttachments.hooks';

@@ -28,7 +28,7 @@ const { EMPTY_AGENT_VALUES, hasAgentFormInput, buildDraftDescription, computeBui
 /**
  * Build with AI for a new agent. Which window opens is decided once, when the modal opens, from what the
  * user already typed (so typing cannot swap the window under them):
- * - nothing typed: one column, the suggestion only, button "Create";
+ * - nothing typed: one column, the suggestion only, button "Create agent";
  * - anything typed: two columns YOUR INPUT / SUGGESTED with "Use suggested", button "Create agent".
  */
 const BuildAgentWithAiModal = memo(props => {
@@ -102,6 +102,7 @@ const BuildAgentWithAiModal = memo(props => {
       try {
         await createAgent({
           values: AgentBuildHelpers.mergeBuildDraft(currentDataRef.current, draft, fieldApplyFlags),
+          formValues,
           selected: AgentBuildHelpers.pickSelectedSuggestions(draft, toolSelections.toAdd),
         });
       } catch (error) {
@@ -110,7 +111,7 @@ const BuildAgentWithAiModal = memo(props => {
         return false;
       }
     },
-    [createAgent, fieldApplyFlags, toolSelections.toAdd, toastError],
+    [createAgent, fieldApplyFlags, formValues, toolSelections.toAdd, toastError],
   );
 
   const renderStep = useCallback(

@@ -161,6 +161,16 @@ describe('PipelineSummaryStep', () => {
     expect(props.onValidationChange).toHaveBeenLastCalledWith(false);
   });
 
+  it('shows why the YAML is not valid under the editor', () => {
+    setup({ draftData: { name: 'n', pipeline_yaml: 'nodes:\n  - id: a\n  - id: a\n' } });
+    expect(screen.getByTestId('ai-edit-pipeline-summary-yaml-error')).toBeInTheDocument();
+  });
+
+  it('shows no YAML error for sound YAML', () => {
+    setup();
+    expect(screen.queryByTestId('ai-edit-pipeline-summary-yaml-error')).not.toBeInTheDocument();
+  });
+
   it('reports valid with a name and sound YAML', () => {
     const props = setup();
     expect(props.onValidationChange).toHaveBeenLastCalledWith(true);
