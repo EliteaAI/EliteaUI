@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@/[fsd]/shared/lib/hooks', async importOriginal => ({
   ...(await importOriginal()),
+  useAutoBlur: () => vi.fn(),
   useToast: () => ({ toastInfo: vi.fn(), toastError: vi.fn(), toastSuccess: vi.fn() }),
 }));
 

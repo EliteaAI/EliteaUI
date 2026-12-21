@@ -5,6 +5,7 @@ import { PERMISSIONS } from '@/common/constants';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { useSectionAddActions } from '../useSectionAddActions.hooks';
+import { useSectionCreateNavigation } from '../useSectionCreateNavigation.hooks';
 
 const fixture = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -72,6 +73,25 @@ describe('useSectionAddActions', () => {
           routeStack: [
             { breadCrumb: 'Agents', pagePath: '/agents/all?viewMode=owner' },
             { breadCrumb: 'New Agent', viewMode: 'owner', pagePath: '/agents/create?viewMode=owner' },
+          ],
+        },
+      },
+    );
+  });
+
+  it('supports replacing the empty-list route when opening the create page', () => {
+    const { navigateToCreate } = renderHook(() => useSectionCreateNavigation('pipelines')).result.current;
+
+    navigateToCreate({}, { replace: true });
+
+    expect(fixture.navigate).toHaveBeenCalledWith(
+      { pathname: '/pipelines/create', search: 'viewMode=owner' },
+      {
+        replace: true,
+        state: {
+          routeStack: [
+            { breadCrumb: 'Pipelines', pagePath: '/pipelines/all?viewMode=owner' },
+            { breadCrumb: 'New Pipeline', viewMode: 'owner', pagePath: '/pipelines/create?viewMode=owner' },
           ],
         },
       },
