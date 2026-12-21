@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildPipelineRunSettingsRows,
   buildRunSettingsRows,
+  enrichPublicSkill,
   extractPipelineCompareData,
   extractSkillCompareData,
   getChangedRowKeys,
   loadAttachedSkills,
+  loadSkillsOrUnknown,
   matchDependencies,
+  toPublicCompareSkill,
 } from '@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers';
 
 vi.mock('@/[fsd]/entities/version', () => ({ buildVersionOption: vi.fn(), formatVersionMeta: vi.fn() }));
@@ -131,5 +134,64 @@ describe('loadAttachedSkills', () => {
     expect(skill.instructions).toBe('Write well');
     expect(skill.files).toEqual([]);
     expect(skill.contentUnknown).toBe(true);
+  });
+});
+
+describe('public skill content that cannot be read', () => {
+  const publicSkill = { skill_id: 9, skill_version_id: 90, name: 'Writer', version_name: 'v1' };
+
+  it('keeps a failed details read unknown through enrichPublicSkill and toPublicCompareSkill', () => {
+    const enriched = enrichPublicSkill(publicSkill, null, []);
+    expect(toPublicCompareSkill(enriched).contentUnknown).toBe(true);
+  });
+
+  it('keeps a failed files read unknown through enrichPublicSkill and toPublicCompareSkill', () => {
+    const enriched = enrichPublicSkill(publicSkill, { version_details: { run_settings: null } }, null);
+    expect(toPublicCompareSkill(enriched).contentUnknown).toBe(true);
+  });
+
+  it('is not unknown when both reads succeed', () => {
+    const details = { version_details: { run_settings: { ignore_project_context: false } } };
+    const enriched = enrichPublicSkill(publicSkill, details, []);
+    expect(toPublicCompareSkill(enriched).contentUnknown).toBe(false);
+  });
+});
+
+describe('loadAttachedSkills when the skill list cannot be read', () => {
+  it('rejects, so the caller can keep the sub-agent as unavailable', async () => {
+    const api = {
+      fetchSkills: () => ({ unwrap: () => Promise.reject(new Error('500')) }),
+      fetchSkillDetails: vi.fn(),
+      fetchSkillFiles: vi.fn(),
+    };
+    await expect(loadAttachedSkills({ api, projectId: 7, appVersionId: 3 })).rejects.toThrow('500');
+  });
+});
+
+describe('loadSkillsOrUnknown', () => {
+  it('stands one unknown skill in for a skill list that cannot be read', async () => {
+    const api = {
+      fetchSkills: () => ({ unwrap: () => Promise.reject(new Error('500')) }),
+      fetchSkillDetails: vi.fn(),
+      fetchSkillFiles: vi.fn(),
+    };
+    const skills = await loadSkillsOrUnknown({ api, projectId: 7, appVersionId: 3 });
+    expect(skills).toHaveLength(1);
+    expect(skills[0]).toMatchObject({ entityType: 'skill', matchKey: 'skill:?', contentUnknown: true });
+  });
+
+  it('gives the skills of a readable list as they are', async () => {
+    const api = {
+      fetchSkills: () => ({
+        unwrap: () => Promise.resolve({ skills: [{ skill_id: 1, version_id: 10, name: 'W' }] }),
+      }),
+      fetchSkillDetails: () => ({
+        unwrap: () => Promise.resolve({ version_details: { instructions: 'x' } }),
+      }),
+      fetchSkillFiles: () => ({ unwrap: () => Promise.resolve([]) }),
+    };
+    const skills = await loadSkillsOrUnknown({ api, projectId: 7, appVersionId: 3 });
+    expect(skills).toHaveLength(1);
+    expect(skills[0]).toMatchObject({ name: 'W', matchKey: 'skill:W', contentUnknown: false });
   });
 });

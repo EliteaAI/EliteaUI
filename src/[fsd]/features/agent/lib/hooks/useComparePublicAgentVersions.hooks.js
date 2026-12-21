@@ -8,10 +8,11 @@ import {
   extractAgentCompareDataForPublic,
   extractPublicAgentCompareData,
   findPublicParentApplicationId,
-  loadAttachedSkills,
   loadNestedAgents,
+  loadSkillsOrUnknown,
   matchNestedAgents,
   resolveLinkedPublicVersionName,
+  unknownSkillPlaceholder,
 } from '@/[fsd]/entities/compare-versions';
 import {
   useLazyGetApplicationSkillsQuery,
@@ -96,13 +97,14 @@ export const useComparePublicAgentVersions = ({
   );
 
   // The attached skills of a published version: they only come with its runtime payload, which also rewrites the
-  // `~skill` mentions of its instructions, so it is read for the skills alone. A failed read gives no skills.
+  // `~skill` mentions of its instructions, so it is read for the skills alone. A failed read gives `null`: the skills
+  // are unknown, and are never taken for "none".
   const readPublicRuntimeSkills = useCallback(
     (publicAppId, versionName) =>
       fetchPublicApplication({ applicationId: publicAppId, versionName, runtime: true }, PREFER_CACHED_RESULT)
         .unwrap()
         .then(response => getPublicVersionDetail(response)?.attached_skills ?? [])
-        .catch(() => []),
+        .catch(() => null),
     [fetchPublicApplication],
   );
 
@@ -177,6 +179,8 @@ export const useComparePublicAgentVersions = ({
         const detail = getPublicVersionDetail(response);
         // The skills of the copy come with its runtime payload, which the copy is read with for them alone
         const copySkills = await readPublicRuntimeSkills(copyApplicationId, linkedVersionName ?? detail.name);
+        // A copy whose skills cannot be read is not compared: the loader keeps it as unavailable
+        if (copySkills === null) throw new Error('The skills of the public sub-agent cannot be read');
         const skills = await loadPublicSkillsContent(copySkills);
         return { data: extractPublicAgentCompareData(detail, skills), tools: detail.tools };
       };
@@ -185,8 +189,8 @@ export const useComparePublicAgentVersions = ({
       const [leftNested, rightNested, leftSkills, rightSkills] = await Promise.all([
         loadNestedAgents({ tools: leftDetail.tools, fetchChild: fetchLocalChild }),
         loadNestedAgents({ tools: rightDetail.tools, fetchChild: fetchPublicChild }),
-        loadAttachedSkills({ api: skillApi, projectId, appVersionId: leftId }),
-        loadPublicSkillsContent(publicSkills),
+        loadSkillsOrUnknown({ api: skillApi, projectId, appVersionId: leftId }),
+        publicSkills === null ? [unknownSkillPlaceholder()] : loadPublicSkillsContent(publicSkills),
       ]);
 
       return {

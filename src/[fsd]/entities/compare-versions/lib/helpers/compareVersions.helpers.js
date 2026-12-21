@@ -85,12 +85,14 @@ export const extractAgentCompareDataForPublic = versionDetail => {
 
 /**
  * A public skill with the content the compare reads that its runtime payload does not carry: the run settings and the
- * files of the skill version it links to. `details` and `files` come from the skill of the public project.
+ * files of the skill version it links to. `details` and `files` come from the skill of the public project. A read that
+ * failed (`null`) leaves the content unknown, so the skill is never shown as equal to the other side.
  */
 export const enrichPublicSkill = (skill, details, files) => ({
   ...skill,
   run_settings: details?.version_details?.run_settings ?? skill.run_settings ?? null,
   files: files ?? skill.files ?? [],
+  contentUnknown: details === null || files === null || skill.contentUnknown === true,
 });
 
 /** A skill of the public version: read only, known by name and by the version the public agent links to. */
@@ -108,6 +110,7 @@ export const toPublicCompareSkill = skill => ({
   instructions: skill.instructions ?? '',
   run_settings: skill.run_settings ?? null,
   files: skill.files ?? [],
+  contentUnknown: skill.contentUnknown === true,
   entityType: 'skill',
   isPublic: true,
   matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
@@ -322,6 +325,32 @@ export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
   );
 };
 
+/** The name a skill the list of which could not be read is shown with: it is not any skill of the other side. */
+const UNKNOWN_SKILL_NAME = '?';
+
+/** The placeholder for skills that are unknown to exist: their list could not be read. */
+export const unknownSkillPlaceholder = () => ({
+  name: UNKNOWN_SKILL_NAME,
+  entityType: 'skill',
+  matchKey: buildPublicCompareKey({ entityType: 'skill', name: UNKNOWN_SKILL_NAME }),
+  instructions: '',
+  run_settings: null,
+  files: [],
+  contentUnknown: true,
+});
+
+/**
+ * The attached skills of a sub-agent. When the list cannot be read, one placeholder stands for the skills it is unknown
+ * to have, so the sub-agent is shown as changed while the rest of its row still compares.
+ */
+export const loadSkillsOrUnknown = async ({ api, projectId, appVersionId }) => {
+  try {
+    return await loadAttachedSkills({ api, projectId, appVersionId });
+  } catch {
+    return [unknownSkillPlaceholder()];
+  }
+};
+
 /**
  * The `fetchChild` of `loadNestedAgents` for the sub-agents of this project: each one is read at the version the
  * linking tool names, with the skills attached to that version. A sub-agent is only read, so a result already in the
@@ -338,7 +367,7 @@ export const buildLocalNestedFetcher = (fetchVersion, projectId, skillApi) => as
     PREFER_CACHED_RESULT,
   ).unwrap();
   const skills = skillApi
-    ? await loadAttachedSkills({ api: skillApi, projectId, appVersionId: versionId })
+    ? await loadSkillsOrUnknown({ api: skillApi, projectId, appVersionId: versionId })
     : [];
   const data = extractAgentCompareDataForPublic({ ...detail, skills });
   return {
