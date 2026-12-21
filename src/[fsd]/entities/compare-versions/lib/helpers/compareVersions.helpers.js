@@ -160,6 +160,11 @@ export const NESTED_STATUS = {
   onlyRight: 'only-right',
 };
 
+// A same-agent comparison is one where both sides are versions of the same agent. The fork side of the public compare
+// is flagged too, but its public twin is not, so a version id never counts there (the two ids never agree).
+const isSameAgentComparison = (left, right) =>
+  Boolean(left?.comparePinnedVersion && right?.comparePinnedVersion);
+
 /**
  * A sub-agent is the same when its own text, its tools and its attached skills are. A change inside an attached skill
  * (its instructions, run settings or files) makes the sub-agent changed too. `comparePinnedVersion` is set on the data
@@ -174,7 +179,7 @@ export const getNestedAgentStatus = (left, right) => {
     sameList(left.conversation_starters, right.conversation_starters) &&
     sameList(sortedToolKeys(nonSkillTools(left)), sortedToolKeys(nonSkillTools(right))) &&
     sameSkillLists(skillsOf(left), skillsOf(right), {
-      comparePinnedVersion: Boolean(left.comparePinnedVersion),
+      comparePinnedVersion: isSameAgentComparison(left, right),
     });
   return same ? NESTED_STATUS.same : NESTED_STATUS.changed;
 };
@@ -292,10 +297,18 @@ export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
   return Promise.all(
     skills.map(async skill => {
       const key = { projectId, skillId: skill.skill_id, versionId: skill.version_id };
+      // Each read stands on its own: a skill that cannot be read keeps what it has, and is never shown as equal
       const [details, files] = await Promise.all([
-        api.fetchSkillDetails(key, PREFER_CACHED_RESULT).unwrap(),
-        api.fetchSkillFiles(key, PREFER_CACHED_RESULT).unwrap(),
+        api
+          .fetchSkillDetails(key, PREFER_CACHED_RESULT)
+          .unwrap()
+          .catch(() => null),
+        api
+          .fetchSkillFiles(key, PREFER_CACHED_RESULT)
+          .unwrap()
+          .catch(() => null),
       ]);
+      const detailsRead = details !== null;
       return {
         ...skill,
         entityType: 'skill',
@@ -303,6 +316,8 @@ export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
         instructions: details?.version_details?.instructions ?? '',
         run_settings: details?.version_details?.run_settings ?? null,
         files: files ?? [],
+        // Without the stored version the project context is unknown, so the skill is not shown as equal
+        contextUnknown: !detailsRead,
       };
     }),
   );

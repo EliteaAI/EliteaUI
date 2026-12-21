@@ -23,7 +23,8 @@ import CompareSkillProjectContextToggle from './CompareSkillProjectContextToggle
 const contextLabel = ignoreProjectContext => (ignoreProjectContext ? 'Not included' : 'Included');
 
 // Whether the two sides of an attached skill differ, by the same rule as the sub-agent status (see isSkillContentChanged)
-const sideForStatus = (content, files) => ({
+const sideForStatus = (content, files, versionId) => ({
+  version_id: versionId,
   instructions: content.instructions,
   run_settings: { ...content.runSettings, ignore_project_context: content.ignoreProjectContext },
   files,
@@ -31,8 +32,16 @@ const sideForStatus = (content, files) => ({
   contextUnknown: content.ignoreProjectContext === undefined,
 });
 
-const isSkillDiffChanged = (own, counterpart, ownFiles, counterpartFiles) =>
-  isSkillContentChanged(sideForStatus(own, ownFiles), sideForStatus(counterpart, counterpartFiles));
+// A version change counts as a change only when both sides are the same agent's versions. A public skill's version id
+// never matches the one on the other side, so it is left out of the rule there (as in the sub-agent status).
+const isSkillDiffChanged = (skill, other, own, counterpart, ownFiles, counterpartFiles) => {
+  const sameAgent = !skill.isPublic && !other?.isPublic;
+  return isSkillContentChanged(
+    sideForStatus(own, ownFiles, skill.version_id),
+    sideForStatus(counterpart, counterpartFiles, other?.version_id),
+    { comparePinnedVersion: sameAgent },
+  );
+};
 
 // What an attached skill differs by from the same skill on the other side (when there is one): its instructions,
 // "Include project context" and files. The instructions are changed with the Edit button in their section;
@@ -58,7 +67,8 @@ const CompareSkillContentDiff = memo(props => {
   const counterpartFiles = useCompareSkillFiles(other ?? skill).files;
 
   // The status of the skill on the two sides, with the same rule the sub-agent status uses
-  const isChanged = Boolean(other) && isSkillDiffChanged(own, counterpart, ownFiles, counterpartFiles);
+  const isChanged =
+    Boolean(other) && isSkillDiffChanged(skill, other, own, counterpart, ownFiles, counterpartFiles);
   // Changed skills start with their differences shown, the rest with them behind the toggle; the user can flip either.
   // A skill with nothing to compare against always shows its details, as there is no toggle for it.
   const [showDetails, setShowDetails] = useState(null);

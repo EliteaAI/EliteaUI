@@ -12,16 +12,11 @@ export const SKILL_STATUS = {
 
 const sameText = (left = '', right = '') => (left ?? '') === (right ?? '');
 
-// Unset values and key order do not count: the same settings always give the same text
-const settingsText = settings =>
-  JSON.stringify(
-    Object.keys(settings ?? {})
-      .filter(key => settings[key] !== null && settings[key] !== undefined)
-      .sort()
-      .map(key => [key, settings[key]]),
-  );
-
-const sameLlmSettings = (left, right) => settingsText(left) === settingsText(right);
+// Only the settings the compare shows are compared: reasoning effort, max tokens and temperature. The model and the
+// project id differ between a fork and its public twin, so they are not a change in the skill's content.
+const SHOWN_LLM_KEYS = ['reasoning_effort', 'max_tokens', 'temperature'];
+const sameLlmSettings = (left, right) =>
+  SHOWN_LLM_KEYS.every(key => (left?.[key] ?? null) === (right?.[key] ?? null));
 
 // Files are compared by their content hash; a file present on one side only differs
 const sameFiles = (left = [], right = []) => {

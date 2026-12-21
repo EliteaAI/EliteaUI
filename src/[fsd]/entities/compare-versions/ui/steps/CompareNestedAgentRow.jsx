@@ -104,7 +104,7 @@ const CompareNestedAgentRow = memo(props => {
         <CompareNestedSkills
           leftSkills={leftSkills}
           rightSkills={rightSkills}
-          comparePinnedVersion={Boolean(leftData.comparePinnedVersion)}
+          comparePinnedVersion={Boolean(leftData.comparePinnedVersion && rightData.comparePinnedVersion)}
         />
       </>
     );

@@ -71,6 +71,22 @@ describe('isSkillContentChanged', () => {
     expect(isSkillContentChanged(left, right)).toBe(false);
   });
 
+  it('ignores the model and the project id, which differ between a fork and its public twin', () => {
+    const left = skill({
+      run_settings: {
+        ignore_project_context: false,
+        llm_settings: { reasoning_effort: 'low', model_name: 'gpt-a', model_project_id: 1 },
+      },
+    });
+    const right = skill({
+      run_settings: {
+        ignore_project_context: false,
+        llm_settings: { reasoning_effort: 'low', model_name: 'gpt-b', model_project_id: 2 },
+      },
+    });
+    expect(isSkillContentChanged(left, right)).toBe(false);
+  });
+
   it('is a change when a file differs in content, or is on one side only', () => {
     expect(isSkillContentChanged(skill(), skill({ files: [{ path: 'a.md', sha256: 'h2' }] }))).toBe(true);
     expect(isSkillContentChanged(skill(), skill({ files: [] }))).toBe(true);

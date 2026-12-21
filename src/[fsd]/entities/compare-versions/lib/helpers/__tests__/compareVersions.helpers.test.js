@@ -6,6 +6,7 @@ import {
   extractPipelineCompareData,
   extractSkillCompareData,
   getChangedRowKeys,
+  loadAttachedSkills,
   matchDependencies,
 } from '@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers';
 
@@ -97,5 +98,38 @@ describe('buildPipelineRunSettingsRows', () => {
     expect(valuesOf(left)).toEqual({ step_limit: 'Default' });
     expect(valuesOf(right)).toEqual({ step_limit: '40' });
     expect([...getChangedRowKeys(left, right)]).toEqual(['step_limit']);
+  });
+});
+
+describe('loadAttachedSkills', () => {
+  // A read that fails (the version was removed, a storage error) must not fail the whole load
+  const rejected = () => ({ unwrap: () => Promise.reject(new Error('404')) });
+  const fulfilled = value => ({ unwrap: () => Promise.resolve(value) });
+
+  it('keeps a skill whose details cannot be read, and marks its project context unknown', async () => {
+    const api = {
+      fetchSkills: () => fulfilled({ skills: [{ skill_id: 1, version_id: 10, name: 'Writer' }] }),
+      fetchSkillDetails: () => rejected(),
+      fetchSkillFiles: () => fulfilled([]),
+    };
+    const [skill] = await loadAttachedSkills({ api, projectId: 7, appVersionId: 3 });
+    expect(skill.name).toBe('Writer');
+    expect(skill.contextUnknown).toBe(true);
+    expect(skill.instructions).toBe('');
+  });
+
+  it('keeps a skill whose files cannot be read, with no files, and not marked unknown for the files', async () => {
+    const api = {
+      fetchSkills: () => fulfilled({ skills: [{ skill_id: 1, version_id: 10, name: 'Writer' }] }),
+      fetchSkillDetails: () =>
+        fulfilled({
+          version_details: { instructions: 'Write well', run_settings: { ignore_project_context: false } },
+        }),
+      fetchSkillFiles: () => rejected(),
+    };
+    const [skill] = await loadAttachedSkills({ api, projectId: 7, appVersionId: 3 });
+    expect(skill.instructions).toBe('Write well');
+    expect(skill.files).toEqual([]);
+    expect(skill.contextUnknown).toBe(false);
   });
 });
