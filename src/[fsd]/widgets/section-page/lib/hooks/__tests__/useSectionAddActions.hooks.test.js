@@ -5,6 +5,7 @@ import { PERMISSIONS } from '@/common/constants';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { useSectionAddActions } from '../useSectionAddActions.hooks';
+import { useSectionCreateNavigation } from '../useSectionCreateNavigation.hooks';
 
 const fixture = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -75,6 +76,44 @@ describe('useSectionAddActions', () => {
           ],
         },
       },
+    );
+  });
+
+  it('supports replacing the empty-list route when opening the create page', () => {
+    const { navigateToCreate } = renderHook(() => useSectionCreateNavigation('pipelines')).result.current;
+
+    navigateToCreate({}, { replace: true });
+
+    expect(fixture.navigate).toHaveBeenCalledWith(
+      { pathname: '/pipelines/create', search: 'viewMode=owner' },
+      {
+        replace: true,
+        state: {
+          routeStack: [
+            { breadCrumb: 'Pipelines', pagePath: '/pipelines/all?viewMode=owner' },
+            { breadCrumb: 'New Pipeline', viewMode: 'owner', pagePath: '/pipelines/create?viewMode=owner' },
+          ],
+        },
+      },
+    );
+  });
+
+  it('ignores a click event when used directly as an empty-state click handler', () => {
+    const { navigateToCreate } = renderHook(() => useSectionCreateNavigation('skills')).result.current;
+    const clickEvent = { preventDefault: vi.fn(), nativeEvent: {}, target: {} };
+
+    navigateToCreate(clickEvent);
+
+    expect(fixture.navigate).toHaveBeenCalledWith(
+      { pathname: '/skills/create', search: 'viewMode=owner' },
+      expect.objectContaining({
+        state: {
+          routeStack: [
+            { breadCrumb: 'Skills', pagePath: '/skills/all?viewMode=owner' },
+            { breadCrumb: 'New Skill', viewMode: 'owner', pagePath: '/skills/create?viewMode=owner' },
+          ],
+        },
+      }),
     );
   });
 

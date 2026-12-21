@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 
 import { useImport } from '@/[fsd]/entities/import-wizard/lib/hooks';
 import { AiEditPipelineConstants } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
@@ -10,14 +9,14 @@ import { useProjectType } from '@/[fsd]/shared/lib/hooks';
 import {
   BUILD_WITH_AI_KINDS,
   IMPORT_KINDS,
-  SECTION_MODES,
   SECTION_PAGE_CONFIG,
 } from '@/[fsd]/widgets/section-page/lib/constants/sectionPage.constants';
-import { PERMISSIONS, PUBLIC_PROJECT_ID, SearchParams, ViewMode } from '@/common/constants';
+import { PERMISSIONS, PUBLIC_PROJECT_ID } from '@/common/constants';
 import useCheckPermission from '@/hooks/useCheckPermission';
 
+import { useSectionCreateNavigation } from './useSectionCreateNavigation.hooks';
+
 export const useSectionAddActions = sectionKey => {
-  const navigate = useNavigate();
   const { checkPermission } = useCheckPermission();
   const { isPublic } = useProjectType();
   const { personal_project_id: personalProjectId } = useSelector(state => state.user);
@@ -26,17 +25,9 @@ export const useSectionAddActions = sectionKey => {
   const skillImport = useSkillImport();
   const { openFileDialog: openSkillFileDialog } = skillImport;
   const [isBuildWithAiOpen, setIsBuildWithAiOpen] = useState(false);
+  const { navigateToCreate } = useSectionCreateNavigation(sectionKey);
 
-  const {
-    title,
-    listRoute,
-    createRoute,
-    createPermission,
-    entityLabel,
-    importKind,
-    importPermission,
-    buildWithAi,
-  } = SECTION_PAGE_CONFIG[sectionKey];
+  const { createPermission, importKind, importPermission, buildWithAi } = SECTION_PAGE_CONFIG[sectionKey];
 
   // As the old create button: nothing to create into for a user without a personal project in Public
   const isCreationBlocked = isPublic && !personalProjectId;
@@ -49,32 +40,6 @@ export const useSectionAddActions = sectionKey => {
   const canImport = Boolean(importKind) && hasOwnProject && (isPublic || checkPermission(importPermission));
   const canBuildWithAi =
     Boolean(buildWithAi) && !isCreationBlocked && checkPermission(PERMISSIONS.applications.update);
-
-  const navigateToCreate = useCallback(
-    (extraState = {}) => {
-      const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
-      navigate(
-        { pathname: createRoute, search },
-        {
-          state: {
-            ...extraState,
-            routeStack: [
-              {
-                breadCrumb: title,
-                pagePath: `${listRoute}/${SECTION_MODES.project}?${search}`,
-              },
-              {
-                breadCrumb: `New ${entityLabel}`,
-                viewMode: ViewMode.Owner,
-                pagePath: `${createRoute}?${search}`,
-              },
-            ],
-          },
-        },
-      );
-    },
-    [createRoute, entityLabel, listRoute, navigate, title],
-  );
 
   const onNew = useCallback(() => navigateToCreate(), [navigateToCreate]);
 

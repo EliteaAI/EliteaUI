@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo } from 'react';
 
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 
 import { Box, Typography } from '@mui/material';
 
@@ -16,13 +15,13 @@ import {
 import { useLoadApplications } from '@/[fsd]/features/agent/lib/hooks';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useCardList } from '@/[fsd]/widgets/entity-card';
-import { ContentType, PERMISSIONS, SearchParams, ViewMode } from '@/common/constants';
+import { useSectionCreateNavigation } from '@/[fsd]/widgets/section-page/lib/hooks';
+import { ContentType, PERMISSIONS, ViewMode } from '@/common/constants';
 import { buildErrorMessage, uniqueArrayByProp } from '@/common/utils';
 import CardList from '@/components/CardList';
 import Categories from '@/components/Categories';
 import RightInfoPanel from '@/components/RightInfoPanel';
 import useCheckPermission from '@/hooks/useCheckPermission';
-import RouteDefinitions from '@/routes';
 import { rightInfoPanelStyle } from '@/styles/RightInfoPanelStyle';
 
 const AdminEmptyListPlaceHolder = ({ query }) => {
@@ -60,10 +59,10 @@ const PrivatePipelinesList = memo(props => {
   const { rightPanelOffset, sortBy, sortOrder, statuses, cardContentType = ContentType.PipelineAll } = props;
   const { query } = useSelector(state => state.search);
   const { renderCard } = useCardList(ViewMode.Owner);
-  const navigate = useNavigate();
   const { checkPermission } = useCheckPermission();
   const canCreate = checkPermission(PERMISSIONS.applications.create);
   const projectId = useSelectedProjectId();
+  const { navigateToCreate } = useSectionCreateNavigation('pipelines');
 
   // Folder view state
   const { folders } = useEntityFolders(ENTITY_FOLDER_TYPES.pipeline, { includeCounts: true });
@@ -149,31 +148,9 @@ const PrivatePipelinesList = memo(props => {
       title: 'No pipelines yet',
       description:
         'Create your first pipeline to start automating tasks and workflows. Or take a quick tour to see how it works.',
-      onCreateClick: canCreate
-        ? () => {
-            const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
-            navigate(
-              { pathname: RouteDefinitions.CreatePipeline, search },
-              {
-                state: {
-                  routeStack: [
-                    {
-                      breadCrumb: 'Pipelines',
-                      pagePath: `${RouteDefinitions.Pipelines}/all?${search}`,
-                    },
-                    {
-                      breadCrumb: 'New Pipeline',
-                      viewMode: ViewMode.Owner,
-                      pagePath: `${RouteDefinitions.CreatePipeline}?${search}`,
-                    },
-                  ],
-                },
-              },
-            );
-          }
-        : null,
+      onCreateClick: canCreate ? navigateToCreate : null,
     }),
-    [canCreate, navigate],
+    [canCreate, navigateToCreate],
   );
 
   return (
