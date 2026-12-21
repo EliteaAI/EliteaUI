@@ -53,7 +53,7 @@ describe('MonitoringRowActions', () => {
     ]);
     expect(screen.getByTestId('monitoring-action-open-run')).toHaveAttribute(
       'data-to',
-      '/agents/all/5/evaluate/history?run=68',
+      '/agents/all/5/evaluate/history?run=68&viewMode=owner',
     );
     expect(screen.getByTestId('monitoring-action-remove').dataset.confirm).toMatch(
       /past results and runs are kept/,

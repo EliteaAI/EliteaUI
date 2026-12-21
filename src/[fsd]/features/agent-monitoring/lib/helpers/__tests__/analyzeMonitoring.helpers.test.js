@@ -35,7 +35,7 @@ describe('analyzeMonitoring.helpers', () => {
   it('names a cited turn and links to its run', () => {
     const ref = { run_id: 62, case_id: 1, conversation_id: 3 };
     expect(citationLabel(ref)).toBe('Run 62 · case 1');
-    expect(citationUrl(5, ref)).toBe('/agents/all/5/evaluate/history?run=62');
+    expect(citationUrl(5, ref)).toBe('/agents/all/5/evaluate/history?run=62&viewMode=owner');
   });
 
   it('sends a proposed case without an empty expected output', () => {

@@ -92,8 +92,8 @@ describe('agentMonitoring.helpers labels', () => {
   });
 
   it('links the agent and its run to their pages', () => {
-    expect(agentUrl(5)).toBe('/agents/all/5');
-    expect(runUrl(5, 68)).toBe('/agents/all/5/evaluate/history?run=68');
+    expect(agentUrl(5)).toBe('/agents/all/5?viewMode=owner');
+    expect(runUrl(5, 68)).toBe('/agents/all/5/evaluate/history?run=68&viewMode=owner');
   });
 });
 
