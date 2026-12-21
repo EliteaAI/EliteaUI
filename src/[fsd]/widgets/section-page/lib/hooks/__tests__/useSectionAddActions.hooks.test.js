@@ -98,25 +98,6 @@ describe('useSectionAddActions', () => {
     );
   });
 
-  it('ignores a click event when used directly as an empty-state click handler', () => {
-    const { navigateToCreate } = renderHook(() => useSectionCreateNavigation('skills')).result.current;
-    const clickEvent = { preventDefault: vi.fn(), nativeEvent: {}, target: {} };
-
-    navigateToCreate(clickEvent);
-
-    expect(fixture.navigate).toHaveBeenCalledWith(
-      { pathname: '/skills/create', search: 'viewMode=owner' },
-      expect.objectContaining({
-        state: {
-          routeStack: [
-            { breadCrumb: 'Skills', pagePath: '/skills/all?viewMode=owner' },
-            { breadCrumb: 'New Skill', viewMode: 'owner', pagePath: '/skills/create?viewMode=owner' },
-          ],
-        },
-      }),
-    );
-  });
-
   it('imports agents and pipelines through the import wizard and skills through the skill import', () => {
     renderActions('pipelines').current.onImport();
     expect(fixture.openFileDialog).toHaveBeenCalledTimes(1);

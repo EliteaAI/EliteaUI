@@ -148,7 +148,7 @@ const PrivatePipelinesList = memo(props => {
       title: 'No pipelines yet',
       description:
         'Create your first pipeline to start automating tasks and workflows. Or take a quick tour to see how it works.',
-      onCreateClick: canCreate ? navigateToCreate : null,
+      onCreateClick: canCreate ? () => navigateToCreate() : null,
     }),
     [canCreate, navigateToCreate],
   );

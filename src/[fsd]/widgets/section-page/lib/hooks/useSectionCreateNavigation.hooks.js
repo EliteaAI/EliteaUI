@@ -11,18 +11,13 @@ export const useSectionCreateNavigation = sectionKey => {
 
   const navigateToCreate = useCallback(
     (extraState = {}, navigateOptions) => {
-      const isEvent =
-        typeof extraState?.preventDefault === 'function' ||
-        typeof extraState?.persist === 'function' ||
-        extraState?.nativeEvent != null;
-      const navigationState = isEvent ? {} : extraState;
       const search = `${SearchParams.ViewMode}=${ViewMode.Owner}`;
       navigate(
         { pathname: createRoute, search },
         {
           ...navigateOptions,
           state: {
-            ...navigationState,
+            ...extraState,
             routeStack: [
               {
                 breadCrumb: title,
