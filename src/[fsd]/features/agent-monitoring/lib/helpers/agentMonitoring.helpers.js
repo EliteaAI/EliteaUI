@@ -79,11 +79,16 @@ export const formatDelta = delta => {
 const DEFAULT_ENTITY_TAB = 'all';
 
 export const agentUrl = applicationId =>
-  buildRoute(RouteDefinitions.ApplicationsDetail, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId });
+  `${buildRoute(RouteDefinitions.ApplicationsDetail, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId })}?viewMode=owner`;
 
 // `run` is the search param the evaluation history page selects a run by.
-export const runUrl = (applicationId, runId) =>
-  `${buildRoute(RouteDefinitions.ApplicationsEvaluateHistory, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId })}?run=${runId}`;
+export const runUrl = (applicationId, runId) => {
+  const params = new URLSearchParams({
+    run: String(runId),
+    viewMode: 'owner',
+  });
+  return `${buildRoute(RouteDefinitions.ApplicationsEvaluateHistory, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId })}?${params}`;
+};
 
 // What a Run now answer means to the admin, as one line.
 export const runNowMessage = result => {

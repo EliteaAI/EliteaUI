@@ -5,9 +5,27 @@ import { useLocation } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
 
 import { useBreadcrumbTrail } from '@/[fsd]/shared/lib/hooks';
+import { SearchParams, ViewMode } from '@/common/constants';
+import RouteDefinitions from '@/routes';
 
 import BreadcrumbItem from './BreadcrumbItem';
 import BreadcrumbMenuTrigger from './BreadcrumbMenuTrigger';
+
+const ENTITY_DETAIL_ROUTES = new Set([
+  RouteDefinitions.ApplicationsDetail,
+  RouteDefinitions.PipelineDetail,
+  RouteDefinitions.ToolkitDetail,
+  RouteDefinitions.MCPDetail,
+  RouteDefinitions.AppDetail,
+  RouteDefinitions.SkillsDetail,
+]);
+
+const entityDetailSearch = (crumbKey, search) => {
+  if (!ENTITY_DETAIL_ROUTES.has(crumbKey)) return search;
+  const params = new URLSearchParams(search);
+  params.set(SearchParams.ViewMode, ViewMode.Owner);
+  return `?${params}`;
+};
 
 const Breadcrumbs = memo(props => {
   const { menus = {}, entityName, currentLabel } = props;
@@ -54,7 +72,11 @@ const Breadcrumbs = memo(props => {
             ) : (
               <BreadcrumbItem
                 label={crumb.label}
-                to={crumb.isCurrent ? crumb.to : { pathname: crumb.to, search }}
+                to={
+                  crumb.isCurrent
+                    ? crumb.to
+                    : { pathname: crumb.to, search: entityDetailSearch(crumb.key, search) }
+                }
                 isCurrent={crumb.isCurrent}
                 testId={crumb.entry.testId}
               />

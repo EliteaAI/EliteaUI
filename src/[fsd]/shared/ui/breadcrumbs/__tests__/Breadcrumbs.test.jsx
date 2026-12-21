@@ -94,4 +94,23 @@ describe('Breadcrumbs', () => {
       '/agents/all/1?schedule_id=4&viewMode=owner',
     );
   });
+
+  it('adds owner view mode to an entity detail crumb', () => {
+    trail.current = [
+      { ...crumb('/agents/:tab/:agentId', 'Agent', false), to: '/agents/all/1' },
+      crumb('/agents/:tab/:agentId/evaluate/history', 'Results History', true),
+    ];
+    render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/agents/all/1/evaluate/history?run=68']}>
+          <Breadcrumbs menus={{}} />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute(
+      'href',
+      '/agents/all/1?run=68&viewMode=owner',
+    );
+  });
 });
