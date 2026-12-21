@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { AI_EDIT_PIPELINE_STEPS } from '../aiEditPipeline.constants';
 
 describe('AI_EDIT_PIPELINE_STEPS', () => {
-  it('contains exactly four steps', () => {
-    expect(AI_EDIT_PIPELINE_STEPS).toHaveLength(4);
+  it('contains exactly five steps', () => {
+    expect(AI_EDIT_PIPELINE_STEPS).toHaveLength(5);
   });
 
   it('has the correct keys in order', () => {
     expect(AI_EDIT_PIPELINE_STEPS.map(s => s.key)).toEqual([
-      'yaml',
-      'run-settings',
+      'general',
+      'yaml-flow',
+      'user-interaction',
       'tools-skills',
       'summary',
     ]);

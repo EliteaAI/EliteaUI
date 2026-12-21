@@ -72,6 +72,9 @@ const END_NODE_GAP = 120;
 
 const MAX_ZOOM = 2;
 
+// Just under MINI_CARD_ZOOM, so a canvas capped here only ever shows mini cards (the shape of the graph)
+const MINI_ONLY_MAX_ZOOM = FlowEditorConstants.MINI_CARD_ZOOM - 0.01;
+
 // The first fit waits for React Flow to measure the nodes; until then they stay hidden
 const INITIAL_FIT_DELAY = 150;
 
@@ -132,6 +135,11 @@ const FlowEditor = memo(
       isVisible = true,
       onNodeIssuesChange,
       onCanvasNodeInteraction,
+      // Looks only: no selecting, connecting, deleting, node panel or State (the pipeline editor of the AI wizard).
+      // Zoom and fit to view still work.
+      readOnly = false,
+      // Never zooms in far enough to expand the cards, whatever the graph size
+      miniCardsOnly = false,
       ...leftProps
     } = props;
     const styles = flowEditorStyles();
@@ -210,14 +218,19 @@ const FlowEditor = memo(
     const [isViewportReady, setIsViewportReady] = useState(() => !hasNodesToFit(initialNodes));
     const revealTimerRef = useRef();
 
+    const fitViewOptions = useMemo(
+      () => (miniCardsOnly ? { maxZoom: MINI_ONLY_MAX_ZOOM } : FlowEditorConstants.FIT_VIEW_OPTIONS),
+      [miniCardsOnly],
+    );
+
     const fitThenReveal = useCallback(() => {
       setIsViewportReady(false);
       clearTimeout(revealTimerRef.current);
       revealTimerRef.current = setTimeout(() => {
-        fitView(FlowEditorConstants.FIT_VIEW_OPTIONS);
+        fitView(fitViewOptions);
         requestAnimationFrame(() => setIsViewportReady(true));
       }, INITIAL_FIT_DELAY);
-    }, [fitView]);
+    }, [fitView, fitViewOptions]);
 
     useEffect(() => () => clearTimeout(revealTimerRef.current), []);
 
@@ -635,7 +648,7 @@ const FlowEditor = memo(
         fitView: () => {
           if (canFitNodes) {
             setTimeout(() => {
-              fitView(FlowEditorConstants.FIT_VIEW_OPTIONS);
+              fitView(fitViewOptions);
             }, 100);
           }
         },
@@ -669,6 +682,7 @@ const FlowEditor = memo(
       }),
       [
         fitView,
+        fitViewOptions,
         canFitNodes,
         onAddNode,
         onRcvAgentEvent,
@@ -800,7 +814,7 @@ const FlowEditor = memo(
 
     const onNodeClick = useCallback(
       (_event, node) => {
-        if (isDraggingNodeRef.current) return;
+        if (isDraggingNodeRef.current || readOnly) return;
         if (NON_CONFIGURABLE_NODE_TYPES.includes(node.type)) {
           requestNodeLeave(() => setSelectedNodeId(null));
           return;
@@ -809,7 +823,7 @@ const FlowEditor = memo(
         if (node.id === selectedNodeId) return;
         requestNodeLeave(() => setSelectedNodeId(node.id));
       },
-      [notifyNodeInteraction, requestNodeLeave, selectedNodeId],
+      [notifyNodeInteraction, readOnly, requestNodeLeave, selectedNodeId],
     );
 
     const onNodeDragStart = useCallback(() => {
@@ -895,11 +909,11 @@ const FlowEditor = memo(
       (layoutOrientation = orientation) => {
         const arrangedNodes = calculateLayoutNodes(yamlJsonObject, true, true, layoutOrientation);
         setTimeout(() => {
-          fitView(FlowEditorConstants.FIT_VIEW_OPTIONS);
+          fitView(fitViewOptions);
         }, 100);
         return arrangedNodes;
       },
-      [calculateLayoutNodes, fitView, orientation, yamlJsonObject],
+      [calculateLayoutNodes, fitView, fitViewOptions, orientation, yamlJsonObject],
     );
 
     const onArrange = useCallback(
@@ -1016,17 +1030,19 @@ const FlowEditor = memo(
             data-tour={PIPELINE_TOUR_TARGET_IDS.flowDesigner}
             ref={editorRef}
           >
-            <Box sx={styles.stateBar}>
-              <FlowEditorNodes.RunStateNodeGroup
-                deleteRunNode={deleteRunNode}
-                handleStopRun={handleStopRun}
-                yamlJsonObject={yamlJsonObject}
-                editorHeight={editorHeight}
-                editorWidth={editorWidth}
-                nodes={pipelineRunNodes}
-              />
-            </Box>
-            {!isStateDrawerOpen && (
+            {!readOnly && (
+              <Box sx={styles.stateBar}>
+                <FlowEditorNodes.RunStateNodeGroup
+                  deleteRunNode={deleteRunNode}
+                  handleStopRun={handleStopRun}
+                  yamlJsonObject={yamlJsonObject}
+                  editorHeight={editorHeight}
+                  editorWidth={editorWidth}
+                  nodes={pipelineRunNodes}
+                />
+              </Box>
+            )}
+            {!readOnly && !isStateDrawerOpen && (
               <Box
                 sx={styles.stateButton(theme, stateRightOffset)}
                 data-tour={PIPELINE_TOUR_TARGET_IDS.state}
@@ -1069,11 +1085,13 @@ const FlowEditor = memo(
               zoomOnDoubleClick={false}
               selectionMode={SelectionMode.Partial} // enabled adding nodes to a selection that are only partially selected.
               minZoom={0.1}
-              maxZoom={MAX_ZOOM}
-              nodesDraggable={!disabled && !isCanvasLocked}
-              nodesConnectable={!isCanvasLocked}
-              edgesReconnectable={!isCanvasLocked}
-              defaultViewport={styles.defaultViewport}
+              maxZoom={miniCardsOnly ? MINI_ONLY_MAX_ZOOM : MAX_ZOOM}
+              nodesDraggable={!disabled && !isCanvasLocked && !readOnly}
+              nodesConnectable={!isCanvasLocked && !readOnly}
+              edgesReconnectable={!isCanvasLocked && !readOnly}
+              elementsSelectable={!readOnly}
+              deleteKeyCode={readOnly ? null : undefined}
+              defaultViewport={miniCardsOnly ? styles.miniViewport : styles.defaultViewport}
             >
               <Background
                 color={theme.palette.border.lines}
@@ -1099,14 +1117,16 @@ const FlowEditor = memo(
                 disabled={disabled}
               />
             )}
-            <FlowEditorState.StateDrawer
-              isOpen={isStateDrawerOpen}
-              onClose={onToggleStateDrawer}
-              rightOffset={stateRightOffset}
-              setYamlJsonObject={setYamlJsonObject}
-              yamlJsonObject={yamlJsonObject}
-              disabled={disabled}
-            />
+            {!readOnly && (
+              <FlowEditorState.StateDrawer
+                isOpen={isStateDrawerOpen}
+                onClose={onToggleStateDrawer}
+                rightOffset={stateRightOffset}
+                setYamlJsonObject={setYamlJsonObject}
+                yamlJsonObject={yamlJsonObject}
+                disabled={disabled}
+              />
+            )}
             <FlowEditorNodePanel.NodeConfigDrawer
               open={isNodePanelOpen}
               onExited={onNodePanelExited}
@@ -1198,6 +1218,11 @@ const flowEditorStyles = () => ({
     x: 0,
     y: 0,
     zoom: 0.75,
+  },
+  miniViewport: {
+    x: 0,
+    y: 0,
+    zoom: 0.5,
   },
   iconScale: {
     transform: 'scale(0.8)',

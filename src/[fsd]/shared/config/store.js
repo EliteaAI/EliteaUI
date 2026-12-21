@@ -22,7 +22,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
 import { getRegisteredReducers, setReducersChangeListener } from './reducerRegistry';
 
-const staticReducers = {
+export const staticReducers = {
   [eliteaReducerName]: eliteaReducer,
   [agentHubReducerName]: agentHubReducer,
   [applicationsReducerName]: applicationsReducer,

@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 
-import { GenerateAgentModal } from '@/[fsd]/features/agent/ui/generate-agent-modal';
+import { BuildAgentWithAiModal } from '@/[fsd]/features/agent/ui/build-agent-modal';
+import { BuildPipelineWithAiModal } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { GenerateSkillModal } from '@/[fsd]/features/skill/ui/generate-skill-modal';
 import SkillImportModal from '@/[fsd]/features/skill/ui/import/SkillImportModal';
 import {
@@ -79,7 +80,13 @@ const SectionAddMenu = memo(props => {
         testId={`${testIdPrefix}-add-button`}
       />
       {isBuildWithAiOpen && buildWithAi === BUILD_WITH_AI_KINDS.agent && (
-        <GenerateAgentModal
+        <BuildAgentWithAiModal
+          open
+          onClose={onCloseBuildWithAi}
+        />
+      )}
+      {isBuildWithAiOpen && buildWithAi === BUILD_WITH_AI_KINDS.pipeline && (
+        <BuildPipelineWithAiModal
           open
           onClose={onCloseBuildWithAi}
         />

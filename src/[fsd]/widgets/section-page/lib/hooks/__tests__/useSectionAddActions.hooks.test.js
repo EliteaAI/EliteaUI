@@ -31,9 +31,6 @@ vi.mock('@/[fsd]/entities/import-wizard/lib/hooks', () => ({
 vi.mock('@/[fsd]/features/skill/lib/hooks', () => ({
   useSkillImport: () => ({ openFileDialog: fixture.openSkillFileDialog }),
 }));
-vi.mock('@/[fsd]/features/pipelines/ai-edit-pipeline', () => ({
-  AiEditPipelineConstants: { OPEN_BUILD_WITH_AI_STATE_KEY: 'openBuildWithAI' },
-}));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useProjectType: () => ({ isPublic: fixture.isPublic }),
 }));
@@ -114,13 +111,11 @@ describe('useSectionAddActions', () => {
     expect(result.current.isBuildWithAiOpen).toBe(false);
   });
 
-  it('opens the pipeline window on the create page', () => {
+  it('opens the pipeline window on the list, without leaving it', () => {
     const result = renderActions('pipelines');
     act(() => result.current.onBuildWithAi());
-    expect(result.current.isBuildWithAiOpen).toBe(false);
-    const [target, { state }] = fixture.navigate.mock.calls[0];
-    expect(target.pathname).toBe('/pipelines/create');
-    expect(state.openBuildWithAI).toBe(true);
+    expect(result.current.isBuildWithAiOpen).toBe(true);
+    expect(fixture.navigate).not.toHaveBeenCalled();
   });
 
   it('follows the permissions', () => {

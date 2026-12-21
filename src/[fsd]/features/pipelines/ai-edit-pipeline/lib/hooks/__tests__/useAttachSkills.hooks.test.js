@@ -32,9 +32,11 @@ beforeEach(() => {
 
 const run = async (skills, versionId) => {
   const { result } = renderHook(() => useAttachSkills());
+  let attached;
   await act(async () => {
-    await result.current(skills, versionId);
+    attached = await result.current(skills, versionId);
   });
+  return attached;
 };
 
 describe('useAttachSkills', () => {
@@ -55,9 +57,24 @@ describe('useAttachSkills', () => {
     expect(toastWarning).not.toHaveBeenCalled();
   });
 
+  it('reports the attached skills with the project and version, so an undo knows what to detach', async () => {
+    const attached = await run([{ id: 3 }, { id: 4, project_id: 1 }], 55);
+
+    expect(attached).toEqual([
+      { skillId: 3, skillProjectId: 6, versionId: 55 },
+      { skillId: 4, skillProjectId: 1, versionId: 55 },
+    ]);
+  });
+
+  it('reports only the skills that were attached when one fails', async () => {
+    fetchSkill.mockResolvedValueOnce({ data: {} });
+
+    expect(await run([{ id: 3 }, { id: 4 }], 55)).toEqual([{ skillId: 4, skillProjectId: 6, versionId: 55 }]);
+  });
+
   it('does nothing without skills or a version', async () => {
-    await run([], 55);
-    await run([{ id: 3 }], undefined);
+    expect(await run([], 55)).toEqual([]);
+    expect(await run([{ id: 3 }], undefined)).toEqual([]);
     expect(fetchSkill).not.toHaveBeenCalled();
   });
 

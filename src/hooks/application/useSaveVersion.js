@@ -9,6 +9,7 @@ import { deepClone } from '@mui/x-data-grid/internals';
 import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 // Not the hooks barrel: it re-exports chat hooks that import back into this file
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks';
+import { agentAppliedAttachmentsActions } from '@/[fsd]/features/agent/model';
 import { useSyncChatConfigParticipant } from '@/[fsd]/features/chat/participants/lib/hooks';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { useApplyPipelineAttachments } from '@/[fsd]/features/pipelines/tool-picker/lib/hooks/useApplyPipelineAttachments.hooks';
@@ -162,6 +163,9 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
       }
       return false;
     }
+
+    // Saved: what Edit with AI attached straight away is part of the agent now, Discard must not detach it
+    dispatch(agentAppliedAttachmentsActions.clearAppliedAttachments());
 
     const cloneData = deepClone(data);
     toastSuccess(`The ${isFromPipeline ? 'pipeline' : 'agent'} has been updated`);

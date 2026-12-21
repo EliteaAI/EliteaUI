@@ -26,7 +26,7 @@ import useDiscardApplicationChanges from '@/pages/Applications/useDiscardApplica
 import useIsPipelineYamlCodeDirty from '@/pages/Pipelines/useIsPipelineYamlCodeDirty';
 
 const ApplicationTabBar = memo(props => {
-  const { onSuccess, onDiscard } = props;
+  const { onSuccess, onDiscard, onSetDefaultSuccess, hasPendingChanges = false } = props;
   const viewMode = useViewMode();
 
   const projectId = useSelectedProjectId();
@@ -71,7 +71,7 @@ const ApplicationTabBar = memo(props => {
           <ApplicationVersionSelect
             enableVersionListAvatar={isFromApplications && isPublic && projectId !== personal_project_id}
             isFromPipeline={isFromPipeline}
-            onSuccess={onSuccess}
+            onSuccess={onSetDefaultSuccess ?? onSuccess}
           />
         </Box>
         <Box sx={styles.rightBlock}>
@@ -83,7 +83,7 @@ const ApplicationTabBar = memo(props => {
                 dataTestId="discard-button"
                 modalDataTestId="discard-confirm-modal"
                 confirmButtonDataTestId="discard-confirm-button"
-                disabled={!isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty}
+                disabled={!isFormDirtyExcluding && !isYamlCodeDirty && !isLayoutDirty && !hasPendingChanges}
                 onDiscard={discardApplicationChanges}
               />
             </>

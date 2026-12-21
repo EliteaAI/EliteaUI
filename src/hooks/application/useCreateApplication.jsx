@@ -3,21 +3,17 @@ import { useCallback, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import { LATEST_VERSION_NAME } from '@/[fsd]/entities/version/lib/constants';
 import { conversationStartersHelpers } from '@/[fsd]/features/agent/lib/helpers';
 // Not the hooks barrel: it re-exports chat hooks that import back into the application hooks
 import { useRefetchConversationStartersLimit } from '@/[fsd]/features/agent/lib/hooks/useConversationStartersLimit.hooks';
-import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
+import { buildApplicationCreatePayload } from '@/[fsd]/features/pipelines/lib/helpers/applicationCreatePayload.helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useApplicationCreateMutation } from '@/api/applications';
-import { filterEmptyStrings } from '@/common/applicationUtils';
 import { PrivateApplicationTabs, SearchParams, ViewMode } from '@/common/constants';
-import useSavePipeline, { calculateNodesAndEdges } from '@/pages/Pipelines/useSavePipeline';
+import useSavePipeline from '@/pages/Pipelines/useSavePipeline';
 import { actions } from '@/slices/pipeline';
 
 import RouteDefinitions from '../../routes';
-
-const { LAYOUT_VERSION } = FlowEditorConstants;
 
 const useCreateApplication = (formik, resetBlockNav, options = {}) => {
   const { skipNavigation = false, onSuccess } = options;
@@ -34,57 +30,20 @@ const useCreateApplication = (formik, resetBlockNav, options = {}) => {
       toastError(duplicateNodeError);
       return;
     }
-    const { nodes, edges } = isFromPipeline ? calculateNodesAndEdges(yamlCode, orientation, flowNodes) : {};
     await createRequest({
       projectId,
-      name: formik.values.name?.trim() || '',
-      description: formik.values.description,
-      type: 'interface',
-      webhook_secret: formik.values?.webhook_secret || null,
-      versions: [
-        {
-          name: LATEST_VERSION_NAME,
-          tags: formik.values?.version_details?.tags || [],
-          instructions: !isFromPipeline ? formik.values?.version_details?.instructions || '' : yamlCode,
-          variables: formik.values?.version_details?.variables || [],
-          tools: formik.values?.version_details?.tools || [],
-          llm_settings: formik.values?.version_details?.llm_settings || {},
-          conversation_starters: filterEmptyStrings(formik.values?.version_details?.conversation_starters),
-          agent_type: formik.values?.version_details?.agent_type || 'openai',
-          welcome_message: formik.values?.version_details?.welcome_message || '',
-          notes: isFromPipeline ? formik.values?.version_details?.notes || undefined : undefined,
-          pipeline_settings: isFromPipeline
-            ? {
-                nodes,
-                edges,
-                orientation,
-                layout_version: LAYOUT_VERSION,
-              }
-            : undefined,
-          meta: {
-            ...(isFromPipeline ? formik.values?.version_details?.meta : {}),
-            icon_meta: formik.values?.version_details?.meta?.icon_meta,
-            step_limit: formik.values?.version_details?.meta?.step_limit || 25,
-          },
-        },
-      ],
+      ...buildApplicationCreatePayload({
+        values: formik.values,
+        isPipeline: isFromPipeline,
+        yamlCode,
+        orientation,
+        flowNodes,
+      }),
     });
   }, [
     createRequest,
     projectId,
-    formik.values.name,
-    formik.values.description,
-    formik.values?.version_details?.tags,
-    formik.values?.version_details?.instructions,
-    formik.values?.version_details?.variables,
-    formik.values?.version_details?.tools,
-    formik.values?.version_details?.llm_settings,
-    formik.values?.version_details?.conversation_starters,
-    formik.values?.version_details?.agent_type,
-    formik.values?.version_details?.welcome_message,
-    formik.values?.webhook_secret,
-    formik.values?.version_details?.notes,
-    formik.values?.version_details?.meta,
+    formik.values,
     isFromPipeline,
     yamlCode,
     duplicateNodeError,

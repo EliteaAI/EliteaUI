@@ -3,16 +3,20 @@ import { memo, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 
 import { Text } from '@/[fsd]/shared/ui';
-import BaseCheckbox from '@/[fsd]/shared/ui/checkbox/BaseCheckbox';
 
+import { useEditEntityLayout } from '../lib/hooks/useEditEntityLayout.hooks';
+import ApplyChangesToggle from './ApplyChangesToggle';
 import EditEntityComparisonLayout from './EditEntityComparisonLayout';
 import TextDiffHighlight from './TextDiffHighlight';
 
 const InstructionsStep = memo(props => {
   const { currentData, draftData, onDraftChange, fieldApplyFlags, onToggleField, maxLength } = props;
 
+  const { isBuildMode, isSingleLayout } = useEditEntityLayout();
+
   const currentInstructions = currentData.version_details?.instructions || '';
   const suggestedInstructions = draftData.instructions || '';
+  const diffOriginalInstructions = isSingleLayout ? suggestedInstructions : currentInstructions;
 
   const handleChange = useCallback(
     newText => {
@@ -34,7 +38,7 @@ const InstructionsStep = memo(props => {
                 mode="original"
               />
             ) : (
-              <Typography sx={styles.emptyText}>No instructions</Typography>
+              <Typography sx={styles.emptyText}>{isBuildMode ? 'Not filled' : 'No instructions'}</Typography>
             )}
           </Box>
         </Box>
@@ -43,19 +47,15 @@ const InstructionsStep = memo(props => {
         <Box sx={styles.fieldSection}>
           <Box sx={styles.fieldHeader}>
             <Typography sx={styles.fieldLabel}>Instructions</Typography>
-            <Box sx={styles.applyToggle}>
-              <Typography sx={styles.applyLabel}>Apply changes</Typography>
-              <BaseCheckbox
-                size="small"
-                checked={fieldApplyFlags.instructions}
-                onChange={() => onToggleField('instructions')}
-                sx={styles.checkbox}
-              />
-            </Box>
+            <ApplyChangesToggle
+              checked={fieldApplyFlags.instructions}
+              hidden={isBuildMode && !currentInstructions}
+              onChange={() => onToggleField('instructions')}
+            />
           </Box>
           <Box sx={styles.editableCard}>
             <TextDiffHighlight
-              original={currentInstructions}
+              original={diffOriginalInstructions}
               modified={suggestedInstructions}
               mode="modified"
               editable
@@ -99,19 +99,6 @@ const styles = {
     fontWeight: 500,
     lineHeight: '1.5rem',
     color: 'text.primary',
-  },
-  applyToggle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-  },
-  applyLabel: {
-    fontSize: '0.75rem',
-    fontWeight: 500,
-    color: 'text.secondary',
-  },
-  checkbox: {
-    padding: '0.25rem',
   },
   emptyText: {
     fontSize: '0.75rem',

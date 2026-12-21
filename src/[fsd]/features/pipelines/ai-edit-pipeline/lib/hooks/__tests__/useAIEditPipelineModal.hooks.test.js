@@ -17,6 +17,10 @@ import { useAttachSkills } from '../useAttachSkills.hooks';
 
 vi.mock('formik', () => ({ useFormikContext: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: vi.fn(), useStore: vi.fn() }));
+vi.mock('react-dom', async importOriginal => ({
+  ...(await importOriginal()),
+  flushSync: fn => fn(),
+}));
 vi.mock('js-yaml', () => ({ default: { load: vi.fn(() => ({})) } }));
 
 vi.mock('@/[fsd]/features/pipelines/api/generatePipelineApi', () => ({
@@ -71,6 +75,12 @@ vi.mock('@/api', () => ({
 vi.mock('@/hooks/application/useSaveNewVersion', () => ({
   default: vi.fn(() => ({ onCreateNewVersion: vi.fn() })),
 }));
+vi.mock('@/[fsd]/features/agent/lib/hooks/useSaveApplicationNameDescription.hooks', () => ({
+  useSaveApplicationNameDescription: () => mockSaveNameDescription,
+}));
+vi.mock('@/common/applicationUtils', () => ({
+  filterEmptyStrings: list => (list || []).filter(item => item?.trim()),
+}));
 
 vi.mock('@/slices/pipeline', () => ({
   actions: {
@@ -80,10 +90,18 @@ vi.mock('@/slices/pipeline', () => ({
   },
 }));
 
+vi.mock('@/[fsd]/features/pipelines/model', () => ({
+  pipelineSkillAttachmentsActions: {
+    addAttachedSkills: vi.fn(p => ({ type: 'skills/add', payload: p })),
+    clearAttachedSkills: vi.fn(() => ({ type: 'skills/clear' })),
+  },
+}));
+
 vi.mock('@/slices/pipelineEditor', () => ({
   actions: { resetPipelineEditor: vi.fn(() => ({ type: 'pipelineEditor/reset' })) },
 }));
 
+const mockSaveNameDescription = vi.hoisted(() => vi.fn());
 const mockSetFieldValue = vi.fn().mockResolvedValue(undefined);
 const mockResetForm = vi.fn();
 const mockAttachSkills = vi.fn().mockResolvedValue(undefined);
@@ -120,6 +138,7 @@ const toolsWritten = () => mockSetFieldValue.mock.calls.find(c => c[0] === 'vers
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockSaveNameDescription.mockResolvedValue(true);
   vi.mocked(useLazyApplicationDetailsQuery).mockReturnValue([vi.fn()]);
   vi.mocked(useLazyToolkitsDetailsQuery).mockReturnValue([vi.fn()]);
   vi.mocked(useAttachSkills).mockReturnValue(mockAttachSkills);
@@ -134,9 +153,7 @@ beforeEach(() => {
 describe('useAIEditPipelineModal', () => {
   describe('toggle handlers', () => {
     it('handleToggleAddToolkit adds then removes on second call', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
       act(() => result.current.handleToggleAddToolkit(5));
       expect(result.current.addToolkitIds.has(5)).toBe(true);
@@ -146,49 +163,37 @@ describe('useAIEditPipelineModal', () => {
     });
 
     it('handleToggleAddMcp toggles mcp ids', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleToggleAddMcp(7));
       expect(result.current.addMcpIds.has(7)).toBe(true);
     });
 
     it('handleToggleAddAgent toggles agent ids', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleToggleAddAgent(3));
       expect(result.current.addAgentIds.has(3)).toBe(true);
     });
 
     it('handleToggleAddPipeline toggles pipeline ids', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleToggleAddPipeline(4));
       expect(result.current.addPipelineIds.has(4)).toBe(true);
     });
 
     it('handleToggleAddSkill toggles skill ids', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleToggleAddSkill(9));
       expect(result.current.addSkillIds.has(9)).toBe(true);
     });
 
     it('handleToggleRemoveTool toggles removeToolRecordIds', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleToggleRemoveTool(11));
       expect(result.current.removeToolRecordIds.has(11)).toBe(true);
     });
 
     it('all sets start empty', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       expect(result.current.addToolkitIds.size).toBe(0);
       expect(result.current.addMcpIds.size).toBe(0);
       expect(result.current.addAgentIds.size).toBe(0);
@@ -205,9 +210,7 @@ describe('useAIEditPipelineModal', () => {
         values: makeFormikValues({ version_details: { ...baseVersionDetails, tools } }),
         setFieldValue: mockSetFieldValue,
       });
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       expect(result.current.currentTools).toEqual(tools);
     });
 
@@ -216,18 +219,14 @@ describe('useAIEditPipelineModal', () => {
         values: { ...makeFormikValues(), version_details: { id: 10 } },
         setFieldValue: mockSetFieldValue,
       });
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       expect(result.current.currentTools).toEqual([]);
     });
   });
 
   describe('handleDraftGenerated', () => {
     it('populates selection sets from suggestions', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
       const draftData = {
         suggested_toolkits: [{ id: 10 }, { id: 11 }],
@@ -257,9 +256,7 @@ describe('useAIEditPipelineModal', () => {
         }),
         setFieldValue: mockSetFieldValue,
       });
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
       act(() =>
         result.current.handleDraftGenerated({
@@ -274,9 +271,7 @@ describe('useAIEditPipelineModal', () => {
     it('rewrites the draft YAML in the editor format and keeps the rest of the draft', async () => {
       const YAML = (await import('js-yaml')).default;
       vi.mocked(YAML.load).mockReturnValueOnce({ nodes: [{ id: 'a' }] });
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       const draftData = { name: 'n', pipeline_yaml: 'nodes:\n- id: a\n' };
       let returned;
       act(() => {
@@ -294,9 +289,7 @@ describe('useAIEditPipelineModal', () => {
       vi.mocked(YAML.load).mockImplementationOnce(() => {
         throw new Error('bad yaml');
       });
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       let returned;
       act(() => {
         returned = result.current.handleDraftGenerated({ pipeline_yaml: ': not yaml' });
@@ -305,9 +298,7 @@ describe('useAIEditPipelineModal', () => {
     });
 
     it('resets removeToolRecordIds to empty', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
       act(() => result.current.handleToggleRemoveTool(99));
       expect(result.current.removeToolRecordIds.has(99)).toBe(true);
@@ -318,11 +309,10 @@ describe('useAIEditPipelineModal', () => {
   });
 
   describe('handleSave', () => {
-    const render = isCreateMode =>
-      renderHook(() => useAIEditPipelineModal({ isCreateMode, onClose: mockOnClose }));
+    const render = () => renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
     it('writes the draft YAML, name and description into the form', async () => {
-      const { result } = render(false);
+      const { result } = render();
       await act(async () => {
         await result.current.handleSave({
           ...emptySuggestions,
@@ -336,27 +326,52 @@ describe('useAIEditPipelineModal', () => {
       expect(mockSetFieldValue).toHaveBeenCalledWith('description', 'd');
     });
 
+    it('writes the welcome message and chat starters into the form', async () => {
+      const { result } = render();
+      await act(async () => {
+        await result.current.handleSave({
+          ...emptySuggestions,
+          pipeline_yaml: 'new: true',
+          welcome_message: 'Hello',
+          conversation_starters: ['One', '  ', 'Two'],
+        });
+      });
+      expect(mockSetFieldValue).toHaveBeenCalledWith('version_details.welcome_message', 'Hello');
+      expect(mockSetFieldValue).toHaveBeenCalledWith('version_details.conversation_starters', ['One', 'Two']);
+    });
+
+    it('leaves a field alone when its "Apply changes" is switched off', async () => {
+      const { result } = render();
+      act(() => result.current.handleToggleField('name'));
+      act(() => result.current.handleToggleField('pipeline_yaml'));
+      await act(async () => {
+        await result.current.handleSave({
+          ...emptySuggestions,
+          pipeline_yaml: 'new: true',
+          name: 'n',
+          description: 'd',
+        });
+      });
+      expect(mockSetFieldValue).not.toHaveBeenCalledWith('name', expect.anything());
+      expect(mockSetFieldValue).not.toHaveBeenCalledWith('version_details.instructions', expect.anything());
+      expect(calculateNodesAndEdges).not.toHaveBeenCalled();
+      expect(mockSetFieldValue).toHaveBeenCalledWith('description', 'd');
+    });
+
     it('lays the draft out with the saved canvas positions', async () => {
-      const { result } = render(false);
+      const { result } = render();
       await act(async () => {
         await result.current.handleSave({ ...emptySuggestions, pipeline_yaml: 'new: true' });
       });
       expect(calculateNodesAndEdges).toHaveBeenCalledWith('new: true', 'horizontal', []);
     });
 
-    it('loads an existing pipeline draft as an unsaved edit, a new one as the starting point', async () => {
-      const edit = render(false);
+    it('loads the draft as an unsaved edit, so Discard returns to the saved version', async () => {
+      const edit = render();
       await act(async () => {
         await edit.result.current.handleSave({ ...emptySuggestions, pipeline_yaml: 'a: 1' });
       });
       expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'pipeline/applyDraft' }));
-
-      mockDispatch.mockClear();
-      const create = render(true);
-      await act(async () => {
-        await create.result.current.handleSave({ ...emptySuggestions, pipeline_yaml: 'a: 1' });
-      });
-      expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'pipeline/init' }));
     });
 
     it('builds ticked toolkits, MCPs, agents and pipelines from their full details', async () => {
@@ -366,7 +381,7 @@ describe('useAIEditPipelineModal', () => {
       vi.mocked(useLazyApplicationDetailsQuery).mockReturnValue([
         vi.fn(() => Promise.resolve({ data: { version_details: { id: 900 } } })),
       ]);
-      const { result } = render(false);
+      const { result } = render();
       act(() => {
         result.current.handleToggleAddToolkit(10);
         result.current.handleToggleAddMcp(20);
@@ -403,7 +418,7 @@ describe('useAIEditPipelineModal', () => {
       vi.mocked(useLazyToolkitsDetailsQuery).mockReturnValue([
         vi.fn(({ toolkitId }) => Promise.resolve({ data: { id: toolkitId, name: `tk${toolkitId}` } })),
       ]);
-      const { result } = render(false);
+      const { result } = render();
       act(() => {
         result.current.handleToggleAddToolkit(7);
         result.current.handleToggleAddToolkit(12);
@@ -422,7 +437,7 @@ describe('useAIEditPipelineModal', () => {
 
     it('drops skills the version already has from an edit draft, keeping a same-id catalog skill', () => {
       vi.mocked(useGetApplicationSkillsQuery).mockReturnValue({ data: { skills: [{ skill_id: 50 }] } });
-      const { result } = render(false);
+      const { result } = render();
       let shown;
       act(() => {
         shown = result.current.handleDraftGenerated({
@@ -437,13 +452,8 @@ describe('useAIEditPipelineModal', () => {
       );
     });
 
-    it('does not load version skills in create mode', () => {
-      render(true);
-      expect(useGetApplicationSkillsQuery).toHaveBeenCalledWith(expect.anything(), { skip: true });
-    });
-
     it('attaches ticked skills to the current version in edit mode', async () => {
-      const { result } = render(false);
+      const { result } = render();
       act(() => result.current.handleToggleAddSkill(':50'));
       await act(async () => {
         await result.current.handleSave({
@@ -456,7 +466,7 @@ describe('useAIEditPipelineModal', () => {
     });
 
     it('attaches only the ticked one of two same-id skills from different projects', async () => {
-      const { result } = render(false);
+      const { result } = render();
       act(() => result.current.handleToggleAddSkill('1:50'));
       await act(async () => {
         await result.current.handleSave({
@@ -468,8 +478,10 @@ describe('useAIEditPipelineModal', () => {
       expect(mockAttachSkills).toHaveBeenCalledWith([{ id: 50, project_id: 1 }], 10);
     });
 
-    it('keeps ticked skills pending in create mode, until the pipeline exists', async () => {
-      const { result } = render(true);
+    it('remembers the skills it attached, so Discard can detach them', async () => {
+      const attached = [{ skillId: 50, skillProjectId: 1, versionId: 10 }];
+      mockAttachSkills.mockResolvedValueOnce(attached);
+      const { result } = render();
       act(() => result.current.handleToggleAddSkill(':50'));
       await act(async () => {
         await result.current.handleSave({
@@ -478,24 +490,19 @@ describe('useAIEditPipelineModal', () => {
           suggested_skills: [{ id: 50 }],
         });
       });
-      expect(mockSetFieldValue).toHaveBeenCalledWith('pending_skills', [{ id: 50 }]);
-      expect(mockAttachSkills).not.toHaveBeenCalled();
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/add', payload: attached });
     });
   });
 
   describe('handleSaveAsVersion', () => {
     it('opens version modal', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleSaveAsVersion({ pipeline_yaml: 'yaml' }));
       expect(result.current.showVersionModal).toBe(true);
     });
 
     it('resets version name to empty string', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.setVersionName('old name'));
       act(() => result.current.handleSaveAsVersion({ pipeline_yaml: 'yaml' }));
       expect(result.current.versionName).toBe('');
@@ -504,16 +511,12 @@ describe('useAIEditPipelineModal', () => {
 
   describe('version modal state', () => {
     it('showVersionModal starts as false', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       expect(result.current.showVersionModal).toBe(false);
     });
 
     it('setShowVersionModal closes the modal', () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleSaveAsVersion({ pipeline_yaml: '' }));
       expect(result.current.showVersionModal).toBe(true);
       act(() => result.current.setShowVersionModal(false));
@@ -541,9 +544,7 @@ describe('useAIEditPipelineModal', () => {
     };
 
     const confirm = async (versionName = 'v2') => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
       act(() => result.current.handleSaveAsVersion(draft));
       act(() => result.current.setVersionName(versionName));
       await act(async () => {
@@ -576,11 +577,66 @@ describe('useAIEditPipelineModal', () => {
       expect(create).toHaveBeenCalledWith('v2', { yamlCode: 'canvas_yaml: true' });
     });
 
-    it('does not apply the suggested name or description', async () => {
+    it('forgets the attached skills once the version exists: the new version carries them', async () => {
       await mockCreate();
       await confirm();
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/clear' });
+    });
+
+    it('keeps them remembered when the version could not be created', async () => {
+      await mockCreate({ data: undefined });
+      await confirm();
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
+    });
+
+    it('saves the suggested name and description only after the version was created', async () => {
+      const order = [];
+      mockSaveNameDescription.mockImplementation(async () => order.push('save name and description'));
+      const create = await mockCreate();
+      create.mockImplementation(async () => {
+        order.push('create version');
+        return { data: { id: 77 } };
+      });
+      await confirm();
+
+      expect(order).toEqual(['create version', 'save name and description']);
+      expect(mockSaveNameDescription).toHaveBeenCalledWith(
+        expect.objectContaining({
+          applicationId: 1,
+          name: 'ai suggested name',
+          description: 'ai suggested description',
+        }),
+      );
+    });
+
+    it('does not touch the form name or description before the version exists', async () => {
+      await mockCreate();
+      await confirm();
+
       expect(mockSetFieldValue).not.toHaveBeenCalledWith('name', expect.anything());
       expect(mockSetFieldValue).not.toHaveBeenCalledWith('description', expect.anything());
+    });
+
+    it('does not save name and description when both are switched off', async () => {
+      await mockCreate();
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
+      act(() => result.current.handleToggleField('name'));
+      act(() => result.current.handleToggleField('description'));
+      act(() => result.current.handleSaveAsVersion(draft));
+      act(() => result.current.setVersionName('v2'));
+      await act(async () => {
+        await result.current.handleConfirmSaveAsVersion();
+      });
+
+      expect(mockSaveNameDescription).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing and keeps the window open when the version was not created', async () => {
+      await mockCreate({ error: 'boom' });
+      await confirm();
+
+      expect(mockSaveNameDescription).not.toHaveBeenCalled();
+      expect(mockOnClose).not.toHaveBeenCalled();
     });
 
     it('leaves the form clean and marks the canvas saved, then closes', async () => {
@@ -588,7 +644,6 @@ describe('useAIEditPipelineModal', () => {
       const result = await confirm();
       expect(mockResetForm).toHaveBeenCalledWith({
         values: expect.objectContaining({
-          name: 'Test Pipeline',
           version_details: expect.objectContaining({ instructions: 'canvas_yaml: true' }),
         }),
       });
@@ -596,6 +651,16 @@ describe('useAIEditPipelineModal', () => {
       expect(result.current.showVersionModal).toBe(false);
       expect(result.current.isSavingAsVersion).toBe(false);
       expect(mockOnClose).toHaveBeenCalled();
+    });
+
+    it('resets the form before the slow name and description request, so a redirect cannot be undone', async () => {
+      const order = [];
+      mockResetForm.mockImplementation(() => order.push('reset form'));
+      mockSaveNameDescription.mockImplementation(async () => order.push('save name and description'));
+      await mockCreate();
+      await confirm();
+
+      expect(order).toEqual(['reset form', 'save name and description']);
     });
 
     it('keeps the form as it is when the version was not created', async () => {
@@ -606,9 +671,7 @@ describe('useAIEditPipelineModal', () => {
     });
 
     it('does nothing when no pending draft', async () => {
-      const { result } = renderHook(() =>
-        useAIEditPipelineModal({ isCreateMode: false, onClose: mockOnClose }),
-      );
+      const { result } = renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
 
       await act(async () => {
         await result.current.handleConfirmSaveAsVersion();

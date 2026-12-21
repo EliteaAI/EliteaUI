@@ -6,6 +6,8 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import { ApplicationTabBar } from '@/[fsd]/entities/application-tab-bar/ui';
 import { useIsVersionNotFound } from '@/[fsd]/entities/version/lib/hooks';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
+import { useDetachAppliedSkills } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { DEFAULT_PIPELINE_KEY } from '@/[fsd]/features/pipelines/lib/constants';
 import { PipelineValidateSchema } from '@/[fsd]/features/pipelines/lib/validation';
 import { InstructionsInputRefProvider } from '@/[fsd]/shared/lib/context';
@@ -52,24 +54,40 @@ const EditPipeline = memo(() => {
   }, [dispatch]);
   const styles = useMemo(() => editPipelineStyles(), []);
 
+  // Skills attached by "Apply without Saving" of Edit with AI: detached on Discard and when leaving unsaved
+  const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(
+    initialValues?.version_details?.id,
+  );
+  // Not in the form, but leaving would detach them, so they count as unsaved changes
+  const hasPendingSkills = useHasPendingAiAttachments();
+
   const handleDiscard = useCallback(() => {
+    detachAppliedSkills();
     setDirty(false);
     setIsYamlDirty(false);
     dispatch(actions.resetPipeline());
     dispatch(editorActions.resetPipelineEditor());
     setUnsavedLLMSettings(undefined);
-  }, [dispatch]);
+  }, [dispatch, detachAppliedSkills]);
 
   const handleSuccess = useCallback(() => {
+    // Saved: the skills are part of the version now
+    clearAppliedSkills();
+    setDirty(false);
+    setIsYamlDirty(false);
+  }, [clearAppliedSkills]);
+
+  // Setting the default version saves nothing: the skills Apply without Saving attached stay pending
+  const handleSetDefaultSuccess = useCallback(() => {
     setDirty(false);
     setIsYamlDirty(false);
   }, []);
 
   const blockOptions = useMemo(
     () => ({
-      blockCondition: viewMode === ViewMode.Owner && (dirty || isYamlDirty),
+      blockCondition: viewMode === ViewMode.Owner && (dirty || isYamlDirty || hasPendingSkills),
     }),
-    [dirty, isYamlDirty, viewMode],
+    [dirty, hasPendingSkills, isYamlDirty, viewMode],
   );
 
   const { setBlockNav } = useNavBlocker(blockOptions);
@@ -99,6 +117,8 @@ const EditPipeline = memo(() => {
           <ApplicationTabBar
             onSuccess={handleSuccess}
             onDiscard={handleDiscard}
+            onSetDefaultSuccess={handleSetDefaultSuccess}
+            hasPendingChanges={hasPendingSkills}
           />
         ) : null,
         rightToolbar: isFetching ? null : <ApplicationControls setBlockNav={setBlockNav} />,
@@ -115,7 +135,17 @@ const EditPipeline = memo(() => {
         ),
       },
     ],
-    [isFetching, isError, applicationId, unsavedLLMSettings, handleSuccess, handleDiscard, setBlockNav],
+    [
+      isFetching,
+      isError,
+      applicationId,
+      unsavedLLMSettings,
+      handleSuccess,
+      handleSetDefaultSuccess,
+      handleDiscard,
+      hasPendingSkills,
+      setBlockNav,
+    ],
   );
 
   if (shouldShowNotFoundPage) {

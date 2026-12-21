@@ -3,6 +3,10 @@ export const MAX_ATTACHED_SKILLS = 50;
 
 export const ATTACHED_SKILLS_SEARCH_THRESHOLD = 8;
 
+// Shown on an attached skill whose version was deleted (`version_missing` of the skills API)
+export const SKILL_VERSION_MISSING_MESSAGE =
+  'The attached skill version no longer exists. Select a valid version or remove this skill.';
+
 export const LOCKED_SKILL_VERSION_STATUSES = ['published', 'embedded'];
 
 export const SKILL_RUN_SEARCH_PARAMS = {
