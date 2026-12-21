@@ -308,16 +308,15 @@ export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
           .unwrap()
           .catch(() => null),
       ]);
-      const detailsRead = details !== null;
       return {
         ...skill,
         entityType: 'skill',
         matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
         instructions: details?.version_details?.instructions ?? '',
         run_settings: details?.version_details?.run_settings ?? null,
+        // A read that failed leaves the content unknown: an empty list must not look like "no files" and compare equal
         files: files ?? [],
-        // Without the stored version the project context is unknown, so the skill is not shown as equal
-        contextUnknown: !detailsRead,
+        contentUnknown: details === null || files === null,
       };
     }),
   );

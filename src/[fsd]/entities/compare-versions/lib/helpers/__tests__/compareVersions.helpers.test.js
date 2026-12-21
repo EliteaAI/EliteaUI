@@ -114,11 +114,11 @@ describe('loadAttachedSkills', () => {
     };
     const [skill] = await loadAttachedSkills({ api, projectId: 7, appVersionId: 3 });
     expect(skill.name).toBe('Writer');
-    expect(skill.contextUnknown).toBe(true);
+    expect(skill.contentUnknown).toBe(true);
     expect(skill.instructions).toBe('');
   });
 
-  it('keeps a skill whose files cannot be read, with no files, and not marked unknown for the files', async () => {
+  it('keeps a skill whose files cannot be read, with no files, and marks its content unknown', async () => {
     const api = {
       fetchSkills: () => fulfilled({ skills: [{ skill_id: 1, version_id: 10, name: 'Writer' }] }),
       fetchSkillDetails: () =>
@@ -130,6 +130,6 @@ describe('loadAttachedSkills', () => {
     const [skill] = await loadAttachedSkills({ api, projectId: 7, appVersionId: 3 });
     expect(skill.instructions).toBe('Write well');
     expect(skill.files).toEqual([]);
-    expect(skill.contextUnknown).toBe(false);
+    expect(skill.contentUnknown).toBe(true);
   });
 });

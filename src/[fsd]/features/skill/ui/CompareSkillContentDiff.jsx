@@ -23,13 +23,14 @@ import CompareSkillProjectContextToggle from './CompareSkillProjectContextToggle
 const contextLabel = ignoreProjectContext => (ignoreProjectContext ? 'Not included' : 'Included');
 
 // Whether the two sides of an attached skill differ, by the same rule as the sub-agent status (see isSkillContentChanged)
-const sideForStatus = (content, files, versionId) => ({
+// A side's content for the status. Its files are unknown when they failed to load, and so is its project context while
+// the stored version is loading or when it could not be read: an unknown side is never shown as equal.
+const sideForStatus = (content, files, versionId, filesFailed) => ({
   version_id: versionId,
   instructions: content.instructions,
   run_settings: { ...content.runSettings, ignore_project_context: content.ignoreProjectContext },
   files,
-  // The project context is not known while the stored version is loading, or when it could not be read
-  contextUnknown: content.ignoreProjectContext === undefined,
+  contentUnknown: content.ignoreProjectContext === undefined || filesFailed,
 });
 
 // A version change counts as a change only when both sides are the same agent's versions. A public skill's version id
@@ -37,8 +38,8 @@ const sideForStatus = (content, files, versionId) => ({
 const isSkillDiffChanged = (skill, other, own, counterpart, ownFiles, counterpartFiles) => {
   const sameAgent = !skill.isPublic && !other?.isPublic;
   return isSkillContentChanged(
-    sideForStatus(own, ownFiles, skill.version_id),
-    sideForStatus(counterpart, counterpartFiles, other?.version_id),
+    sideForStatus(own, ownFiles.files, skill.version_id, ownFiles.isError),
+    sideForStatus(counterpart, counterpartFiles.files, other?.version_id, counterpartFiles.isError),
     { comparePinnedVersion: sameAgent },
   );
 };
@@ -63,8 +64,8 @@ const CompareSkillContentDiff = memo(props => {
   const own = useCompareSkillContent(skill, edit);
   // Without a counterpart the skill is shown as it is, with nothing to differ from
   const counterpart = useCompareSkillContent(other ?? skill, other ? otherEdit : edit);
-  const ownFiles = useCompareSkillFiles(skill).files;
-  const counterpartFiles = useCompareSkillFiles(other ?? skill).files;
+  const ownFiles = useCompareSkillFiles(skill);
+  const counterpartFiles = useCompareSkillFiles(other ?? skill);
 
   // The status of the skill on the two sides, with the same rule the sub-agent status uses
   const isChanged =
@@ -88,7 +89,8 @@ const CompareSkillContentDiff = memo(props => {
     [onChange, skill, own.instructions, own.saved],
   );
 
-  if (own.isLoading || counterpart.isLoading) {
+  // The status waits for the files too, so an empty list that is only still loading is never shown as "no files"
+  if (own.isLoading || counterpart.isLoading || ownFiles.isLoading || counterpartFiles.isLoading) {
     return (
       <Box sx={styles.root}>
         <CircularProgress size={16} />

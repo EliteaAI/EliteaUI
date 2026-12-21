@@ -7,7 +7,7 @@ import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-const { mocks } = vi.hoisted(() => ({ mocks: { stored: {}, files: {} } }));
+const { mocks } = vi.hoisted(() => ({ mocks: { stored: {}, files: {}, filesFailed: [] } }));
 
 vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
   TextDiffHighlight: props => (
@@ -28,7 +28,11 @@ vi.mock('@/[fsd]/features/skill/api', () => ({
     data: options?.skip ? undefined : mocks.stored[versionId],
     isFetching: false,
   }),
-  useSkillVersionFilesQuery: ({ versionId }) => ({ data: mocks.files[versionId], isFetching: false }),
+  useSkillVersionFilesQuery: ({ versionId }) => ({
+    data: mocks.files[versionId],
+    isFetching: false,
+    isError: mocks.filesFailed.includes(versionId),
+  }),
 }));
 
 const { default: CompareSkillContentDiff } = await import('../CompareSkillContentDiff');
@@ -302,6 +306,16 @@ describe('CompareSkillContentDiff', () => {
     expect(within(modelSettings).getByTestId('compare-skill-model-setting-max_tokens-1')).toHaveTextContent(
       'Default',
     );
+  });
+
+  it('does not show No differences when the files of one side could not be read', () => {
+    // Same content and no files on either side, but one side's files query failed: it is unknown, not equal
+    mocks.stored = { 10: stored('same'), 11: stored('same') };
+    mocks.files = {};
+    mocks.filesFailed = [11];
+    renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'same' }) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    mocks.filesFailed = [];
   });
 
   it('counts a different attached version as Changed for the same agent, but not against a public skill', () => {

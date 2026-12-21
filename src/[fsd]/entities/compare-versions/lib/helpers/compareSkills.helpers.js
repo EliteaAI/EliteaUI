@@ -35,7 +35,7 @@ const sameFiles = (left = [], right = []) => {
 export const isSkillContentChanged = (left, right, { comparePinnedVersion = false } = {}) => {
   if (comparePinnedVersion && left.version_id !== right.version_id) return true;
   // A side whose project context could not be read is unknown, and an unknown value is never shown as equal
-  const contextKnown = left.contextUnknown !== true && right.contextUnknown !== true;
+  const contextKnown = left.contentUnknown !== true && right.contentUnknown !== true;
   return !(
     contextKnown &&
     sameText(left.instructions, right.instructions) &&

@@ -11,7 +11,7 @@ const NO_FILES = [];
  */
 export const useCompareSkillFiles = skill => {
   const ownerProjectId = useCompareSkillOwnerProjectId(skill);
-  const { data, isFetching } = useSkillVersionFilesQuery(
+  const { data, isFetching, isError } = useSkillVersionFilesQuery(
     {
       projectId: ownerProjectId,
       skillId: skill.skill_id,
@@ -19,5 +19,6 @@ export const useCompareSkillFiles = skill => {
     },
     { skip: !ownerProjectId || !skill.skill_id || !skill.version_id },
   );
-  return { files: data ?? NO_FILES, isLoading: isFetching && !data };
+  // A failed read is not "no files": the caller must not compare it as an empty list
+  return { files: data ?? NO_FILES, isLoading: isFetching && !data, isError: isError && !data };
 };

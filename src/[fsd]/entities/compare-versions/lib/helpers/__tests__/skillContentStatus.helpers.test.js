@@ -114,8 +114,14 @@ describe('isSkillContentChanged', () => {
     expect(isSkillContentChanged(skill(), other, { comparePinnedVersion: true })).toBe(true);
   });
 
+  it('is a change when the files of one side could not be read, even with equal content and no files', () => {
+    const unreadable = skill({ files: [], contentUnknown: true });
+    expect(isSkillContentChanged(skill({ files: [] }), unreadable)).toBe(true);
+    expect(isSkillContentChanged(unreadable, skill({ files: [] }))).toBe(true);
+  });
+
   it('never shows a skill as equal while its project context is unknown', () => {
-    const unknown = skill({ contextUnknown: true });
+    const unknown = skill({ contentUnknown: true });
     expect(isSkillContentChanged(skill(), unknown)).toBe(true);
     expect(isSkillContentChanged(unknown, skill())).toBe(true);
   });
