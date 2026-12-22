@@ -4,6 +4,7 @@ import {
   MONITORING_FAIL_BELOW,
   NEED_ACTIONS,
 } from '../constants/projectQuality.constants';
+import { hasMissedTargets } from './monitoring.helpers';
 
 const formatNumber = value => (value ?? 0).toLocaleString('en-US');
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -53,20 +54,26 @@ export const groupMonitoringItems = (items = []) => {
   };
 };
 
-const weakAnswersDetail = ({ failed, warned }) =>
-  [
+// A warning is either low coverage or a missed target; the two are told apart, since they are fixed differently
+const weakAnswersDetail = ({ failed, warned }) => {
+  const missed = warned.filter(hasMissedTargets).length;
+  const uncovered = warned.length - missed;
+  return [
     failed.length &&
       `${agents(failed.length)} score${failed.length === 1 ? 's' : ''} below ${MONITORING_FAIL_BELOW}`,
-    warned.length &&
-      (warned.length === 1
+    uncovered &&
+      (uncovered === 1
         ? `1 agent covers under ${MONITORING_COVERAGE_BELOW}% of its tests`
-        : `${agents(warned.length)} cover under ${MONITORING_COVERAGE_BELOW}% of their tests`),
+        : `${agents(uncovered)} cover under ${MONITORING_COVERAGE_BELOW}% of their tests`),
+    missed && (missed === 1 ? '1 agent misses its targets' : `${agents(missed)} miss their targets`),
   ]
     .filter(Boolean)
     .join('; ');
+};
 
 const unscoredDetail = ({ unscored, oauth, fewChats }) => {
-  const other = unscored.length - oauth.length - fewChats.length;
+  const neverRun = unscored.filter(row => row.reason_code === 'NEVER_RUN').length;
+  const other = unscored.length - oauth.length - fewChats.length - neverRun;
   return [
     oauth.length === 1
       ? `${oauth[0].agent_name} needs a sign-in`
@@ -74,6 +81,7 @@ const unscoredDetail = ({ unscored, oauth, fewChats }) => {
     fewChats.length === 1
       ? `${fewChats[0].agent_name} has too few chats`
       : fewChats.length && `${agents(fewChats.length)} have too few chats`,
+    neverRun && `${agents(neverRun)} ${neverRun === 1 ? 'has' : 'have'} no result yet`,
     other > 0 && `${agents(other)} cannot be run`,
   ]
     .filter(Boolean)

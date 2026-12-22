@@ -131,6 +131,45 @@ describe('buildNeeds', () => {
     expect(row.action).toBe(false);
   });
 
+  it('tells an agent with no result yet from one that cannot be run', () => {
+    const [row] = buildNeeds({
+      monitoring: {
+        items: [
+          agent(1, 'not_evaluated', 'NEVER_RUN'),
+          agent(2, 'not_evaluated', 'NEVER_RUN'),
+          agent(3, 'not_evaluated', 'TIMEOUT'),
+        ],
+      },
+      discoveryCounts: null,
+      canManage: true,
+    });
+    expect(row.detail).toBe('2 agents have no result yet; 1 agent cannot be run');
+  });
+
+  it('says a lone agent has no result yet', () => {
+    const [row] = buildNeeds({
+      monitoring: { items: [agent(1, 'not_evaluated', 'NEVER_RUN')] },
+      discoveryCounts: null,
+      canManage: true,
+    });
+    expect(row.detail).toBe('1 agent has no result yet');
+  });
+
+  it('tells a missed target from low coverage', () => {
+    const [row] = buildNeeds({
+      monitoring: {
+        items: [
+          { ...agent(1, 'warning'), coverage: 100 },
+          { ...agent(2, 'warning'), coverage: 100 },
+          { ...agent(3, 'warning'), coverage: 60 },
+        ],
+      },
+      discoveryCounts: null,
+      canManage: true,
+    });
+    expect(row.detail).toBe('1 agent covers under 80% of its tests; 2 agents miss their targets');
+  });
+
   it('shows no row when nothing needs anyone', () => {
     expect(
       buildNeeds({

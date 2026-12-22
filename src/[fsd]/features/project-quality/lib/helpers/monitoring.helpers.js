@@ -1,4 +1,4 @@
-import { MONITORING_NEEDS } from '../constants/projectQuality.constants';
+import { MONITORING_COVERAGE_BELOW, MONITORING_NEEDS } from '../constants/projectQuality.constants';
 
 const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length;
 
@@ -15,14 +15,20 @@ export const averages = rows => {
   };
 };
 
+// A warning with enough coverage: the suite was scored, but a weighted target was missed (its reason_detail says how many)
+export const hasMissedTargets = row => row.status === 'warning' && row.coverage >= MONITORING_COVERAGE_BELOW;
+
 // What the opened row says to do, by what stopped the agent
 export const nextStep = row => {
   if (row.status === 'not_evaluated') {
     if (row.reason_code === 'OAUTH_REQUIRED') return 'Sign in to the toolkit, then run the agent again.';
     if (row.reason_code === 'NO_TRAFFIC')
       return 'Widen the window in its monitoring settings, or switch to live mode.';
+    if (row.reason_code === 'NEVER_RUN')
+      return 'The agent has not been evaluated yet; its first result shows here when a run ends.';
     return 'Open the agent and fix what stops the run, then run it again.';
   }
+  if (hasMissedTargets(row)) return 'The scores did not reach every target; the run shows which ones.';
   if (row.status === 'warning') return 'Part of the agent suite gave no score; the run shows which cases.';
   return 'The analysis finds the turns that pull the score down; nothing changes without your review.';
 };

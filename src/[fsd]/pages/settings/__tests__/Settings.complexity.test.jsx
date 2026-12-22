@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
@@ -30,7 +30,13 @@ vi.mock('@/[fsd]/features/settings', async () => ({
   useCapabilityDiscoverySettingsQuery: () => ({ data: undefined }),
 }));
 
-const renderSettings = (platformSettings, extraPermissions = [PERMISSIONS.complexity.view]) => {
+const LocationProbe = () => <div data-testid="pathname">{useLocation().pathname}</div>;
+
+const renderSettings = (
+  platformSettings,
+  extraPermissions = [PERMISSIONS.complexity.view],
+  initialPath = '/settings/project-general',
+) => {
   fixture.permissions = [
     PERMISSIONS.governance.bindingsView,
     PERMISSIONS.governance.credentialsView,
@@ -39,8 +45,9 @@ const renderSettings = (platformSettings, extraPermissions = [PERMISSIONS.comple
   fixture.platformSettings = platformSettings;
   render(
     <ThemeProvider theme={createTheme({ palette: lightPalette })}>
-      <MemoryRouter initialEntries={['/settings/project-general']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <Settings />
+        <LocationProbe />
       </MemoryRouter>
     </ThemeProvider>,
   );
@@ -58,6 +65,20 @@ describe('Complexity in Settings (EL-7556)', () => {
     renderSettings({ cost_budgets_enabled: true, complexity_enabled: true });
     expect(screen.getByText('Project Quality')).toBeInTheDocument();
     expect(screen.queryByText('Complexity')).toBeNull();
+  });
+
+  it('leaves the Complexity detail when Complexity is off', () => {
+    renderSettings({ cost_budgets_enabled: true }, [PERMISSIONS.complexity.view], '/settings/complexity/5/4');
+    expect(screen.getByTestId('pathname')).toHaveTextContent('/settings/project-general');
+  });
+
+  it('stays on the Complexity detail when Complexity is on', () => {
+    renderSettings(
+      { cost_budgets_enabled: true, complexity_enabled: true },
+      [PERMISSIONS.complexity.view],
+      '/settings/complexity/5/4',
+    );
+    expect(screen.getByTestId('pathname')).toHaveTextContent('/settings/complexity/5/4');
   });
 
   // #7784: the viewer role lacks the permission (it still sees Analytics)

@@ -4,7 +4,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import { Box } from '@mui/material';
 
-import { toVersionLabel } from '@/[fsd]/features/agent-monitoring/lib';
+import { toVersionLabel, versionChangedHint } from '@/[fsd]/features/agent-monitoring/lib';
 import { Text } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
@@ -38,7 +38,13 @@ const MonitoringAgentCell = memo(props => {
           {row.agent_name}
         </Text.EllipsisTypography>
         <Text.EllipsisTypography sx={monitoringCellsStyles.onHover}>
-          {[row.owner_name ?? `User ${row.owner_id}`, `version ${toVersionLabel(row)}`].join(' · ')}
+          {[
+            row.owner_name ?? `User ${row.owner_id}`,
+            `version ${toVersionLabel(row)}`,
+            versionChangedHint(row),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Text.EllipsisTypography>
       </Box>
     </Box>

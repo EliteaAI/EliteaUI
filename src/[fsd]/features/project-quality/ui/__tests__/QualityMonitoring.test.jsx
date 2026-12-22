@@ -6,7 +6,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import lightPalette from '@/lightPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 import QualityMonitoring from '../monitoring/QualityMonitoring';
 
@@ -178,6 +178,121 @@ describe('QualityMonitoring', () => {
     expect(within(band).getByTestId('quality-monitoring-opened-sign-in')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Needs login'));
     expect(screen.queryByTestId('quality-monitoring-opened')).not.toBeInTheDocument();
+  });
+
+  it('tells the trend of a scored row only when there is a previous score to compare with', () => {
+    const scored = {
+      application_id: 4,
+      agent_name: 'Weak bot',
+      status: 'failed',
+      headline_score: 38,
+      coverage: 100,
+      owner_id: 3,
+      mode: 'live',
+    };
+    mocks.monitoring = { rows: [{ ...scored, trend: { delta: null } }] };
+    renderMonitoring();
+    fireEvent.click(screen.getByText('Weak bot'));
+    const happened = screen.getByTestId('quality-monitoring-opened');
+    expect(happened).toHaveTextContent('38.0 in the last run · coverage 100%.');
+    expect(happened).not.toHaveTextContent('since the previous');
+  });
+
+  it('tells the change since the previous run when there is one', () => {
+    mocks.monitoring = {
+      rows: [
+        {
+          application_id: 4,
+          agent_name: 'Weak bot',
+          status: 'failed',
+          headline_score: 38,
+          coverage: 100,
+          owner_id: 3,
+          mode: 'live',
+          trend: { delta: -4 },
+        },
+      ],
+    };
+    renderMonitoring();
+    fireEvent.click(screen.getByText('Weak bot'));
+    expect(screen.getByTestId('quality-monitoring-opened')).toHaveTextContent('−4.0 since the previous');
+  });
+
+  it('shows why a warning with enough coverage is a warning, and what to do', () => {
+    mocks.monitoring = {
+      rows: [
+        {
+          application_id: 5,
+          agent_name: 'Target bot',
+          status: 'warning',
+          headline_score: 70,
+          coverage: 100,
+          reason_detail: '2 target(s) missed',
+          owner_id: 3,
+        },
+      ],
+    };
+    renderMonitoring();
+    fireEvent.click(screen.getByText('Target bot'));
+    const band = screen.getByTestId('quality-monitoring-opened');
+    expect(band).toHaveTextContent('2 target(s) missed');
+    expect(band).toHaveTextContent('did not reach every target');
+  });
+
+  it('says a never-run agent has no result yet, with its reason as the label when the detail is empty', () => {
+    mocks.monitoring = {
+      rows: [
+        {
+          application_id: 6,
+          agent_name: 'New bot',
+          status: 'not_evaluated',
+          reason_code: 'NEVER_RUN',
+          reason_detail: null,
+          owner_id: 3,
+        },
+      ],
+    };
+    renderMonitoring();
+    fireEvent.click(screen.getByText('New bot'));
+    const band = screen.getByTestId('quality-monitoring-opened');
+    expect(band).toHaveTextContent('Never run');
+    expect(band).toHaveTextContent('has not been evaluated yet');
+    expect(band).not.toHaveTextContent('fix what stops the run');
+  });
+
+  it('says in the agent cell when the score is of an earlier version', () => {
+    mocks.monitoring = {
+      rows: [
+        { ...ROWS[0], application_id: 7, agent_name: 'Moved bot', version_id: 7, evaluated_version_id: 5 },
+        { ...ROWS[0], application_id: 8, agent_name: 'Same bot', version_id: 5, evaluated_version_id: 5 },
+      ],
+    };
+    renderMonitoring();
+    const [moved, same] = screen.getAllByTestId('quality-monitoring-table-row');
+    expect(moved).toHaveTextContent('earlier version');
+    expect(same).not.toHaveTextContent('earlier version');
+  });
+
+  it('drops a search that is still being typed when Clear is clicked', () => {
+    vi.useFakeTimers();
+    try {
+      const setFilters = vi.fn();
+      const handleClearFilters = vi.fn();
+      mocks.monitoring = { hasFilters: true, setFilters, handleClearFilters };
+      renderMonitoring({ initial: '/x?tab=monitoring&status=failed' });
+
+      fireEvent.change(screen.getByTestId('quality-monitoring-search'), { target: { value: 'bot' } });
+      fireEvent.click(screen.getByTestId('quality-monitoring-clear-filters'));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(handleClearFilters).toHaveBeenCalledTimes(1);
+      expect(setFilters).not.toHaveBeenCalled();
+      expect(screen.getByTestId('quality-monitoring-search')).toHaveValue('');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not open a Passed row', () => {

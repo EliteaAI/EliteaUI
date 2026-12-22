@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { averages, filtersForNeed, findActiveNeed, getVisibleNeeds, nextStep } from '../monitoring.helpers';
+import {
+  averages,
+  filtersForNeed,
+  findActiveNeed,
+  getVisibleNeeds,
+  hasMissedTargets,
+  nextStep,
+} from '../monitoring.helpers';
 
 describe('averages', () => {
   it('means the scores and the changes of the scored agents', () => {
@@ -22,8 +29,31 @@ describe('nextStep', () => {
     expect(nextStep({ status: 'not_evaluated', reason_code: 'OAUTH_REQUIRED' })).toMatch(/Sign in/);
     expect(nextStep({ status: 'not_evaluated', reason_code: 'NO_TRAFFIC' })).toMatch(/Widen the window/);
     expect(nextStep({ status: 'not_evaluated', reason_code: 'OTHER' })).toMatch(/fix what stops the run/);
-    expect(nextStep({ status: 'warning' })).toMatch(/gave no score/);
+    expect(nextStep({ status: 'warning', coverage: 60 })).toMatch(/gave no score/);
     expect(nextStep({ status: 'failed' })).toMatch(/pull the score down/);
+  });
+});
+
+describe('an agent that has never run', () => {
+  it('is told it has no result yet, not to fix it', () => {
+    const step = nextStep({ status: 'not_evaluated', reason_code: 'NEVER_RUN' });
+    expect(step).toMatch(/not been evaluated yet/);
+    expect(step).not.toMatch(/fix what stops the run/);
+  });
+});
+
+describe('hasMissedTargets', () => {
+  it('is a warning whose coverage is enough, so the scored suite missed a target', () => {
+    expect(hasMissedTargets({ status: 'warning', coverage: 100 })).toBe(true);
+    expect(hasMissedTargets({ status: 'warning', coverage: 80 })).toBe(true);
+    expect(hasMissedTargets({ status: 'warning', coverage: 79 })).toBe(false);
+    expect(hasMissedTargets({ status: 'failed', coverage: 100 })).toBe(false);
+  });
+
+  it('points to the targets rather than to unscored cases', () => {
+    const step = nextStep({ status: 'warning', coverage: 100 });
+    expect(step).toMatch(/every target/);
+    expect(step).not.toMatch(/gave no score/);
   });
 });
 

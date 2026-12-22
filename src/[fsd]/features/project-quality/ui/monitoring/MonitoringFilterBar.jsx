@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useCallback, useState } from 'react';
 
 import { Box } from '@mui/material';
 
@@ -28,10 +28,17 @@ const FILTER_SELECTS = [
 const MonitoringFilterBar = memo(props => {
   const { filters, hasFilters, onChange, onClear } = props;
   const styles = monitoringFilterBarStyles();
+  // Clear also drops a search still being typed: the box is mounted again, so its pending text is forgotten
+  const [clearCount, setClearCount] = useState(0);
+  const handleClear = useCallback(() => {
+    setClearCount(count => count + 1);
+    onClear();
+  }, [onClear]);
 
   return (
     <Box sx={styles.root}>
       <QualitySearch
+        key={clearCount}
         value={filters.search}
         onCommit={search => onChange({ ...filters, search })}
         placeholder="Search agents"
@@ -50,7 +57,7 @@ const MonitoringFilterBar = memo(props => {
       {hasFilters && (
         <BaseBtn
           variant={BUTTON_VARIANTS.tertiary}
-          onClick={onClear}
+          onClick={handleClear}
           data-testid="quality-monitoring-clear-filters"
         >
           Clear

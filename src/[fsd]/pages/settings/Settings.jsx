@@ -329,6 +329,18 @@ const Settings = memo(() => {
     tab,
   ]);
 
+  // Guard: the Complexity detail (/settings/complexity/:project/:entity) is not a tab of its own any more, so the
+  // Project Quality guard does not cover it; leave it when Complexity is off (wait for settings to load)
+  useEffect(() => {
+    if (
+      pathname.startsWith(`${RouteDefinitions.Settings}/complexity/`) &&
+      platformSettings &&
+      !platformSettings.complexity_enabled
+    ) {
+      handleSettingsItemClick(DEFAULT_TAB);
+    }
+  }, [handleSettingsItemClick, pathname, platformSettings]);
+
   // Guard: redirect away from governance while it is not enforced (wait for settings to load)
   useEffect(() => {
     if (tab === 'governance' && platformSettings && !platformSettings.governance_enforced) {

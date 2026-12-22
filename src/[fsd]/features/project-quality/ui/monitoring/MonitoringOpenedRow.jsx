@@ -9,22 +9,28 @@ import {
   formatScore,
   runUrl,
   toModeLabel,
+  toReasonLabel,
 } from '@/[fsd]/features/agent-monitoring/lib';
 import { AppLink } from '@/[fsd]/shared/ui';
 import BaseBtn, { BUTTON_COLORS, BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 
-import { nextStep } from '../../lib/helpers/monitoring.helpers';
+import { hasMissedTargets, nextStep } from '../../lib/helpers/monitoring.helpers';
 
 // A row that is not Passed opened below it, as Analytics' opened run: what happened, the next step, and its buttons
 const MonitoringOpenedRow = memo(props => {
   const { row, actions } = props;
   const styles = monitoringOpenedRowStyles();
 
+  // the change is told only when there is a previous score of the same mode to compare with
+  const delta = formatDelta(row.trend?.delta);
+  const change =
+    delta && `, ${delta} since the previous ${toModeLabel(row).split(' · ')[0].toLowerCase()} run`;
+  const scored = `${formatScore(row.headline_score)} in the last run${change} · coverage ${formatPercent(row.coverage)}.`;
   const happened =
     row.status === 'not_evaluated'
-      ? row.reason_detail
-      : `${formatScore(row.headline_score)} in the last run, ${formatDelta(row.trend?.delta)} since the previous ${toModeLabel(row).split(' · ')[0].toLowerCase()} run · coverage ${formatPercent(row.coverage)}.`;
+      ? row.reason_detail || toReasonLabel(row.reason_code)
+      : [scored, hasMissedTargets(row) && row.reason_detail].filter(Boolean).join(' ');
 
   return (
     <Box
