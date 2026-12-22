@@ -10,6 +10,7 @@ const { mocks } = vi.hoisted(() => ({
     fetchLocalSkills: vi.fn(),
     fetchSkillList: vi.fn(),
     fetchSkillDetails: vi.fn(),
+    fetchSkillFiles: vi.fn(),
     toastError: vi.fn(),
     publicQuery: { data: undefined, error: undefined, isFetching: false },
     publicQueryArgs: [],
@@ -28,6 +29,7 @@ vi.mock('@/[fsd]/features/skill', () => ({
   useLazyGetApplicationSkillsQuery: () => [mocks.fetchLocalSkills],
   useLazySkillListQuery: () => [mocks.fetchSkillList],
   useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
+  useLazySkillVersionFilesQuery: () => [mocks.fetchSkillFiles],
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
 vi.mock('@/common/constants', () => ({
@@ -41,6 +43,9 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
     COMPARE_MESSAGES: constants.COMPARE_MESSAGES,
     buildLocalNestedFetcher: helpers.buildLocalNestedFetcher,
     buildPublicCompareKey: helpers.buildPublicCompareKey,
+    enrichPublicSkill: helpers.enrichPublicSkill,
+    loadSkillsOrUnknown: helpers.loadSkillsOrUnknown,
+    unknownSkillPlaceholder: helpers.unknownSkillPlaceholder,
     resolveLinkedPublicVersionName: helpers.resolveLinkedPublicVersionName,
     extractAgentCompareDataForPublic: helpers.extractAgentCompareDataForPublic,
     extractPublicAgentCompareData: helpers.extractPublicAgentCompareData,
@@ -295,7 +300,10 @@ describe('useComparePublicAgentVersions', () => {
         answerFor({ linkedVersions: [{ id: 901, name: 'base_subagent' }] });
         const { result } = setup();
         const { nestedRows } = await result.current.loadVersions(20, 502);
-        const asked = mocks.fetchPublic.mock.calls.filter(([args]) => args.applicationId === 40);
+        // Only the version reads of the copy count: its runtime read is the one that carries its skills
+        const asked = mocks.fetchPublic.mock.calls.filter(
+          ([args]) => args.applicationId === 40 && !args.runtime,
+        );
         expect(asked).toHaveLength(1);
         expect(nestedRows[0].right.data.instructions).toBe('newest version');
       });
@@ -305,7 +313,9 @@ describe('useComparePublicAgentVersions', () => {
         answerFor({ linkedVersions: [{ id: 901, name: 'base_subagent' }] });
         const { result } = setup();
         const { nestedRows } = await result.current.loadVersions(20, 502);
-        const asked = mocks.fetchPublic.mock.calls.filter(([args]) => args.applicationId === 40);
+        const asked = mocks.fetchPublic.mock.calls.filter(
+          ([args]) => args.applicationId === 40 && !args.runtime,
+        );
         expect(asked).toHaveLength(1);
         expect(nestedRows[0].right.data.instructions).toBe('newest version');
         expect(nestedRows[0].right.unavailable).toBe(false);
@@ -378,6 +388,13 @@ describe('useComparePublicAgentVersions skills', () => {
     mocks.fetchLocalSkills.mockImplementation(() =>
       unwrapping({ skills: [{ skill_id: 5, name: 'Writer', version_id: 50, version_name: 'v1' }] }),
     );
+    // The content of each skill version: its instructions and run settings, and its files
+    mocks.fetchSkillDetails.mockImplementation(() =>
+      unwrapping({
+        version_details: { instructions: 'Write well', run_settings: { ignore_project_context: false } },
+      }),
+    );
+    mocks.fetchSkillFiles.mockImplementation(() => unwrapping([]));
     mocks.fetchLocal.mockImplementation(() => unwrapping(MINE));
     mocks.fetchPublic.mockImplementation(({ runtime }) =>
       unwrapping({
@@ -415,13 +432,29 @@ describe('useComparePublicAgentVersions skills', () => {
     expect(skillKeys('rightData')).toEqual(['skill:Writer']);
   });
 
-  it('still compares when the public skills cannot be read', async () => {
+  it('marks the public skills unknown when their list cannot be read, instead of showing none', async () => {
     const { result } = setupSkills();
     mocks.fetchPublic.mockImplementation(({ runtime }) =>
       runtime ? unwrapping(new Error('nope')) : unwrapping(PUBLIC_V2),
     );
     const loaded = await result.current.loadVersions(20, 502);
-    expect(loaded.rightData.tools.some(t => t.entityType === 'skill')).toBe(false);
+    const rightSkills = loaded.rightData.tools.filter(t => t.entityType === 'skill');
+    expect(rightSkills).toEqual([expect.objectContaining({ matchKey: 'skill:?', contentUnknown: true })]);
+  });
+
+  it('keeps a sub-agent of the public version unavailable when its skill list cannot be read', async () => {
+    const { result } = setupSkills();
+    mocks.fetchPublic.mockImplementation(({ applicationId, runtime }) => {
+      if (runtime && applicationId === 40) return unwrapping(new Error('nope'));
+      if (runtime) return unwrapping({ version_details: { attached_skills: [] } });
+      return applicationId === 12
+        ? unwrapping(PUBLIC_V2)
+        : unwrapping(publicCopy({ id: 901, name: 'Helper', instructions: 'public child' }));
+    });
+    const loaded = await result.current.loadVersions(20, 502);
+    const helper = loaded.nestedRows.find(row => row.name === 'Helper');
+    expect(helper.right).toMatchObject({ unavailable: true });
+    expect(helper.status).toBe('changed');
   });
 
   it('finds the skill of this project with the same name, at the version named like the public one', async () => {

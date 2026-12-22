@@ -140,6 +140,48 @@ describe('CompareToolsSkillsStep skill editing', () => {
     expect(staged.skills.items).toEqual([expect.objectContaining({ skill_id: 1 })]);
   });
 
+  it('makes a side whose skill list cannot be read read only for skills, with no Save and no Attach', () => {
+    // The left side's skill list failed: its one placeholder (no skill id) stands for skills it may have
+    const unknownLeft = {
+      entityType: 'skill',
+      matchKey: 'skill:?',
+      name: '?',
+      contentUnknown: true,
+      tools: [],
+    };
+    const { staged, onEdit } = stagingEdit();
+    renderStep({
+      onLeftEdit: onEdit,
+      leftData: { tools: [unknownLeft] },
+      rightData: { tools: [skill(2, 20), skill(3, 30)] },
+      leftSkillsSave: { isDirty: true, isSaving: false, onSave: vi.fn() },
+    });
+    expect(screen.queryByTestId('compare-skill-attach-left-skill:2')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('compare-skill-attach-left-skill:3')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('compare-skills-save-left')).not.toBeInTheDocument();
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(staged).toEqual({});
+  });
+
+  it('keeps a side with only known skills editable', () => {
+    const { staged, onEdit } = stagingEdit();
+    renderStep({ onLeftEdit: onEdit, rightData: { tools: [skill(2, 20)] } });
+    fireEvent.click(screen.getByTestId('compare-skill-attach-left-skill:2'));
+    expect(staged.skills.items.map(item => item.skill_id)).toEqual([1, 2]);
+  });
+
+  it('shows the placeholder of an unreadable skill list with no open link', () => {
+    const unknownLeft = {
+      entityType: 'skill',
+      matchKey: 'skill:?',
+      name: '?',
+      contentUnknown: true,
+      tools: [],
+    };
+    renderStep({ leftData: { tools: [unknownLeft] }, rightData: { tools: [] } });
+    expect(screen.getByTestId('card-undefined')).toHaveAttribute('data-open-disabled', 'true');
+  });
+
   it('shows no skill controls, and no Save skills, when skills are read only', () => {
     renderStep({ skillsEditable: false });
     expect(screen.queryByTestId('compare-skill-detach-left-skill:1')).not.toBeInTheDocument();

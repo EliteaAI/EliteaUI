@@ -24,6 +24,8 @@ import CompareToolCell from './CompareToolCell';
 
 const isLockedVersion = version => version?.status === 'published' || version?.status === 'embedded';
 
+const hasUnknownSkills = data => getSavedSkillItems(data).some(item => !item.skill_id);
+
 const selectionOf = (data, staged) =>
   isSkillSelectionEdit(staged) ? staged.items : getSavedSkillItems(data);
 
@@ -48,8 +50,6 @@ const CompareToolsSkillsStep = memo(props => {
     leftSkillsSave,
     rightSkillsSave,
     emptyText = COMPARE_MESSAGES.noAgentTools,
-    // Shown under the right column, e.g. what the comparison leaves out
-    rightNote,
   } = props;
   // Finds the skill of this project to attach in place of a skill of the other side (public comparison)
   const { resolveSkillToAttach } = useCompareSkillControls();
@@ -73,8 +73,12 @@ const CompareToolsSkillsStep = memo(props => {
     [rows, compareSkillVersions],
   );
 
-  const canEditLeft = skillsEditable && !leftReadOnly && !isLockedVersion(leftVersion);
-  const canEditRight = skillsEditable && !rightReadOnly && !isLockedVersion(rightVersion);
+  // A side whose skill list could not be read is read only for skills: attaching a public skill the side already has
+  // would fail on save, and the placeholder stands for skills nobody can see
+  const canEditLeft =
+    skillsEditable && !leftReadOnly && !isLockedVersion(leftVersion) && !hasUnknownSkills(leftData);
+  const canEditRight =
+    skillsEditable && !rightReadOnly && !isLockedVersion(rightVersion) && !hasUnknownSkills(rightData);
   const hasLockedSide = skillsEditable && (isLockedVersion(leftVersion) || isLockedVersion(rightVersion));
 
   // The selection is worked out from the edit staged at the time it is applied, so that two changes in a row
@@ -179,7 +183,6 @@ const CompareToolsSkillsStep = memo(props => {
 
   const renderColumn = side => {
     const isLeft = side === 'left';
-    const showRightNote = !isLeft && rightNote;
     return (
       <Box sx={compareToolsSkillsStepStyles.column}>
         {noDiff && (
@@ -215,16 +218,6 @@ const CompareToolsSkillsStep = memo(props => {
             sx={compareToolsSkillsStepStyles.emptyText}
           >
             {emptyText}
-          </Typography>
-        )}
-        {showRightNote && (
-          <Typography
-            variant="bodySmall"
-            color="text.primary"
-            sx={compareToolsSkillsStepStyles.emptyText}
-            data-testid="compare-tools-right-note"
-          >
-            {rightNote}
           </Typography>
         )}
         {isLeft && hasLockedSide && (

@@ -2,14 +2,9 @@ import { memo } from 'react';
 
 import { Box, CircularProgress, Typography } from '@mui/material';
 
-import { useSkillDetailsQuery } from '@/[fsd]/features/skill/api';
-import {
-  buildSkillContentEdit,
-  countSkillBodyLength,
-  isSkillVersionLocked,
-} from '@/[fsd]/features/skill/lib/helpers';
-import { useSkillInstructionsMaxLength } from '@/[fsd]/features/skill/lib/hooks';
-import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { COMPARE_MESSAGES } from '@/[fsd]/entities/compare-versions';
+import { buildSkillContentEdit, countSkillBodyLength } from '@/[fsd]/features/skill/lib/helpers';
+import { useCompareSkillContent, useSkillInstructionsMaxLength } from '@/[fsd]/features/skill/lib/hooks';
 import { Field } from '@/[fsd]/shared/ui';
 import { markdown } from '@codemirror/lang-markdown';
 
@@ -21,27 +16,20 @@ const MARKDOWN_EXTENSIONS = [markdown()];
 // it is stored with Save skills. Include project context and the files are on the skill card.
 const CompareSkillContentEditor = memo(props => {
   const { skill, edit, onChange } = props;
-  const projectId = useSelectedProjectId();
   const maxLength = useSkillInstructionsMaxLength();
   const styles = compareSkillContentEditorStyles();
-  const { data: detail, isFetching } = useSkillDetailsQuery(
-    { projectId, skillId: skill.skill_id, versionId: skill.version_id },
-    { skip: !projectId || !skill.skill_id || !skill.version_id },
-  );
-
-  const stored = detail?.version_details;
-  const saved = {
-    instructions: stored?.instructions ?? '',
-    ignoreProjectContext: Boolean(stored?.run_settings?.ignore_project_context),
-  };
+  // The same details the diff reads for this side, so the two agree on whether the content is known
+  const content = useCompareSkillContent(skill, edit);
+  const saved = content.saved;
   const current = edit ?? { ...saved };
-  const isLocked = isSkillVersionLocked(stored?.status);
+  const isLocked = content.isLocked;
+  const isReadOnly = isLocked || content.isDetailsUnknown;
 
   const emit = patch => onChange?.(buildSkillContentEdit({ skill, ...current, ...patch, saved }));
 
   const handleInstructions = value => emit({ instructions: value });
 
-  if (isFetching && !stored) {
+  if (content.isLoading) {
     return (
       <Box sx={styles.root}>
         <CircularProgress size={20} />
@@ -54,6 +42,15 @@ const CompareSkillContentEditor = memo(props => {
       sx={styles.root}
       data-testid={`compare-skill-content-${skill.skill_id}`}
     >
+      {content.isDetailsUnknown && (
+        <Typography
+          variant="bodySmall"
+          color="text.warning"
+          data-testid={`compare-skill-instructions-unknown-${skill.skill_id}`}
+        >
+          {COMPARE_MESSAGES.skillDetailsUnknown}
+        </Typography>
+      )}
       {isLocked && (
         <Typography
           variant="bodySmall"
@@ -76,7 +73,7 @@ const CompareSkillContentEditor = memo(props => {
           minHeight="0"
           maxLength={maxLength}
           countLength={countSkillBodyLength}
-          readOnly={isLocked}
+          readOnly={isReadOnly}
           contentTestId={`compare-skill-instructions-content-${skill.skill_id}`}
         />
       </Box>

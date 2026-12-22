@@ -7,8 +7,8 @@ import { Checkbox, Label } from '@/[fsd]/shared/ui';
 const TOOLTIP =
   "When disabled, the project context is left out of the skill's system prompt when it runs on its own.";
 
-// "Include project context" of a skill version, as on the skill page. `ignoreProjectContext` is undefined when it
-// cannot be known; `note` says how the other side differs.
+// "Include project context" of a skill version, as on the skill page. The parent decides when it can be changed
+// (`disabled`); `note` says how the other side differs.
 const CompareSkillProjectContextToggle = memo(props => {
   const { ignoreProjectContext, disabled = false, note, testId, onChange } = props;
   const styles = compareSkillProjectContextToggleStyles();
@@ -20,9 +20,9 @@ const CompareSkillProjectContextToggle = memo(props => {
     >
       <Box sx={styles.row}>
         <Checkbox.BaseCheckbox
-          checked={ignoreProjectContext === undefined ? false : !ignoreProjectContext}
+          checked={!ignoreProjectContext}
           onChange={onChange}
-          disabled={disabled || ignoreProjectContext === undefined}
+          disabled={disabled}
           inputProps={{ 'data-testid': `${testId}-input` }}
         />
         <Label.InfoLabelWithTooltip

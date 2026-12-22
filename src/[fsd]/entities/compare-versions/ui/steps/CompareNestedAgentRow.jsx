@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
@@ -9,11 +9,15 @@ import ArrowDownIcon from '@/components/Icons/ArrowDownIcon';
 import { COMPARE_MESSAGES, COMPARE_MODES } from '../../lib/constants/compareVersions.constants';
 import { NESTED_STATUS } from '../../lib/helpers/compareVersions.helpers';
 import CompareNestedField from './CompareNestedField';
+import CompareNestedSkills from './CompareNestedSkills';
 import CompareNestedTools from './CompareNestedTools';
 
 const MAX_INDENT_LEVELS = 3;
 
 const joinLines = list => (Array.isArray(list) ? list.filter(Boolean).join('\n') : '');
+const isSkill = tool => tool.entityType === 'skill';
+const nonSkills = tools => (tools ?? []).filter(tool => !isSkill(tool));
+const onlySkills = tools => (tools ?? []).filter(isSkill);
 
 // A sub-agent of the compared versions, with what differs in it and the sub-agents below it
 const CompareNestedAgentRow = memo(props => {
@@ -25,6 +29,11 @@ const CompareNestedAgentRow = memo(props => {
 
   const leftData = row.left?.data ?? {};
   const rightData = row.right?.data ?? {};
+  // Skills have their own section; the tools list keeps the other tools
+  const leftTools = useMemo(() => nonSkills(leftData.tools), [leftData.tools]);
+  const rightTools = useMemo(() => nonSkills(rightData.tools), [rightData.tools]);
+  const leftSkills = useMemo(() => onlySkills(leftData.tools), [leftData.tools]);
+  const rightSkills = useMemo(() => onlySkills(rightData.tools), [rightData.tools]);
   const isUnavailable = Boolean(row.left?.unavailable || row.right?.unavailable);
   const statusLabels =
     mode === COMPARE_MODES.versions ? COMPARE_MESSAGES.nestedStatusVersions : COMPARE_MESSAGES.nestedStatus;
@@ -89,8 +98,13 @@ const CompareNestedAgentRow = memo(props => {
           rightText={joinLines(rightData.conversation_starters)}
         />
         <CompareNestedTools
-          leftTools={leftData.tools}
-          rightTools={rightData.tools}
+          leftTools={leftTools}
+          rightTools={rightTools}
+        />
+        <CompareNestedSkills
+          leftSkills={leftSkills}
+          rightSkills={rightSkills}
+          comparePinnedVersion={Boolean(leftData.comparePinnedVersion && rightData.comparePinnedVersion)}
         />
       </>
     );

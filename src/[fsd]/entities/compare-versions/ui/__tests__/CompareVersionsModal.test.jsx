@@ -19,7 +19,6 @@ vi.mock('../steps', () => {
         data-instructions-required={String(Boolean(props.instructionsRequired))}
         data-left-read-only={String(Boolean(props.leftReadOnly))}
         data-right-read-only={String(Boolean(props.rightReadOnly))}
-        data-right-note={props.rightNote ?? ''}
         data-skills-editable={String(Boolean(props.skillsEditable))}
         data-compare-skill-versions={String(props.compareSkillVersions)}
         data-nested-rows={props.nestedRows ? String(props.nestedRows.length) : ''}
@@ -831,11 +830,12 @@ describe('CompareVersionsModal comparing with a public version', () => {
     expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-compare-skill-versions', 'false');
   });
 
-  it('does not add that note to the two version comparison', async () => {
+  it('shows the tools step without a note under the right column', async () => {
     renderModal({ entityType: 'agent' });
     await openWizard();
     fireEvent.click(screen.getByTestId('compare-step-tools-skills'));
-    expect(screen.getByTestId('stub-tools')).toHaveAttribute('data-right-note', '');
+    expect(screen.getByTestId('stub-tools')).toBeInTheDocument();
+    expect(screen.queryByTestId('compare-tools-right-note')).not.toBeInTheDocument();
   });
 
   it('closes without asking when nothing was edited', async () => {
