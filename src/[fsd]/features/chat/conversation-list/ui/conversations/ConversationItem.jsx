@@ -520,6 +520,7 @@ const ConversationItem = memo(props => {
     >
       <Box sx={styles.inputWrapper}>
         <Input.StyledInputEnhancer
+          disableUnderline
           autoFocus
           autoComplete="off"
           maxRows={1}
@@ -632,16 +633,19 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       alignSelf: 'center',
       flexShrink: 0,
     },
+    // The chat's row while it is renamed, styled as the folder's name row: an outline instead of the underline
     inputWrapper: ({ palette, typography }) => ({
       width: '100%',
-      height: '3.125rem', // Reduced from 4.625rem to 3.125rem
-      borderRadius: '.375rem',
-      padding: '.5rem 1rem', // Reduced padding from .75rem 1rem .8125rem 1rem
+      boxSizing: 'border-box',
+      height: '2.25rem',
+      borderRadius: '.5rem',
+      padding: '.25rem .25rem .25rem .75rem',
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
-      gap: '.75rem',
-      background: palette.components.conversation.background.editor,
+      gap: '.5rem',
+      background: palette.components.conversation.background.hover,
+      border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
       // The name is typed in the row's own 12px text, not the field's default 14px
       '& .MuiInputBase-root input': typography.bodySmall2,
     }),
