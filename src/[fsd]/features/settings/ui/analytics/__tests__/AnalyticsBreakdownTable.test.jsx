@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import '@testing-library/jest-dom/vitest';
@@ -159,6 +160,32 @@ describe('AnalyticsBreakdownTable', () => {
       fireEvent.click(screen.getAllByRole('button', { name: '9' })[0]);
 
       expect(onRowClick).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a click inside a portal that a cell opened', () => {
+    it('does not open the row: the menu backdrop or a dialog body is not part of the row', () => {
+      const onRowClick = vi.fn();
+      const columns = [
+        {
+          key: 'name',
+          label: 'Name',
+          render: row => (
+            <>
+              {row.name}
+              {createPortal(<div data-testid={`portal-${row.key}`}>popup</div>, document.body)}
+            </>
+          ),
+        },
+      ];
+      renderTable({ columns, onRowClick });
+
+      fireEvent.click(screen.getByTestId('portal-a'));
+      expect(onRowClick).not.toHaveBeenCalled();
+
+      // a click on the row's own text still opens it
+      fireEvent.click(screen.getAllByTestId(`${TEST_ID}-row`)[0]);
+      expect(onRowClick).toHaveBeenCalledTimes(1);
     });
   });
 

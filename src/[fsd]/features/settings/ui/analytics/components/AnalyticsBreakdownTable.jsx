@@ -52,6 +52,9 @@ const AnalyticsBreakdownTable = memo(props => {
 
   const handleRowClick = useCallback(
     (row, event) => {
+      // React events bubble through portals: a click on a menu or dialog that a cell opened is not in the row's own
+      // DOM, so it is not a click on the row
+      if (!event.currentTarget.contains(event.target)) return;
       // the row is itself a button: only a control inside it keeps its own click
       const control = event.target.closest?.(INTERACTIVE_SELECTOR);
       if (control && control !== event.currentTarget) return;
