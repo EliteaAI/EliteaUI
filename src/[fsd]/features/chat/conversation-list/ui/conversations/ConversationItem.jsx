@@ -468,6 +468,7 @@ const ConversationItem = memo(props => {
           ) : (
             <DotMenu
               id="conversation-menu"
+              menuIconSX={styles.menuIcon}
               slotProps={{
                 ListItemText: {
                   sx: { color: theme.palette.text.secondary },
@@ -628,6 +629,11 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
     pinIcon: {
       fontSize: '.875rem',
     },
+    // The ⋮ button as the tertiary icon button: grey at rest, bright on its own hover
+    menuIcon: ({ palette }) => ({
+      svg: { fill: palette.icon.default },
+      '&:hover svg, &[aria-expanded="true"] svg': { fill: palette.icon.secondary },
+    }),
     menuWrapper: {
       height: '100%',
       width: isHovering || isDuplicating ? undefined : 0,

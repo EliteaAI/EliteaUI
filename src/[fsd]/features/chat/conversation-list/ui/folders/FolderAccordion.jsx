@@ -145,6 +145,7 @@ const FolderAccordion = memo(props => {
             >
               <DotMenu
                 id="conversation-menu"
+                menuIconSX={styles.menuIcon}
                 slotProps={{
                   ListItemText: {
                     sx: styles.menuItemText,
@@ -263,6 +264,11 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     alignItems: 'center',
     alignSelf: 'center',
   },
+  // The ⋮ button as the tertiary icon button: grey at rest, bright on its own hover
+  menuIcon: ({ palette }) => ({
+    svg: { fill: palette.icon.default },
+    '&:hover svg, &[aria-expanded="true"] svg': { fill: palette.icon.secondary },
+  }),
   menuItemText: ({ palette }) => ({
     color: palette.text.secondary,
   }),
