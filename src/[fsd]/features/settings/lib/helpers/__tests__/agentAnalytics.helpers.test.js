@@ -15,19 +15,19 @@ const RUN = { run_id: '0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e', conversation_id: 1
 describe('buildAgentRunAnalyticsPath', () => {
   it('opens an agent run on the agent run analytics, scoped to the usage run and its conversation', () => {
     expect(buildAgentRunAnalyticsPath(OWN_AGENT, RUN)).toBe(
-      '/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&history_run_id=1701',
+      '/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&viewMode=owner&history_run_id=1701',
     );
   });
 
   it('opens a pipeline run on the pipeline run analytics', () => {
     expect(buildAgentRunAnalyticsPath({ ...OWN_AGENT, kind: 'pipeline' }, RUN)).toBe(
-      '/pipelines/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&history_run_id=1701',
+      '/pipelines/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&viewMode=owner&history_run_id=1701',
     );
   });
 
   it('links an API or MCP run that has no conversation by its usage run alone', () => {
     expect(buildAgentRunAnalyticsPath(OWN_AGENT, { ...RUN, conversation_id: null })).toBe(
-      '/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e',
+      '/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&viewMode=owner',
     );
   });
 
@@ -51,7 +51,7 @@ describe('buildAgentRunAnalyticsPath', () => {
 describe('buildAgentRunAnalyticsUrl', () => {
   it('builds an absolute URL in the project workspace', () => {
     expect(buildAgentRunAnalyticsUrl(OWN_AGENT, RUN)).toBe(
-      `${window.location.origin}/2/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&history_run_id=1701`,
+      `${window.location.origin}/2/agents/all/42/history/analytics?usage_run_id=0b7c3a2e-5d4f-4c1a-9e8b-1f2a3b4c5d6e&viewMode=owner&history_run_id=1701`,
     );
   });
 
