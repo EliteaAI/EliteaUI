@@ -22,7 +22,9 @@ vi.hoisted(() => {
 });
 
 vi.mock('@/[fsd]/shared/config', () => ({ store: { dispatch: vi.fn() } }));
-vi.mock('@/api/toolkits', () => ({ toolkitsApi: {} }));
+vi.mock('@/api/toolkits', () => ({
+  toolkitsApi: { endpoints: { toolkitsDetails: { initiate: vi.fn(args => ({ toolkit: args })) } } },
+}));
 vi.mock('@/api/mcpOAuth', () => ({
   mcpOAuthApi: {
     endpoints: {
@@ -308,6 +310,28 @@ describe('refresh with a credential reference', () => {
     await vi.waitFor(() => expect(McpAuthHelpers.setAccessToken).toHaveBeenCalled());
 
     expect(lastRefreshBody().client_secret).toBe('literal-secret');
+  });
+});
+
+describe('proactive refresh of a token issued for a toolkit', () => {
+  const LINKED = { mcp_login_configuration: { elitea_title: 'team_login', private: false } };
+
+  it.each([
+    ['the token client when a saved login is linked', LINKED, 'token-client', 'token-secret'],
+    ['the toolkit client when no saved login is linked', {}, 'toolkit-client', 'toolkit-secret'],
+  ])('uses %s', async (_case, link, expectedClient, expectedSecret) => {
+    const settings = { client_id: 'toolkit-client', client_secret: 'toolkit-secret', ...link };
+    store.dispatch.mockImplementation(async action =>
+      action.toolkit ? { data: { settings } } : { data: { access_token: 'issued', expires_in: 3600 } },
+    );
+    McpAuthHelpers.getTokenInfo.mockReturnValue(
+      storedToken({ toolkit_id: 7, client_id: 'token-client', client_secret: 'token-secret' }),
+    );
+
+    triggerProactiveRefresh(SERVER_URL);
+    await vi.waitFor(() => expect(McpAuthHelpers.setAccessToken).toHaveBeenCalled());
+
+    expect(lastRefreshBody()).toMatchObject({ client_id: expectedClient, client_secret: expectedSecret });
   });
 });
 

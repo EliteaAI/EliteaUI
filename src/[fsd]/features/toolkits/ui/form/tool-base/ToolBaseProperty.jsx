@@ -372,6 +372,7 @@ const ToolBaseProperty = memo(props => {
           specifiedProjectId={specifiedProjectId}
           description={description}
           testId={`toolkit-field-${k}-input`}
+          autoComplete="new-password"
         />
       );
     } else if (type === 'object' || anyOf?.find(item => item.type === 'object')) {
@@ -650,7 +651,11 @@ const ToolBaseProperty = memo(props => {
     } else {
       const isInteger = type === 'integer' || anyOf?.some(item => item.type === 'integer');
       const maxLength = k === 'label' ? MAX_NAME_LENGTH : max_toolkit_length;
-      const inputProps = { ...(maxLength ? { maxLength } : {}), 'data-testid': `toolkit-field-${k}-input` };
+      const inputProps = {
+        ...(maxLength ? { maxLength } : {}),
+        autoComplete: 'off',
+        'data-testid': `toolkit-field-${k}-input`,
+      };
 
       // Get placeholder - use schema placeholder if provided, or default value for integer fields
       // Check both direct property and anyOf (for Optional[int] types)

@@ -147,11 +147,14 @@ const McpAuthModal = memo(props => {
   // Check if this is a pre-built MCP
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
 
+  const isSavingLogin = Boolean(saveLogin);
+
   // Load saved credentials when modal opens
   useEffect(() => {
     if (open && (storageKey || isPrebuildMcp)) {
-      const savedCreds = McpAuthHelpers.getSavedCredentials(storageKey, toolkitType);
-      if (savedCreds) {
+      const savedCreds = isSavingLogin ? null : McpAuthHelpers.getSavedCredentials(storageKey, toolkitType);
+      const isForAnotherClient = client_id?.trim() && savedCreds?.client_id !== client_id.trim();
+      if (savedCreds && !isForAnotherClient) {
         setClientId(savedCreds.client_id || '');
         setClientSecret(savedCreds.client_secret || '');
         setSaveCredentials(true);
@@ -161,11 +164,15 @@ const McpAuthModal = memo(props => {
         setSaveCredentials(false);
       }
       setScope(convertScopes(resourceScopes) || convertScopes(scopes));
-      setAuthError('');
-      setAuthSuccess(false);
-      setPopupClosedHint(false);
     }
-  }, [open, storageKey, isPrebuildMcp, toolkitType, scopes, resourceScopes]);
+  }, [open, storageKey, isPrebuildMcp, toolkitType, scopes, resourceScopes, isSavingLogin, client_id]);
+
+  useEffect(() => {
+    if (!open) return;
+    setAuthError('');
+    setAuthSuccess(false);
+    setPopupClosedHint(false);
+  }, [open, storageKey]);
 
   const availableScopes = useMemo(() => {
     // Prefer resource-level scopes — these are what the MCP resource actually requires.

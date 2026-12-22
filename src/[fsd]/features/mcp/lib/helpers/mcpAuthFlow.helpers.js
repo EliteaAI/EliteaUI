@@ -8,6 +8,7 @@ import * as McpAuthHelpers from './mcpAuth.helpers';
 import * as McpAuthWindowHelpers from './mcpAuthWindow.helpers';
 import * as McpCryptoHelpers from './mcpCrypto.helpers';
 import * as McpDiscoveryHelpers from './mcpDiscovery.helpers';
+import * as McpSavedLoginHelpers from './mcpSavedLogin.helpers';
 
 const getRedirectUri = () => {
   const baseUrl = `${window.location.protocol}//${window.location.host}`;
@@ -82,8 +83,9 @@ const fetchToolkitCredentials = async tokenInfo => {
       }),
     );
     if (!result.error && result.data?.settings) {
-      const { client_id, client_secret, token_endpoint } = result.data.settings;
-      return { clientId: client_id, clientSecret: client_secret, tokenEndpoint: token_endpoint };
+      const { settings } = result.data;
+      const { client_id, client_secret } = McpSavedLoginHelpers.getToolkitOAuthClient(settings);
+      return { clientId: client_id, clientSecret: client_secret, tokenEndpoint: settings.token_endpoint };
     }
   } catch {
     // Ignore errors - credentials fetch is best-effort

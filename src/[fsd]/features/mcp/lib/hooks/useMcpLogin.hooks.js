@@ -8,7 +8,7 @@ import { useMcpAuthModal } from './useMcpAuthModal.hooks';
 import { useMcpTokenChange } from './useMcpTokenChange.hooks';
 
 export const useMcpLogin = ({ values, onSuccess, authConfig, autoVerifyConfiguredHeaders = false }) => {
-  const { id, type: toolkitType, settings: { url, client_id, client_secret, scopes } = {} } = values ?? {};
+  const { id, type: toolkitType, settings: { url } = {} } = values ?? {};
 
   // Check if this is a pre-built MCP type (e.g., mcp_github)
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
@@ -82,9 +82,6 @@ export const useMcpLogin = ({ values, onSuccess, authConfig, autoVerifyConfigure
       ...getModalProps(),
       serverUrl: effectiveServerUrl,
       tokenStorageKey: authConfig?.tokenStorageKey,
-      formClientId: client_id,
-      formClientSecret: client_secret,
-      formScopes: scopes,
       // Pass toolkitType for pre-built MCPs
       toolkitType: isPrebuildMcp ? toolkitType : undefined,
     },

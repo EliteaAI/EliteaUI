@@ -6,7 +6,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 
 import { MCP_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import { PAT_REQUIRED_ACTION_HINT } from '@/[fsd]/features/mcp/lib/constants';
-import { McpAuthHelpers, McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpHeaderAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import {
   useAutoVerifyMcpConnection,
   useInternalMcpPatStatus,
@@ -24,11 +24,8 @@ import RouteDefinitions from '@/routes';
 const McpAuthStatus = memo((props = {}) => {
   const { authConfig, browserOnlyNote } = props;
   const { values } = useFormikContext();
-  const {
-    id,
-    type: toolkitType,
-    settings: { url, headers, client_id, client_secret, scopes } = {},
-  } = values ?? {};
+  const { id, type: toolkitType, settings: { url, headers } = {} } = values ?? {};
+  const { client_id, client_secret, scopes } = McpSavedLoginHelpers.getToolkitOAuthClient(values?.settings);
   const { values: formValues } = useFormikContext();
   const projectId = useSelectedProjectId();
 

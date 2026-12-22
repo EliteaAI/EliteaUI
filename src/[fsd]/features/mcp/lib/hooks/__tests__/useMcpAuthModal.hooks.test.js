@@ -15,7 +15,8 @@ const { reuseAuthFamilyToken, toastSuccess } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
-vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
+vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpSavedLoginHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpSavedLogin.helpers'),
   McpAuthHelpers: {
     isPrebuildMcpType: type => type?.startsWith('mcp_') && type !== 'mcp',
     reuseAuthFamilyToken,
@@ -80,6 +81,32 @@ describe('useMcpAuthModal existing preconfigured MCP reuse', () => {
     });
 
     expect(result.current.showModal).toBe(true);
+  });
+});
+
+describe('useMcpAuthModal OAuth client of the toolkit', () => {
+  const OWN_CLIENT = { client_id: 'toolkit-client', client_secret: 'toolkit-secret', scopes: ['read'] };
+  const modalClient = settings => {
+    const { result } = renderHook(() => useMcpAuthModal({ values: { id: 1, type: 'mcp', settings } }));
+    const { formClientId, formClientSecret, formScopes } = result.current.getModalProps();
+    return [formClientId, formClientSecret, formScopes];
+  };
+
+  it('is offered when no saved login is linked', () => {
+    expect(modalClient({ url: SERVER_URL, ...OWN_CLIENT })).toEqual([
+      'toolkit-client',
+      'toolkit-secret',
+      ['read'],
+    ]);
+  });
+
+  it('is left out when a saved login is linked, since the form hides those fields', () => {
+    const linked = { mcp_login_configuration: { elitea_title: 'team_login', private: false } };
+    expect(modalClient({ url: SERVER_URL, ...OWN_CLIENT, ...linked })).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 
 /**
@@ -97,10 +97,11 @@ export const useMcpAuthModal = (options = {}) => {
   const {
     id: toolkitId,
     type: toolkitType,
-    settings: { url, client_id, client_secret, scopes } = {},
+    settings: { url } = {},
   } = values ?? {
     settings: {},
   };
+  const { client_id, client_secret, scopes } = McpSavedLoginHelpers.getToolkitOAuthClient(values?.settings);
   const projectId = useSelectedProjectId();
 
   const { toastSuccess } = useToast();

@@ -33,6 +33,7 @@ vi.mock('@/[fsd]/features/interactive-tours', () => ({
 }));
 
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpSavedLoginHelpers: { getToolkitOAuthClient: (settings = {}) => settings },
   McpHeaderAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpHeaderAuth.helpers'),
   McpAuthHelpers: {
     isPrebuildMcpType: type => type?.startsWith('mcp_') && type !== 'mcp',

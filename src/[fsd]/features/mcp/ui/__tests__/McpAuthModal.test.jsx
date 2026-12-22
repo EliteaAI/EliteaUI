@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import { McpAuthFlowConstants } from '@/[fsd]/features/mcp/lib/constants';
 import asMetadata6689 from '@/[fsd]/features/mcp/lib/helpers/__fixtures__/asMetadata6689.json';
+import { getSavedCredentials } from '@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers';
 import { startMcpAuthFlow } from '@/[fsd]/features/mcp/lib/helpers/mcpAuthFlow.helpers';
 import McpAuthModal from '@/[fsd]/features/mcp/ui/modal/McpAuthModal';
 import '@testing-library/jest-dom/vitest';
@@ -26,7 +27,7 @@ vi.mock('@/[fsd]/features/mcp/lib/helpers/mcpAuthFlow.helpers', () => ({
 
 vi.mock('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers', () => ({
   isPrebuildMcpType: () => false,
-  getSavedCredentials: () => null,
+  getSavedCredentials: vi.fn(() => null),
   setSavedCredentials: vi.fn(),
   removeSavedCredentials: vi.fn(),
 }));
@@ -905,5 +906,144 @@ describe('McpAuthModal passes the protected resource to the OAuth flow (#6688)',
 
     await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
     expect(startMcpAuthFlow.mock.calls[0][0].resourceMetadata.resource).toBe('https://mcp.example.com/mcp');
+  });
+});
+
+describe('McpAuthModal takes the OAuth client of a saved login from its credential', () => {
+  const saveLogin = { configurationUuid: 'u1' };
+  const SECRET_ONLY_SERVER = {
+    authorization_endpoint: 'https://as.example/authorize',
+    token_endpoint: 'https://as.example/token',
+    token_endpoint_auth_methods_supported: ['client_secret_post'],
+  };
+  const authorizeButton = () => screen.getByRole('button', { name: 'Authorize' });
+
+  beforeEach(() => {
+    startMcpAuthFlow.mockReset().mockResolvedValue({});
+    vi.spyOn(window, 'open').mockReturnValue({
+      closed: false,
+      close: vi.fn(),
+      location: { href: 'about:blank' },
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    getSavedCredentials.mockReset().mockReturnValue(null);
+  });
+
+  it.each([
+    ['ignores the client remembered in the tab for a saved login', { saveLogin }, ''],
+    ['keeps using the remembered client for a browser-only login', {}, 'remembered'],
+  ])('%s', async (_name, extraProps, expectedClientId) => {
+    getSavedCredentials.mockReturnValue({ client_id: 'remembered', client_secret: 'remembered-secret' });
+    renderModal(
+      findServerMetadata('Miro'),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      extraProps,
+    );
+
+    fireEvent.click(authorizeButton());
+
+    await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
+    expect(startMcpAuthFlow.mock.calls[0][0].clientId).toBe(expectedClientId);
+  });
+
+  it.each([
+    ['enables Authorize when the credential stores the required secret', true, false],
+    ['asks for the required secret when the credential stores none', false, true],
+  ])('%s', (_name, hasStoredClientSecret, isDisabled) => {
+    renderModal(SECRET_ONLY_SERVER, {}, 'configured', undefined, undefined, undefined, {
+      saveLogin,
+      hasStoredClientSecret,
+    });
+
+    expect(authorizeButton().disabled).toBe(isDisabled);
+  });
+
+  it.each([
+    ['leaves out a remembered secret of another client', 'configured', ''],
+    ['uses the remembered secret of the same client', 'remembered', 'remembered-secret'],
+  ])('%s', async (_name, formClientId, expectedSecret) => {
+    getSavedCredentials.mockReturnValue({ client_id: 'remembered', client_secret: 'remembered-secret' });
+    renderModal(findServerMetadata('Miro'), {}, formClientId);
+
+    fireEvent.click(authorizeButton());
+
+    await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
+    const { clientId, clientSecret } = startMcpAuthFlow.mock.calls[0][0];
+    expect([clientId, clientSecret]).toEqual([formClientId, expectedSecret]);
+  });
+
+  describe('when the credential loads or changes while the dialog is open', () => {
+    const openWithLateClient = extraProps => {
+      const late = { formClientId: undefined };
+      const { setOpen } = renderModal(
+        findServerMetadata('Miro'),
+        {},
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          ...extraProps,
+          get formClientId() {
+            return late.formClientId;
+          },
+        },
+      );
+      return clientId => {
+        late.formClientId = clientId;
+        setOpen(true);
+      };
+    };
+
+    it('drops a remembered secret of another client', async () => {
+      getSavedCredentials.mockReturnValue({ client_id: 'remembered', client_secret: 'remembered-secret' });
+      const loadClient = openWithLateClient({});
+
+      loadClient('configured');
+      fireEvent.click(authorizeButton());
+
+      await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
+      const { clientId, clientSecret } = startMcpAuthFlow.mock.calls[0][0];
+      expect([clientId, clientSecret]).toEqual(['configured', '']);
+    });
+
+    it('keeps showing the success of the login that saved the client', async () => {
+      const loadClient = openWithLateClient({ saveLogin });
+      fireEvent.click(authorizeButton());
+      await screen.findByText(/success/i);
+
+      loadClient('typed');
+
+      expect(screen.getByText(/success/i)).toBeInTheDocument();
+    });
+  });
+
+  it('keeps a typed client when the parent renders again with a new saveLogin object', () => {
+    const { setOpen } = renderModal(
+      { ...SECRET_ONLY_SERVER, token_endpoint_auth_methods_supported: ['none'] },
+      {},
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        get saveLogin() {
+          return { ...saveLogin };
+        },
+      },
+    );
+    const clientIdInput = () => screen.getByLabelText(/client id/i);
+    fireEvent.change(clientIdInput(), { target: { value: 'typed' } });
+
+    setOpen(true);
+
+    expect(clientIdInput().value).toBe('typed');
   });
 });
