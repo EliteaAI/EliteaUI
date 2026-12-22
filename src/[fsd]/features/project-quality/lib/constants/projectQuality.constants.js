@@ -109,17 +109,16 @@ export const LIST_ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100];
 export const MONITORING_FINISHED_FORMAT = 'MMM d, HH:mm';
 export const MONITORING_LOAD_ERROR = 'Failed to load monitoring.';
 
-// Discoverability's «What needs you»: the descriptions to rework, by kind. A chip is a list of kinds with the check
-// «Needs rework»; it is kept in the address under DISCOVERY_NEED_PARAM, since the list's own kind filter takes one kind.
+// Discoverability's «What needs you»: what to rework, one chip per kind. A chip is its kind with the check «Needs
+// rework»; it is kept in the address under DISCOVERY_NEED_PARAM, so the list's own kind and check filters stay free.
+// The id is the API's kind word.
 export const DISCOVERY_NEED_PARAM = 'need';
 export const DISCOVERY_NEEDS = [
-  { id: 'pipeline', label: 'Rework pipeline descriptions', kinds: ['pipeline'] },
-  { id: 'agent', label: 'Rework agent descriptions', kinds: ['agent'] },
-  {
-    id: 'tms',
-    label: 'Rework toolkit, MCP server and skill descriptions',
-    kinds: ['toolkit', 'mcp', 'skill'],
-  },
+  { id: 'agent', label: 'Rework Agents', kind: 'agent' },
+  { id: 'pipeline', label: 'Rework Pipelines', kind: 'pipeline' },
+  { id: 'skill', label: 'Rework Skills', kind: 'skill' },
+  { id: 'toolkit', label: 'Rework Toolkits', kind: 'toolkit' },
+  { id: 'mcp', label: 'Rework MCPs', kind: 'mcp' },
 ];
 
 // The API's own kind word for a toolkit row is «toolkit»; the Analytics icon set calls it «tool»

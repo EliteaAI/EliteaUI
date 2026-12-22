@@ -10,7 +10,7 @@ const { CHECK_STATES, DEFAULT_SORT } = DiscoverabilityConstants;
 
 const askFor = (projectId, item) => ({
   projectId,
-  kind: item.kinds.join(','),
+  kind: item.kind,
   check: CHECK_STATES.needsRework,
   search: '',
   ...DEFAULT_SORT,
@@ -18,18 +18,20 @@ const askFor = (projectId, item) => ({
   offset: 0,
 });
 
-// The «What needs you» chips of Discoverability: one only when some entity of its kinds needs rework, so a chip never
+// The «What needs you» chips of Discoverability: one only when some entity of its kind needs rework, so a chip never
 // leads to an empty table. The server counts only by check, not by kind, so each chip asks for one row of its own.
 // The chip in use stays, so it can be taken off.
 export const useDiscoveryNeeds = ({ activeId }) => {
   const projectId = useSelectedProjectId();
   const options = { skip: !projectId, refetchOnMountOrArgChange: true };
   // one call per chip, in the order of DISCOVERY_NEEDS (a fixed list, so the hooks keep their order)
-  const [pipeline, agent, tms] = DISCOVERY_NEEDS;
+  const [agent, pipeline, skill, toolkit, mcp] = DISCOVERY_NEEDS;
   const found = [
-    useDiscoveryChecksQuery(askFor(projectId, pipeline), options).currentData?.total,
     useDiscoveryChecksQuery(askFor(projectId, agent), options).currentData?.total,
-    useDiscoveryChecksQuery(askFor(projectId, tms), options).currentData?.total,
+    useDiscoveryChecksQuery(askFor(projectId, pipeline), options).currentData?.total,
+    useDiscoveryChecksQuery(askFor(projectId, skill), options).currentData?.total,
+    useDiscoveryChecksQuery(askFor(projectId, toolkit), options).currentData?.total,
+    useDiscoveryChecksQuery(askFor(projectId, mcp), options).currentData?.total,
   ];
 
   return useMemo(

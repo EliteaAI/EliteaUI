@@ -43,10 +43,10 @@ const QualityDiscoverability = memo(() => {
   const [searchParams] = useSearchParams();
   const { kind, check, search, sortBy, sortOrder, page, rowsPerPage, update } = useDiscoverabilityListState();
 
-  // A chip of «What needs you» is a list of kinds with Needs rework; the list's own kind filter takes one kind
+  // A chip of «What needs you» is one kind with Needs rework
   const asked = searchParams.get(DISCOVERY_NEED_PARAM);
   const picked = DISCOVERY_NEEDS.find(item => item.id === asked);
-  const kindArg = picked ? picked.kinds.join(',') : filterParam(kind);
+  const kindArg = picked ? picked.kind : filterParam(kind);
   const checkArg = picked ? CHECK_STATES.needsRework : filterParam(check);
 
   const needs = useDiscoveryNeeds({ activeId: picked?.id });
@@ -148,7 +148,7 @@ const QualityDiscoverability = memo(() => {
         title={`${filtered ? `${format(total)} of ${format(all)}` : format(all)} entities`}
         titleAction={
           <DiscoveryFilterBar
-            kind={picked ? ALL_FILTER_VALUE : kind}
+            kind={picked ? picked.kind : kind}
             check={picked ? CHECK_STATES.needsRework : check}
             search={search}
             onKindChange={handleKind}

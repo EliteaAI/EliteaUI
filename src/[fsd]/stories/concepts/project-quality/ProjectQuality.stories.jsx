@@ -67,7 +67,7 @@ export const Complexity = screen('tab=complexity');
 
 export const Discoverability = screen('tab=discoverability');
 
-// «Rework pipeline descriptions» picked
+// «Rework Pipelines» picked
 export const DiscoverabilityReworkPipelines = screen('tab=discoverability&need=pipeline');
 
 // A project member without the settings rights: no Monitoring actions, the switches read-only by their permissions

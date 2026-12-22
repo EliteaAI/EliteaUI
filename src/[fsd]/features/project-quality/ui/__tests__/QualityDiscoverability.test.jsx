@@ -144,29 +144,55 @@ describe('QualityDiscoverability', () => {
     });
   });
 
-  it('turns a «What needs you» chip into its kinds with Needs rework, kept in the address', () => {
+  it.each([
+    ['agent', 'Rework Agents'],
+    ['pipeline', 'Rework Pipelines'],
+    ['skill', 'Rework Skills'],
+    ['toolkit', 'Rework Toolkits'],
+    ['mcp', 'Rework MCPs'],
+  ])('turns the «%s» chip into its kind with Needs rework, kept in the address', (kind, label) => {
     mockData({ meta: META, counts: COUNTS, total: 3, rows: [ROW] });
     renderAt();
-    fireEvent.click(screen.getByTestId('quality-discoverability-needs-chip-tms'));
-    expect(search().get('need')).toBe('tms');
+    const chip = screen.getByTestId(`quality-discoverability-needs-chip-${kind}`);
+    expect(chip).toHaveTextContent(label);
+    fireEvent.click(chip);
+    expect(search().get('need')).toBe(kind);
     expect(search().get('tab')).toBe('discoverability');
-    expect(lastArgs()).toMatchObject({ kind: 'toolkit,mcp,skill', check: 'needs_rework' });
+    expect(lastArgs()).toMatchObject({ kind, check: 'needs_rework' });
     expect(screen.getByText('3 of 10 entities')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('quality-discoverability-needs-chip-tms'));
+    // the kind filter shows the chip's kind, not «All kinds»
+    expect(screen.getByTestId('quality-discoverability-kind')).toHaveValue(kind);
+    fireEvent.click(screen.getByTestId(`quality-discoverability-needs-chip-${kind}`));
     expect(search().has('need')).toBe(false);
   });
 
-  it('shows a «What needs you» chip only when some entity of its kinds needs rework', () => {
-    // the list answers by the kinds asked: only agents have something to rework
+  it('shows a «What needs you» chip only when some entity of its kind needs rework', () => {
+    // the list answers by the kind asked: only skills and MCP servers have something to rework
     useDiscoveryChecksQuery.mockImplementation(args => ({
-      currentData: { meta: META, counts: COUNTS, total: args.kind === 'agent' ? 2 : 0, rows: [] },
+      currentData: {
+        meta: META,
+        counts: COUNTS,
+        total: ['skill', 'mcp'].includes(args.kind) ? 2 : 0,
+        rows: [],
+      },
       isFetching: false,
       isError: false,
     }));
     renderAt();
-    expect(screen.getByTestId('quality-discoverability-needs-chip-agent')).toBeInTheDocument();
-    expect(screen.queryByTestId('quality-discoverability-needs-chip-pipeline')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('quality-discoverability-needs-chip-tms')).not.toBeInTheDocument();
+    const shown = ['agent', 'pipeline', 'skill', 'toolkit', 'mcp'].filter(
+      kind => screen.queryByTestId(`quality-discoverability-needs-chip-${kind}`) !== null,
+    );
+    expect(shown).toEqual(['skill', 'mcp']);
+  });
+
+  it('shows no «What needs you» row at all when nothing needs rework', () => {
+    useDiscoveryChecksQuery.mockImplementation(() => ({
+      currentData: { meta: META, counts: COUNTS, total: 0, rows: [] },
+      isFetching: false,
+      isError: false,
+    }));
+    renderAt();
+    expect(screen.queryByTestId('quality-discoverability-needs')).not.toBeInTheDocument();
   });
 
   it('keeps the chip in use, so it can be taken off', () => {
