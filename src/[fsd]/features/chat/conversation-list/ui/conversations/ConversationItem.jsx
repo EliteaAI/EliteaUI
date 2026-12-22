@@ -572,8 +572,8 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
 
   return {
     conversationContentWrapper: ({ palette }) => ({
-      // With the menu button shown, it sits 4px from the right edge
-      padding: isHovering || showMenu || isDuplicating ? '.25rem .25rem .25rem .75rem' : '.25rem .75rem',
+      // 4px from the right edge, with or without the menu button
+      padding: '.25rem .25rem .25rem .75rem',
       gap: '.5rem',
       display: 'flex',
       flexDirection: 'row',

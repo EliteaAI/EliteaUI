@@ -21,7 +21,7 @@ const FolderAccordionItem = memo(props => {
   }, [folder?.conversations]);
 
   return (
-    <Box sx={{ color: theme.palette.text.muted }}>
+    <Box sx={{ color: theme.palette.text.primary }}>
       {sortedConversations?.length ? (
         <>
           {sortedConversations.map(conversation => renderConversationItem(conversation))}
@@ -49,8 +49,9 @@ const FolderAccordionItem = memo(props => {
           data-testid="chat-folder-empty-state"
           variant="bodySmall2"
           sx={{
-            lineHeight: '3rem',
-            marginLeft: '0.5rem',
+            // One row high, its text under the folder's name like a chat's
+            lineHeight: '2.25rem',
+            marginLeft: '0.75rem',
           }}
         >
           No chats added

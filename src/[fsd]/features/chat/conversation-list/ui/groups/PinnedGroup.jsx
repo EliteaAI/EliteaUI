@@ -31,8 +31,8 @@ PinnedGroup.displayName = 'PinnedGroup';
 /** @type {MuiSx} */
 const pinnedGroupStyles = () => ({
   // The space under a group belongs to its open part: a folded group is one row high, like a folder
+  // Rows under a group start on the group's own line: the only indent in the list is inside a folder
   content: {
-    paddingLeft: '1rem',
     paddingBottom: '0.5rem',
   },
 });

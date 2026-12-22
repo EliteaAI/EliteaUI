@@ -50,7 +50,7 @@ const groupHeaderStyles = isExpanded => ({
   root: ({ palette }) => ({
     display: 'flex',
     alignItems: 'center',
-    gap: '0.5rem',
+    gap: '0.25rem',
     padding: '0.5rem 0.25rem',
     marginBottom: '0.25rem',
     cursor: 'pointer',
@@ -65,7 +65,7 @@ const groupHeaderStyles = isExpanded => ({
   }),
   arrow: ({ palette }) => ({
     display: 'flex',
-    padding: '0 0.25rem',
+    padding: '0 0.25rem 0 0.5rem',
     transform: isExpanded ? 'rotate(90deg)' : 'none',
     transition: 'transform 0.15s',
     '& svg': {

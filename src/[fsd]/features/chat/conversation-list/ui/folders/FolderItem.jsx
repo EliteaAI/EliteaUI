@@ -70,7 +70,7 @@ const FolderItem = memo(props => {
     [isFolderNameValid, isNewFolder, folderName, name],
   );
 
-  const styles = folderItemStyles(isHovering || showMenu);
+  const styles = folderItemStyles();
 
   const handleDeleteFolder = useCallback(async () => {
     onDeleteFolder(folder);
@@ -361,7 +361,7 @@ const FolderItem = memo(props => {
 });
 
 /** @type {MuiSx} */
-const folderItemStyles = isMenuShown => ({
+const folderItemStyles = () => ({
   slotProps: {
     summary: {
       sx: {
@@ -372,15 +372,16 @@ const folderItemStyles = isMenuShown => ({
     },
     summaryContainer: {
       sx: {
-        // With the menu button shown, it sits 4px from the right edge, as on a conversation row
-        padding: isMenuShown ? '0.25rem 0.25rem 0.25rem 0.75rem' : '0.25rem 0.75rem',
+        // 4px from the right edge, as on a conversation row; with the title's 4px margin
+        // the folder icon starts where a conversation's text starts
+        padding: '0.25rem 0.25rem 0.25rem 0.5rem',
         height: '2.25rem',
       },
     },
-    // The folder's chats start under the folder's name, as in the prototype
+    // The folder's chats: their text starts under the folder's name
     detail: {
       sx: {
-        paddingLeft: '2.75rem !important',
+        paddingLeft: '1.5rem',
       },
     },
     sx: {
