@@ -150,7 +150,12 @@ describe('storedLogin helpers: Sign in option', () => {
     expect(getCredentialFormLoginConfig('github', { oauth_app_id: 'a' })).toMatchObject({
       configurationType: 'github',
     });
-    expect(getCredentialFormLoginConfig('gitlab', { oauth_app_id: 'a' })).toBeNull();
+    // #7924: GitLab signs in too; a PAT GitLab credential has no login
+    expect(getCredentialFormLoginConfig('gitlab', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'gitlab',
+    });
+    expect(getCredentialFormLoginConfig('gitlab', { private_token: 't' })).toBeNull();
+    expect(getCredentialFormLoginConfig('bitbucket', { oauth_app_id: 'a' })).toBeNull();
   });
 
   it('builds the consent prompt from the app row, with no secret', () => {
@@ -268,5 +273,20 @@ describe('#7923 D12: github.com apps only for api.github.com', () => {
     expect(appsForBaseUrl(apps, 'https://ghe.corp.test').map(a => a.id)).toEqual([]);
     expect(appsForBaseUrl(apps, 'https://ghe.corp.test/org/repo').map(a => a.id)).toEqual([]);
     expect(appsForBaseUrl(apps, '').map(a => a.id)).toEqual(['o', 'g', 'e']);
+  });
+});
+
+describe('#7924: GitLab apps match the credential URL', () => {
+  const apps = [
+    { id: 'com', provider: 'gitlab' },
+    { id: 'sm', provider: 'gitlab_self_managed', instance_url: 'https://gitlab.corp.test/' },
+  ];
+  it('offers the gitlab.com app for gitlab.com and a self-managed app for its own address', () => {
+    expect(appsForBaseUrl(apps, 'https://gitlab.com/').map(a => a.id)).toEqual(['com']);
+    expect(appsForBaseUrl(apps, 'https://GitLab.corp.test').map(a => a.id)).toEqual(['sm']);
+  });
+  it('offers no app for another address and every app for a blank URL', () => {
+    expect(appsForBaseUrl(apps, 'https://gitlab.corp.test/group/repo').map(a => a.id)).toEqual([]);
+    expect(appsForBaseUrl(apps, '').map(a => a.id)).toEqual(['com', 'sm']);
   });
 });
