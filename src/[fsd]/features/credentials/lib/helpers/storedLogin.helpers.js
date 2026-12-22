@@ -13,9 +13,11 @@ export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
   github_enterprise: ['github'],
   github_app: ['github'],
   github_enterprise_app: ['github'],
+  gitlab: ['gitlab'],
+  gitlab_self_managed: ['gitlab'],
 };
 // These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
-export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github']);
+export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github', 'gitlab']);
 
 const buildStoredLoginToolkits = () => {
   const toolkits = {
@@ -171,7 +173,11 @@ const isUnderInstance = (baseUrl, instanceUrl) => {
 // A self-hosted app (Data Center, GitHub Enterprise) signs in only at its own instance, so it is offered only for a matching base URL
 const SELF_HOSTED_PROVIDERS = new Set(['atlassian_dc', 'github_enterprise', 'github_enterprise_app']);
 // github.com apps sign in for one API host only; Main refuses any other base URL on save
-const FIXED_API_BASE = { github: 'https://api.github.com', github_app: 'https://api.github.com' };
+const FIXED_API_BASE = {
+  github: 'https://api.github.com',
+  github_app: 'https://api.github.com',
+  gitlab: 'https://gitlab.com',
+};
 // GitHub Enterprise apps sign in for <instance>/api/v3 only; Main sets it for a blank base URL
 const GITHUB_ENTERPRISE_PROVIDERS = new Set(['github_enterprise', 'github_enterprise_app']);
 const ghesApiBase = app => `${(app.instance_url || '').replace(/\/+$/, '').toLowerCase()}/api/v3`;
@@ -180,6 +186,9 @@ export const appsForBaseUrl = (apps = [], baseUrl) =>
   apps.filter(app => {
     if (FIXED_API_BASE[app.provider]) return !baseUrl || sameBase(baseUrl, FIXED_API_BASE[app.provider]);
     if (GITHUB_ENTERPRISE_PROVIDERS.has(app.provider)) return !baseUrl || sameBase(baseUrl, ghesApiBase(app));
+    // A self-managed GitLab app signs in at its own web address only; Main sets it for a blank URL
+    if (app.provider === 'gitlab_self_managed')
+      return !baseUrl || sameBase(baseUrl, (app.instance_url || '').replace(/\/+$/, '').toLowerCase());
     return !SELF_HOSTED_PROVIDERS.has(app.provider) || isUnderInstance(baseUrl, app.instance_url);
   });
 
