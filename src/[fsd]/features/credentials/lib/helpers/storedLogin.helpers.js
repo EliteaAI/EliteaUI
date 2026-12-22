@@ -164,15 +164,17 @@ export const buildAppSignInPrompt = app => {
   };
 };
 
+const normalizeUrl = url => (url || '').trim().replace(/\/+$/, '').toLowerCase();
+
 const isUnderInstance = (baseUrl, instanceUrl) => {
-  const base = (baseUrl || '').trim().replace(/\/+$/, '').toLowerCase();
-  const instance = (instanceUrl || '').replace(/\/+$/, '').toLowerCase();
+  const base = normalizeUrl(baseUrl);
+  const instance = normalizeUrl(instanceUrl);
   return Boolean(instance) && (base === instance || base.startsWith(`${instance}/`));
 };
 
 // A self-hosted app (Data Center, GitHub Enterprise) signs in only at its own instance, so it is offered only for a matching base URL
 const SELF_HOSTED_PROVIDERS = new Set(['atlassian_dc', 'github_enterprise', 'github_enterprise_app']);
-// github.com apps sign in for one API host only; Main refuses any other base URL on save
+// github.com and gitlab.com apps work with one address only (GitHub: API host, GitLab: web address); Main refuses others
 const FIXED_API_BASE = {
   github: 'https://api.github.com',
   github_app: 'https://api.github.com',
@@ -180,15 +182,14 @@ const FIXED_API_BASE = {
 };
 // GitHub Enterprise apps sign in for <instance>/api/v3 only; Main sets it for a blank base URL
 const GITHUB_ENTERPRISE_PROVIDERS = new Set(['github_enterprise', 'github_enterprise_app']);
-const ghesApiBase = app => `${(app.instance_url || '').replace(/\/+$/, '').toLowerCase()}/api/v3`;
-const sameBase = (baseUrl, fixed) => (baseUrl || '').trim().replace(/\/+$/, '').toLowerCase() === fixed;
+const ghesApiBase = app => `${normalizeUrl(app.instance_url)}/api/v3`;
+const sameBase = (baseUrl, fixed) => normalizeUrl(baseUrl) === normalizeUrl(fixed);
 export const appsForBaseUrl = (apps = [], baseUrl) =>
   apps.filter(app => {
     if (FIXED_API_BASE[app.provider]) return !baseUrl || sameBase(baseUrl, FIXED_API_BASE[app.provider]);
     if (GITHUB_ENTERPRISE_PROVIDERS.has(app.provider)) return !baseUrl || sameBase(baseUrl, ghesApiBase(app));
     // A self-managed GitLab app signs in at its own web address only; Main sets it for a blank URL
-    if (app.provider === 'gitlab_self_managed')
-      return !baseUrl || sameBase(baseUrl, (app.instance_url || '').replace(/\/+$/, '').toLowerCase());
+    if (app.provider === 'gitlab_self_managed') return !baseUrl || sameBase(baseUrl, app.instance_url);
     return !SELF_HOSTED_PROVIDERS.has(app.provider) || isUnderInstance(baseUrl, app.instance_url);
   });
 
