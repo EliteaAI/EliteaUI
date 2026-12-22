@@ -375,6 +375,33 @@ describe('history order of messages with the same created_at', () => {
   });
 });
 
+describe('Elitea Builder agent run after a reload', () => {
+  it('keeps the name of the agent the step ran', () => {
+    const answer = convertToAIAnswer(
+      {
+        id: 5,
+        uuid: 'assistant-5',
+        author_participant_id: 20,
+        message_items: [],
+        created_at: '2026-12-22 10:00:00',
+        meta: {},
+      },
+      [],
+      [],
+      [
+        {
+          id: 10,
+          message_group_id: 5,
+          kind: 'tool_call',
+          tool_name: 'post_elitea_core_builder_apply',
+          attrs: { metadata: { toolkit_type: 'mcp', ran_agent: 'Deck Writer' } },
+        },
+      ],
+    );
+    expect(answer.toolActions[0].toolMeta.ran_agent).toBe('Deck Writer');
+  });
+});
+
 describe('load_skill outcome after a reload (#7864)', () => {
   const skillRow = (id, skill) => ({
     id,
