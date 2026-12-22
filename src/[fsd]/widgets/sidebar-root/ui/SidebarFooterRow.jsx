@@ -74,10 +74,7 @@ const SidebarFooterRow = memo(props => {
       data-testid="sidebar-footer-row"
     >
       <Box sx={styles.settingsCell}>
-        <SettingsButton
-          navigateToPage={navigateToPage}
-          sx={styles.settingsButton}
-        />
+        <SettingsButton navigateToPage={navigateToPage} />
       </Box>
       <ResourcesButton cell />
       {assistantCell}
@@ -102,17 +99,15 @@ const sidebarFooterRowStyles = sideBarCollapsed => {
       boxSizing: 'border-box',
       borderTop: `0.0625rem solid ${palette.border.subtle}`,
     }),
+    // Hover and the open page light a rounded tab inside the cell, not the whole cell
     settingsCell: ({ palette }) => ({
       flex: 1,
       minWidth: 0,
       display: 'flex',
+      alignItems: 'center',
+      paddingInline: '1rem 0.5rem',
       borderRight: `0.0625rem solid ${palette.border.subtle}`,
     }),
-    settingsButton: {
-      height: '100%',
-      borderRadius: 0,
-      paddingInline: '1.5rem 1rem',
-    },
     assistantCell: ({ palette }) => ({
       flexShrink: 0,
       boxSizing: 'border-box',

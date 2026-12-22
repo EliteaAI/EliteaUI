@@ -13,14 +13,14 @@ import { waitForQuietPage } from '@/[fsd]/stories/lib/storyPlay.helpers';
 // Lazy so the routes module loads before the layout
 const AppLayout = lazy(() => import('@/[fsd]/app/layout/AppLayout'));
 
-const screen = ({ collapsed = false } = {}) =>
+const screen = ({ collapsed = false, path = '/chat?create=1' } = {}) =>
   withStoryApi({
     routes: ROUTES,
     state: { ...STATE, settings: { ...STATE.settings, sideBarCollapsed: collapsed } },
     // Fills the pane; screenshots and the compare view open it in a window of SCREENSHOT_SIZE
     width: '100vw',
     height: '100vh',
-    path: '/chat?create=1',
+    path,
   });
 
 // In the compare modes the screen lives in a frame that runs this on its own
@@ -54,6 +54,17 @@ export const ExploreList = {
   name: 'Explore list',
   decorators: [screen()],
   play: hoverExplore,
+};
+
+// The footer tab of the open page is lit
+export const SettingsOpen = {
+  name: 'Settings open',
+  decorators: [screen({ path: '/settings/project-general' })],
+};
+
+export const HelpCenterOpen = {
+  name: 'Help Center open',
+  decorators: [screen({ path: '/help-center' })],
 };
 
 export const Collapsed = {
