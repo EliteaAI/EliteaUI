@@ -121,9 +121,7 @@ const sidebarFooterRowStyles = sideBarCollapsed => {
             width: `${FOOTER_CELL_SIZE / 16}rem`,
             borderLeft: `0.0625rem solid ${palette.border.subtle}`,
           }),
-      '&:hover': {
-        backgroundColor: palette.components.sidebar.menuItem.hover,
-      },
+      // No fill on hover: the assistant's own button grows instead
     }),
     // The assistant package only docks to a window corner; this centres its button in the bot's cell
     assistantPosition: {
