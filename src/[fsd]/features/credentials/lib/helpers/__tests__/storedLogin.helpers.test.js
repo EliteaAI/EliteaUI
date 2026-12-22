@@ -155,7 +155,12 @@ describe('storedLogin helpers: Sign in option', () => {
       configurationType: 'gitlab',
     });
     expect(getCredentialFormLoginConfig('gitlab', { private_token: 't' })).toBeNull();
-    expect(getCredentialFormLoginConfig('bitbucket', { oauth_app_id: 'a' })).toBeNull();
+    // #7925: Bitbucket signs in too; a password Bitbucket credential has no login
+    expect(getCredentialFormLoginConfig('bitbucket', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'bitbucket',
+    });
+    expect(getCredentialFormLoginConfig('bitbucket', { username: 'u' })).toBeNull();
+    expect(getCredentialFormLoginConfig('testrail', { oauth_app_id: 'a' })).toBeNull();
   });
 
   it('builds the consent prompt from the app row, with no secret', () => {
@@ -295,6 +300,19 @@ describe('#7922 Azure DevOps Sign in with Microsoft', () => {
     const apps = [{ id: 'e', provider: 'microsoft_entra' }];
     expect(appsForBaseUrl(apps, 'https://dev.azure.com/acme').map(a => a.id)).toEqual(['e']);
     expect(appsForBaseUrl(apps, undefined).map(a => a.id)).toEqual(['e']);
+  });
+});
+
+describe('#7925: Bitbucket apps match the credential URL', () => {
+  const apps = [
+    { id: 'cloud', provider: 'bitbucket_cloud' },
+    { id: 'dc', provider: 'atlassian_dc', instance_url: 'https://bitbucket.corp.test' },
+  ];
+  it('offers the Cloud app for both Bitbucket Cloud addresses and a Data Center app for its own', () => {
+    expect(appsForBaseUrl(apps, 'https://bitbucket.org/').map(a => a.id)).toEqual(['cloud']);
+    expect(appsForBaseUrl(apps, 'https://api.bitbucket.org').map(a => a.id)).toEqual(['cloud']);
+    expect(appsForBaseUrl(apps, 'https://bitbucket.corp.test/').map(a => a.id)).toEqual(['dc']);
+    expect(appsForBaseUrl(apps, 'https://bitbucket.org.evil.test')).toEqual([]);
   });
 });
 

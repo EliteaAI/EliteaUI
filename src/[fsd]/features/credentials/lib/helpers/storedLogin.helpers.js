@@ -8,16 +8,17 @@ const authorityFromDiscoveryEndpoint = credential => credential.data?.oauth_disc
 export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
   microsoft_entra: ['outlook', 'teams', 'sharepoint', 'ms_graph', 'ado'],
   atlassian_cloud: ['jira', 'confluence'],
-  atlassian_dc: ['jira', 'confluence'],
+  atlassian_dc: ['jira', 'confluence', 'bitbucket'],
   github: ['github'],
   github_enterprise: ['github'],
   github_app: ['github'],
   github_enterprise_app: ['github'],
   gitlab: ['gitlab'],
   gitlab_self_managed: ['gitlab'],
+  bitbucket_cloud: ['bitbucket'],
 };
 // These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
-export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github', 'gitlab', 'ado']);
+export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github', 'gitlab', 'ado', 'bitbucket']);
 
 const buildStoredLoginToolkits = () => {
   const toolkits = {
@@ -184,10 +185,14 @@ const FIXED_API_BASE = {
 const GITHUB_ENTERPRISE_PROVIDERS = new Set(['github_enterprise', 'github_enterprise_app']);
 const ghesApiBase = app => `${normalizeUrl(app.instance_url)}/api/v3`;
 const sameBase = (baseUrl, fixed) => normalizeUrl(baseUrl) === normalizeUrl(fixed);
+// Main rewrites the web address to the API host, the only one that takes signed-in calls
+const BITBUCKET_CLOUD_URLS = ['https://bitbucket.org', 'https://api.bitbucket.org'];
 export const appsForBaseUrl = (apps = [], baseUrl) =>
   apps.filter(app => {
     if (FIXED_API_BASE[app.provider]) return !baseUrl || sameBase(baseUrl, FIXED_API_BASE[app.provider]);
     if (GITHUB_ENTERPRISE_PROVIDERS.has(app.provider)) return !baseUrl || sameBase(baseUrl, ghesApiBase(app));
+    if (app.provider === 'bitbucket_cloud')
+      return !baseUrl || BITBUCKET_CLOUD_URLS.includes(normalizeUrl(baseUrl));
     // A self-managed GitLab app signs in at its own web address only; Main sets it for a blank URL
     if (app.provider === 'gitlab_self_managed') return !baseUrl || sameBase(baseUrl, app.instance_url);
     return !SELF_HOSTED_PROVIDERS.has(app.provider) || isUnderInstance(baseUrl, app.instance_url);
