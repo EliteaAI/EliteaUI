@@ -7,7 +7,8 @@ import { Box, ClickAwayListener, useTheme } from '@mui/material';
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { FolderAccordion, FolderAccordionItem } from '@/[fsd]/features/chat/conversation-list/ui';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
-import { Input } from '@/[fsd]/shared/ui';
+import { Button, Input } from '@/[fsd]/shared/ui';
+import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import CheckedIcon from '@/assets/checked-icon.svg?react';
 import {
   ConversationNameRegExp,
@@ -69,7 +70,7 @@ const FolderItem = memo(props => {
     [isFolderNameValid, isNewFolder, folderName, name],
   );
 
-  const styles = folderItemStyles(isFolderSaveEnabled, isHovering || showMenu);
+  const styles = folderItemStyles(isHovering || showMenu);
 
   const handleDeleteFolder = useCallback(async () => {
     onDeleteFolder(folder);
@@ -333,30 +334,34 @@ const FolderItem = memo(props => {
           slotProps={{ popper: { 'data-testid': 'chat-folder-name-confirm-tooltip-content' } }}
         >
           <Box
-            data-testid="chat-folder-name-confirm-button"
-            data-disabled={!isFolderSaveEnabled ? 'true' : 'false'}
-            onClick={isFolderSaveEnabled ? (isNewFolder ? handleOnCreateFolder : handleOnSaveFolder) : null}
-            sx={styles.checkButton}
+            component="span"
+            sx={styles.tooltipAnchor}
           >
-            <CheckedIcon
-              fill={isFolderSaveEnabled ? theme.palette.icon.default : theme.palette.icon.disabled}
+            <Button.BaseBtn
+              variant={BUTTON_VARIANTS.tertiary}
+              data-testid="chat-folder-name-confirm-button"
+              data-disabled={!isFolderSaveEnabled ? 'true' : 'false'}
+              aria-label="Save folder name"
+              disabled={!isFolderSaveEnabled}
+              onClick={isNewFolder ? handleOnCreateFolder : handleOnSaveFolder}
+              startIcon={<CheckedIcon />}
             />
           </Box>
         </Tooltip>
-        <Box
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.tertiary}
           data-testid="chat-folder-name-cancel-button"
+          aria-label="Cancel"
           onClick={isNewFolder ? handleOnCancelCreateFolder : handleOnCloseEditFolder}
-          sx={styles.cancelButton}
-        >
-          <CancelIcon fill={theme.palette.icon.default} />
-        </Box>
+          startIcon={<CancelIcon />}
+        />
       </Box>
     </ClickAwayListener>
   );
 });
 
 /** @type {MuiSx} */
-const folderItemStyles = (isFolderSaveEnabled, isMenuShown) => ({
+const folderItemStyles = isMenuShown => ({
   slotProps: {
     summary: {
       sx: {
@@ -405,34 +410,10 @@ const folderItemStyles = (isFolderSaveEnabled, isMenuShown) => ({
     flexShrink: 0,
     color: palette.icon.secondary,
   }),
-  checkButton: ({ palette }) => ({
-    width: '1.75rem',
-    height: '1.75rem',
+  // Keeps the tooltip on the save button while the button is disabled
+  tooltipAnchor: {
     display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: '1rem',
-    cursor: isFolderSaveEnabled ? 'pointer' : 'default',
-    boxSizing: 'border-box',
-    '&:hover': {
-      background: isFolderSaveEnabled ? palette.background.interactiveItem.hover : undefined,
-    },
-  }),
-  cancelButton: ({ palette }) => ({
-    width: '1.75rem',
-    height: '1.75rem',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: '0.875rem',
-    cursor: 'pointer',
-    boxSizing: 'border-box',
-    paddingTop: '0.125rem',
-    paddingLeft: '0.125rem',
-    '&:hover': {
-      background: palette.background.interactiveItem.hover,
-    },
-  }),
+  },
 });
 
 FolderItem.displayName = 'FolderItem';

@@ -101,7 +101,6 @@ const ConversationItem = memo(props => {
     isActive,
     isHovering,
     showMenu,
-    isSaveEnabled,
     isDuplicating,
   });
 
@@ -537,18 +536,24 @@ const ConversationItem = memo(props => {
           placement="top"
         >
           <Box
-            onClick={isSaveEnabled ? (isNew ? onCreate : onSave) : null}
-            sx={styles.checkedIconWrapper}
+            component="span"
+            sx={styles.tooltipAnchor}
           >
-            <CheckedIcon fill={isSaveEnabled ? theme.palette.icon.default : theme.palette.icon.disabled} />
+            <Button.BaseBtn
+              variant={BUTTON_VARIANTS.tertiary}
+              aria-label="Save chat name"
+              disabled={!isSaveEnabled}
+              onClick={isNew ? onCreate : onSave}
+              startIcon={<CheckedIcon />}
+            />
           </Box>
         </StyledTooltip>
-        <Box
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.tertiary}
+          aria-label="Cancel"
           onClick={isNew ? onCancelCreate : onCloseEdit}
-          sx={styles.cancelIconWrapper}
-        >
-          <CancelIcon fill={theme.palette.icon.default} />
-        </Box>
+          startIcon={<CancelIcon />}
+        />
       </Box>
     </ClickAwayListener>
   );
@@ -557,7 +562,7 @@ const ConversationItem = memo(props => {
 ConversationItem.displayName = 'ConversationItem';
 
 /** @type {MuiSx} */
-const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEnabled, showMenu }) => {
+const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu }) => {
   const getBackgroundColor = palette => {
     if (isActive) return palette.components.conversation.background.selected;
     if (isHovering && !isActive) return palette.components.conversation.background.hover;
@@ -649,36 +654,10 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       // The name is typed in the row's own 12px text, not the field's default 14px
       '& .MuiInputBase-root input': typography.bodySmall2,
     }),
-    checkedIconWrapper: ({ palette }) => ({
-      width: '1.75rem',
-      height: '1.75rem',
+    // Keeps the tooltip on the save button while the button is disabled
+    tooltipAnchor: {
       display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: '1rem',
-      cursor: isSaveEnabled ? 'pointer' : 'default',
-      boxSizing: 'border-box',
-
-      '&:hover': {
-        background: isSaveEnabled ? palette.background.interactiveItem.hover : undefined,
-      },
-    }),
-    cancelIconWrapper: ({ palette }) => ({
-      width: '1.75rem',
-      height: '1.75rem',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: '.875rem',
-      cursor: 'pointer',
-      boxSizing: 'border-box',
-      paddingTop: '.125rem',
-      paddingLeft: '.125rem',
-
-      '&:hover': {
-        background: palette.background.interactiveItem.hover,
-      },
-    }),
+    },
   };
 };
 
