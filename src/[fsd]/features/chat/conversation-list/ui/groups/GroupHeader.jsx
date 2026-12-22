@@ -66,12 +66,13 @@ const groupHeaderStyles = isExpanded => ({
   arrow: ({ palette }) => ({
     display: 'flex',
     padding: '0 0.25rem 0 0.5rem',
-    transform: isExpanded ? 'rotate(90deg)' : 'none',
-    transition: 'transform 0.15s',
+    // Rotate the icon itself: the wrapper's uneven padding would move a rotated wrapper off the row center
     '& svg': {
       width: '1rem',
       height: '1rem',
       fill: palette.icon.default,
+      transform: isExpanded ? 'rotate(90deg)' : 'none',
+      transition: 'transform 0.15s',
     },
   }),
   title: {

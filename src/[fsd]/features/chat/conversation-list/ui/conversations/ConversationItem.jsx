@@ -616,14 +616,14 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
       minWidth: 'fit-content',
       flexShrink: 0,
     },
+    // Unpin as the ⋮ button: its size, grey while the row is hovered, bright on its own hover
+    // Margins even out the drawn gaps users icon → pin → ⋮ (about 20px each) while the ⋮ is shown
     pinButton: ({ palette }) => ({
-      '--btn-icon-fill': palette.icon.muted,
-      minWidth: '1.25rem !important',
-      width: '1.25rem',
-      height: '1.25rem',
-      padding: '0 !important',
-      '&:hover path': {
-        fill: palette.icon.secondary,
+      '--btn-icon-fill': isHovering ? palette.icon.default : palette.icon.muted,
+      marginLeft: '0.4375rem',
+      marginRight: isHovering || showMenu || isDuplicating ? '-0.5rem' : 0,
+      '&:hover': {
+        '--btn-icon-fill': palette.icon.secondary,
       },
     }),
     pinIcon: {

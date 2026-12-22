@@ -20,7 +20,6 @@ import CancelIcon from '@/components/Icons/CancelIcon';
 import ChatIcon from '@/components/Icons/ChatIcon';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
 import EditIcon from '@/components/Icons/EditIcon';
-import FolderIcon from '@/components/Icons/FolderIcon.jsx';
 import PinIcon from '@/components/Icons/PinIcon';
 import useCheckPermission from '@/hooks/useCheckPermission';
 
@@ -313,7 +312,6 @@ const FolderItem = memo(props => {
       onClickAway={isNewFolder ? handleOnCancelCreateFolder : handleOnCloseEditFolder}
     >
       <Box sx={styles.editorContainer}>
-        <FolderIcon sx={styles.editorFolderIcon} />
         <Input.StyledInputEnhancer
           disableUnderline
           autoComplete="off"
@@ -389,7 +387,7 @@ const folderItemStyles = () => ({
       boxShadow: 'none',
     },
   },
-  // The folder's row while it is named: the row's size, a folder icon, an outline instead of the field's underline
+  // The folder's row while it is named: the row's size, no folder icon, an outline instead of the field's underline
   editorContainer: ({ palette, typography }) => ({
     width: '100%',
     boxSizing: 'border-box',
@@ -404,12 +402,6 @@ const folderItemStyles = () => ({
     border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
     // The name is typed in the row's own 12px text, not the field's default 14px
     '& .MuiInputBase-root input': typography.bodySmall2,
-  }),
-  editorFolderIcon: ({ palette }) => ({
-    width: '1rem',
-    height: '1rem',
-    flexShrink: 0,
-    color: palette.icon.secondary,
   }),
   // Keeps the tooltip on the save button while the button is disabled
   tooltipAnchor: {
