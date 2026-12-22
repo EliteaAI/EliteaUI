@@ -4,11 +4,14 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import { Box, Link, Typography, useTheme } from '@mui/material';
 
+import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { UsageHelpers } from '@/[fsd]/features/settings/lib/helpers';
-import EntityTypeBadge from '@/[fsd]/features/settings/ui/analytics/components/EntityTypeBadge';
+import AnalyticsKindIcon from '@/[fsd]/features/settings/ui/analytics/components/AnalyticsKindIcon';
 
 import UsageSortHeader from './UsageSortHeader';
 import { usageColumnSx, usageRowMinWidthSx, usageTableWrapperSx } from './usageTable.styles';
+
+const { ENTITY_KIND_LABELS } = AnalyticsConstants;
 
 const MAX_ROWS = 5;
 
@@ -181,6 +184,7 @@ const UsageTopAgents = memo(props => {
 
         {visibleAgents.map(agent => {
           const delta = agent._delta;
+          const agentKind = (agent.type || '').toLowerCase() === 'pipeline' ? 'pipeline' : 'agent';
           const share = totalSpend > 0 ? ((agent.spend || 0) / totalSpend) * 100 : 0;
 
           const deltaColor =
@@ -198,7 +202,10 @@ const UsageTopAgents = memo(props => {
               sx={[styles.row, ROW_MIN_WIDTH]}
             >
               <Box sx={[usageColumnSx(3), styles.nameCell]}>
-                <EntityTypeBadge kind={agent.type} />
+                <AnalyticsKindIcon
+                  kind={agentKind}
+                  label={ENTITY_KIND_LABELS[agentKind]}
+                />
                 <Typography sx={styles.name}>{agent.name || agent.id}</Typography>
               </Box>
               <Typography sx={[styles.value, styles.right, usageColumnSx(1)]}>{agent.runs ?? '—'}</Typography>

@@ -127,6 +127,14 @@ describe('ComplexityDetailContainer (#7581)', () => {
     expect(screen.getAllByTestId('complexity-recent-runs-row')).toHaveLength(1);
   });
 
+  it('names the entity kind with its default icon instead of a text badge', () => {
+    renderAt('/settings/complexity/3/7?period=7&entity_type=application');
+
+    expect(screen.getByRole('img', { name: 'Agent' })).toBeInTheDocument();
+    expect(screen.queryByText('AG')).not.toBeInTheDocument();
+    expect(screen.queryByText('PL')).not.toBeInTheDocument();
+  });
+
   it('links a run start time to that run’s Complexity tab', () => {
     useAnalyticsComplexityDetailQuery.mockReturnValue({
       data: {
