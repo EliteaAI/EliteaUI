@@ -79,6 +79,7 @@ export const COMPARE_MESSAGES = {
   skillDetachedHere: 'Detached. Saving removes it from this version.',
   skillOnlyOtherSide: 'Not attached to this version.',
   skillVersionsDiffer: 'Attached at a different skill version.',
+  skillDetailsUnknown: "This skill version's content could not be read, so it cannot be edited.",
   skillsLockedVersion: 'A published version cannot be changed. Skills are read only.',
   skillStatus: {
     same: 'No differences',

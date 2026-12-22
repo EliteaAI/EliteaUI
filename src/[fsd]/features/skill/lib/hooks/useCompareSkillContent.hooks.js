@@ -18,7 +18,8 @@ export const useCompareSkillOwnerProjectId = skill => {
 export const useCompareSkillContent = (skill, edit) => {
   const ownerProjectId = useCompareSkillOwnerProjectId(skill);
 
-  const { data: detail, isFetching } = useSkillDetailsQuery(
+  // `currentData` is the details of this version only: `data` would keep the previous version's after a switch
+  const { currentData: detail, isFetching } = useSkillDetailsQuery(
     { projectId: ownerProjectId, skillId: skill.skill_id, versionId: skill.version_id },
     { skip: !ownerProjectId || !skill.skill_id || !skill.version_id },
   );
@@ -43,6 +44,8 @@ export const useCompareSkillContent = (skill, edit) => {
     runSettings: stored?.run_settings ?? null,
     saved,
     isLocked: isSkillVersionLocked(stored?.status),
+    // The details of this version could not be read: its content is unknown, and it is never edited or shown as equal
+    isDetailsUnknown: !isFetching && !detail,
     isLoading: isFetching && !detail,
   };
 };

@@ -30,7 +30,7 @@ const sideForStatus = (content, files, versionId, filesFailed) => ({
   instructions: content.instructions,
   run_settings: { ...content.runSettings, ignore_project_context: content.ignoreProjectContext },
   files,
-  contentUnknown: content.ignoreProjectContext === undefined || filesFailed,
+  contentUnknown: content.isDetailsUnknown || filesFailed,
 });
 
 // A version change counts as a change only when both sides are the same agent's versions. A public skill's version id
@@ -77,7 +77,9 @@ const CompareSkillContentDiff = memo(props => {
   const handleToggleDetails = useCallback(() => setShowDetails(prev => !(prev ?? isChanged)), [isChanged]);
 
   const handleProjectContext = useCallback(
-    event =>
+    event => {
+      // A side whose details are unknown has no instructions or setting to stage an edit on
+      if (own.isDetailsUnknown) return;
       onChange?.(
         buildSkillContentEdit({
           skill,
@@ -85,8 +87,9 @@ const CompareSkillContentDiff = memo(props => {
           ignoreProjectContext: !event.target.checked,
           saved: own.saved,
         }),
-      ),
-    [onChange, skill, own.instructions, own.saved],
+      );
+    },
+    [onChange, skill, own.instructions, own.saved, own.isDetailsUnknown],
   );
 
   // The status waits for the files too, so an empty list that is only still loading is never shown as "no files"
@@ -99,10 +102,7 @@ const CompareSkillContentDiff = memo(props => {
   }
 
   const sameInstructions = Boolean(other) && own.instructions === counterpart.instructions;
-  const isContextKnown =
-    Boolean(other) &&
-    own.ignoreProjectContext !== undefined &&
-    counterpart.ignoreProjectContext !== undefined;
+  const isContextKnown = Boolean(other) && !own.isDetailsUnknown && !counterpart.isDetailsUnknown;
   const sameContext = own.ignoreProjectContext === counterpart.ignoreProjectContext;
 
   const modelSettingsLabels = {
@@ -208,7 +208,7 @@ const CompareSkillContentDiff = memo(props => {
             </Typography>
             <CompareSkillProjectContextToggle
               ignoreProjectContext={own.ignoreProjectContext}
-              disabled={!editable || own.isLocked}
+              disabled={!editable || own.isLocked || own.isDetailsUnknown}
               note={
                 isContextKnown && !sameContext
                   ? `${contextLabel(counterpart.ignoreProjectContext)} on the other side`

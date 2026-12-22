@@ -8,7 +8,14 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const { mocks } = vi.hoisted(() => ({
-  mocks: { stored: {}, files: {}, filesFailed: [], lastFiles: undefined },
+  mocks: {
+    stored: {},
+    files: {},
+    filesFailed: [],
+    lastFiles: undefined,
+    detailsFailed: [],
+    lastStored: undefined,
+  },
 }));
 
 vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
@@ -26,10 +33,17 @@ vi.mock('@/[fsd]/features/skill/lib/helpers', async importOriginal => ({
   isSkillVersionLocked: status => status === 'published',
 }));
 vi.mock('@/[fsd]/features/skill/api', () => ({
-  useSkillDetailsQuery: ({ versionId }, options) => ({
-    data: options?.skip ? undefined : mocks.stored[versionId],
-    isFetching: false,
-  }),
+  // Like RTK Query: `data` keeps the last successful details, `currentData` is the result of this version only
+  useSkillDetailsQuery: ({ versionId }, options) => {
+    const current =
+      options?.skip || mocks.detailsFailed.includes(versionId) ? undefined : mocks.stored[versionId];
+    return {
+      data: current ?? (options?.skip ? undefined : mocks.lastStored),
+      currentData: current,
+      isFetching: false,
+      isError: mocks.detailsFailed.includes(versionId),
+    };
+  },
   // Like RTK Query: `data` keeps the last successful result, `currentData` is the result of this version only
   useSkillVersionFilesQuery: ({ versionId }) => ({
     data: mocks.files[versionId] ?? mocks.lastFiles,
@@ -87,6 +101,8 @@ describe('CompareSkillContentDiff', () => {
     cleanup();
     mocks.stored = {};
     mocks.files = {};
+    mocks.detailsFailed = [];
+    mocks.lastStored = undefined;
   });
 
   it('diffs the stored instructions of the two skill versions', () => {
@@ -347,6 +363,30 @@ describe('CompareSkillContentDiff', () => {
     mocks.lastFiles = undefined;
   });
 
+  it('does not take the instructions of the previous version when the new version details fail to load', () => {
+    // The fork skill switches from version 10 to version 12, whose details read fails. Version 10 matches the public
+    // skill's text, version 12 does not. The previous version's text must not decide the status of version 12.
+    mocks.stored = { 10: stored('same'), 12: stored('other') };
+    mocks.files = { 10: [], 12: [] };
+    const other = skill(99, { isPublic: true, instructions: 'same' });
+    mocks.stored[99] = stored('same');
+    const { rerender } = renderDiff({ skill: skill(10), other });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('No differences');
+    // RTK Query keeps the last successful details in `data` after the switch: version 10's
+    mocks.lastStored = mocks.stored[10];
+    mocks.detailsFailed = [12];
+    rerender(
+      <ThemeProvider theme={theme}>
+        <CompareSkillContentDiff
+          skill={skill(12)}
+          other={other}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('compare-skill-status-1')).not.toHaveTextContent('No differences');
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+  });
+
   it('counts a different attached version as Changed for the same agent, but not against a public skill', () => {
     // Same agent, same content, different versions: the sub-agent rule counts the version, so this must too
     mocks.stored = { 10: stored('same'), 11: stored('same') };
@@ -364,6 +404,19 @@ describe('CompareSkillContentDiff', () => {
     mocks.stored = { 10: stored('a', false) };
     renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'a' }) });
     expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+  });
+
+  it('does not let the project context be changed while the details of the side cannot be read', () => {
+    // The side's version details fail to load: nothing is known about it, so nothing can be staged on it
+    mocks.stored = { 10: stored('a', false), 11: stored('a', false) };
+    mocks.detailsFailed = [10];
+    const onChange = vi.fn();
+    renderDiff({ skill: skill(10), other: skill(11), editable: true, onChange });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
+    // A Changed skill starts with its details open, so the toggle is there without a click
+    expect(screen.getByTestId('compare-skill-diff-context-1-input')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('compare-skill-diff-context-1-input'));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('does not offer to open the files of a skill of a published agent', () => {
