@@ -384,7 +384,7 @@ const folderItemStyles = (isFolderSaveEnabled, isMenuShown) => ({
     },
   },
   // The folder's row while it is named: the row's size, a folder icon, an outline instead of the field's underline
-  editorContainer: ({ palette }) => ({
+  editorContainer: ({ palette, typography }) => ({
     width: '100%',
     boxSizing: 'border-box',
     height: '2.25rem',
@@ -396,6 +396,8 @@ const folderItemStyles = (isFolderSaveEnabled, isMenuShown) => ({
     gap: '0.5rem',
     background: palette.components.conversation.background.hover,
     border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
+    // The name is typed in the row's own 12px text, not the field's default 14px
+    '& .MuiInputBase-root input': typography.bodySmall2,
   }),
   editorFolderIcon: ({ palette }) => ({
     width: '1rem',

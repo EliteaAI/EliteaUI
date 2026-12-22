@@ -632,7 +632,7 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       alignSelf: 'center',
       flexShrink: 0,
     },
-    inputWrapper: ({ palette }) => ({
+    inputWrapper: ({ palette, typography }) => ({
       width: '100%',
       height: '3.125rem', // Reduced from 4.625rem to 3.125rem
       borderRadius: '.375rem',
@@ -642,6 +642,8 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       alignItems: 'center',
       gap: '.75rem',
       background: palette.components.conversation.background.editor,
+      // The name is typed in the row's own 12px text, not the field's default 14px
+      '& .MuiInputBase-root input': typography.bodySmall2,
     }),
     checkedIconWrapper: ({ palette }) => ({
       width: '1.75rem',
