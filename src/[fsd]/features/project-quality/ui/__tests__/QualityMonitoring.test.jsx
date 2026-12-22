@@ -27,6 +27,10 @@ vi.mock('@/[fsd]/features/agent-monitoring/lib', async importOriginal => {
   const original = await importOriginal();
   return { ...original, useAgentMonitoring: mocks.useAgentMonitoring };
 });
+vi.mock('@/[fsd]/shared/lib/hooks', async importOriginal => ({
+  ...(await importOriginal()),
+  useSelectedProjectId: () => 3,
+}));
 vi.mock('../../lib/hooks/useMonitoringNeeds.hooks', async () => {
   const { getVisibleNeeds } = await import('../../lib/helpers/monitoring.helpers');
   return {

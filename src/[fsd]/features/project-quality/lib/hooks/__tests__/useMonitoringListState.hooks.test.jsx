@@ -1,17 +1,53 @@
 // @vitest-environment jsdom
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { act, renderHook } from '@testing-library/react';
 
 import { useMonitoringListState } from '../useMonitoringListState.hooks';
 
-const renderState = initial =>
-  renderHook(() => ({ state: useMonitoringListState(), location: useLocation() }), {
+const project = vi.hoisted(() => ({ id: 3 }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => project.id }));
+
+const renderState = (initial, projectId = 3) => {
+  project.id = projectId;
+  return renderHook(() => ({ state: useMonitoringListState(), location: useLocation() }), {
     wrapper: ({ children }) => <MemoryRouter initialEntries={[initial]}>{children}</MemoryRouter>,
   });
+};
 
 describe('useMonitoringListState', () => {
+  it('clears the filters and the page when the project changes, and keeps the tab and rows per page', () => {
+    const { result, rerender } = renderState(
+      '/x?tab=monitoring&status=failed&search=bot&reason=NO_TRAFFIC&mode=live&page=4&rows=50',
+    );
+    expect(result.current.state.filters.status).toBe('failed');
+
+    project.id = 4;
+    rerender();
+
+    expect(result.current.state.filters).toEqual({ search: '', status: '', reason: '', mode: '' });
+    expect(result.current.state.page).toBe(0);
+    expect(result.current.location.search).toBe('?tab=monitoring&rows=50');
+    expect(result.current.state.rowsPerPage).toBe(50);
+  });
+
+  it('keeps the filters of a link while the project is not known yet and then arrives', () => {
+    const { result, rerender } = renderState('/x?tab=monitoring&status=failed&page=2', undefined);
+    project.id = 3;
+    rerender();
+    expect(result.current.state.filters.status).toBe('failed');
+    expect(result.current.state.page).toBe(2);
+    expect(result.current.location.search).toBe('?tab=monitoring&status=failed&page=2');
+  });
+
+  it('keeps the filters while the project stays the same', () => {
+    const { result, rerender } = renderState('/x?tab=monitoring&status=failed&page=2');
+    rerender();
+    expect(result.current.state.filters.status).toBe('failed');
+    expect(result.current.state.page).toBe(2);
+  });
+
   it('reads the filters, page and rows from the address', () => {
     const { result } = renderState('/x?tab=monitoring&status=failed&search=bot&page=2&rows=50');
     expect(result.current.state.filters).toEqual({ search: 'bot', status: 'failed', reason: '', mode: '' });
