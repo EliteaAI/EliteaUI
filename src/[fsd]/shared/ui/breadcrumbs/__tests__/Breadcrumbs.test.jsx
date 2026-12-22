@@ -95,6 +95,23 @@ describe('Breadcrumbs', () => {
     );
   });
 
+  it('keeps the owner view on the agent crumb of the run analytics page', () => {
+    const search = '?usage_run_id=r&viewMode=owner&history_run_id=1';
+    trail.current = [
+      { ...crumb('/agents/:tab/:agentId', 'Agent', false), to: '/agents/all/42' },
+      crumb('/agents/:tab/:agentId/history/analytics', 'Run Analytics', true),
+    ];
+    render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={[`/agents/all/42/history/analytics${search}`]}>
+          <Breadcrumbs menus={{}} />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute('href', `/agents/all/42${search}`);
+  });
+
   it.each([
     ['public', '?viewMode=public&name=Published%20agent'],
     ['owner', '?run=68&viewMode=owner'],

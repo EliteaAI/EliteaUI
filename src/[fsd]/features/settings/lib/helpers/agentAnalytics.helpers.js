@@ -1,6 +1,6 @@
 import { AnalyticsConstants } from '@/[fsd]/features/settings/lib/constants';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
-import { SearchParams } from '@/common/constants';
+import { SearchParams, ViewMode } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
 import { formatUserName, hasValue, pickEntityRoutePattern } from './analyticsCommon.helpers.js';
@@ -33,7 +33,11 @@ export const buildAgentRunAnalyticsPath = (entity, run) => {
     pipelineRoute: RouteDefinitions.PipelineRunAnalytics,
   });
   const route = NavigationHelpers.buildRoute(pattern, { tab: ENTITY_DETAIL_TAB, agentId: entity.agentId });
-  const params = new URLSearchParams({ [SearchParams.UsageRunId]: String(run.run_id) });
+  // Without viewMode the run page, and its breadcrumb back to the agent, fall back to the public view.
+  const params = new URLSearchParams({
+    [SearchParams.UsageRunId]: String(run.run_id),
+    [SearchParams.ViewMode]: ViewMode.Owner,
+  });
   if (hasValue(run.conversation_id)) params.set(SearchParams.HistoryRunId, String(run.conversation_id));
 
   return `${route}?${params.toString()}`;
