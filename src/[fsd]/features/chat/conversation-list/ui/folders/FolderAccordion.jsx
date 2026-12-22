@@ -254,6 +254,7 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     color: palette.text.secondary,
     fontFamily: typography.fontFamily,
     fontFeatureSettings: typography.fontFeatureSettings,
+    fontWeight: palette.mode === 'light' ? 500 : 400,
   }),
   menuContainer: {
     height: '100%',

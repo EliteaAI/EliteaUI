@@ -171,7 +171,7 @@ const sidebarProjectSelectStyles = sideBarCollapsed => ({
     flex: 1,
   },
   projectLabel: ({ palette }) => ({
-    color: palette.text.metrics,
+    color: palette.text.primary,
     fontFamily: 'Montserrat, sans-serif',
     fontSize: '0.625rem',
     fontWeight: 500,
@@ -179,9 +179,9 @@ const sidebarProjectSelectStyles = sideBarCollapsed => ({
   }),
   projectName: ({ palette }) => ({
     color: palette.text.secondary,
-    fontSize: '0.8125rem',
+    fontSize: '0.75rem',
     fontWeight: 500,
-    lineHeight: 1.3,
+    lineHeight: '1rem',
     maxWidth: '7.5rem',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -223,6 +223,7 @@ const sidebarProjectSelectStyles = sideBarCollapsed => ({
       display: sideBarCollapsed ? 'none' : undefined,
       top: 'calc(50% - 0.5rem) !important',
     },
+    '& .MuiSelect-icon, & .MuiSelect-icon path': ({ palette }) => ({ fill: palette.icon.default }),
   },
 });
 

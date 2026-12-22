@@ -91,6 +91,7 @@ const sideBarStyles = sideBarCollapsed => {
       background: palette.background.default.secondary,
       zIndex: 2101, // Above drawer (1200) but below modals
       pointerEvents: 'auto',
+      '& svg': { fill: palette.icon.default },
     }),
   };
 };

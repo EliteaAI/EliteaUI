@@ -602,12 +602,14 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
     // The name takes what the icons leave, so the icons keep one column however long the name is
     nameColumn: { flex: 1, minWidth: 0 },
     mainBody: { width: '100%', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '.375rem' },
-    nameText: {
+    nameText: ({ palette }) => ({
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
       whiteSpaceCollapse: 'preserve',
-    },
+      // Alita Library: 500 in the light theme only
+      fontWeight: palette.mode === 'light' ? 500 : 400,
+    }),
     conversationIconWrapper: {
       display: 'flex',
       flexDirection: 'row',
