@@ -427,7 +427,7 @@ const ConversationItem = memo(props => {
         {conversationType === 'private_with_users' && (
           <UsersIcon
             fontSize=".875rem"
-            fill={theme.palette.icon.default}
+            fill={theme.palette.icon.muted}
           />
         )}
         {conversationType === 'public' && (
@@ -565,7 +565,8 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
 
   return {
     conversationContentWrapper: ({ palette }) => ({
-      padding: '.25rem .75rem',
+      // With the menu button shown, it sits 4px from the right edge
+      padding: isHovering || showMenu || isDuplicating ? '.25rem .25rem .25rem .75rem' : '.25rem .75rem',
       gap: '.5rem',
       display: 'flex',
       flexDirection: 'row',
@@ -574,10 +575,7 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       height: '2.25rem',
       boxSizing: 'border-box',
       background: getBackgroundColor(palette),
-      borderTopRightRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderTopLeftRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderBottomRightRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderBottomLeftRadius: isActive || isHovering ? '.375rem' : '0rem',
+      borderRadius: '.5rem',
       margin: '0rem', // Remove any extra margins
       // Remove hover styles from CSS as they conflict with isHovering state
 
@@ -612,6 +610,7 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       flexShrink: 0,
     },
     pinButton: ({ palette }) => ({
+      '--btn-icon-fill': palette.icon.muted,
       minWidth: '1.25rem !important',
       width: '1.25rem',
       height: '1.25rem',

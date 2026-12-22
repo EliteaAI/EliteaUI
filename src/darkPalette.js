@@ -115,7 +115,7 @@ const tagEditorShadow = '0 0.5rem 0.75rem 0 #0000004d';
 const aiAnswerActionsGradient = 'linear-gradient(270deg, #262B34 82.5%, #262b3400 100%)';
 const conversationTopCover = 'linear-gradient(360deg, #10172100 0%, #0E131D 100%)';
 const conversationBottomCover = 'linear-gradient(180deg, #10172100 0%, #0E131D 100%)';
-const sidebarBgGradient = 'linear-gradient(180deg, #0F1E33 0%, #1B172C 100%)';
+const sidebarBgGradient = 'linear-gradient(180deg, #122239 0%, #101721 100%)';
 const imageAttachmentGradient = 'linear-gradient(0deg, #262B34 0%, #262b3400 100%)';
 const agentModalBorderGradient = 'linear-gradient(224.97deg, #256B6D 0%, #7E2988 100%)';
 const agentModalBgGradient = 'linear-gradient(199.39deg, #122830 0%, #2C173A 100%)';
@@ -328,6 +328,8 @@ const darkPalette = {
     tips: skyBlue,
     successModal: greenHoverBtn,
     disabled: gray20,
+    // quiet marks on a row: the pin and people icons of a chat
+    muted: gray20,
     attention: attentionOrange,
     warning: orange,
     highTier: green20,

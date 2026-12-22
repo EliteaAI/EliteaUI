@@ -49,6 +49,14 @@ describe('FolderAccordion', () => {
     expect(folder()).toHaveAttribute('data-expanded', 'true');
   });
 
+  it('has no chevron and opens on a click on the row', () => {
+    renderAccordion({});
+    expect(screen.queryByTestId('chat-folder-expand-icon')).not.toBeInTheDocument();
+
+    toggle();
+    expect(folder()).toHaveAttribute('data-expanded', 'true');
+  });
+
   it('reports every toggle so it can be kept', () => {
     const onExpandedChange = vi.fn();
     renderAccordion({ onExpandedChange });

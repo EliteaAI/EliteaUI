@@ -8,7 +8,6 @@ import { Button, Tooltip } from '@/[fsd]/shared/ui';
 import { StyledAccordion, StyledAccordionDetails, StyledAccordionSummary } from '@/[fsd]/shared/ui/accordion';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import DotMenu from '@/components/DotMenu.jsx';
-import ArrowRightIcon from '@/components/Icons/ArrowRightIcon';
 import FolderIcon from '@/components/Icons/FolderIcon.jsx';
 import PinIcon from '@/components/Icons/PinIcon';
 
@@ -103,16 +102,8 @@ const FolderAccordion = memo(props => {
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
           >
+            {/* No chevron: the folder icon marks the row, and a click on the row opens it */}
             <StyledAccordionSummary
-              expandIcon={
-                <Box
-                  component="span"
-                  data-testid="chat-folder-expand-icon"
-                  sx={styles.expandIcon}
-                >
-                  <ArrowRightIcon />
-                </Box>
-              }
               aria-controls={'panel-content' + index}
               showMode={showMode}
               sx={[styles.summary, slotProps?.summary?.sx]}
@@ -210,21 +201,13 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
       : shouldBeSelected
         ? palette.components.conversation.background.selected
         : 'transparent',
-    borderRadius: isActive ? '0.375rem' : 0,
+    borderRadius: '0.5rem',
+    // The same hover as a conversation row
     ':hover': {
-      background: palette.background.surface.interactive.default,
-      borderRadius: 0,
+      background: palette.components.conversation.background.hover,
     },
     '&:hover #Menu': {
       visibility: 'visible',
-    },
-  }),
-  expandIcon: ({ palette }) => ({
-    display: 'flex',
-    '& svg': {
-      width: '1rem',
-      height: '1rem',
-      fill: palette.icon.default,
     },
   }),
   summary: {
@@ -245,6 +228,7 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     flex: 1,
   },
   pinButton: ({ palette }) => ({
+    '--btn-icon-fill': palette.icon.muted,
     flexShrink: 0,
     minWidth: '1.25rem !important',
     width: '1.25rem',

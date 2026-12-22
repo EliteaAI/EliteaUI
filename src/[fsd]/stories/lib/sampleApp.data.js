@@ -12,13 +12,14 @@ const USER = {
 const flatten = value => (typeof value === 'string' ? [value] : Object.values(value).flatMap(flatten));
 const ALL_PERMISSIONS = flatten(PERMISSIONS);
 
-const conversation = (id, name, daysAgo, is_private = true) => {
+const conversation = (id, name, daysAgo, is_private = true, users_count = 1) => {
   const date = new Date(Date.now() - daysAgo * 24 * 3600 * 1000).toISOString();
   return {
     id,
     uuid: `conv-${id}`,
     name,
     is_private,
+    users_count,
     participants: [],
     owner_id: USER.id,
     created_at: date,
@@ -28,7 +29,11 @@ const conversation = (id, name, daysAgo, is_private = true) => {
 const dateGroup = (name, conversations) => ({ name, conversations, total: conversations.length });
 
 // The chat list as the folders list answers it: pinned chats apart, the rest in the backend's date groups.
-const PINNED_CHATS = [conversation(114, 'Roadmap Q1', 15), conversation(112, 'Quarterly business review', 9)];
+// One pinned chat is shared with people, so the pin sits next to the people icon
+const PINNED_CHATS = [
+  conversation(114, 'Roadmap Q1', 15, true, 3),
+  conversation(112, 'Quarterly business review', 9),
+];
 const DATE_GROUPS = [
   dateGroup('today', [
     conversation(101, 'Release notes for 2.4', 0),
@@ -38,7 +43,7 @@ const DATE_GROUPS = [
   ]),
   dateGroup('this_week', [
     conversation(107, 'Design review feedback', 2),
-    conversation(108, 'API error triage', 2),
+    conversation(108, 'API error triage', 2, true, 2),
     conversation(109, 'Team retro actions', 3),
     conversation(111, 'Pricing page questions', 4),
   ]),
@@ -67,6 +72,7 @@ const CHAT_FOLDERS = [
     conversation(110, 'Hiring plan for Q1', 4),
     conversation(125, 'Job description: Data engineer', 8),
   ]),
+  chatFolder(304, 'Ideas', false, []),
 ];
 
 const FOLDERS = { date_groups: DATE_GROUPS, folders: CHAT_FOLDERS, pinned: { conversations: PINNED_CHATS } };

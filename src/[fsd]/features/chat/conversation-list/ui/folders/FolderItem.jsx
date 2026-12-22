@@ -19,6 +19,7 @@ import CancelIcon from '@/components/Icons/CancelIcon';
 import ChatIcon from '@/components/Icons/ChatIcon';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
 import EditIcon from '@/components/Icons/EditIcon';
+import FolderIcon from '@/components/Icons/FolderIcon.jsx';
 import PinIcon from '@/components/Icons/PinIcon';
 import useCheckPermission from '@/hooks/useCheckPermission';
 
@@ -68,7 +69,7 @@ const FolderItem = memo(props => {
     [isFolderNameValid, isNewFolder, folderName, name],
   );
 
-  const styles = folderItemStyles(isFolderSaveEnabled);
+  const styles = folderItemStyles(isFolderSaveEnabled, isHovering || showMenu);
 
   const handleDeleteFolder = useCallback(async () => {
     onDeleteFolder(folder);
@@ -311,7 +312,9 @@ const FolderItem = memo(props => {
       onClickAway={isNewFolder ? handleOnCancelCreateFolder : handleOnCloseEditFolder}
     >
       <Box sx={styles.editorContainer}>
+        <FolderIcon sx={styles.editorFolderIcon} />
         <Input.StyledInputEnhancer
+          disableUnderline
           autoComplete="off"
           autoFocus
           maxRows={1}
@@ -353,7 +356,7 @@ const FolderItem = memo(props => {
 });
 
 /** @type {MuiSx} */
-const folderItemStyles = isFolderSaveEnabled => ({
+const folderItemStyles = (isFolderSaveEnabled, isMenuShown) => ({
   slotProps: {
     summary: {
       sx: {
@@ -364,7 +367,8 @@ const folderItemStyles = isFolderSaveEnabled => ({
     },
     summaryContainer: {
       sx: {
-        padding: '0.25rem 0.75rem !important',
+        // With the menu button shown, it sits 4px from the right edge, as on a conversation row
+        padding: isMenuShown ? '0.25rem 0.25rem 0.25rem 0.75rem' : '0.25rem 0.75rem',
         height: '2.25rem',
       },
     },
@@ -379,17 +383,25 @@ const folderItemStyles = isFolderSaveEnabled => ({
       boxShadow: 'none',
     },
   },
+  // The folder's row while it is named: the row's size, a folder icon, an outline instead of the field's underline
   editorContainer: ({ palette }) => ({
     width: '100%',
     boxSizing: 'border-box',
-    height: '3.125rem',
-    borderRadius: '0.375rem',
-    padding: '0.5rem 0.75rem',
+    height: '2.25rem',
+    borderRadius: '0.5rem',
+    padding: '0.25rem 0.25rem 0.25rem 0.75rem',
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: '0.75rem',
-    background: palette.components.conversation.background.editor,
+    gap: '0.5rem',
+    background: palette.components.conversation.background.hover,
+    border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
+  }),
+  editorFolderIcon: ({ palette }) => ({
+    width: '1rem',
+    height: '1rem',
+    flexShrink: 0,
+    color: palette.icon.secondary,
   }),
   checkButton: ({ palette }) => ({
     width: '1.75rem',

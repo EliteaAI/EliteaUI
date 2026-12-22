@@ -54,8 +54,10 @@ const groupHeaderStyles = isExpanded => ({
     padding: '0.5rem 0.25rem',
     marginBottom: '0.25rem',
     cursor: 'pointer',
+    borderRadius: '0.5rem',
+    // The same hover as a conversation row
     '&:hover': {
-      backgroundColor: palette.action.hover,
+      backgroundColor: palette.components.conversation.background.hover,
     },
     '&:focus-visible': {
       outline: `0.0625rem solid ${palette.border.focus}`,
