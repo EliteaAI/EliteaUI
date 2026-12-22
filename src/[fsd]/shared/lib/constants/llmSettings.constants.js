@@ -50,6 +50,24 @@ export const REASONING_HELPER_TEXTS = {
   fixedLevel: label => `This model accepts only ${label}.`,
 };
 
+// The creativity levels the model settings show in place of the raw temperature. Each level maps to one temperature.
+export const CREATIVITY_LEVELS = {
+  1: { temperature: 0.2, label: 'Low' },
+  2: { temperature: 0.4, label: 'Mid-Low' },
+  3: { temperature: 0.6, label: 'Medium' },
+  4: { temperature: 0.8, label: 'Mid-High' },
+  5: { temperature: 1.0, label: 'High' },
+};
+
+// The creativity level (1-5) a temperature falls in
+export const temperatureToCreativityLevel = temperature => {
+  if (temperature <= 0.2) return 1;
+  if (temperature <= 0.4) return 2;
+  if (temperature <= 0.6) return 3;
+  if (temperature <= 0.8) return 4;
+  return 5;
+};
+
 export const DEFAULT_MAX_TOKENS = -1;
 export const DEFAULT_MAX_TOKENS_CUSTOM = 4096;
 export const DEFAULT_TEMPERATURE = 0.6;

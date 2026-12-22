@@ -51,6 +51,15 @@ const CompareNestedTools = memo(props => {
                     >
                       {tool.type ?? tool.entityType}
                     </Typography>
+                    {tool.entityType === 'skill' && tool.version_name && (
+                      <Typography
+                        variant="bodySmall"
+                        color="text.secondary"
+                        data-testid={`compare-nested-skill-version-${index === 0 ? 'left' : 'right'}-${row.key}`}
+                      >
+                        {`${COMPARE_MESSAGES.skillVersion}: ${tool.version_name}`}
+                      </Typography>
+                    )}
                   </>
                 )}
               </Box>

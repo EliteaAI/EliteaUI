@@ -11,6 +11,7 @@ const { mocks } = vi.hoisted(() => ({
     fetchSkills: vi.fn(),
     updateRelation: vi.fn(),
     fetchSkillDetails: vi.fn(),
+    fetchSkillFiles: vi.fn(),
     updateSkill: vi.fn(),
     dispatch: vi.fn(),
     updateQueryData: vi.fn((endpoint, args, recipe) => ({ type: 'patch', endpoint, args, recipe })),
@@ -30,6 +31,7 @@ vi.mock('@/[fsd]/features/skill', () => ({
   useLazyGetApplicationSkillsQuery: () => [mocks.fetchSkills],
   useUpdateSkillRelationMutation: () => [mocks.updateRelation],
   useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
+  useLazySkillVersionFilesQuery: () => [mocks.fetchSkillFiles],
   useSkillUpdateMutation: () => [mocks.updateSkill],
   toRunSettingsPayload: runSettings => runSettings,
 }));

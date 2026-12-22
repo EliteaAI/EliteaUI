@@ -244,6 +244,64 @@ describe('getNestedAgentStatus', () => {
     expect(getNestedAgentStatus(a, b)).toBe(NESTED_STATUS.same);
   });
 
+  it('is changed when only an attached skill differs in its content', () => {
+    const skill = (overrides = {}) => ({
+      entityType: 'skill',
+      matchKey: 'skill:Writer',
+      version_id: 1,
+      instructions: 'Write well',
+      run_settings: null,
+      files: [],
+      ...overrides,
+    });
+    const left = data({ tools: [skill()] });
+    const right = data({ tools: [skill({ instructions: 'Write badly' })] });
+    expect(getNestedAgentStatus(left, right)).toBe(NESTED_STATUS.changed);
+  });
+
+  it('is same when the attached skills match, even if the other tools are unchanged', () => {
+    const skill = {
+      entityType: 'skill',
+      matchKey: 'skill:Writer',
+      version_id: 1,
+      instructions: 'x',
+      files: [],
+    };
+    const left = data({ tools: [{ matchKey: 'toolkit:jira:Jira' }, skill] });
+    const right = data({ tools: [{ matchKey: 'toolkit:jira:Jira' }, { ...skill }] });
+    expect(getNestedAgentStatus(left, right)).toBe(NESTED_STATUS.same);
+  });
+
+  it('does not count a skill version as a change when only the fork side is same-agent data (public compare)', () => {
+    const skill = (versionId, extra = {}) => ({
+      entityType: 'skill',
+      matchKey: 'skill:Writer',
+      version_id: versionId,
+      instructions: 'Write well',
+      run_settings: null,
+      files: [],
+      ...extra,
+    });
+    // The fork side is flagged, the public twin is not: the two version ids never agree there
+    const left = data({ tools: [skill(1)], comparePinnedVersion: true });
+    const right = data({ tools: [skill(2)] });
+    expect(getNestedAgentStatus(left, right)).toBe(NESTED_STATUS.same);
+  });
+
+  it('counts a skill version as a change when both sides are same-agent data', () => {
+    const skill = version => ({
+      entityType: 'skill',
+      matchKey: 'skill:Writer',
+      version_id: version,
+      instructions: 'Write well',
+      run_settings: null,
+      files: [],
+    });
+    const left = data({ tools: [skill(1)], comparePinnedVersion: true });
+    const right = data({ tools: [skill(2)], comparePinnedVersion: true });
+    expect(getNestedAgentStatus(left, right)).toBe(NESTED_STATUS.changed);
+  });
+
   it('names the side that has the sub-agent alone', () => {
     expect(getNestedAgentStatus(data(), null)).toBe(NESTED_STATUS.onlyLeft);
     expect(getNestedAgentStatus(null, data())).toBe(NESTED_STATUS.onlyRight);

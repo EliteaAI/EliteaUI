@@ -11,7 +11,9 @@ const NO_FILES = [];
  */
 export const useCompareSkillFiles = skill => {
   const ownerProjectId = useCompareSkillOwnerProjectId(skill);
-  const { data, isFetching } = useSkillVersionFilesQuery(
+  // `currentData` is the result of the current input only. `data` would keep the previous version's files while a
+  // different version loads or after it fails, and those files would decide the status of the new version.
+  const { currentData, isFetching, isError } = useSkillVersionFilesQuery(
     {
       projectId: ownerProjectId,
       skillId: skill.skill_id,
@@ -19,5 +21,6 @@ export const useCompareSkillFiles = skill => {
     },
     { skip: !ownerProjectId || !skill.skill_id || !skill.version_id },
   );
-  return { files: data ?? NO_FILES, isLoading: isFetching && !data };
+  // A failed read is not "no files": the caller must not compare it as an empty list
+  return { files: currentData ?? NO_FILES, isLoading: isFetching && !currentData, isError };
 };
