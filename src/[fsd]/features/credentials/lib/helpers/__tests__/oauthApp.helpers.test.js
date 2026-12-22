@@ -60,9 +60,9 @@ describe('isOAuthAppCredentialType', () => {
   });
 });
 
-// #7919: the PAT-capable types are exactly the Atlassian provider types
+// #7919: the PAT-capable types are the Atlassian and GitHub provider types, plus ADO on Entra (#7922)
 describe('PAT-capable types', () => {
-  it('match the Atlassian, GitHub and GitLab provider types', async () => {
+  it('match the Atlassian, GitHub and GitLab provider types, plus ADO on Entra', async () => {
     const { PAT_CAPABLE_TYPES, OAUTH_PROVIDER_CREDENTIAL_TYPES } = await import('../storedLogin.helpers');
     const patFirst = new Set([
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.atlassian_cloud,
@@ -70,7 +70,28 @@ describe('PAT-capable types', () => {
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.github,
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.github_enterprise,
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.gitlab,
+      'ado',
     ]);
     expect(patFirst).toEqual(PAT_CAPABLE_TYPES);
+    // ADO is the only Entra type with a PAT: the Microsoft types keep their Default/Custom app modes
+    expect(OAUTH_PROVIDER_CREDENTIAL_TYPES.microsoft_entra).toContain('ado');
+    expect(OAUTH_PROVIDER_CREDENTIAL_TYPES.microsoft_entra.filter(t => PAT_CAPABLE_TYPES.has(t))).toEqual([
+      'ado',
+    ]);
+  });
+});
+
+// #7922: ADO keeps its PAT; Sign in is one more choice only when an Entra app is offered
+describe('ADO credential modes', () => {
+  it('is not a Microsoft Default/Custom app type', () => {
+    expect(isOAuthAppCredentialType('ado')).toBe(false);
+  });
+
+  it('offers the PAT alone without an app, and the choice once an app exists', () => {
+    expect(resolveOAuthAppMode({ apps: [] }, { token: 'pat' }, 'ado')).toBe(OAUTH_APP_MODES.custom);
+    expect(resolveOAuthAppMode({ apps: [{ id: 'e', is_default: true }] }, { token: 'pat' }, 'ado')).toBe(
+      OAUTH_APP_MODES.choice,
+    );
+    expect(resolveOAuthAppMode({ apps: [] }, { oauth_app_id: 'gone' }, 'ado')).toBe(OAUTH_APP_MODES.choice);
   });
 });

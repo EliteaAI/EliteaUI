@@ -276,6 +276,28 @@ describe('#7923 D12: github.com apps only for api.github.com', () => {
   });
 });
 
+describe('#7922 Azure DevOps Sign in with Microsoft', () => {
+  it('treats ADO as a PAT-capable sign-in type of the Entra provider', () => {
+    expect(isPatCapableType('ado')).toBe(true);
+    // Toolkit pages and chat do not sign ADO in: its runs read the saved login
+    expect(getStoredLoginConfig('ado')).toBeNull();
+  });
+
+  it('keeps an ADO login on the credential form only in Sign in mode', () => {
+    expect(getCredentialFormLoginConfig('ado', { token: 'pat' })).toBeNull();
+    expect(getCredentialFormLoginConfig('ado', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'ado',
+      settingsKey: 'ado_configuration',
+    });
+  });
+
+  it('offers Entra apps for any organization URL', () => {
+    const apps = [{ id: 'e', provider: 'microsoft_entra' }];
+    expect(appsForBaseUrl(apps, 'https://dev.azure.com/acme').map(a => a.id)).toEqual(['e']);
+    expect(appsForBaseUrl(apps, undefined).map(a => a.id)).toEqual(['e']);
+  });
+});
+
 describe('#7924: GitLab apps match the credential URL', () => {
   const apps = [
     { id: 'com', provider: 'gitlab' },
