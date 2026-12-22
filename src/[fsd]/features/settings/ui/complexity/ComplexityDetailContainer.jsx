@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Alert, Box, Link, Typography } from '@mui/material';
 
+import { PROJECT_QUALITY_TABS } from '@/[fsd]/features/project-quality/lib/constants/projectQuality.constants';
 import { useAnalyticsComplexityDetailQuery } from '@/[fsd]/features/settings/api/analyticsApi';
 import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
@@ -85,8 +86,8 @@ const ComplexityDetailContainer = memo(() => {
   const handleBack = useCallback(() => {
     const params = new URLSearchParams(searchParams);
     Object.values(DETAIL_SEARCH_PARAMS).forEach(key => params.delete(key));
-    const query = params.toString();
-    navigate(`${RouteDefinitions.SettingsComplexity}${query ? `?${query}` : ''}`);
+    params.set('tab', PROJECT_QUALITY_TABS.complexity);
+    navigate(`${RouteDefinitions.ProjectQuality}?${params.toString()}`);
   }, [navigate, searchParams]);
 
   const handlePeriod = useCallback(

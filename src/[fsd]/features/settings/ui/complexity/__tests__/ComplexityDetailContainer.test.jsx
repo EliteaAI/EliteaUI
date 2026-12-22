@@ -155,9 +155,15 @@ describe('ComplexityDetailContainer (#7581)', () => {
     renderAt('/settings/complexity/3/7?search=code&page=2&sort_by=runs&kind=agent&runs_page=1');
 
     fireEvent.click(screen.getByTestId('complexity-detail-back'));
-    expect(location()).toHaveAttribute('data-pathname', '/settings/complexity');
+    // Back lands on the Complexity tab of Project Quality, with the list's own state
+    expect(location()).toHaveAttribute('data-pathname', '/settings/project-quality');
     const search = new URLSearchParams(location().getAttribute('data-search'));
-    expect(Object.fromEntries(search)).toEqual({ search: 'code', page: '2', sort_by: 'runs' });
+    expect(Object.fromEntries(search)).toEqual({
+      search: 'code',
+      page: '2',
+      sort_by: 'runs',
+      tab: 'complexity',
+    });
   });
 
   it('returns to the first Recent Runs page when a bookmarked page is past the end', () => {

@@ -10,11 +10,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 
 import ProtectedRoutes from '../ProtectedRoutes';
 
-// #7784: both /settings/complexity routes open for admins and editors and send a viewer to Applications
+// #7784: the Complexity detail route opens for admins and editors and sends a viewer to Applications. The list moved
+// into Project Quality (EL-8041): its old address redirects to the page's Complexity tab, which has its own test.
 
-vi.mock('@/[fsd]/features/settings/ui/complexity/ComplexityContainer', () => ({
-  default: () => <div>complexity list</div>,
-}));
 vi.mock('@/[fsd]/features/settings/ui/complexity/ComplexityDetailContainer', () => ({
   default: () => <div>complexity detail</div>,
 }));
@@ -33,10 +31,7 @@ vi.mock('react-ga4', () => ({ default: { isInitialized: false, send: vi.fn() } }
 vi.mock('@/pages/LoadingPage', () => ({ default: () => <div>loading</div> }));
 vi.mock('@/[fsd]/pages/apps/Apps', () => ({ default: () => <div>applications page</div> }));
 
-const ROUTES = [
-  { path: '/settings/complexity', page: 'complexity list' },
-  { path: '/settings/complexity/5/4', page: 'complexity detail' },
-];
+const ROUTES = [{ path: '/settings/complexity/5/4', page: 'complexity detail' }];
 
 const renderAt = (path, permissions) => {
   const store = configureStore({

@@ -1,8 +1,7 @@
-// Project Quality concept: one Settings page «Project Quality» with the tabs Overview · Monitoring · Complexity ·
-// Discoverability in place of the three Settings items. The screen is the app's own (AppLayout on /settings/monitoring)
-// on the answers of dev project 406; the page is swapped in through .storybook/main.js (CONCEPT_SWAPS) and the Settings
-// menu patched (CONCEPT_PATCHES) inside these stories only. Everything is clickable: tabs, filters, chips, pages,
-// the row menu and its dialogs, Auto-discovery, export.
+// Project Quality: the one Settings page «Project Quality» with the tabs Overview · Monitoring · Complexity ·
+// Discoverability. The screen is the app's own (AppLayout on /settings/project-quality) on the answers of dev
+// project 406 (projectQuality.routes.js). Everything is clickable: tabs, filters, chips, pages, the row menu and its
+// dialogs, Auto-discovery, export.
 import { Suspense, lazy } from 'react';
 
 import { Box } from '@mui/material';
@@ -12,7 +11,6 @@ import { ToastComponent } from '@/[fsd]/shared/ui';
 import { STATE } from '@/[fsd]/stories/lib/sampleApp.data';
 import { withStoryApi } from '@/[fsd]/stories/lib/storyApi';
 
-import { QualitySwapProvider } from './conceptSwap';
 import { projectQualityRoutes, projectQualityViewerRoutes } from './projectQuality.routes';
 
 // Lazy so the routes module loads before the layout
@@ -31,22 +29,25 @@ const screen = (query = '', routes = projectQualityRoutes) => ({
       state: QUALITY_STATE,
       width: '100vw',
       height: '100vh',
-      path: `/settings/monitoring${query ? `?${query}` : ''}`,
+      path: `/settings/project-quality${query ? `?${query}` : ''}`,
     }),
   ],
   render: () => (
-    <QualitySwapProvider value={{ quality: true }}>
-      <Box sx={{ width: '100%' }}>
-        <Suspense>
-          <AppLayout />
-        </Suspense>
-        {/* the app's root draws the toasts (app/root.jsx); Storybook's preview only keeps their state, so Run now,
+    <Box sx={screenStyles.root}>
+      <Suspense>
+        <AppLayout />
+      </Suspense>
+      {/* the app's root draws the toasts (app/root.jsx); Storybook's preview only keeps their state, so Run now,
             Run all and Refresh said nothing here */}
-        <ToastComponent />
-      </Box>
-    </QualitySwapProvider>
+      <ToastComponent />
+    </Box>
   ),
 });
+
+/** @type {MuiSx} */
+const screenStyles = {
+  root: { width: '100%' },
+};
 
 export default {
   title: 'concepts/project-quality/ProjectQuality',
@@ -60,7 +61,7 @@ export const Overview = screen();
 export const Monitoring = screen('tab=monitoring');
 
 // «Score below 50» picked, as from the Overview row «Chats get weak answers»
-export const MonitoringScoreBelow50 = screen('tab=monitoring&need=failed');
+export const MonitoringScoreBelow50 = screen('tab=monitoring&status=failed');
 
 export const Complexity = screen('tab=complexity');
 

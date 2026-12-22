@@ -6,6 +6,7 @@ import {
   buildScorePath,
   deltaHint,
   evaluateForkOutcome,
+  evaluateUrl,
   formatDelta,
   formatScore,
   fromSelectionItem,
@@ -93,6 +94,7 @@ describe('agentMonitoring.helpers labels', () => {
 
   it('links the agent and its run to their pages', () => {
     expect(agentUrl(5)).toBe('/agents/all/5?viewMode=owner');
+    expect(evaluateUrl(5)).toBe('/agents/all/5/evaluate');
     expect(runUrl(5, 68)).toBe('/agents/all/5/evaluate/history?run=68&viewMode=owner');
   });
 });

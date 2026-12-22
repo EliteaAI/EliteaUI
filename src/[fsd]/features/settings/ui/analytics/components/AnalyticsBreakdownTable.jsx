@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useCallback, useMemo } from 'react';
 
 import { Box, CircularProgress, TableSortLabel, Typography } from '@mui/material';
 
@@ -18,6 +18,9 @@ const rowKey = (row, index) => row.key ?? index;
 
 const columnSortKey = column => column.sortKey ?? column.key;
 
+// A click or key press on a control inside a row (a link, a menu, a button) belongs to that control, not to the row
+const INTERACTIVE_SELECTOR = 'a, button, input, textarea, select, [role="button"], [role="menuitem"]';
+
 const AnalyticsBreakdownTable = memo(props => {
   const {
     title,
@@ -34,10 +37,36 @@ const AnalyticsBreakdownTable = memo(props => {
     footer,
     fullHeight = false,
     titleAction,
+    // A row that can open below into more: `renderExpanded(row)` draws what opens, `onRowClick(row)` toggles it,
+    // `canOpenRow(row)` says which rows open at all. The row is then a button for the keyboard too.
+    renderExpanded,
+    onRowClick,
+    canOpenRow,
+    isRowOpen,
+    // The 12 px look of the list tables of the Project Quality page: headers as written, values 12 px
+    dense = false,
   } = props;
 
   const tableStyles = analyticsBreakdownTableStyles();
   const rowMinWidth = useMemo(() => analyticsRowMinWidthSx(columns), [columns]);
+
+  const handleRowClick = useCallback(
+    (row, event) => {
+      // the row is itself a button: only a control inside it keeps its own click
+      const control = event.target.closest?.(INTERACTIVE_SELECTOR);
+      if (control && control !== event.currentTarget) return;
+      onRowClick(row, event);
+    },
+    [onRowClick],
+  );
+  const handleRowKeyDown = useCallback(
+    (row, event) => {
+      if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      onRowClick(row, event);
+    },
+    [onRowClick],
+  );
 
   return (
     <Box
@@ -77,7 +106,12 @@ const AnalyticsBreakdownTable = memo(props => {
             onSort && column.sortable !== false ? (
               <Box
                 key={column.key}
-                sx={[styles.tableCell, analyticsHeaderCellSx, analyticsColumnSx(column)]}
+                sx={[
+                  styles.tableCell,
+                  analyticsHeaderCellSx,
+                  dense && tableStyles.denseHeader,
+                  analyticsColumnSx(column),
+                ]}
               >
                 <TableSortLabel
                   active={sortBy === columnSortKey(column)}
@@ -92,7 +126,12 @@ const AnalyticsBreakdownTable = memo(props => {
             ) : (
               <Typography
                 key={column.key}
-                sx={[styles.tableCell, analyticsHeaderCellSx, analyticsColumnSx(column)]}
+                sx={[
+                  styles.tableCell,
+                  analyticsHeaderCellSx,
+                  dense && tableStyles.denseHeader,
+                  analyticsColumnSx(column),
+                ]}
               >
                 {column.label}
               </Typography>
@@ -109,22 +148,39 @@ const AnalyticsBreakdownTable = memo(props => {
             </Box>
           )}
           {!loading &&
-            rows.map((row, index) => (
-              <Box
-                key={rowKey(row, index)}
-                sx={styles.tableRow}
-                data-testid={testId ? `${testId}-row` : undefined}
-              >
-                {columns.map(column => (
+            rows.map((row, index) => {
+              const opens = Boolean(onRowClick) && (canOpenRow ? canOpenRow(row) : true);
+              const open = opens && Boolean(isRowOpen?.(row));
+              return (
+                <Fragment key={rowKey(row, index)}>
                   <Box
-                    key={column.key}
-                    sx={[styles.tableCellValue, analyticsColumnSx(column)]}
+                    sx={[styles.tableRow, opens && tableStyles.openableRow, open && tableStyles.openRow]}
+                    data-testid={testId ? `${testId}-row` : undefined}
+                    {...(opens && {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-expanded': open,
+                      onClick: event => handleRowClick(row, event),
+                      onKeyDown: event => handleRowKeyDown(row, event),
+                    })}
                   >
-                    {column.render ? column.render(row) : row[column.key]}
+                    {columns.map(column => (
+                      <Box
+                        key={column.key}
+                        sx={[
+                          styles.tableCellValue,
+                          dense && tableStyles.denseValue,
+                          analyticsColumnSx(column),
+                        ]}
+                      >
+                        {column.render ? column.render(row) : row[column.key]}
+                      </Box>
+                    ))}
                   </Box>
-                ))}
-              </Box>
-            ))}
+                  {open && renderExpanded?.(row)}
+                </Fragment>
+              );
+            })}
           {!loading && !rows.length && (
             <Typography
               variant="bodySmall"
@@ -152,6 +208,15 @@ const analyticsBreakdownTableStyles = () => ({
   // does not narrow the body columns relative to the header (non-overlay scrollbars)
   headerGutter: { overflowY: 'hidden', scrollbarGutter: 'stable' },
   scrollList: { maxHeight: '18.75rem', overflowY: 'auto', overflowX: 'hidden', scrollbarGutter: 'stable' },
+  denseHeader: { fontSize: '0.75rem', fontWeight: 500, textTransform: 'none' },
+  denseValue: { fontSize: '0.75rem' },
+  // a row that opens: the pointer, and a ground while the keyboard is on it
+  openableRow: ({ palette }) => ({
+    cursor: 'pointer',
+    '&:focus-visible': { outline: 'none', backgroundColor: palette.background.interactiveItem.rowHover },
+  }),
+  // the open row stays lit as the selected one while its band is below it
+  openRow: ({ palette }) => ({ backgroundColor: palette.background.interactiveItem.active }),
   // A paginated table shows its whole page and lets the page itself scroll
   fullHeightList: { maxHeight: 'none' },
   emptyText: ({ palette }) => ({

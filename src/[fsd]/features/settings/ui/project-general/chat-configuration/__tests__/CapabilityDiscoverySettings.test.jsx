@@ -128,7 +128,7 @@ describe('capability discovery in chat setting', () => {
     renderSettings();
     const reworkLink = screen.getByTestId('capability-discovery-rework-link');
     expect(reworkLink).toHaveTextContent('See which entities need rework');
-    expect(reworkLink.getAttribute('href')).toMatch(/\/settings\/discoverability$/);
+    expect(reworkLink.getAttribute('href')).toMatch(/\/settings\/project-quality\?tab=discoverability$/);
   });
 
   it.each([

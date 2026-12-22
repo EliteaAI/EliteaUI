@@ -49,19 +49,20 @@ const renderSettings = (platformSettings, extraPermissions = [PERMISSIONS.comple
 describe('Complexity in Settings (EL-7556)', () => {
   afterEach(cleanup);
 
-  it('is hidden while Complexity is off', () => {
+  it('shows no Project Quality item while Complexity is off and no other tab may open', () => {
     renderSettings({ cost_budgets_enabled: true });
-    expect(screen.queryByText('Complexity')).toBeNull();
+    expect(screen.queryByText('Project Quality')).toBeNull();
   });
 
-  it('shows next to Usage when Complexity is on', () => {
+  it('shows Project Quality next to Usage when Complexity is on', () => {
     renderSettings({ cost_budgets_enabled: true, complexity_enabled: true });
-    expect(screen.getByText('Complexity')).toBeInTheDocument();
+    expect(screen.getByText('Project Quality')).toBeInTheDocument();
+    expect(screen.queryByText('Complexity')).toBeNull();
   });
 
   // #7784: the viewer role lacks the permission (it still sees Analytics)
   it('is hidden from a role without the complexity permission', () => {
     renderSettings({ cost_budgets_enabled: true, complexity_enabled: true }, []);
-    expect(screen.queryByText('Complexity')).toBeNull();
+    expect(screen.queryByText('Project Quality')).toBeNull();
   });
 });

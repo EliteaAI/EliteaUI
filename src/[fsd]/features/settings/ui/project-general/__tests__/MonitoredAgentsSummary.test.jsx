@@ -29,7 +29,7 @@ vi.mock('@/hooks/useCheckPermission', () => ({ default: () => ({ checkPermission
 vi.mock('@/common/constants', () => ({
   PERMISSIONS: { monitoring: { read: 'models.applications.evaluation.monitoring.read' } },
 }));
-vi.mock('@/routes', () => ({ default: { Monitoring: '/settings/monitoring' } }));
+vi.mock('@/routes', () => ({ default: { ProjectQuality: '/settings/project-quality' } }));
 
 describe('MonitoredAgentsSummary', () => {
   beforeEach(() => {
@@ -45,7 +45,7 @@ describe('MonitoredAgentsSummary', () => {
     expect(screen.getByTestId('monitored-agents-summary')).toHaveTextContent('3 monitored');
     expect(screen.getByTestId('monitored-agents-summary-link')).toHaveAttribute(
       'href',
-      '/settings/monitoring',
+      '/settings/project-quality?tab=monitoring',
     );
   });
 

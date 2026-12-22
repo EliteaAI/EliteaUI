@@ -83,4 +83,88 @@ describe('AnalyticsBreakdownTable', () => {
 
     expect(screen.getByTestId('breakdown-footer')).toBeInTheDocument();
   });
+
+  describe('rows that open below', () => {
+    const openRows = () => screen.getAllByTestId(`${TEST_ID}-row`);
+
+    it('draws rows that cannot open as before: no button role, no keyboard stop', () => {
+      renderTable();
+
+      openRows().forEach(row => {
+        expect(row).not.toHaveAttribute('role');
+        expect(row).not.toHaveAttribute('tabindex');
+      });
+    });
+
+    it('opens a row by a click and reports that row', () => {
+      const onRowClick = vi.fn();
+      renderTable({ onRowClick });
+
+      fireEvent.click(openRows()[1]);
+
+      expect(onRowClick).toHaveBeenCalledTimes(1);
+      expect(onRowClick.mock.calls[0][0]).toBe(ROWS[1]);
+    });
+
+    it('makes a row a button for the keyboard: Enter and Space open it, other keys do not', () => {
+      const onRowClick = vi.fn();
+      renderTable({ onRowClick });
+      const [first] = openRows();
+
+      expect(first).toHaveAttribute('role', 'button');
+      expect(first).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(first, { key: 'Enter' });
+      fireEvent.keyDown(first, { key: ' ' });
+      fireEvent.keyDown(first, { key: 'a' });
+
+      expect(onRowClick).toHaveBeenCalledTimes(2);
+    });
+
+    it('opens only the rows canOpenRow allows', () => {
+      const onRowClick = vi.fn();
+      renderTable({ onRowClick, canOpenRow: row => row.key !== 'b' });
+      const rows = openRows();
+
+      expect(rows[0]).toHaveAttribute('role', 'button');
+      expect(rows[1]).not.toHaveAttribute('role');
+      fireEvent.click(rows[1]);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
+    it('draws what opens under its row, only while the row is open, and says so to assistive tools', () => {
+      renderTable({
+        onRowClick: vi.fn(),
+        isRowOpen: row => row.key === 'b',
+        renderExpanded: row => <div data-testid="band">{`more of ${row.name}`}</div>,
+      });
+
+      expect(screen.getAllByTestId('band')).toHaveLength(1);
+      expect(screen.getByTestId('band')).toHaveTextContent('more of bravo');
+      const rows = openRows();
+      expect(rows[0]).toHaveAttribute('aria-expanded', 'false');
+      expect(rows[1]).toHaveAttribute('aria-expanded', 'true');
+      // the band sits right below its row
+      expect(rows[1].nextElementSibling).toBe(screen.getByTestId('band'));
+    });
+
+    it('leaves a click on a link or button inside the row to that control', () => {
+      const onRowClick = vi.fn();
+      const columns = [
+        { key: 'name', label: 'Name', render: row => <a href="#x">{row.name}</a> },
+        { key: 'runs', label: 'Runs', render: row => <button type="button">{row.runs}</button> },
+      ];
+      renderTable({ columns, onRowClick });
+
+      fireEvent.click(screen.getAllByRole('link')[0]);
+      fireEvent.click(screen.getAllByRole('button', { name: '9' })[0]);
+
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps every column and value when drawn dense', () => {
+    renderTable({ dense: true });
+
+    expect(rowTexts()).toEqual(['ALPHA9 runs', 'BRAVO100 runs', 'CHARLIE10 runs']);
+  });
 });

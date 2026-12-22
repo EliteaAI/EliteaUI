@@ -7,7 +7,7 @@ const versionDiscoverySwitchPath = '/elitea_core/version_discovery_switch';
 
 const TAG_TYPE_DISCOVERY_SWITCH = 'DISCOVERY_SWITCH';
 
-const discoveryCheckApi = eliteaApi
+export const discoveryCheckApi = eliteaApi
   .enhanceEndpoints({
     addTagTypes: [TAG_TYPE_DISCOVERY_SWITCH],
   })

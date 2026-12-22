@@ -11,14 +11,18 @@ import { cleanup, render, screen } from '@testing-library/react';
 
 import Settings from '../Settings';
 
-const fixture = vi.hoisted(() => ({ permissions: [], capabilityDiscoverySettings: undefined }));
+const fixture = vi.hoisted(() => ({
+  permissions: [],
+  capabilityDiscoverySettings: undefined,
+  complexityEnabled: true,
+}));
 
 vi.mock('react-redux', () => ({
   useSelector: select => select({ user: { personal_project_id: 1 } }),
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 5 }));
 vi.mock('@/api/platformSettings', () => ({
-  useGetPlatformSettingsQuery: () => ({ data: { complexity_enabled: true } }),
+  useGetPlatformSettingsQuery: () => ({ data: { complexity_enabled: fixture.complexityEnabled } }),
 }));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: permission => !permission || fixture.permissions.includes(permission) }),
@@ -32,9 +36,13 @@ vi.mock('@/[fsd]/features/settings', async () => ({
 
 const LIST_AGENTS = 'models.applications.applications.list';
 
-const renderSettings = (capabilityDiscoverySettings, permissions = [LIST_AGENTS]) => {
-  fixture.permissions = [PERMISSIONS.complexity.view, ...permissions];
+const renderSettings = (
+  capabilityDiscoverySettings,
+  { permissions = [PERMISSIONS.complexity.view, LIST_AGENTS], complexityEnabled = true } = {},
+) => {
+  fixture.permissions = permissions;
   fixture.capabilityDiscoverySettings = capabilityDiscoverySettings;
+  fixture.complexityEnabled = complexityEnabled;
   render(
     <ThemeProvider theme={createTheme({ palette: lightPalette })}>
       <MemoryRouter initialEntries={['/settings/project-general']}>
@@ -44,35 +52,32 @@ const renderSettings = (capabilityDiscoverySettings, permissions = [LIST_AGENTS]
   );
 };
 
-const tabLabels = () => screen.getAllByText(/./, { selector: 'span' }).map(node => node.textContent);
-
 describe('Discoverability in Settings (EL-6746)', () => {
   afterEach(cleanup);
 
-  it('shows right after Complexity while the platform offers capability discovery', () => {
+  it('is one Project Quality item, not a separate Discoverability item', () => {
     renderSettings({ available: true, enabled: true });
-
-    const labels = tabLabels();
-    expect(labels).toContain('Discoverability');
-    expect(labels.indexOf('Discoverability')).toBe(labels.indexOf('Complexity') + 1);
+    expect(screen.getByText('Project Quality')).toBeInTheDocument();
+    expect(screen.queryByText('Discoverability')).toBeNull();
   });
 
-  it('shows while the project has discovery turned off, where the page explains it', () => {
+  it('shows while the project has discovery turned off, where the tab explains it', () => {
     renderSettings({ available: true, enabled: false });
-    expect(screen.getByText('Discoverability')).toBeInTheDocument();
+    expect(screen.getByText('Project Quality')).toBeInTheDocument();
   });
 
+  // Discoverability alone keeps the item only while the platform offers it
   it.each([
-    ['the platform turned capability discovery off', { available: false, enabled: true }],
-    ['the settings have not loaded', undefined],
-  ])('is hidden when %s', (_case, capabilityDiscoverySettings) => {
-    renderSettings(capabilityDiscoverySettings);
-    expect(screen.queryByText('Discoverability')).toBeNull();
-    expect(screen.getByText('Complexity')).toBeInTheDocument();
+    ['the platform turned capability discovery off', { available: false, enabled: true }, false],
+    ['the settings have not loaded', undefined, false],
+    ['the platform offers capability discovery', { available: true, enabled: true }, true],
+  ])('with only the Discoverability permission: when %s the item shows: %s', (_case, settings, shows) => {
+    renderSettings(settings, { permissions: [PERMISSIONS.discoverability.view], complexityEnabled: false });
+    expect(screen.queryByText('Project Quality') !== null).toBe(shows);
   });
 
-  it('is hidden from a role that cannot list agents', () => {
-    renderSettings({ available: true, enabled: true }, []);
-    expect(screen.queryByText('Discoverability')).toBeNull();
+  it('is hidden from a role without any of the three permissions', () => {
+    renderSettings({ available: true, enabled: true }, { permissions: [] });
+    expect(screen.queryByText('Project Quality')).toBeNull();
   });
 });
