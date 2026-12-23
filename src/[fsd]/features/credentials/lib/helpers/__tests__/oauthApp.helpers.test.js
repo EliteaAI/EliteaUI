@@ -62,7 +62,7 @@ describe('isOAuthAppCredentialType', () => {
 
 // #7919: the PAT-capable types are the Atlassian and GitHub provider types, plus ADO on Entra (#7922)
 describe('PAT-capable types', () => {
-  it('match the Atlassian, GitHub, GitLab and Bitbucket provider types, plus ADO on Entra', async () => {
+  it('match the Atlassian, GitHub, GitLab, Bitbucket and Figma provider types, plus ADO on Entra', async () => {
     const { PAT_CAPABLE_TYPES, OAUTH_PROVIDER_CREDENTIAL_TYPES } = await import('../storedLogin.helpers');
     const patFirst = new Set([
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.atlassian_cloud,
@@ -71,6 +71,7 @@ describe('PAT-capable types', () => {
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.github_enterprise,
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.gitlab,
       ...OAUTH_PROVIDER_CREDENTIAL_TYPES.bitbucket_cloud,
+      ...OAUTH_PROVIDER_CREDENTIAL_TYPES.figma,
       'ado',
     ]);
     expect(patFirst).toEqual(PAT_CAPABLE_TYPES);

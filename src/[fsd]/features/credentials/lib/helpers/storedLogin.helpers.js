@@ -16,9 +16,18 @@ export const OAUTH_PROVIDER_CREDENTIAL_TYPES = {
   gitlab: ['gitlab'],
   gitlab_self_managed: ['gitlab'],
   bitbucket_cloud: ['bitbucket'],
+  figma: ['figma'],
 };
 // These keep their PAT options: the saved login applies only once the user picks Sign in (oauth_app_id)
-export const PAT_CAPABLE_TYPES = new Set(['jira', 'confluence', 'github', 'gitlab', 'ado', 'bitbucket']);
+export const PAT_CAPABLE_TYPES = new Set([
+  'jira',
+  'confluence',
+  'github',
+  'gitlab',
+  'ado',
+  'bitbucket',
+  'figma',
+]);
 
 const buildStoredLoginToolkits = () => {
   const toolkits = {
