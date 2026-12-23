@@ -46,6 +46,7 @@ const renderEditor = props =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fixture.selector.mockImplementation(() => null);
   fixture.items = [{ name: 'concrete', project_id: 1, default: true }];
 });
 afterEach(cleanup);
@@ -121,10 +122,30 @@ describe('published agent whose model is not available in the project', () => {
     },
   );
 
-  it('names both models and saves nothing on open', () => {
+  it.each([
+    ['plain', reasoningSettings, false, { temperature: 0.6, reasoning_effort: null }],
+    ['reasoning', plainSettings, true, { temperature: null, reasoning_effort: 'medium' }],
+  ])('saves only the settings of a chosen %s model', (_, saved, supports_reasoning, family) => {
+    const chosen = { name: 'chosen', project_id: 3, supports_reasoning };
+    fixture.items = [...fixture.items, chosen];
+    const onPublicLlmOverride = renderPublished(saved);
+    expect(screen.getByTestId(NOTICE)).toBeTruthy();
+    fixture.selector.mock.lastCall[0].onSelectModel(chosen);
+    expect(onPublicLlmOverride).toHaveBeenCalledExactlyOnceWith({
+      max_tokens: -1,
+      model_name: 'chosen',
+      model_project_id: 3,
+      selection: null,
+      ...family,
+    });
+  });
+
+  it('names both models and saves nothing on open with the real selector', async () => {
+    const { LLMModelSelector } = await vi.importActual('@/[fsd]/widgets/llm-model-selector');
+    fixture.selector.mockImplementation(props => <LLMModelSelector {...props} />);
     const onPublicLlmOverride = renderPublished(reasoningSettings);
     expect(screen.getByTestId(NOTICE).textContent).toMatch(/"gone".*concrete/);
-    expect(fixture.selector.mock.lastCall[0].selectedModel.name).toBe('concrete');
+    expect(screen.getByTestId('model-selector-name').textContent).toBe('concrete');
     expect(onPublicLlmOverride).not.toHaveBeenCalled();
     expect(fixture.setFieldValue).not.toHaveBeenCalled();
   });

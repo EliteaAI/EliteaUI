@@ -4,7 +4,7 @@ import { useFormikContext } from 'formik';
 
 import { Box, Typography } from '@mui/material';
 
-import { findRunnableModel } from '@/[fsd]/features/skill/lib/helpers/skillRunSettings.helpers';
+import { findRunnableModel } from '@/[fsd]/features/skill/lib/helpers';
 import { AutoRoutingConstants, LLMSettingsConstants } from '@/[fsd]/shared/lib/constants';
 import {
   autoModel,
