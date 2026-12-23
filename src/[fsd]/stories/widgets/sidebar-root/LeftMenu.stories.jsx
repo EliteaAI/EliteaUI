@@ -23,10 +23,24 @@ const screen = ({ collapsed = false, path = '/chat?create=1' } = {}) =>
     path,
   });
 
+// The chats list opens Today only after its sample answer, with a Collapse animation, and the page on the right loads
+// after the menu: the story is done once Today has opened and the page is quiet, so a shot never catches it halfway
+const TODAY_OPEN = '[data-testid="chat-conversation-group-header-today"] .MuiCollapse-entered';
+
+const isCompareFrame = globals => globals.screenshot && globals.screenshot !== SCREENSHOT_MODES.live;
+
+const waitForMenu =
+  collapsed =>
+  async ({ globals }) => {
+    if (isCompareFrame(globals)) return;
+    // The collapsed menu shows no chats list
+    await waitForQuietPage({ readySelector: collapsed ? undefined : TODAY_OPEN });
+  };
+
 // In the compare modes the screen lives in a frame that runs this on its own
-const hoverExplore = async ({ globals }) => {
-  if (globals.screenshot && globals.screenshot !== SCREENSHOT_MODES.live) return;
-  await waitForQuietPage();
+const hoverExplore = collapsed => async context => {
+  if (isCompareFrame(context.globals)) return;
+  await waitForMenu(collapsed)(context);
   const page = within(document.body);
   await userEvent.hover(await page.findByTestId('sidebar-explore'));
   await page.findByTestId('sidebar-explore-menu');
@@ -48,31 +62,35 @@ export default {
 
 export const Open = {
   decorators: [screen()],
+  play: waitForMenu(false),
 };
 
 export const ExploreList = {
   name: 'Explore list',
   decorators: [screen()],
-  play: hoverExplore,
+  play: hoverExplore(false),
 };
 
 // The footer tab of the open page is lit
 export const SettingsOpen = {
   name: 'Settings open',
   decorators: [screen({ path: '/settings/project-general' })],
+  play: waitForMenu(false),
 };
 
 export const HelpCenterOpen = {
   name: 'Help Center open',
   decorators: [screen({ path: '/help-center' })],
+  play: waitForMenu(false),
 };
 
 export const Collapsed = {
   decorators: [screen({ collapsed: true })],
+  play: waitForMenu(true),
 };
 
 export const CollapsedExploreList = {
   name: 'Collapsed, Explore list',
   decorators: [screen({ collapsed: true })],
-  play: hoverExplore,
+  play: hoverExplore(true),
 };
