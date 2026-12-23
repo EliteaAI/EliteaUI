@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 
 import { StoredLoginHelpers, StoredLoginStatus } from '@/[fsd]/features/credentials';
-import { McpAuthStatus, McpSavedLoginStatus } from '@/[fsd]/features/mcp';
+import { McpAuthStatus, McpSavedLoginHelpers, McpSavedLoginStatus } from '@/[fsd]/features/mcp';
 import { OpenApiOAuthStatus } from '@/[fsd]/features/openapi/ui';
 import { SharepointOAuthStatus } from '@/[fsd]/features/sharepoint';
 import { ToolBaseHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
@@ -660,7 +660,7 @@ const ToolBase = memo(props => {
   const isAnyMcpType =
     schema?.title === 'mcp' || (editToolDetail?.type?.startsWith('mcp_') && editToolDetail?.type !== 'mcp');
 
-  const hasMcpLoginLinked = Boolean(settings?.mcp_login_configuration?.elitea_title);
+  const hasMcpLoginLinked = McpSavedLoginHelpers.hasLinkedMcpLogin(settings);
   const isSharepointToolkit = schema?.title === 'sharepoint';
   const isOpenApiToolkit = editToolDetail?.type === 'openapi';
   const storedLogin = StoredLoginHelpers.getStoredLoginConfig(editToolDetail?.type);

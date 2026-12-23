@@ -27,7 +27,12 @@ vi.mock('@/api/configurations', () => ({
   useGetConfigurationsByTypeQuery: (...args) => {
     store.query(...args);
     return {
-      data: { items: [{ uuid: 'u1', elitea_title: 'bot', data: store.credentialData }] },
+      data: {
+        items: [
+          { uuid: 'u0', elitea_title: 'other', data: {} },
+          { uuid: 'u1', elitea_title: 'bot', data: store.credentialData },
+        ],
+      },
       refetch: vi.fn(),
     };
   },
@@ -97,5 +102,26 @@ describe('useMcpSavedLogin looks the credential up where it lives', () => {
       { projectId, type: 'mcp_login', params: { elitea_title: 'bot' } },
       { skip: false },
     );
+  });
+
+  it.each([
+    ['a uuid-only reference', { configuration_uuid: 'u1' }, 'u1'],
+    ['an unknown uuid', { configuration_uuid: 'gone' }, undefined],
+  ])('by uuid for %s', (_case, mcp_login_configuration, expectedUuid) => {
+    const settings = { ...TOOLKIT.settings, mcp_login_configuration };
+    const { result } = renderHook(() => useMcpSavedLogin({ values: { ...TOOLKIT, settings }, projectId: 3 }));
+
+    expect(store.query.mock.lastCall[1]).toEqual({ skip: false });
+    expect(result.current.hasLoginRef).toBe(true);
+    expect(result.current.credential?.uuid).toBe(expectedUuid);
+  });
+
+  it('and does not look anything up without a reference', () => {
+    const settings = { ...TOOLKIT.settings, mcp_login_configuration: undefined };
+    const { result } = renderHook(() => useMcpSavedLogin({ values: { ...TOOLKIT, settings }, projectId: 3 }));
+
+    expect(store.query.mock.lastCall[1]).toEqual({ skip: true });
+    expect(result.current.hasLoginRef).toBe(false);
+    expect(result.current.credential).toBeUndefined();
   });
 });

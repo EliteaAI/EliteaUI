@@ -7,10 +7,9 @@ export const isLoginForServer = (credential, serverUrl) =>
 
 export const hasSavedMcpLogin = credential => Boolean(credential?.data?.saved_login);
 
-export const hasLinkedMcpLogin = settings => {
-  const login = settings?.mcp_login_configuration;
-  return Boolean(login?.elitea_title || login?.configuration_uuid);
-};
+export const isMcpLoginRef = loginRef => Boolean(loginRef?.elitea_title || loginRef?.configuration_uuid);
+
+export const hasLinkedMcpLogin = settings => isMcpLoginRef(settings?.mcp_login_configuration);
 
 export const getToolkitOAuthClient = settings =>
   hasLinkedMcpLogin(settings)

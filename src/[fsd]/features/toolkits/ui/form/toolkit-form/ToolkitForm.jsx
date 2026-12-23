@@ -10,7 +10,7 @@ import { CredentialWarningHelpers } from '@/[fsd]/entities/credential-warning/li
 import { ConfigurationTitlesConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { StoredLoginHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useGetCurrentConfigurationAsSchemas } from '@/[fsd]/features/credentials/lib/hooks';
-import { McpAuthHelpers, McpPatBanner } from '@/[fsd]/features/mcp';
+import { McpAuthHelpers, McpPatBanner, McpSavedLoginHelpers } from '@/[fsd]/features/mcp';
 import { GovernanceReadinessCard } from '@/[fsd]/features/project-governance';
 import { ToolkitFormConstants, ToolkitLayoutConstants } from '@/[fsd]/features/toolkits/lib/constants';
 import { ToolComponentHelpers, ToolkitFormHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
@@ -107,7 +107,7 @@ export const ToolkitForm = memo(props => {
     [initialValues?.name, initialValues?.description, initialValues?.settings?.selected_tools],
   );
   // #7643: a linked MCP login holds the OAuth client and scopes, so the toolkit's own copies are hidden
-  const hasMcpLogin = Boolean(values?.settings?.mcp_login_configuration?.elitea_title);
+  const hasMcpLogin = McpSavedLoginHelpers.hasLinkedMcpLogin(values?.settings);
   const mcpExcludedFields = useMemo(
     () => [
       'discovery_mode',

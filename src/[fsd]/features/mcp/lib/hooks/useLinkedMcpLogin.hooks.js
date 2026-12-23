@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
+import { McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useGetConfigurationsByTypeQuery } from '@/api/configurations';
 
 export const useLinkedMcpLogin = ({ loginRef, projectId }) => {
@@ -17,12 +18,16 @@ export const useLinkedMcpLogin = ({ loginRef, projectId }) => {
       type: McpSavedLoginConstants.MCP_LOGIN_TYPE,
       params: { elitea_title: loginRef?.elitea_title },
     },
-    { skip: !loginRef?.elitea_title || !credProjectId },
+    { skip: !McpSavedLoginHelpers.isMcpLoginRef(loginRef) || !credProjectId },
   );
   const credential = useMemo(
     () =>
-      loginRef?.elitea_title
-        ? data?.items?.find(item => item.elitea_title === loginRef.elitea_title)
+      McpSavedLoginHelpers.isMcpLoginRef(loginRef)
+        ? data?.items?.find(item =>
+            loginRef.elitea_title
+              ? item.elitea_title === loginRef.elitea_title
+              : item.uuid === loginRef.configuration_uuid,
+          )
         : undefined,
     [data, loginRef],
   );

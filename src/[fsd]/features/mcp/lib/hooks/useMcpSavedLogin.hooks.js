@@ -60,7 +60,7 @@ export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
   const closeModal = useCallback(() => setAuthMetadata(null), []);
 
   return {
-    hasLoginRef: Boolean(loginRef?.elitea_title),
+    hasLoginRef: McpSavedLoginHelpers.isMcpLoginRef(loginRef),
     isLoading,
     credential,
     // #7917: the server keeps the account next to the login (meta); older logins kept it in data
