@@ -8,7 +8,6 @@ const light00 = '#5B5E69';
 const gray60 = '#0E131D';
 const darkMagenta16 = '#f551f929';
 const darkMagenta24 = '#f551f93d';
-const grey500 = '#ABB3B9';
 const dangerRed = '#D71616';
 const hoverRed = '#E74444';
 const pressedRed = '#C51111';
@@ -314,7 +313,7 @@ const lightPalette = {
   },
   icon: {
     default: light10,
-    primary: grey500,
+    primary: light10,
     secondary: gray60,
     send: white,
     trophy: trophyGold,

@@ -40,7 +40,6 @@ const darkBlue = '#006DD1';
 const darkBlueLowOpacity = '#006dd166';
 const completedBlue = '#036ED033';
 const hoverBlue = '#2783D8';
-const grey500 = '#ABB3B9';
 const dangerRed = '#D71616';
 const hoverRed = '#E74444';
 const pressedRed = '#C51111';
@@ -321,7 +320,7 @@ const darkPalette = {
   },
   icon: {
     default: gray10,
-    primary: grey500,
+    primary: gray10,
     secondary: white,
     send: gray60,
     trophy: trophyGold,
