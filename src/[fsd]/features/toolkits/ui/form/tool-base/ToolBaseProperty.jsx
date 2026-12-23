@@ -653,7 +653,7 @@ const ToolBaseProperty = memo(props => {
       const maxLength = k === 'label' ? MAX_NAME_LENGTH : max_toolkit_length;
       const inputProps = {
         ...(maxLength ? { maxLength } : {}),
-        autoComplete: 'off',
+        ...(k === 'client_id' && { autoComplete: 'off' }),
         'data-testid': `toolkit-field-${k}-input`,
       };
 

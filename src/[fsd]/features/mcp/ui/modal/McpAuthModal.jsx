@@ -69,6 +69,7 @@ const McpAuthModal = memo(props => {
     formScopes,
     // Default app mode (#7149): the admin app's secret is resolved server-side from this id
     oauthAppId,
+    hasLinkedLogin, // the toolkit has a saved login, so a client remembered in the tab must be that login's own
     hasStoredClientSecret, // #7917: the saved credential holds a secret the server uses at exchange
     // Credential type (teams/outlook/sharepoint) the server checks the app serves
     oauthAppCredentialType,
@@ -153,7 +154,8 @@ const McpAuthModal = memo(props => {
   useEffect(() => {
     if (open && (storageKey || isPrebuildMcp)) {
       const savedCreds = isSavingLogin ? null : McpAuthHelpers.getSavedCredentials(storageKey, toolkitType);
-      const isForAnotherClient = client_id?.trim() && savedCreds?.client_id !== client_id.trim();
+      const ownClientId = client_id?.trim();
+      const isForAnotherClient = (ownClientId || hasLinkedLogin) && savedCreds?.client_id !== ownClientId;
       if (savedCreds && !isForAnotherClient) {
         setClientId(savedCreds.client_id || '');
         setClientSecret(savedCreds.client_secret || '');
@@ -165,7 +167,17 @@ const McpAuthModal = memo(props => {
       }
       setScope(convertScopes(resourceScopes) || convertScopes(scopes));
     }
-  }, [open, storageKey, isPrebuildMcp, toolkitType, scopes, resourceScopes, isSavingLogin, client_id]);
+  }, [
+    open,
+    storageKey,
+    isPrebuildMcp,
+    toolkitType,
+    scopes,
+    resourceScopes,
+    isSavingLogin,
+    hasLinkedLogin,
+    client_id,
+  ]);
 
   useEffect(() => {
     if (!open) return;

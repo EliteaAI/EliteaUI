@@ -10,11 +10,14 @@ import {
   useMcpAuthModal,
 } from '../useMcpAuthModal.hooks';
 
-const { reuseAuthFamilyToken, toastSuccess } = vi.hoisted(() => ({
+const { reuseAuthFamilyToken, toastSuccess, useLinkedMcpLogin } = vi.hoisted(() => ({
+  useLinkedMcpLogin: vi.fn(() => ({})),
   reuseAuthFamilyToken: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
+vi.mock('../useLinkedMcpLogin.hooks', () => ({ useLinkedMcpLogin }));
+vi.mock('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers', () => ({ canonicalizeServerUrl: url => url }));
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
   McpSavedLoginHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpSavedLogin.helpers'),
   McpAuthHelpers: {
@@ -100,13 +103,54 @@ describe('useMcpAuthModal OAuth client of the toolkit', () => {
     ]);
   });
 
-  it('is left out when a saved login is linked, since the form hides those fields', () => {
-    const linked = { mcp_login_configuration: { elitea_title: 'team_login', private: false } };
-    expect(modalClient({ url: SERVER_URL, ...OWN_CLIENT, ...linked })).toEqual([
+  it.each([
+    ['by title', { elitea_title: 'team_login', private: false }],
+    ['by uuid only, as the backend accepts too', { configuration_uuid: 'u1' }],
+  ])('is left out when a saved login is linked %s', (_case, mcp_login_configuration) => {
+    expect(modalClient({ url: SERVER_URL, ...OWN_CLIENT, mcp_login_configuration })).toEqual([
       undefined,
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe('useMcpAuthModal with a linked login', () => {
+  const loginRef = { elitea_title: 'team_login', private: false };
+  const values = { id: 1, type: 'mcp', settings: { url: SERVER_URL, mcp_login_configuration: loginRef } };
+  const data = { client_id: 'configured', client_secret: '{{secret.x}}', scopes: 'read' };
+
+  beforeEach(() => {
+    reuseAuthFamilyToken.mockReset().mockReturnValue(false);
+    useLinkedMcpLogin.mockReset().mockImplementation(options => {
+      const credential = options.loginRef && { uuid: 'u1', data };
+      return { credential, credProjectId: 30 };
+    });
+  });
+
+  it('reads the login only while the dialog is open, and says that its secret is stored', () => {
+    const { result } = renderHook(() => useMcpAuthModal({ values }));
+    expect(useLinkedMcpLogin).toHaveBeenLastCalledWith({ loginRef: undefined, projectId: 30 });
+
+    act(() => {
+      result.current.handleMcpAuthRequired(AUTH_MESSAGE);
+    });
+
+    expect(useLinkedMcpLogin).toHaveBeenLastCalledWith({ loginRef, projectId: 30 });
+    const expected = {
+      hasLinkedLogin: true,
+      formClientId: 'configured',
+      formScopes: 'read',
+      hasStoredClientSecret: true,
+    };
+    expect(result.current.getModalProps()).toMatchObject(expected);
+    expect(result.current.oauthClientProps).toEqual(expected);
+  });
+
+  it('marks the login as linked even when its credential cannot be read', () => {
+    useLinkedMcpLogin.mockReturnValue({});
+    const { result } = renderHook(() => useMcpAuthModal({ values }));
+    expect(result.current.getModalProps().hasLinkedLogin).toBe(true);
   });
 });
 

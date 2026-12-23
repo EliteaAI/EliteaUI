@@ -979,6 +979,26 @@ describe('McpAuthModal takes the OAuth client of a saved login from its credenti
     expect([clientId, clientSecret]).toEqual([formClientId, expectedSecret]);
   });
 
+  it.each([
+    ['leaves out a remembered client when the linked login has none', undefined, ['', '']],
+    [
+      'keeps a remembered secret of the linked login own client',
+      'remembered',
+      ['remembered', 'remembered-secret'],
+    ],
+  ])('%s', async (_name, formClientId, expected) => {
+    getSavedCredentials.mockReturnValue({ client_id: 'remembered', client_secret: 'remembered-secret' });
+    renderModal(findServerMetadata('Miro'), {}, formClientId, undefined, undefined, undefined, {
+      hasLinkedLogin: true,
+    });
+
+    fireEvent.click(authorizeButton());
+
+    await waitFor(() => expect(startMcpAuthFlow).toHaveBeenCalledTimes(1));
+    const { clientId, clientSecret } = startMcpAuthFlow.mock.calls[0][0];
+    expect([clientId, clientSecret]).toEqual(expected);
+  });
+
   describe('when the credential loads or changes while the dialog is open', () => {
     const openWithLateClient = extraProps => {
       const late = { formClientId: undefined };

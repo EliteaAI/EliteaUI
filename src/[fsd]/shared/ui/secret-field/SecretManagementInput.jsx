@@ -22,7 +22,7 @@ const SecretManagementInput = memo(props => {
     specifiedProjectId,
     description,
     testId,
-    autoComplete = 'off',
+    autoComplete,
   } = props;
 
   const [inputLabel, setInputLabel] = useState('API Key');
@@ -65,7 +65,7 @@ const SecretManagementInput = memo(props => {
       value={inputValue}
       onChange={handleInputChange(fieldPath)}
       onChangeToggle={handleChangeToggleValue}
-      textFieldProps={{ onBlur: onInputBlur, autoComplete }}
+      textFieldProps={{ onBlur: onInputBlur, ...(autoComplete && { autoComplete }) }}
       error={error}
       helperText={helperText}
       disabled={disabled}

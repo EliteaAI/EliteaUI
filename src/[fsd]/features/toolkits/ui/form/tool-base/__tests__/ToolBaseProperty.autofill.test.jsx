@@ -5,6 +5,7 @@ import { ThemeProvider } from '@mui/material';
 import { createTheme } from '@mui/material/styles';
 
 import getDesignTokens from '@/MainTheme';
+import SecretManagementInput from '@/[fsd]/shared/ui/secret-field/SecretManagementInput';
 import { cleanup, render } from '@testing-library/react';
 
 import ToolBaseProperty from '../ToolBaseProperty';
@@ -47,5 +48,22 @@ describe('ToolBaseProperty keeps browser autofill out of the OAuth client fields
     ],
   ])('%s', (k, v, expected) => {
     expect(renderField(k, v).getAttribute('autocomplete')).toBe(expected);
+  });
+
+  it('and leaves other toolkit fields to the browser', () => {
+    expect(renderField('url', { type: 'string', title: 'URL' }).hasAttribute('autocomplete')).toBe(false);
+  });
+
+  it('and keeps the default of other secret fields', () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <SecretManagementInput
+          editField={vi.fn()}
+          fieldPath="settings.token"
+          inputValue=""
+        />
+      </ThemeProvider>,
+    );
+    expect(container.querySelector('input').getAttribute('autocomplete')).toBe('off');
   });
 });

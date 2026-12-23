@@ -6,7 +6,7 @@ import { Box, Tooltip, Typography } from '@mui/material';
 
 import { MCP_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import { PAT_REQUIRED_ACTION_HINT } from '@/[fsd]/features/mcp/lib/constants';
-import { McpAuthHelpers, McpHeaderAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpHeaderAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import {
   useAutoVerifyMcpConnection,
   useInternalMcpPatStatus,
@@ -25,7 +25,6 @@ const McpAuthStatus = memo((props = {}) => {
   const { authConfig, browserOnlyNote } = props;
   const { values } = useFormikContext();
   const { id, type: toolkitType, settings: { url, headers } = {} } = values ?? {};
-  const { client_id, client_secret, scopes } = McpSavedLoginHelpers.getToolkitOAuthClient(values?.settings);
   const { values: formValues } = useFormikContext();
   const projectId = useSelectedProjectId();
 
@@ -60,6 +59,7 @@ const McpAuthStatus = memo((props = {}) => {
     showModal,
     mcpAuthMetadata,
     runtimeServerUrl,
+    oauthClientProps,
     handleMcpAuthRequired,
     handleCloseModal,
     handleCancelModal,
@@ -229,9 +229,7 @@ const McpAuthStatus = memo((props = {}) => {
           serverUrl={authConfig?.serverUrl ?? url ?? runtimeServerUrl}
           tokenStorageKey={authConfig?.tokenStorageKey}
           mcpAuthMetadata={mcpAuthMetadata}
-          formClientId={client_id}
-          formClientSecret={client_secret}
-          formScopes={scopes}
+          {...oauthClientProps}
           projectId={projectId}
           toolkitId={id}
           toolkitType={isPrebuildMcp ? toolkitType : undefined}
