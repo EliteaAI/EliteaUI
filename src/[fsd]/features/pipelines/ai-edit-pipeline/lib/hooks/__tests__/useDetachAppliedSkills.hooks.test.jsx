@@ -88,7 +88,8 @@ describe('useDetachAppliedSkills', () => {
   });
 
   it('does nothing without a version, so another pipeline skills are never touched', async () => {
-    const { store, hook } = setup(undefined);
+    // null, not undefined: a default parameter would turn undefined into the usual version
+    const { store, hook } = setup(null);
 
     act(() => hook.result.current.clearAppliedSkills());
     await act(async () => {
