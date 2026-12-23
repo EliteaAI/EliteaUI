@@ -19,7 +19,6 @@ export * as PeriodHelpers from './period.helpers.js';
 export * as TokenScopeHelpers from './tokenScope.helpers.js';
 export * as ComplexityHelpers from './complexity.helpers.js';
 export * as DiscoverabilityHelpers from './discoverability.helpers.js';
-export * as UsersHelpers from './users.helpers.js';
 export * as AnalyticsPeriodHelpers from './analyticsPeriod.helpers.js';
 export * as AnalyticsFormatHelpers from './analyticsFormat.helpers.js';
 export * as AnalyticsSeriesHelpers from './analyticsSeries.helpers.js';

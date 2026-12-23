@@ -9,6 +9,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import DeleteUserButton from '../DeleteUserButton';
 
+vi.mock('react-redux', async importOriginal => ({
+  ...(await importOriginal()),
+  useDispatch: () => vi.fn(),
+  useSelector: selector => selector({ user: { id: 1, personal_project_id: 2 } }),
+}));
+vi.mock('react-router-dom', async importOriginal => ({
+  ...(await importOriginal()),
+  useNavigate: () => vi.fn(),
+}));
 vi.mock('@/api/admin', () => ({ useUserDeleteMutation: () => [vi.fn(), { isLoading: false }] }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => 406,
@@ -34,7 +43,7 @@ describe('DeleteUserButton tooltip', () => {
           testId="delete-button"
           users={[{ id: 1, name: 'me' }]}
           disabled
-          tooltip="You cannot delete yourself while you have the admin role"
+          tooltip="1 selected user(s) synced from Entra ID are not deleted"
         />
       </ThemeProvider>,
     );
@@ -44,7 +53,7 @@ describe('DeleteUserButton tooltip', () => {
     fireEvent.mouseOver(button.parentElement);
 
     expect(
-      await screen.findByText('You cannot delete yourself while you have the admin role'),
+      await screen.findByText('1 selected user(s) synced from Entra ID are not deleted'),
     ).toBeInTheDocument();
   });
 });

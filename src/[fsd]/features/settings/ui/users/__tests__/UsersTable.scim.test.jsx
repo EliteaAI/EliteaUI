@@ -80,7 +80,7 @@ describe('UsersTable synced members', () => {
     expect(within(bob).getByTestId('row-delete')).toBeInTheDocument();
   });
 
-  it('disables the delete button on the current user row when they are an admin', () => {
+  it('keeps the delete button enabled on the current user row when they are an admin', () => {
     state.user.id = 3;
     renderTable([
       { id: 3, name: 'Me', email: 'me@corp.test', roles: ['admin'], last_login: null, scim_synced: false },
@@ -95,11 +95,7 @@ describe('UsersTable synced members', () => {
     ]);
     const rowOf = name => screen.getAllByTestId('user-row').find(row => row.textContent.includes(name));
 
-    expect(within(rowOf('Me')).getByTestId('row-delete')).toBeDisabled();
-    expect(within(rowOf('Me')).getByTestId('row-delete')).toHaveAttribute(
-      'title',
-      'You cannot delete yourself while you have the admin role',
-    );
+    expect(within(rowOf('Me')).getByTestId('row-delete')).toBeEnabled();
     expect(within(rowOf('Other')).getByTestId('row-delete')).toBeEnabled();
   });
 

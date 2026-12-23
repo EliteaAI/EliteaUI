@@ -13,5 +13,4 @@ export * as ProjectDataDeleteConstants from './projectDataDelete.constants.js';
 export * as TokenScopeConstants from './tokenScope.constants.js';
 export * as ComplexityConstants from './complexity.constants.js';
 export * as DiscoverabilityConstants from './discoverability.constants.js';
-export * as UsersConstants from './users.constants.js';
 export * as AnalyticsConstants from './analytics.constants.js';
