@@ -52,6 +52,16 @@ const DeleteUserButton = memo(props => {
       return;
     }
 
+    // Removing only yourself needs no toast: leaving the project is the confirmation
+    if (!removesSelf || users.length > 1) {
+      toastSuccess(
+        users.length > 1
+          ? 'The selected users have been successfully deleted.'
+          : `The ${users[0]?.name || 'user'} user has been successfully deleted.`,
+      );
+    }
+    setSelectedUsers?.([]);
+
     if (removesSelf) {
       // The user no longer belongs to this project, so leave it for the private one. Replace the history
       // entry so Back does not return to a page the user can no longer open.
@@ -59,15 +69,7 @@ const DeleteUserButton = memo(props => {
         dispatch(settingsActions.setProject({ id: privateProjectId, name: PRIVATE_PROJECT_NAME }));
       }
       navigate(RouteDefinitions.SettingsProjectGeneral, { replace: true });
-      return;
     }
-
-    toastSuccess(
-      users.length > 1
-        ? 'The selected users have been successfully deleted.'
-        : `The ${users[0]?.name || 'user'} user has been successfully deleted.`,
-    );
-    setSelectedUsers?.([]);
   }, [
     currentUserId,
     deleteUser,

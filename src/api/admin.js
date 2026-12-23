@@ -2,11 +2,10 @@ import { PAGE_SIZE } from '@/common/constants.js';
 import { convertToJson, removeDuplicateObjects } from '@/common/utils.jsx';
 
 import { eliteaApi } from './eliteaApi.js';
+import { TAG_TYPE_PROJECT } from './project.js';
 
 const apiSlicePath = '/admin';
 const TAG_TYPE_USERS = 'TAG_TYPE_USERS';
-// Provided by the project list in project.js
-const TAG_TYPE_PROJECT = 'PROJECT';
 const TAG_TYPE_ROLES = 'TAG_TYPE_ROLES';
 const TAG_TYPE_MODERATION_STATUS = 'TAG_TYPE_MODERATION_STATUS';
 const PROJECT_MODE = 'default';

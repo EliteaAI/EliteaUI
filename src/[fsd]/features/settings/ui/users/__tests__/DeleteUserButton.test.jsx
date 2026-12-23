@@ -158,6 +158,21 @@ describe('DeleteUserButton', () => {
     expect(navigate).toHaveBeenCalledWith('/settings/project-general', { replace: true });
     expect(toastError).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
-    expect(setSelectedUsers).not.toHaveBeenCalled();
+    expect(setSelectedUsers).toHaveBeenCalledWith([]);
+  });
+
+  it('confirms the bulk delete when the user removes themselves along with others', async () => {
+    unwrap.mockResolvedValue(null);
+    renderButton({
+      users: [
+        { id: 1, name: 'me' },
+        { id: 995, name: 'other user' },
+      ],
+    });
+
+    await confirmDelete();
+
+    expect(toastSuccess).toHaveBeenCalledWith('The selected users have been successfully deleted.');
+    expect(navigate).toHaveBeenCalledWith('/settings/project-general', { replace: true });
   });
 });
