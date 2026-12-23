@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
 import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useMcpAuthModal } from '@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks';
 import { SocketContext } from '@/[fsd]/shared/lib/context';
@@ -55,10 +56,29 @@ export const useGetRemoteMcpTools = ({ values, toolkitType, onToolsFetched }) =>
     [values, effectiveToolkitType],
   );
 
-  const { handleMcpAuthRequired, getModalProps } = useMcpAuthModal({
+  const {
+    handleMcpAuthRequired,
+    getModalProps: getToolkitModalProps,
+    linkedLogin,
+    linkedLoginProjectId,
+  } = useMcpAuthModal({
     onSuccess: onAuthSuccess,
     values: valuesWithType,
   });
+
+  const getModalProps = useCallback(() => {
+    const modalProps = getToolkitModalProps();
+    if (!linkedLogin || !modalProps.hasStoredClientSecret) return modalProps;
+    return {
+      ...modalProps,
+      // The toolkit may not be saved yet, so the backend finds the stored secret by the credential itself
+      credentialRef: {
+        configurationUuid: linkedLogin.uuid,
+        configurationProjectId: linkedLogin.project_id ?? linkedLoginProjectId,
+        credentialType: McpSavedLoginConstants.MCP_LOGIN_TYPE,
+      },
+    };
+  }, [linkedLogin, linkedLoginProjectId, getToolkitModalProps]);
 
   const executeFetch = useCallback(async () => {
     if (isLoading) return;

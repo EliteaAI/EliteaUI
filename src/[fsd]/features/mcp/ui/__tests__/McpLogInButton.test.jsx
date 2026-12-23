@@ -17,6 +17,7 @@ vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => 2,
   useToast: () => ({ toastSuccess }),
 }));
+vi.mock('@/[fsd]/features/mcp/lib/hooks/useLinkedMcpLogin.hooks', () => ({ useLinkedMcpLogin: () => ({}) }));
 // The real check asks over a socket; the server answers that a sign-in is needed
 vi.mock('@/[fsd]/features/mcp/lib/hooks/useMcpAuthCheck.hooks', () => ({
   useMcpAuthCheck: ({ onMcpAuthRequired }) => ({

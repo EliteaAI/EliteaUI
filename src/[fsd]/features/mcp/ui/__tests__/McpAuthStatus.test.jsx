@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   claimAutomaticHeaderCheck: vi.fn(),
   getAccessToken: vi.fn(),
   isVerifying: false,
+  modalState: { showModal: false },
+  dialog: vi.fn(),
   values: { id: 924, type: 'mcp_Epam Delivery Central', settings: {} },
 }));
 
@@ -50,7 +52,7 @@ vi.mock('@/[fsd]/features/mcp/lib/hooks', async () => ({
   useInternalMcpPatStatus: () => ({ patInvalid: false }),
   useMcpTokenChange: () => ({ isLoggedIn: false }),
   useMcpAuthModal: () => ({
-    showModal: false,
+    ...mocks.modalState,
     mcpAuthMetadata: null,
     runtimeServerUrl: '',
     handleMcpAuthRequired: mocks.handleMcpAuthRequired,
@@ -64,7 +66,10 @@ vi.mock('@/[fsd]/features/mcp/lib/hooks', async () => ({
 }));
 
 vi.mock('@/[fsd]/features/mcp/ui', () => ({
-  McpAuthModal: () => null,
+  McpAuthModal: props => {
+    mocks.dialog(props);
+    return null;
+  },
   McpLogoutModal: () => null,
 }));
 
@@ -137,6 +142,21 @@ describe('McpAuthStatus existing toolkit login', () => {
     expect(mocks.setConnectionVerified).not.toHaveBeenCalled();
     act(() => mocks.authCheckOptions.onSuccess());
     expect(mocks.setConnectionVerified).toHaveBeenCalledWith('https://example.com/mcp');
+  });
+
+  it('opens the dialog with the client of the linked login', () => {
+    const oauthClientProps = {
+      hasLinkedLogin: true,
+      formClientId: 'configured',
+      hasStoredClientSecret: true,
+    };
+    mocks.values = { id: 926, type: 'mcp', settings: { url: 'https://example.com/mcp', client_id: 'old' } };
+    mocks.modalState = { showModal: true, oauthClientProps };
+
+    render(<McpAuthStatus />);
+    mocks.modalState = { showModal: false };
+
+    expect(mocks.dialog).toHaveBeenLastCalledWith(expect.objectContaining(oauthClientProps));
   });
 
   it('does not automatically test a remote MCP without configured headers', () => {

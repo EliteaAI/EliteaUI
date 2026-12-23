@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { withOfflineAccess } from '../mcpAuthFlow.helpers';
-import { hasSavedMcpLogin, isLoginForServer } from '../mcpSavedLogin.helpers';
+import { hasLinkedMcpLogin, hasSavedMcpLogin, isLoginForServer } from '../mcpSavedLogin.helpers';
 
 describe('#7643 saved MCP login helpers', () => {
   it('matches a login only to its own server (canonical URL)', () => {
@@ -17,6 +17,15 @@ describe('#7643 saved MCP login helpers', () => {
     expect(hasSavedMcpLogin({ data: { saved_login: true } })).toBe(true);
     expect(hasSavedMcpLogin({ data: { refresh_token: '*****' } })).toBe(false);
     expect(hasSavedMcpLogin({ data: {} })).toBe(false);
+  });
+
+  it.each([
+    ['a title', { elitea_title: 'bot' }, true],
+    ['only a uuid', { configuration_uuid: 'u1' }, true],
+    ['neither', { private: false }, false],
+    ['no reference', undefined, false],
+  ])('sees a toolkit with %s as linked: %s', (_case, mcp_login_configuration, expected) => {
+    expect(hasLinkedMcpLogin({ mcp_login_configuration })).toBe(expected);
   });
 
   it('asks for offline_access only where the server offers it', () => {

@@ -24,11 +24,7 @@ import RouteDefinitions from '@/routes';
 const McpAuthStatus = memo((props = {}) => {
   const { authConfig, browserOnlyNote } = props;
   const { values } = useFormikContext();
-  const {
-    id,
-    type: toolkitType,
-    settings: { url, headers, client_id, client_secret, scopes } = {},
-  } = values ?? {};
+  const { id, type: toolkitType, settings: { url, headers } = {} } = values ?? {};
   const { values: formValues } = useFormikContext();
   const projectId = useSelectedProjectId();
 
@@ -63,6 +59,7 @@ const McpAuthStatus = memo((props = {}) => {
     showModal,
     mcpAuthMetadata,
     runtimeServerUrl,
+    oauthClientProps,
     handleMcpAuthRequired,
     handleCloseModal,
     handleCancelModal,
@@ -232,9 +229,7 @@ const McpAuthStatus = memo((props = {}) => {
           serverUrl={authConfig?.serverUrl ?? url ?? runtimeServerUrl}
           tokenStorageKey={authConfig?.tokenStorageKey}
           mcpAuthMetadata={mcpAuthMetadata}
-          formClientId={client_id}
-          formClientSecret={client_secret}
-          formScopes={scopes}
+          {...oauthClientProps}
           projectId={projectId}
           toolkitId={id}
           toolkitType={isPrebuildMcp ? toolkitType : undefined}

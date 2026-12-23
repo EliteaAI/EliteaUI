@@ -5,7 +5,8 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useGetRemoteMcpTools } from '../useGetRemoteMcpTools.hooks';
 
-const { mcpSyncTools, toasts } = vi.hoisted(() => ({
+const { mcpSyncTools, toasts, linked } = vi.hoisted(() => ({
+  linked: { modalProps: {}, login: undefined },
   mcpSyncTools: vi.fn(),
   toasts: { toastError: vi.fn(), toastSuccess: vi.fn(), toastWarning: vi.fn(), toastInfo: vi.fn() },
 }));
@@ -19,7 +20,12 @@ vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
 }));
 
 vi.mock('@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks', () => ({
-  useMcpAuthModal: () => ({ handleMcpAuthRequired: vi.fn(), getModalProps: () => ({}) }),
+  useMcpAuthModal: () => ({
+    handleMcpAuthRequired: vi.fn(),
+    getModalProps: () => linked.modalProps,
+    linkedLogin: linked.login,
+    linkedLoginProjectId: 2,
+  }),
 }));
 
 vi.mock('@/api/toolkits', () => ({
@@ -81,5 +87,30 @@ describe('useGetRemoteMcpTools Load Tools result handling', () => {
 
     expect(toasts.toastError).toHaveBeenCalledWith('Failed to sync MCP tools: boom');
     expect(toasts.toastWarning).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGetRemoteMcpTools names the linked login to the backend', () => {
+  const modalPropsFor = (login, modalProps) => {
+    Object.assign(linked, { login, modalProps });
+    const { result } = renderHook(() => useGetRemoteMcpTools({ values: VALUES }));
+    return result.current.getModalProps();
+  };
+
+  it.each([
+    ['in its own project', { uuid: 'u1', project_id: 9 }, 9],
+    ['in the project it was looked up in', { uuid: 'u1' }, 2],
+  ])('when it stores the secret, %s', (_case, login, configurationProjectId) => {
+    expect(modalPropsFor(login, { hasStoredClientSecret: true })).toEqual({
+      hasStoredClientSecret: true,
+      credentialRef: { configurationUuid: 'u1', configurationProjectId, credentialType: 'mcp_login' },
+    });
+  });
+
+  it.each([
+    ['no login is linked', undefined, { formClientId: 'toolkit-client' }],
+    ['the login stores no secret', { uuid: 'u1' }, { hasStoredClientSecret: false }],
+  ])('not when %s', (_case, login, modalProps) => {
+    expect(modalPropsFor(login, modalProps)).toEqual(modalProps);
   });
 });

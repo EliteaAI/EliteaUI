@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
+
+import { useLinkedMcpLogin } from './useLinkedMcpLogin.hooks';
 
 /**
  * Extract MCP auth metadata from various sources.
@@ -97,7 +99,7 @@ export const useMcpAuthModal = (options = {}) => {
   const {
     id: toolkitId,
     type: toolkitType,
-    settings: { url, client_id, client_secret, scopes } = {},
+    settings: { url } = {},
   } = values ?? {
     settings: {},
   };
@@ -113,6 +115,17 @@ export const useMcpAuthModal = (options = {}) => {
   // For SharePoint: token must be stored under oauth_discovery_endpoint (authServers[0])
   // so get_toolkit() can find it. Undefined for other toolkits (they use serverUrl as key).
   const [runtimeTokenStorageKey, setRuntimeTokenStorageKey] = useState('');
+
+  const { credential: linkedLogin, credProjectId: linkedLoginProjectId } = useLinkedMcpLogin({
+    loginRef: showModal ? values?.settings?.mcp_login_configuration : undefined,
+    projectId,
+  });
+  const oauthClientProps = useMemo(() => {
+    const hasLinkedLogin = McpSavedLoginHelpers.hasLinkedMcpLogin(values?.settings);
+    if (linkedLogin) return { hasLinkedLogin, ...McpSavedLoginHelpers.getLoginOAuthClient(linkedLogin) };
+    const { client_id, client_secret, scopes } = McpSavedLoginHelpers.getToolkitOAuthClient(values?.settings);
+    return { hasLinkedLogin, formClientId: client_id, formClientSecret: client_secret, formScopes: scopes };
+  }, [linkedLogin, values?.settings]);
 
   // Check if this is a pre-built MCP type (e.g., mcp_github)
   const isPrebuildMcp = useMemo(() => McpAuthHelpers.isPrebuildMcpType(toolkitType), [toolkitType]);
@@ -217,9 +230,7 @@ export const useMcpAuthModal = (options = {}) => {
       // (e.g. SharePoint) where the backend stores/retrieves tokens under a different URL.
       tokenStorageKey: runtimeTokenStorageKey || undefined,
       mcpAuthMetadata,
-      formClientId: client_id,
-      formClientSecret: client_secret,
-      formScopes: scopes,
+      ...oauthClientProps,
       projectId,
       toolkitId: toolkitId || mcpAuthMetadata?.toolkitId,
       // Pass toolkitType for pre-built MCPs so tokens are stored under toolkitType key
@@ -233,9 +244,7 @@ export const useMcpAuthModal = (options = {}) => {
       url,
       runtimeServerUrl,
       runtimeTokenStorageKey,
-      client_id,
-      client_secret,
-      scopes,
+      oauthClientProps,
       projectId,
       toolkitId,
       toolkitType,
@@ -250,6 +259,9 @@ export const useMcpAuthModal = (options = {}) => {
     showModal,
     mcpAuthMetadata,
     runtimeServerUrl,
+    oauthClientProps,
+    linkedLogin,
+    linkedLoginProjectId,
 
     // Handlers
     handleMcpAuthRequired,
