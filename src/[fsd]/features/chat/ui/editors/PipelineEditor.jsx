@@ -125,6 +125,9 @@ const PipelineEditor = memo(
     // State for dirty tracking
     const [isDirty, setIsDirty] = useState(false);
     const [isYamlDirty, setIsYamlDirty] = useState(false);
+    // Name of the last Save and the pipeline it belongs to, so the form keeps it after the participant still
+    // carries the older name, and another pipeline taking this editor never shows it
+    const savedNameRef = useRef(null);
     const isDirtyRef = useRef(false);
     useEffect(() => {
       isDirtyRef.current = isDirty;
@@ -395,7 +398,8 @@ const PipelineEditor = memo(
         const isValidVersion = currentVersionId === versionId;
 
         if (isValidVersion) {
-          const pipelineName = pipeline?.meta?.name || pipeline?.name || '';
+          const savedName = savedNameRef.current?.id === pipelineId ? savedNameRef.current.name : null;
+          const pipelineName = savedName || pipeline?.meta?.name || pipeline?.name || '';
 
           // Use nested structure if available, otherwise flatten
           if (versionDetails.version_details) {
@@ -562,6 +566,7 @@ const PipelineEditor = memo(
     // Reset dirty states after save; versionDetails useEffect handles Redux updates
     const handleSaveSuccess = useCallback(
       savedFormData => {
+        if (savedFormData?.name) savedNameRef.current = { id: pipelineId, name: savedFormData.name };
         // Saved: the skills are part of the version now
         clearAppliedSkills();
         setIsDirty(false);

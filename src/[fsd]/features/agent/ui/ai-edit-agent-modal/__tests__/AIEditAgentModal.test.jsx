@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   setFieldValue: vi.fn(),
   toastError: vi.fn(),
   saveResult: undefined,
-  draft: {
+  defaultDraft: {
     name: 'AI name',
     description: 'AI description',
     instructions: 'AI instructions',
@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
     suggested_pipelines: [],
     suggested_skills: [],
   },
+  draft: undefined,
 }));
 
 vi.mock('formik', () => ({ useFormikContext: vi.fn() }));
@@ -159,6 +160,7 @@ describe('AIEditAgentModal saving', () => {
     mocks.associateToolkit.mockReturnValue({ unwrap: () => Promise.resolve({}) });
     mocks.fetchVersion.mockResolvedValue({ data: { tools: [{ id: 8, type: 'jira' }] } });
     mocks.saveResult = undefined;
+    mocks.draft = mocks.defaultDraft;
     mocks.saveNameDescription.mockResolvedValue(true);
     vi.mocked(useFormikContext).mockReturnValue({
       values: {
@@ -280,6 +282,102 @@ describe('AIEditAgentModal saving', () => {
       );
       expect(mocks.setValues.mock.calls[0][0].version_details.tools).toEqual([{ id: 8, type: 'jira' }]);
       expect(mocks.setFieldValue).toHaveBeenCalledWith('version_details.instructions', 'AI instructions');
+    });
+
+    it('hands the suggested toolkit its name, type and description, so the new tool is not listed as a bare id', async () => {
+      mocks.draft = {
+        ...mocks.draft,
+        suggested_toolkits: [{ id: 8, name: 'Jira toolkit', type: 'jira', description: 'Tracks issues' }],
+      };
+      renderModal();
+      fireEvent.click(screen.getByTestId('generate'));
+
+      fireEvent.click(screen.getByTestId('save'));
+
+      await waitFor(() => expect(mocks.associateToolkit).toHaveBeenCalledTimes(1));
+      expect(mocks.associateToolkit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          toolkitId: 8,
+          toolkitName: 'Jira toolkit',
+          toolkitType: 'jira',
+          toolkitDescription: 'Tracks issues',
+        }),
+      );
+    });
+
+    it('does not name the toolkit it removes, since the cache only needs the id to drop it', async () => {
+      const values = {
+        id: 45,
+        name: 'Old name',
+        versions: [{ id: 50, name: 'base' }],
+        version_details: {
+          id: 50,
+          agent_type: 'openai',
+          instructions: 'old',
+          tools: [{ id: 3, type: 'github', settings: { selected_tools: [] } }],
+        },
+      };
+      vi.mocked(useFormikContext).mockReturnValue({
+        values,
+        initialValues: values,
+        setFieldValue: mocks.setFieldValue,
+        setValues: mocks.setValues,
+        resetForm: mocks.resetForm,
+      });
+      renderModal();
+      fireEvent.click(screen.getByTestId('generate'));
+
+      fireEvent.click(screen.getByTestId('save'));
+
+      await waitFor(() =>
+        expect(mocks.associateToolkit).toHaveBeenCalledWith(
+          expect.objectContaining({ toolkitId: 3, has_relation: false }),
+        ),
+      );
+      const removeCall = mocks.associateToolkit.mock.calls
+        .map(([args]) => args)
+        .find(args => args.toolkitId === 3);
+      expect(removeCall).not.toHaveProperty('toolkitName');
+    });
+
+    it('refreshes the top-level tools of the Chat form too, so the form does not reinitialize and drop the applied text', async () => {
+      const chatValues = {
+        id: 45,
+        name: 'Old name',
+        tools: [],
+        versions: [{ id: 50, name: 'base' }],
+        version_details: { id: 50, agent_type: 'openai', instructions: 'old', tools: [] },
+      };
+      vi.mocked(useFormikContext).mockReturnValue({
+        values: chatValues,
+        initialValues: chatValues,
+        setFieldValue: mocks.setFieldValue,
+        setValues: mocks.setValues,
+        resetForm: mocks.resetForm,
+      });
+      renderModal();
+      fireEvent.click(screen.getByTestId('generate'));
+
+      fireEvent.click(screen.getByTestId('save'));
+
+      await waitFor(() => expect(mocks.resetForm).toHaveBeenCalled());
+      const freshTools = [{ id: 8, type: 'jira' }];
+      const baseline = mocks.resetForm.mock.calls[0][0].values;
+      expect(baseline.tools).toEqual(freshTools);
+      expect(baseline.version_details.tools).toEqual(freshTools);
+      expect(mocks.setValues.mock.calls[0][0].tools).toEqual(freshTools);
+      expect(mocks.setValues.mock.calls[0][0].version_details.tools).toEqual(freshTools);
+    });
+
+    it('does not add top-level tools to a form that has none, as on the full agent page', async () => {
+      renderModal();
+      fireEvent.click(screen.getByTestId('generate'));
+
+      fireEvent.click(screen.getByTestId('save'));
+
+      await waitFor(() => expect(mocks.resetForm).toHaveBeenCalled());
+      expect(mocks.resetForm.mock.calls[0][0].values).not.toHaveProperty('tools');
+      expect(mocks.setValues.mock.calls[0][0]).not.toHaveProperty('tools');
     });
 
     it('remembers a toolkit it removed, with its selected tools, so Discard can attach it again', async () => {

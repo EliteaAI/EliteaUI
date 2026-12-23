@@ -46,7 +46,8 @@ const AgentEditor = memo(props => {
 
   // State for dirty tracking
   const [isDirty, setIsDirty] = useState(false);
-  // Name of the last Save, so the form keeps it after the participant still carries the older name
+  // Name of the last Save and the agent it belongs to, so the form keeps it after the participant still carries
+  // the older name, and another agent taking this editor never shows it
   const savedNameRef = useRef(null);
   const { checkPermission } = useCheckPermission();
   const hasEditPermission = useMemo(() => {
@@ -121,7 +122,8 @@ const AgentEditor = memo(props => {
 
       if (isValidVersion) {
         // Valid version details - use them for form initialization
-        const applicationName = savedNameRef.current || agent?.meta?.name || agent?.name || '';
+        const savedName = savedNameRef.current?.id === agentId ? savedNameRef.current.name : null;
+        const applicationName = savedName || agent?.meta?.name || agent?.name || '';
         // For public agents, display any per-conversation LLM override in the model selector
         const entityLlmOverride = isPublishedAgent ? (agent?.entity_settings?.llm_settings ?? null) : null;
 
@@ -204,7 +206,7 @@ const AgentEditor = memo(props => {
   // Handle successful save
   const handleSaveSuccess = useCallback(
     savedFormData => {
-      if (savedFormData?.name) savedNameRef.current = savedFormData.name;
+      if (savedFormData?.name) savedNameRef.current = { id: agentId, name: savedFormData.name };
       if (onAgentSaved && savedFormData) {
         trackEvent(GA_EVENT_NAMES.AGENT_MODIFIED_FROM_CHAT, {
           [GA_EVENT_PARAMS.ENTITY]: 'agent',

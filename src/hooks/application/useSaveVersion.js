@@ -116,9 +116,7 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     }
 
     const { error, data } = await saveFn({
-      // A name the form did not change is left out, so the backend keeps its own: in Chat the form carries the
-      // participant's older name, and sending it would undo a name applied by Edit with AI
-      name: name === initialValues?.name ? undefined : name?.trim() || '',
+      name: name?.trim() || '',
       description,
       id: applicationId,
       projectId,
@@ -237,7 +235,6 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     applyAttachments,
     refetchLimit,
     initialValues?.version_details?.tools,
-    initialValues?.name,
     isFromPipeline,
     yamlCode,
     duplicateNodeError,
