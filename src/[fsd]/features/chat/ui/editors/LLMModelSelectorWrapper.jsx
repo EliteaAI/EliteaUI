@@ -2,17 +2,20 @@ import { memo, useCallback, useEffect, useMemo } from 'react';
 
 import { useFormikContext } from 'formik';
 
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
+import { findRunnableModel } from '@/[fsd]/features/skill/lib/helpers';
 import { AutoRoutingConstants, LLMSettingsConstants } from '@/[fsd]/shared/lib/constants';
 import {
   autoModel,
+  generateLLMSettings,
   isAutoSelection,
   modelsWithAuto,
   resetLLMSettingsForModel,
   resolveModelSurface,
   selectionFields,
 } from '@/[fsd]/shared/lib/utils';
+import { BannerMessage } from '@/[fsd]/shared/ui/banner-message';
 import { LLMModelSelector } from '@/[fsd]/widgets/llm-model-selector';
 import { useListModelsQuery } from '@/api/configurations';
 import { PROMPT_PAYLOAD_KEY } from '@/common/constants';
@@ -88,13 +91,34 @@ const LLMModelSelectorWrapper = memo(props => {
     version_details?.llm_settings?.model_name,
   ]);
 
-  const selectedModel = useMemo(
+  const isChatModelUnavailable =
+    !!onPublicLlmOverride &&
+    !!modelName &&
+    !!defaultModel &&
+    !isAutoSelection(version_details.llm_settings) &&
+    !findRunnableModel(modelsData.items, version_details.llm_settings);
+
+  const llmSettings = useMemo(
     () =>
-      isAutoSelection(version_details.llm_settings)
-        ? autoModel(version_details.llm_settings.selection.profile_ref, modelsData.auto_routing?.limits)
-        : modelList.find(m => m.id === modelName || m.name === modelName) || null,
-    [modelList, modelName, version_details.llm_settings, modelsData.auto_routing?.limits],
+      isChatModelUnavailable
+        ? generateLLMSettings(defaultModel, version_details.llm_settings, { includeModelInfo: true })
+        : version_details?.llm_settings,
+    [defaultModel, isChatModelUnavailable, version_details.llm_settings],
   );
+
+  const selectedModel = useMemo(() => {
+    if (isChatModelUnavailable) return defaultModel;
+    return isAutoSelection(version_details.llm_settings)
+      ? autoModel(version_details.llm_settings.selection.profile_ref, modelsData.auto_routing?.limits)
+      : modelList.find(m => m.id === modelName || m.name === modelName) || null;
+  }, [
+    defaultModel,
+    isChatModelUnavailable,
+    modelList,
+    modelName,
+    version_details.llm_settings,
+    modelsData.auto_routing?.limits,
+  ]);
 
   const handleSelectModel = useCallback(
     model => {
@@ -118,11 +142,11 @@ const LLMModelSelectorWrapper = memo(props => {
   const handleSetLLMSettings = useCallback(
     settings => {
       onLLMSettingsChange?.(prev => ({ ...prev, ...settings }));
-      const fullSettings = { ...version_details?.llm_settings, ...settings };
+      const fullSettings = { ...llmSettings, ...settings };
       setFieldValue('version_details.llm_settings', fullSettings);
       onPublicLlmOverride?.(fullSettings);
     },
-    [onLLMSettingsChange, onPublicLlmOverride, setFieldValue, version_details?.llm_settings],
+    [llmSettings, onLLMSettingsChange, onPublicLlmOverride, setFieldValue],
   );
 
   if (!modelList.length) return <Box sx={{ p: 2 }}>Loading models...</Box>;
@@ -133,13 +157,23 @@ const LLMModelSelectorWrapper = memo(props => {
         selectedModel={selectedModel}
         onSelectModel={handleSelectModel}
         models={modelList}
-        llmSettings={version_details?.llm_settings}
+        llmSettings={llmSettings}
         onSetLLMSettings={handleSetLLMSettings}
         disabled={isDisabled}
         modelTooltip={modelTooltip}
         settingsTooltip={settingsTooltip}
         onResetToDefaults={onPublicLlmOverride ? () => onPublicLlmOverride(null) : undefined}
       />
+      {isChatModelUnavailable && (
+        <BannerMessage>
+          <Typography
+            variant="bodySmall"
+            data-testid="agent-model-unavailable-notice"
+          >
+            {`Model "${modelName}" is not available in this project, so the agent runs on the project default, ${defaultModel.display_name || defaultModel.name}. You can choose another model.`}
+          </Typography>
+        </BannerMessage>
+      )}
     </Box>
   );
 });
