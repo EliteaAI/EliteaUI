@@ -73,8 +73,9 @@ const useSaveNewVersion = ({
         return;
       }
       if (newVersionData?.id) {
-        // The new version carries what Edit with AI attached straight away, so Discard must not detach it
-        dispatch(agentAppliedAttachmentsActions.clearAppliedAttachments());
+        // The new version carries what Edit with AI attached straight away, so Discard must not detach it.
+        // Only the source version's attachments are cleared, so other agents open in Chat keep their tracking.
+        dispatch(agentAppliedAttachmentsActions.removeAppliedAttachmentsOfVersion(sourceVersionId));
         // Use the new version ID directly from the response
         const newVersionId = newVersionData.id;
         const newPath = replaceVersionInPath(newVersionId, pathname, currentVersionId, applicationId);
@@ -133,6 +134,7 @@ const useSaveNewVersion = ({
       viewMode,
       onSuccess,
       onVersionCreated,
+      sourceVersionId,
       setBlockNav,
       isSaveTargetCurrent,
       isFromChat,

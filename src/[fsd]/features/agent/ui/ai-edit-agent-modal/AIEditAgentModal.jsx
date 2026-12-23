@@ -41,7 +41,7 @@ import useSaveNewVersion from '@/hooks/application/useSaveNewVersion';
 import { SummaryStep, ToolsSkillsStep, UserInteractionStep } from './steps';
 
 const AIEditAgentModal = memo(props => {
-  const { open, onClose, onVersionCreated } = props;
+  const { open, onClose, onVersionCreated, hideSaveAsVersion = false } = props;
 
   const currentDataRef = useRef(null);
   const pendingDraftDataRef = useRef(null);
@@ -656,7 +656,7 @@ const AIEditAgentModal = memo(props => {
         steps={steps}
         renderStep={renderStep}
         onSave={handleSave}
-        onSaveAsVersion={handleSaveAsVersionClick}
+        onSaveAsVersion={hideSaveAsVersion ? undefined : handleSaveAsVersionClick}
         isSavingAsVersion={isSavingAsVersion}
         saveLabel="Apply without Saving"
         savingLabel="Applying..."

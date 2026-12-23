@@ -6,7 +6,7 @@ import { PERMISSIONS } from '@/common/constants';
 import AIEditAgentModal from './AIEditAgentModal';
 
 const AIEditAgentButton = memo(props => {
-  const { onVersionCreated } = props;
+  const { onVersionCreated, hideSaveAsVersion = false } = props;
 
   return (
     <EditEntityButton
@@ -17,6 +17,7 @@ const AIEditAgentButton = memo(props => {
           open={open}
           onClose={onClose}
           onVersionCreated={onVersionCreated}
+          hideSaveAsVersion={hideSaveAsVersion}
         />
       )}
     />

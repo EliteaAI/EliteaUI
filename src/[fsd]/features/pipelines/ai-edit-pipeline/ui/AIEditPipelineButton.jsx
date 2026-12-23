@@ -8,7 +8,7 @@ import BuildPipelineWithAiModal from './BuildPipelineWithAiModal';
 
 // On the create page the window builds a new pipeline; on an existing pipeline it edits it
 const AIEditPipelineButton = memo(props => {
-  const { label, isCreateMode = false, onVersionCreated } = props;
+  const { label, isCreateMode = false, onVersionCreated, hideSaveAsVersion = false } = props;
   return (
     <EditEntityButton
       permission={PERMISSIONS.applications.update}
@@ -25,6 +25,7 @@ const AIEditPipelineButton = memo(props => {
             open={open}
             onClose={onClose}
             onVersionCreated={onVersionCreated}
+            hideSaveAsVersion={hideSaveAsVersion}
           />
         )
       }

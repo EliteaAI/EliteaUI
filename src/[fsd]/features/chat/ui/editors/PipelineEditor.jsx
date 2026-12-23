@@ -535,7 +535,13 @@ const PipelineEditor = memo(
     const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
     // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
     const headerAction = useMemo(
-      () => (isCreateMode ? null : <AIEditPipelineButton onVersionCreated={onVersionCreated} />),
+      () =>
+        isCreateMode ? null : (
+          <AIEditPipelineButton
+            onVersionCreated={onVersionCreated}
+            hideSaveAsVersion
+          />
+        ),
       [isCreateMode, onVersionCreated],
     );
 

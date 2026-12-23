@@ -230,7 +230,13 @@ const AgentEditor = memo(props => {
   const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
   // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
   const headerAction = useMemo(
-    () => (isCreateMode ? null : <AIEditAgentButton onVersionCreated={handleSaveSuccess} />),
+    () =>
+      isCreateMode ? null : (
+        <AIEditAgentButton
+          onVersionCreated={handleSaveSuccess}
+          hideSaveAsVersion
+        />
+      ),
     [isCreateMode, handleSaveSuccess],
   );
 
