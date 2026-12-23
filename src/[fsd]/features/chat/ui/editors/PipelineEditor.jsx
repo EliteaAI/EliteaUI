@@ -219,7 +219,12 @@ const PipelineEditor = memo(
     );
 
     // Track both form and YAML dirty states
-    const totalDirty = useMemo(() => isDirty || isYamlDirty, [isDirty, isYamlDirty]);
+    // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
+    const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
+    const totalDirty = useMemo(
+      () => isDirty || isYamlDirty || hasPendingAiAttachments,
+      [isDirty, isYamlDirty, hasPendingAiAttachments],
+    );
 
     // Keep parent (GeneratedEntityEditorPanel) in sync with the composite dirty state.
     // BaseEditor only calls onDirtyStateChange via DirtyDetector (Formik), which misses
@@ -532,7 +537,6 @@ const PipelineEditor = memo(
     // unsaved, and they count as unsaved changes (the same as the full pipeline page)
     // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
     const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(versionId);
-    const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
     // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
     const headerAction = useMemo(
       () =>
@@ -608,7 +612,7 @@ const PipelineEditor = memo(
       <InstructionsInputRefProvider inputRef={fileReaderEnhancerRef}>
         <BaseEditor
           isVisible={isVisible}
-          isDirty={totalDirty || hasPendingAiAttachments}
+          isDirty={totalDirty}
           setIsDirty={setIsDirtyGuarded}
           onClose={onClose}
           title={editorTitle}

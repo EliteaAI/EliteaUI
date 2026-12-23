@@ -254,6 +254,9 @@ describe('useSaveVersion', () => {
     });
 
     expect(mocks.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'agentAppliedAttachments/removeAppliedAttachmentsOfVersion' }),
+    );
+    expect(mocks.dispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
     );
   });
@@ -267,7 +270,7 @@ describe('useSaveVersion', () => {
     });
 
     expect(mocks.dispatch).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
+      expect.objectContaining({ type: 'agentAppliedAttachments/removeAppliedAttachmentsOfVersion' }),
     );
   });
 

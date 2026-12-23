@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTrackEvent } from '@/GA';
 import { useDetachAppliedAgentToolsOnLeave } from '@/[fsd]/features/agent/lib/hooks/useDetachAppliedAgentToolsOnLeave.hooks';
@@ -46,6 +46,8 @@ const AgentEditor = memo(props => {
 
   // State for dirty tracking
   const [isDirty, setIsDirty] = useState(false);
+  // Name of the last Save, so the form keeps it after the participant still carries the older name
+  const savedNameRef = useRef(null);
   const { checkPermission } = useCheckPermission();
   const hasEditPermission = useMemo(() => {
     return checkPermission(PERMISSIONS.applications.update);
@@ -119,7 +121,7 @@ const AgentEditor = memo(props => {
 
       if (isValidVersion) {
         // Valid version details - use them for form initialization
-        const applicationName = agent?.meta?.name || agent?.name || '';
+        const applicationName = savedNameRef.current || agent?.meta?.name || agent?.name || '';
         // For public agents, display any per-conversation LLM override in the model selector
         const entityLlmOverride = isPublishedAgent ? (agent?.entity_settings?.llm_settings ?? null) : null;
 
@@ -202,6 +204,7 @@ const AgentEditor = memo(props => {
   // Handle successful save
   const handleSaveSuccess = useCallback(
     savedFormData => {
+      if (savedFormData?.name) savedNameRef.current = savedFormData.name;
       if (onAgentSaved && savedFormData) {
         trackEvent(GA_EVENT_NAMES.AGENT_MODIFIED_FROM_CHAT, {
           [GA_EVENT_PARAMS.ENTITY]: 'agent',
@@ -228,6 +231,14 @@ const AgentEditor = memo(props => {
   // count as unsaved changes (the same as the full agent page)
   useDetachAppliedAgentToolsOnLeave(versionId);
   const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
+
+  // Pending Edit with AI attachments count as unsaved, so the parent's leave prompt has to see them too. Formik only
+  // reports its own changes, and attaching without saving changes nothing in the form
+  const totalDirty = isDirty || hasPendingAiAttachments;
+  useEffect(() => {
+    if (isVisible) onAgentDirtyStateChange?.(totalDirty);
+  }, [isVisible, totalDirty, onAgentDirtyStateChange]);
+
   // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
   const headerAction = useMemo(
     () =>
@@ -252,7 +263,7 @@ const AgentEditor = memo(props => {
     <InstructionsInputRefProvider inputRef={fileReaderEnhancerRef}>
       <BaseEditor
         isVisible={isVisible}
-        isDirty={isDirty || hasPendingAiAttachments}
+        isDirty={totalDirty}
         setIsDirty={setIsDirty}
         onClose={onClose}
         title={editorTitle}
@@ -261,7 +272,6 @@ const AgentEditor = memo(props => {
         initialValues={initialValues}
         validationSchema={getValidateSchema}
         error={error}
-        onDirtyStateChange={onAgentDirtyStateChange}
         disableNavBlocking={disableNavBlocking}
         saveButton={
           isCreateMode ? (
