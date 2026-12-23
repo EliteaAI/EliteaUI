@@ -657,7 +657,7 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
       flexDirection: 'row',
       alignItems: 'center',
       gap: '.5rem',
-      background: palette.components.conversation.background.hover,
+      backgroundColor: palette.components.conversation.background.hover,
       border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
       // The name is typed in the row's own 12px text, not the field's default 14px
       '& .MuiInputBase-root input': typography.bodySmall2,

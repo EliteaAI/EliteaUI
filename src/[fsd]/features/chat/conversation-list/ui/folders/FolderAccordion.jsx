@@ -205,7 +205,7 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     borderRadius: '0.5rem',
     // The same hover as a conversation row
     ':hover': {
-      background: palette.components.conversation.background.hover,
+      backgroundColor: palette.components.conversation.background.hover,
     },
     '&:hover #Menu': {
       visibility: 'visible',
