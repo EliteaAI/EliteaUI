@@ -6,7 +6,7 @@ import { Box, ThemeProvider, createTheme } from '@mui/material';
 
 import { store } from '@/[fsd]/shared/config';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import RunHistoryListItem from '../RunHistoryListItem';
 
@@ -21,8 +21,9 @@ vi.hoisted(() => {
   };
 });
 
-const { copyToClipboard, toastError, toastInfo } = vi.hoisted(() => ({
+const { copyToClipboard, deleteRunHistoryItem, toastError, toastInfo } = vi.hoisted(() => ({
   copyToClipboard: vi.fn(),
+  deleteRunHistoryItem: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
 }));
@@ -36,7 +37,7 @@ vi.mock('@/routes', async importOriginal => ({
 
 vi.mock('@/[fsd]/entities/run-history/api', () => ({
   RunHistoryApi: {
-    useDeleteRunHistoryItemMutation: () => [vi.fn(), { isLoading: false }],
+    useDeleteRunHistoryItemMutation: () => [deleteRunHistoryItem, { isLoading: false }],
   },
 }));
 
@@ -57,7 +58,10 @@ vi.mock('@/components/DotMenu', () => ({
         <Box
           key={menuItem.label}
           data-testid={`menu-item-${menuItem.label}`}
-          onClick={menuItem.onClick}
+          onClick={event => {
+            event.stopPropagation();
+            menuItem.onClick();
+          }}
         />
       ))}
     </Box>
@@ -113,6 +117,7 @@ const clickShare = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   copyToClipboard.mockResolvedValue(true);
+  deleteRunHistoryItem.mockImplementation(() => ({ unwrap: () => Promise.resolve() }));
   window.history.replaceState({}, '', '/app/toolkits/all/56/index/docs/history');
 });
 
@@ -225,6 +230,27 @@ describe('RunHistoryListItem actions', () => {
     fireEvent.click(screen.getByTestId('menu-item-Restore chat'));
 
     expect(handleRestoreConversation).toHaveBeenCalledWith(chatRun.id, true);
+  });
+
+  it('does not open the run when cancelling deletion from its row menu', () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    fireEvent.click(screen.getByTestId('menu-item-Delete'));
+    fireEvent.click(screen.getByTestId('delete-confirm-cancel-button'));
+
+    expect(onItemSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not open the run when confirming deletion from its row menu', async () => {
+    const onItemSelect = vi.fn();
+    renderItem(CONVERSATION_ROW, { onItemSelect });
+
+    fireEvent.click(screen.getByTestId('menu-item-Delete'));
+    fireEvent.click(screen.getByTestId('delete-confirm-button'));
+
+    await waitFor(() => expect(onItemSelect).toHaveBeenCalledWith(null));
+    expect(onItemSelect).not.toHaveBeenCalledWith(CONVERSATION_ROW.id);
   });
 
   it('hides the menu entirely when no action is available', () => {
