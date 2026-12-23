@@ -93,7 +93,7 @@ vi.mock('@/slices/pipeline', () => ({
 vi.mock('@/[fsd]/features/pipelines/model', () => ({
   pipelineSkillAttachmentsActions: {
     addAttachedSkills: vi.fn(p => ({ type: 'skills/add', payload: p })),
-    clearAttachedSkills: vi.fn(() => ({ type: 'skills/clear' })),
+    removeAttachedSkillsOfVersion: vi.fn(v => ({ type: 'skills/removeOfVersion', payload: v })),
   },
 }));
 
@@ -577,16 +577,17 @@ describe('useAIEditPipelineModal', () => {
       expect(create).toHaveBeenCalledWith('v2', { yamlCode: 'canvas_yaml: true' });
     });
 
-    it('forgets the attached skills once the version exists: the new version carries them', async () => {
+    it('forgets only the skills of the version it saved from: other pipelines keep theirs', async () => {
       await mockCreate();
       await confirm();
-      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/clear' });
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/removeOfVersion', payload: 10 });
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
     });
 
     it('keeps them remembered when the version could not be created', async () => {
       await mockCreate({ data: undefined });
       await confirm();
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/removeOfVersion', payload: 10 });
     });
 
     it('saves the suggested name and description only after the version was created', async () => {

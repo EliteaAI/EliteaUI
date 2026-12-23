@@ -258,8 +258,11 @@ export const useAIEditPipelineModal = ({ onClose }) => {
         },
       });
       dispatch(actions.markPipelineSaved({ nodes: store.getState().pipelineEditor.nodes }));
-      // The new version has the skills now (the backend copies them), so there is nothing left to undo
-      dispatch(pipelineSkillAttachmentsActions.clearAttachedSkills());
+      // The new version has the skills now (the backend copies them), so there is nothing left to undo.
+      // Only this version's skills: other pipelines open in Chat keep theirs.
+      dispatch(
+        pipelineSkillAttachmentsActions.removeAttachedSkillsOfVersion(formik.values?.version_details?.id),
+      );
 
       // Name and description belong to the pipeline, not to a version, so they are saved only now that the
       // version exists, and without touching any version. The opened pipeline picks them up when it reloads.

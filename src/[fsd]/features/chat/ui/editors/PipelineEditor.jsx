@@ -529,14 +529,10 @@ const PipelineEditor = memo(
 
     // Skills and tools attached by "Apply without Saving" of Edit with AI are detached when Discarded or when leaving
     // unsaved, and they count as unsaved changes (the same as the full pipeline page)
-    const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(
-      initialValues?.version_details?.id,
-    );
-    const hasPendingAiAttachments = useHasPendingAiAttachments(initialValues?.version_details?.id);
-    const headerAction = useMemo(
-      () => (isCreateMode ? null : <AIEditPipelineButton label="Edit with AI" />),
-      [isCreateMode],
-    );
+    // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
+    const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(versionId);
+    const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
+    const headerAction = useMemo(() => (isCreateMode ? null : <AIEditPipelineButton />), [isCreateMode]);
 
     const handleDiscard = useCallback(() => {
       // Reset the form to initial values

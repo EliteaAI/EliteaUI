@@ -64,13 +64,39 @@ describe('useDetachAppliedSkills', () => {
     expect(mocks.detachSkills).not.toHaveBeenCalled();
   });
 
-  it('keeps the skills on Save: the list is cleared without detaching', async () => {
+  it('keeps the skills on Save: this version is forgotten without detaching', () => {
     const { store, hook } = setup();
 
     act(() => hook.result.current.clearAppliedSkills());
     hook.unmount();
 
     expect(selectAttachedSkills(store.getState())).toEqual([]);
+    expect(mocks.detachSkills).not.toHaveBeenCalled();
+  });
+
+  it('on Save, forgets only this version and leaves another pipeline skills tracked', () => {
+    const { store, hook } = setup(10);
+    const other = { skillId: 9, skillProjectId: 1, versionId: 11 };
+    act(() => {
+      store.dispatch(actions.addAttachedSkills([other]));
+    });
+
+    act(() => hook.result.current.clearAppliedSkills());
+
+    expect(selectAttachedSkills(store.getState())).toEqual([other]);
+    expect(mocks.detachSkills).not.toHaveBeenCalled();
+  });
+
+  it('does nothing without a version, so another pipeline skills are never touched', async () => {
+    const { store, hook } = setup(undefined);
+
+    act(() => hook.result.current.clearAppliedSkills());
+    await act(async () => {
+      await hook.result.current.detachAppliedSkills();
+    });
+    hook.unmount();
+
+    expect(selectAttachedSkills(store.getState())).toEqual(ENTRIES);
     expect(mocks.detachSkills).not.toHaveBeenCalled();
   });
 
