@@ -160,6 +160,11 @@ describe('storedLogin helpers: Sign in option', () => {
       configurationType: 'bitbucket',
     });
     expect(getCredentialFormLoginConfig('bitbucket', { username: 'u' })).toBeNull();
+    // #7926: Figma signs in too; a token Figma credential has no login
+    expect(getCredentialFormLoginConfig('figma', { oauth_app_id: 'a' })).toMatchObject({
+      configurationType: 'figma',
+    });
+    expect(getCredentialFormLoginConfig('figma', { token: 't' })).toBeNull();
     expect(getCredentialFormLoginConfig('testrail', { oauth_app_id: 'a' })).toBeNull();
   });
 
