@@ -9,6 +9,7 @@ import { agentAppliedAttachmentsActions } from '@/[fsd]/features/agent/model';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import {
+  useIsFrom,
   useNameFromUrl,
   useSelectedProjectId,
   useStaleSaveGuard,
@@ -18,6 +19,7 @@ import { useSaveApplicationNewVersionMutation } from '@/api/applications';
 import clearTools, { filterEmptyStrings } from '@/common/applicationUtils';
 import { buildErrorMessage, replaceVersionInPath } from '@/common/utils';
 import useSavePipeline, { calculateNodesAndEdges } from '@/pages/Pipelines/useSavePipeline';
+import RouteDefinitions from '@/routes';
 
 import useNavBlocker from '../useNavBlocker';
 import useSaveChangedTools from './useSaveChangedTools';
@@ -47,6 +49,8 @@ const useSaveNewVersion = ({
   const { setBlockNav } = useNavBlocker();
   const { captureSaveTarget, isSaveTargetCurrent } = useStaleSaveGuard(applicationId);
   const refetchLimit = useRefetchConversationStartersLimit();
+  // In Chat the URL is the conversation, so a new version must not navigate the user out of it
+  const isFromChat = useIsFrom(RouteDefinitions.Chat);
 
   const [
     saveNewVersion,
@@ -96,6 +100,7 @@ const useSaveNewVersion = ({
         // Increase timeout to allow cache invalidation to complete
         setTimeout(() => {
           if (saveTarget && !isSaveTargetCurrent(saveTarget)) return;
+          if (isFromChat) return;
           navigate(
             {
               pathname: newPath,
@@ -126,6 +131,7 @@ const useSaveNewVersion = ({
       onSuccess,
       setBlockNav,
       isSaveTargetCurrent,
+      isFromChat,
     ],
   );
 

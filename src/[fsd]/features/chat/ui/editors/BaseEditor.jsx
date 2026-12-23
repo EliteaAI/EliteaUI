@@ -23,6 +23,7 @@ import DirtyDetector from '@/components/Formik/DirtyDetector';
  * @param {string} subtitle - Optional subtitle (version name, etc.)
  * @param {function} onDiscard - Handler for discarding changes
  * @param {React.ReactNode} saveButton - Save button component to render
+ * @param {React.ReactNode} [headerAction] - Optional action shown before Discard in the header (e.g. Edit with AI)
  * @param {object} initialValues - Formik initial values
  * @param {object} validationSchema - Yup validation schema (optional)
  * @param {object} error - API error object (optional)
@@ -46,6 +47,7 @@ const BaseEditor = memo(props => {
     subtitle,
     onDiscard,
     saveButton,
+    headerAction,
     initialValues = {},
     validationSchema,
     error,
@@ -133,6 +135,7 @@ const BaseEditor = memo(props => {
             onCancel={handleCancel}
             onDiscard={handleDiscard}
             saveButton={saveButton}
+            headerAction={headerAction}
             isPublic={isPublic}
             isDirty={isDirty}
             titleTestId={titleTestId}

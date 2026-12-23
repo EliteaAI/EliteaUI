@@ -18,6 +18,8 @@ import useIsPipelineYamlCodeDirty from '@/pages/Pipelines/useIsPipelineYamlCodeD
  * @param {function} onCancel - Cancel button handler
  * @param {function} onDiscard - Discard button handler
  * @param {React.ReactNode} saveButton - Save button component to render
+ * @param {React.ReactNode} [headerAction] - Optional action rendered before Discard (e.g. Edit with AI).
+ *   Hidden with the other actions for public entities.
  * @param {string} [titleTestId] - Optional data-testid for the title Typography. Caller-supplied
  *   (never hardcoded here) since this component is shared across Agent/Pipeline/Toolkit editors.
  * @param {string} [subtitleTestId] - Optional data-testid for the subtitle Typography.
@@ -33,6 +35,7 @@ const EditorHeader = memo(props => {
     onCancel,
     onDiscard,
     saveButton,
+    headerAction,
     isPublic,
     isDirty,
     titleTestId,
@@ -87,6 +90,7 @@ const EditorHeader = memo(props => {
 
       <Box sx={styles.actionsSection}>
         <TabBarItems>
+          {!isPublic && headerAction}
           {!isPublic && (
             <Button.DiscardButton
               disabled={!isFormDirty && !isYamlCodeDirty && !isDirty}

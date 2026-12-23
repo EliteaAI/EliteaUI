@@ -1,6 +1,9 @@
 import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 
 import { useTrackEvent } from '@/GA';
+import { useDetachAppliedAgentToolsOnLeave } from '@/[fsd]/features/agent/lib/hooks/useDetachAppliedAgentToolsOnLeave.hooks';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
+import { AIEditAgentButton } from '@/[fsd]/features/agent/ui/ai-edit-agent-modal';
 import { useRefetchAgentVersionDetailsOnClose } from '@/[fsd]/features/chat/lib/hooks/useRefetchAgentVersionDetailsOnClose.hooks';
 import AgentEditorContent from '@/[fsd]/features/chat/ui/editors/AgentEditorContent';
 import BaseEditor from '@/[fsd]/features/chat/ui/editors/BaseEditor.jsx';
@@ -221,6 +224,12 @@ const AgentEditor = memo(props => {
     }
   }, [onAttachmentToolChange, agent?.id, refetchVersionDetails, isCreateMode]);
 
+  // Tools and skills "Apply without Saving" of Edit with AI are detached again when leaving unsaved, and they
+  // count as unsaved changes (the same as the full agent page)
+  useDetachAppliedAgentToolsOnLeave(initialValues?.version_details?.id);
+  const hasPendingAiAttachments = useHasPendingAiAttachments(initialValues?.version_details?.id);
+  const headerAction = useMemo(() => (isCreateMode ? null : <AIEditAgentButton />), [isCreateMode]);
+
   // Early return null when agent is null and not in create mode
   if (!agent && !isCreateMode) {
     return null;
@@ -233,7 +242,7 @@ const AgentEditor = memo(props => {
     <InstructionsInputRefProvider inputRef={fileReaderEnhancerRef}>
       <BaseEditor
         isVisible={isVisible}
-        isDirty={isDirty}
+        isDirty={isDirty || hasPendingAiAttachments}
         setIsDirty={setIsDirty}
         onClose={onClose}
         title={editorTitle}
@@ -257,6 +266,7 @@ const AgentEditor = memo(props => {
             />
           )
         }
+        headerAction={headerAction}
         isPublic={!canEditIt}
         titleTestId="agent-canvas-title"
         subtitleTestId="agent-canvas-subtitle"

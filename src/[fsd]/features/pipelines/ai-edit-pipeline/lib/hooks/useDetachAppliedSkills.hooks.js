@@ -27,19 +27,26 @@ export const useDetachAppliedSkills = versionId => {
   // The unmount cleanup must use the detach of the latest render, not the one from when it was registered
   const detachSkillsRef = useRef(detachSkills);
   detachSkillsRef.current = detachSkills;
+  // Read by the stable detach below, so a version change does not re-run the unmount cleanup
+  const versionIdRef = useRef(versionId);
+  versionIdRef.current = versionId;
 
   const clearAppliedSkills = useCallback(
     () => dispatch(pipelineSkillAttachmentsActions.clearAttachedSkills()),
     [dispatch],
   );
 
+  // Only the skills of the open version: several pipelines can be open in Chat at once, and each one must only undo its own
   const detachAppliedSkills = useCallback(async () => {
-    const entries = selectAttachedSkills(store.getState());
+    const currentVersionId = versionIdRef.current;
+    const entries = currentVersionId
+      ? selectAttachedSkillsOfVersion(store.getState(), currentVersionId)
+      : selectAttachedSkills(store.getState());
     if (!entries.length) return;
     // Forgotten first, so a Discard followed by the unmount does not detach twice
-    clearAppliedSkills();
+    dispatch(pipelineSkillAttachmentsActions.removeAttachedSkillsOfVersion(currentVersionId));
     await detachSkillsRef.current(entries);
-  }, [clearAppliedSkills, store]);
+  }, [dispatch, store]);
 
   const openVersionRef = useRef(null);
 

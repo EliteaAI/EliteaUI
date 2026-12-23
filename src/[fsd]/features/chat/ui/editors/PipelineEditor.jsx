@@ -15,12 +15,14 @@ import { useDispatch, useStore } from 'react-redux';
 import { Box } from '@mui/material';
 
 import { useTrackEvent } from '@/GA';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import { CreateAgentForm } from '@/[fsd]/features/agent/ui';
 import { useRefetchAgentVersionDetailsOnClose } from '@/[fsd]/features/chat/lib/hooks/useRefetchAgentVersionDetailsOnClose.hooks';
 import BaseEditor from '@/[fsd]/features/chat/ui/editors/BaseEditor.jsx';
 import EditorTabBar from '@/[fsd]/features/chat/ui/editors/EditorTabBar';
 import PipelineAttachmentYamlSync from '@/[fsd]/features/chat/ui/editors/PipelineAttachmentYamlSync';
 import PipelineEditorContent from '@/[fsd]/features/chat/ui/editors/PipelineEditorContent';
+import { AIEditPipelineButton, useDetachAppliedSkills } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { LayoutHelpers, ParsePipelineHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
@@ -525,18 +527,32 @@ const PipelineEditor = memo(
       setActiveTab(newValue);
     }, []);
 
+    // Skills and tools attached by "Apply without Saving" of Edit with AI are detached when Discarded or when leaving
+    // unsaved, and they count as unsaved changes (the same as the full pipeline page)
+    const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(
+      initialValues?.version_details?.id,
+    );
+    const hasPendingAiAttachments = useHasPendingAiAttachments(initialValues?.version_details?.id);
+    const headerAction = useMemo(
+      () => (isCreateMode ? null : <AIEditPipelineButton label="Edit with AI" />),
+      [isCreateMode],
+    );
+
     const handleDiscard = useCallback(() => {
       // Reset the form to initial values
       fileReaderEnhancerRef.current?.restoreValue(initialValues?.version_details?.instructions || '');
+      detachAppliedSkills();
       setIsDirty(false);
       setIsYamlDirty(false);
       dispatch(actions.resetPipeline());
       dispatch(editorActions.resetPipelineEditor());
-    }, [dispatch, initialValues?.version_details?.instructions]);
+    }, [dispatch, detachAppliedSkills, initialValues?.version_details?.instructions]);
 
     // Reset dirty states after save; versionDetails useEffect handles Redux updates
     const handleSaveSuccess = useCallback(
       savedFormData => {
+        // Saved: the skills are part of the version now
+        clearAppliedSkills();
         setIsDirty(false);
         setIsYamlDirty(false);
         onAttachmentToolChange?.(pipeline?.entity_meta?.id);
@@ -553,7 +569,14 @@ const PipelineEditor = memo(
           onPipelineSaved(savedFormData);
         }
       },
-      [onAttachmentToolChange, onPipelineSaved, pipeline?.entity_meta?.id, pipelineId, trackEvent],
+      [
+        clearAppliedSkills,
+        onAttachmentToolChange,
+        onPipelineSaved,
+        pipeline?.entity_meta?.id,
+        pipelineId,
+        trackEvent,
+      ],
     );
 
     const handleAttachmentToolChange = useCallback(() => {
@@ -578,7 +601,7 @@ const PipelineEditor = memo(
       <InstructionsInputRefProvider inputRef={fileReaderEnhancerRef}>
         <BaseEditor
           isVisible={isVisible}
-          isDirty={totalDirty}
+          isDirty={totalDirty || hasPendingAiAttachments}
           setIsDirty={setIsDirtyGuarded}
           onClose={onClose}
           title={editorTitle}
@@ -609,6 +632,7 @@ const PipelineEditor = memo(
               <SaveApplicationButton onSuccess={handleSaveSuccess} />
             )
           }
+          headerAction={headerAction}
           isPublic={!canEditIt}
         >
           <ApplicationValidator
