@@ -81,7 +81,7 @@ const CapabilityDiscoverySettings = memo(() => {
         )}
         {isEnabled && (
           <AppLink
-            to={RouteDefinitions.SettingsDiscoverability}
+            to={`${RouteDefinitions.ProjectQuality}?tab=discoverability`}
             sx={linkStyles.link}
             data-testid="capability-discovery-rework-link"
           >

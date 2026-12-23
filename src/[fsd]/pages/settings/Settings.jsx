@@ -5,6 +5,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { Box } from '@mui/material';
 
+import { ProjectQualityHelpers } from '@/[fsd]/features/project-quality/lib/helpers';
 import {
   SettingsDrawer,
   SettingsLayoutConstants,
@@ -18,11 +19,9 @@ import BrainIcon from '@/assets/brain.svg?react';
 import CoinIcon from '@/assets/coin-icon.svg?react';
 import ConfigurationIcon from '@/assets/configuration-icon.svg?react';
 import EnvironmentIcon from '@/assets/environment-icon.svg?react';
-import InventorySearchIcon from '@/assets/inventory_search.svg?react';
 import KeyIcon from '@/assets/key-icon.svg?react';
 import MonitoringIcon from '@/assets/monitoring.svg?react';
 import PersonalizationIcon from '@/assets/personalization-icon.svg?react';
-import PieChartIcon from '@/assets/pie-chart-icon.svg?react';
 import ReasonIcon from '@/assets/reason-icon.svg?react';
 import { PERMISSIONS, PUBLIC_PROJECT_ID } from '@/common/constants';
 import BellIcon from '@/components/Icons/BellIcon';
@@ -49,9 +48,7 @@ const VALID_TAB_IDS = [
   'users',
   'analytics',
   'usage',
-  'complexity',
-  'monitoring',
-  'discoverability',
+  'project-quality',
   'profile',
   'preferences',
   'ai-personality',
@@ -135,23 +132,15 @@ const SETTINGS_TABS_CONFIG = [
         icon: <CoinIcon />,
       },
       {
-        id: 'complexity',
-        label: 'Complexity',
-        icon: <PieChartIcon />,
-        permission: PERMISSIONS.complexity.view,
-      },
-      {
-        // The project's monitored agents and their latest evaluation (admins and editors)
-        id: 'monitoring',
-        label: 'Monitoring',
+        // One page with the tabs Overview, Monitoring, Complexity and Discoverability; shown when any tab may open
+        id: 'project-quality',
+        label: 'Project Quality',
         icon: <MonitoringIcon />,
-        permission: PERMISSIONS.monitoring.read,
-      },
-      {
-        id: 'discoverability',
-        label: 'Discoverability',
-        icon: <InventorySearchIcon />,
-        permission: PERMISSIONS.discoverability.view,
+        anyPermission: [
+          PERMISSIONS.monitoring.read,
+          PERMISSIONS.complexity.view,
+          PERMISSIONS.discoverability.view,
+        ],
       },
     ],
   },
@@ -233,8 +222,15 @@ const Settings = memo(() => {
             if (item.id === 'project-context') return projectId !== PUBLIC_PROJECT_ID;
             if (item.id === 'analytics' && platformSettings?.analytics_enabled === false) return false;
             if (item.id === 'usage' && !platformSettings?.cost_budgets_enabled) return false;
-            if (item.id === 'complexity' && !platformSettings?.complexity_enabled) return false;
-            if (item.id === 'discoverability' && !isCapabilityDiscoveryAvailable) return false;
+            if (
+              item.id === 'project-quality' &&
+              !ProjectQualityHelpers.getVisibleTabs({
+                checkPermission,
+                complexityEnabled: platformSettings?.complexity_enabled,
+                discoveryAvailable: isCapabilityDiscoveryAvailable,
+              }).length
+            )
+              return false;
             // (#7269) only while credential governance is enforced: under off the settings are as before
             if (item.id === 'governance' && !platformSettings?.governance_enforced) return false;
             if (item.id === 'users' && !showUsersSection) return false;
@@ -313,19 +309,37 @@ const Settings = memo(() => {
     }
   }, [handleSettingsItemClick, platformSettings, tab]);
 
-  // Guard: redirect away from complexity when it is off (wait for settings to load)
+  // Guard: redirect away from Project Quality when none of its tabs may open (wait for the flags to load)
   useEffect(() => {
-    if (tab === 'complexity' && platformSettings && !platformSettings.complexity_enabled) {
-      handleSettingsItemClick(DEFAULT_TAB);
-    }
-  }, [handleSettingsItemClick, platformSettings, tab]);
+    if (tab !== 'project-quality' || !platformSettings) return;
+    if (capabilityDiscoverySettings === undefined && checkPermission(PERMISSIONS.discoverability.view))
+      return;
+    const hasTabs = ProjectQualityHelpers.getVisibleTabs({
+      checkPermission,
+      complexityEnabled: platformSettings.complexity_enabled,
+      discoveryAvailable: isCapabilityDiscoveryAvailable,
+    }).length;
+    if (!hasTabs) handleSettingsItemClick(DEFAULT_TAB);
+  }, [
+    capabilityDiscoverySettings,
+    checkPermission,
+    handleSettingsItemClick,
+    isCapabilityDiscoveryAvailable,
+    platformSettings,
+    tab,
+  ]);
 
-  // Guard: redirect away from discoverability when capability discovery is off (wait for settings to load)
+  // Guard: the Complexity detail (/settings/complexity/:project/:entity) is not a tab of its own any more, so the
+  // Project Quality guard does not cover it; leave it when Complexity is off (wait for settings to load)
   useEffect(() => {
-    if (tab === 'discoverability' && capabilityDiscoverySettings && !isCapabilityDiscoveryAvailable) {
+    if (
+      pathname.startsWith(`${RouteDefinitions.Settings}/complexity/`) &&
+      platformSettings &&
+      !platformSettings.complexity_enabled
+    ) {
       handleSettingsItemClick(DEFAULT_TAB);
     }
-  }, [capabilityDiscoverySettings, handleSettingsItemClick, isCapabilityDiscoveryAvailable, tab]);
+  }, [handleSettingsItemClick, pathname, platformSettings]);
 
   // Guard: redirect away from governance while it is not enforced (wait for settings to load)
   useEffect(() => {

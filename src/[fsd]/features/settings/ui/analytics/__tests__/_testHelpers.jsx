@@ -47,6 +47,7 @@ export const analyticsTestTheme = createTheme({
     background: {
       surface: { interactive: { default: '#fff' } },
       interactiveItem: { hover: '#f5f5f5', rowHover: '#f9f9f9', active: '#e3f2fd' },
+      selectedItem: { default: '#e3f2fd' },
       card: '#fafafa',
       conversation: { hover: '#fafafa' },
     },

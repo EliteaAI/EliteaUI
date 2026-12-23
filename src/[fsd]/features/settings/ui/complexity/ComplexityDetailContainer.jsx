@@ -4,11 +4,12 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Alert, Box, Link, Typography } from '@mui/material';
 
+import { PROJECT_QUALITY_TABS } from '@/[fsd]/features/project-quality/lib/constants/projectQuality.constants';
 import { useAnalyticsComplexityDetailQuery } from '@/[fsd]/features/settings/api/analyticsApi';
-import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
+import { AnalyticsConstants, ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { AnalyticsBreakdownTable } from '@/[fsd]/features/settings/ui/analytics';
-import EntityTypeBadge from '@/[fsd]/features/settings/ui/analytics/components/EntityTypeBadge';
+import AnalyticsKindIcon from '@/[fsd]/features/settings/ui/analytics/components/AnalyticsKindIcon';
 import { DrawerPage } from '@/[fsd]/features/settings/ui/drawer-page';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
@@ -34,6 +35,7 @@ const {
   RUNS_PAGING,
   STALE_NOTE,
 } = ComplexityConstants;
+const { ENTITY_KIND_LABELS } = AnalyticsConstants;
 
 const VERSIONS_INFO = 'Exact median of each version’s scored runs in the selected period.';
 
@@ -85,8 +87,8 @@ const ComplexityDetailContainer = memo(() => {
   const handleBack = useCallback(() => {
     const params = new URLSearchParams(searchParams);
     Object.values(DETAIL_SEARCH_PARAMS).forEach(key => params.delete(key));
-    const query = params.toString();
-    navigate(`${RouteDefinitions.SettingsComplexity}${query ? `?${query}` : ''}`);
+    params.set('tab', PROJECT_QUALITY_TABS.complexity);
+    navigate(`${RouteDefinitions.ProjectQuality}?${params.toString()}`);
   }, [navigate, searchParams]);
 
   const handlePeriod = useCallback(
@@ -179,7 +181,12 @@ const ComplexityDetailContainer = memo(() => {
         >
           /
         </Typography>
-        {kind && <EntityTypeBadge kind={kind} />}
+        {kind && (
+          <AnalyticsKindIcon
+            kind={kind}
+            label={ENTITY_KIND_LABELS[kind] ?? kind}
+          />
+        )}
         <Typography
           variant="headingSmall"
           sx={styles.title}

@@ -9,9 +9,11 @@ import IndexRoute from '@/[fsd]/app/routes/IndexRoute';
 import IntegrationGuard from '@/[fsd]/app/routes/IntegrationGuard';
 import LegacyCatalogRedirect from '@/[fsd]/app/routes/LegacyCatalogRedirect';
 import PageTitleSetter from '@/[fsd]/app/routes/PageTitleSetter';
+import ProjectQualityRedirect from '@/[fsd]/app/routes/ProjectQualityRedirect';
 import ProtectedRoute from '@/[fsd]/app/routes/ProtectedRoute';
 import RemountOnEntityChange from '@/[fsd]/app/routes/RemountOnEntityChange';
 import SkillsGuard from '@/[fsd]/app/routes/SkillsGuard';
+import { PROJECT_QUALITY_TABS } from '@/[fsd]/features/project-quality/lib/constants';
 import { ChunkHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { SECTION_MODES } from '@/[fsd]/widgets/section-page/lib/constants';
@@ -37,12 +39,6 @@ const AnalyticsPage = ChunkHelpers.lazyWithRetry(
 const UsageContainer = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/features/settings/ui/usage/UsageContainer'),
 );
-const ComplexityContainer = ChunkHelpers.lazyWithRetry(
-  () => import('@/[fsd]/features/settings/ui/complexity/ComplexityContainer'),
-);
-const DiscoverabilityContainer = ChunkHelpers.lazyWithRetry(
-  () => import('@/[fsd]/features/settings/ui/discoverability/DiscoverabilityContainer'),
-);
 const ComplexityDetailContainer = ChunkHelpers.lazyWithRetry(
   () => import('@/[fsd]/features/settings/ui/complexity/ComplexityDetailContainer'),
 );
@@ -56,7 +52,7 @@ const ScheduleDetailPage = ChunkHelpers.lazyWithRetry(() =>
 const CreateSchedulePage = ChunkHelpers.lazyWithRetry(() =>
   import('@/[fsd]/pages/schedules').then(module => ({ default: module.CreateSchedulePage })),
 );
-const MonitoringPage = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/monitoring'));
+const ProjectQualityPage = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/project-quality'));
 const Resources = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/resources'));
 const Settings = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/settings'));
 const AIConfiguration = ChunkHelpers.lazyWithRetry(() => import('@/[fsd]/pages/settings/AIProviders'));
@@ -672,12 +668,22 @@ const ProtectedRoutes = memo(() => {
               element={<UsageContainer />}
             />
             <Route
-              path="complexity"
+              path="project-quality"
               element={
-                <ProtectedRoute requiredPermissions={[PERMISSIONS.complexity.view]}>
-                  <ComplexityContainer />
+                <ProtectedRoute
+                  requiredPermissions={[
+                    PERMISSIONS.monitoring.read,
+                    PERMISSIONS.complexity.view,
+                    PERMISSIONS.discoverability.view,
+                  ]}
+                >
+                  <ProjectQualityPage />
                 </ProtectedRoute>
               }
+            />
+            <Route
+              path="complexity"
+              element={<ProjectQualityRedirect tab={PROJECT_QUALITY_TABS.complexity} />}
             />
             <Route
               path="complexity/:entityProjectId/:entityId"
@@ -689,19 +695,11 @@ const ProtectedRoutes = memo(() => {
             />
             <Route
               path="monitoring"
-              element={
-                <ProtectedRoute requiredPermissions={[PERMISSIONS.monitoring.read]}>
-                  <MonitoringPage />
-                </ProtectedRoute>
-              }
+              element={<ProjectQualityRedirect tab={PROJECT_QUALITY_TABS.monitoring} />}
             />
             <Route
               path="discoverability"
-              element={
-                <ProtectedRoute requiredPermissions={[PERMISSIONS.discoverability.view]}>
-                  <DiscoverabilityContainer />
-                </ProtectedRoute>
-              }
+              element={<ProjectQualityRedirect tab={PROJECT_QUALITY_TABS.discoverability} />}
             />
             <Route
               path="profile"

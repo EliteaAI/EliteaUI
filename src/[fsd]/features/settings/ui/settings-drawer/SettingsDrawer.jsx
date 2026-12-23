@@ -82,6 +82,13 @@ const SettingsDrawer = memo(props => {
       if (tabId === 'webhooks' && location.pathname.startsWith(RouteDefinitions.Webhooks)) {
         return true;
       }
+      // The Complexity detail is a page of Project Quality's Complexity tab
+      if (
+        tabId === 'project-quality' &&
+        location.pathname.startsWith(`${RouteDefinitions.Settings}/complexity/`)
+      ) {
+        return true;
+      }
       return lastSegment === tabId;
     },
     [location.pathname],

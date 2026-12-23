@@ -45,7 +45,7 @@ const MonitoredAgentsSummary = memo(() => {
         {monitored == null ? '…' : `${monitored} monitored · `}
         <Link
           component={AppLink}
-          to={RouteDefinitions.Monitoring}
+          to={`${RouteDefinitions.ProjectQuality}?tab=monitoring`}
           underline="hover"
           data-testid="monitored-agents-summary-link"
         >

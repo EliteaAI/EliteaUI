@@ -8,15 +8,14 @@ import {
   useAgentMonitoringViewQuery,
   useMonitoredAgentsQuery,
   useRemoveMonitoredAgentMutation,
-  useRunMonitoredAgentsNowMutation,
 } from '../../api/agentMonitoringApi';
 import {
   MONITORING_POLL_INTERVALS_MS,
   MONITORING_POLL_MAX_MS,
   MONITORING_VIEW_LIMIT,
 } from '../constants/agentMonitoring.constants';
-import { runNowErrorMessage, runNowMessage } from '../helpers/agentMonitoring.helpers';
 import { usePageVisible } from './usePageVisible.hooks';
+import { useRunMonitoredAgents } from './useRunMonitoredAgents.hooks';
 
 export const NO_MONITORING_FILTERS = { search: '', status: '', reason: '', mode: '' };
 
@@ -25,17 +24,21 @@ const NO_ITEMS = [];
 
 // State and actions of the project Monitoring page. Managing (picker, Run now, Remove) is for
 // project admins, the same rule the server applies; anyone who can open the page reads it.
-export const useAgentMonitoring = () => {
+// `filterState` is a `[filters, setFilters]` pair a caller owns (Project Quality keeps it in the address); without
+// it the filters live in this hook.
+export const useAgentMonitoring = ({ filterState } = {}) => {
   const projectId = useSelectedProjectId();
   const { canManageSettings: canManage } = useCanManageProjectSettings();
-  const { toastSuccess, toastError, toastInfo } = useToast();
-  const [filters, setFilters] = useState(NO_MONITORING_FILTERS);
+  const { toastSuccess, toastError } = useToast();
+  const ownFilterState = useState(NO_MONITORING_FILTERS);
+  const [filters, setFilters] = filterState ?? ownFilterState;
   const [filtersProjectId, setFiltersProjectId] = useState(projectId);
 
   // A project switch clears the filters before the first request of the new project
   if (filtersProjectId !== projectId) {
     setFiltersProjectId(projectId);
-    setFilters(NO_MONITORING_FILTERS);
+    // An owned pair (in the address) is the caller's to reset: writing to the router during render is not allowed
+    if (!filterState) setFilters(NO_MONITORING_FILTERS);
   }
 
   // One page holds the whole selection: MONITORING_VIEW_LIMIT is the cap's upper bound
@@ -92,27 +95,13 @@ export const useAgentMonitoring = () => {
     { skip: !projectId || !canManage },
   );
 
-  const [runNow, { isLoading: isRunning }] = useRunMonitoredAgentsNowMutation();
+  const { run: handleRunNow, isRunning } = useRunMonitoredAgents({ onBeforeRun: resetPolling });
   const [removeAgent] = useRemoveMonitoredAgentMutation();
 
   useEffect(() => {
     if (isError) toastError(buildErrorMessage(error));
   }, [error, isError, toastError]);
 
-  const handleRunNow = useCallback(
-    async applicationIds => {
-      resetPolling();
-      try {
-        const result = await runNow({ projectId, applicationIds }).unwrap();
-        const message = runNowMessage(result);
-        if (result?.started || result?.joined) toastSuccess(message);
-        else toastInfo(message);
-      } catch (runError) {
-        toastError(runNowErrorMessage(runError));
-      }
-    },
-    [runNow, projectId, toastSuccess, toastInfo, toastError, resetPolling],
-  );
   const handleRunOne = useCallback(applicationId => handleRunNow([applicationId]), [handleRunNow]);
   const handleRunAll = useCallback(() => handleRunNow(), [handleRunNow]);
 
@@ -129,8 +118,8 @@ export const useAgentMonitoring = () => {
   );
 
   const hasFilters = Boolean(filters.search || filters.status || filters.reason || filters.mode);
-  const handleClearFilters = useCallback(() => setFilters(NO_MONITORING_FILTERS), []);
-  const handleSelectStatus = useCallback(status => setFilters(prev => ({ ...prev, status })), []);
+  const handleClearFilters = useCallback(() => setFilters(NO_MONITORING_FILTERS), [setFilters]);
+  const handleSelectStatus = useCallback(status => setFilters(prev => ({ ...prev, status })), [setFilters]);
   const handleReload = useCallback(() => {
     setPollExpired(false);
     resetPolling();
@@ -144,6 +133,7 @@ export const useAgentMonitoring = () => {
     rows: isError ? NO_ITEMS : (view?.items ?? NO_ITEMS),
     total: view?.total ?? 0,
     isLoading: isFetching && !view,
+    isError,
     selection: selection?.items ?? NO_ITEMS,
     selectionLoaded: Boolean(selection),
     limit: view?.limit ?? selection?.limit ?? 0,

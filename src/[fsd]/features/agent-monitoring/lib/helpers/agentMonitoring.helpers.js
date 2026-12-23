@@ -81,6 +81,10 @@ const DEFAULT_ENTITY_TAB = 'all';
 export const agentUrl = applicationId =>
   `${buildRoute(RouteDefinitions.ApplicationsDetail, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId })}?viewMode=owner`;
 
+// The agent's Evaluate page: where a monitored agent is opened from the Monitoring tab
+export const evaluateUrl = applicationId =>
+  buildRoute(RouteDefinitions.ApplicationsEvaluate, { tab: DEFAULT_ENTITY_TAB, agentId: applicationId });
+
 // `run` is the search param the evaluation history page selects a run by.
 export const runUrl = (applicationId, runId) => {
   const params = new URLSearchParams({

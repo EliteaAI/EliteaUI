@@ -18,7 +18,7 @@ vi.mock('react-redux', () => ({
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 5 }));
 vi.mock('@/api/platformSettings', () => ({
-  useGetPlatformSettingsQuery: () => ({ data: { cost_budgets_enabled: true } }),
+  useGetPlatformSettingsQuery: () => ({ data: { cost_budgets_enabled: true, complexity_enabled: true } }),
 }));
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: permission => !permission || fixture.permissions.includes(permission) }),
@@ -44,19 +44,25 @@ const renderSettings = (permissions, path = '/settings/project-general') => {
 describe('Monitoring in Settings', () => {
   afterEach(cleanup);
 
-  it('is a project tab after Usage for those who may read it', () => {
+  it('is one Project Quality item after Usage, not a separate Monitoring item', () => {
     renderSettings([PERMISSIONS.monitoring.read]);
-    const labels = screen.getAllByTestId(/^settings-tab-/).map(node => node.dataset.testid);
-    expect(labels.indexOf('settings-tab-monitoring')).toBe(labels.indexOf('settings-tab-usage') + 1);
+    const ids = screen.getAllByTestId(/^settings-tab-/).map(node => node.dataset.testid);
+    expect(ids.indexOf('settings-tab-project-quality')).toBe(ids.indexOf('settings-tab-usage') + 1);
+    expect(ids).not.toContain('settings-tab-monitoring');
   });
 
-  it('is hidden without the read permission (viewers)', () => {
+  it('is hidden without any of the three permissions (viewers)', () => {
     renderSettings([]);
-    expect(screen.queryByTestId('settings-tab-monitoring')).toBeNull();
+    expect(screen.queryByTestId('settings-tab-project-quality')).toBeNull();
   });
 
-  it('is the active tab on its route', () => {
-    renderSettings([PERMISSIONS.monitoring.read], '/settings/monitoring');
-    expect(screen.getByTestId('settings-tab-monitoring')).toHaveAttribute('aria-current', 'page');
+  it('is the active item on its page', () => {
+    renderSettings([PERMISSIONS.monitoring.read], '/settings/project-quality?tab=monitoring');
+    expect(screen.getByTestId('settings-tab-project-quality')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps its item active on a Complexity detail', () => {
+    renderSettings([PERMISSIONS.complexity.view], '/settings/complexity/5/4');
+    expect(screen.getByTestId('settings-tab-project-quality')).toHaveAttribute('aria-current', 'page');
   });
 });

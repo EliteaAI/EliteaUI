@@ -253,4 +253,30 @@ describe('useAgentMonitoring', () => {
     expect(result.current.rows).toEqual([]);
     expect(mocks.toastError).toHaveBeenCalledWith('The monitoring view could not be loaded');
   });
+  it('uses a filter pair the caller owns, and queries with its filters', () => {
+    const setFilters = vi.fn();
+    const filters = { search: 'bot', status: 'failed', reason: '', mode: '' };
+    const { result } = renderHook(() => useAgentMonitoring({ filterState: [filters, setFilters] }));
+    expect(result.current.filters).toBe(filters);
+    expect(result.current.hasFilters).toBe(true);
+    expect(mocks.useAgentMonitoringViewQuery).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: 4, search: 'bot', status: 'failed' }),
+      expect.anything(),
+    );
+    act(() => result.current.handleSelectStatus('passed'));
+    expect(setFilters).toHaveBeenCalledWith(expect.any(Function));
+    act(() => result.current.handleClearFilters());
+    expect(setFilters).toHaveBeenLastCalledWith({ search: '', status: '', reason: '', mode: '' });
+  });
+
+  it('reports a failed load as isError', () => {
+    mocks.useAgentMonitoringViewQuery.mockReturnValue({
+      currentData: undefined,
+      isFetching: false,
+      isError: true,
+      error: {},
+    });
+    const { result } = renderHook(() => useAgentMonitoring());
+    expect(result.current.isError).toBe(true);
+  });
 });

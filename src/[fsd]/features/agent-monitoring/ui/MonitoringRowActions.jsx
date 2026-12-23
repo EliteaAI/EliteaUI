@@ -11,7 +11,7 @@ import PlayIcon from '@/components/Icons/PlayIcon';
 
 import {
   MONITORING_DISABLED_MESSAGE,
-  agentUrl,
+  evaluateUrl,
   runOneDisabledReason,
   runUrl,
 } from '../lib/helpers/agentMonitoring.helpers';
@@ -76,7 +76,7 @@ const MonitoringRowActions = memo(props => {
           key: 'monitoring-action-open-agent',
           label: 'Open agent',
           icon: <AgentIcon sx={ICON_SX} />,
-          to: agentUrl(applicationId),
+          to: evaluateUrl(applicationId),
         },
         row.eval_run_id && {
           key: 'monitoring-action-open-run',
