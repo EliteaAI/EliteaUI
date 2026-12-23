@@ -370,8 +370,7 @@ const folderItemStyles = () => ({
     },
     summaryContainer: {
       sx: {
-        // 4px from the right edge, as on a conversation row; with the title's 4px margin
-        // the folder icon starts where a conversation's text starts
+        // With the title's margin, the folder icon starts where a conversation's text starts
         padding: '0.25rem 0.25rem 0.25rem 0.5rem',
         height: '2.25rem',
       },

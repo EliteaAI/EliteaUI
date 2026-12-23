@@ -228,8 +228,7 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     minWidth: 0,
     flex: 1,
   },
-  // Unpin as the ⋮ button: its size, grey while the row is hovered, bright on its own hover
-  // The drawn gap pin → ⋮ about 20px, as in a chat row, while the ⋮ is shown
+  // The same drawn gap pin → ⋮ as in a chat row
   pinButton: ({ palette }) => ({
     '--btn-icon-fill': isHovering ? palette.icon.default : palette.icon.muted,
     flexShrink: 0,
