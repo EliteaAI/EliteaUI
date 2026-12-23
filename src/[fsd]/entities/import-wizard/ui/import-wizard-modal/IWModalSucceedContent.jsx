@@ -59,6 +59,17 @@ const IWModaSucceedlContent = memo(props => {
     [importedItems.toolkits],
   );
 
+  const missingSubAgentMessages = useMemo(
+    () =>
+      data.flatMap(({ id, name, missing_sub_agents = [] }) =>
+        missing_sub_agents.map(subAgent => ({
+          key: `${id}-${subAgent.version_name}-${subAgent.name}`,
+          text: `"${name}" (version ${subAgent.version_name}) was ${isForking ? 'forked' : 'imported'} without its sub-agent "${subAgent.name}". Add the sub-agent in "${name}".`,
+        })),
+      ),
+    [data, isForking],
+  );
+
   return (
     <Box sx={styles.root}>
       <Typography sx={[styles.label, { display: 'flex', alignItems: 'center', gap: '0.25rem' }]}>
@@ -114,6 +125,28 @@ const IWModaSucceedlContent = memo(props => {
           </Fragment>
         ))}
       </Box>
+      {Boolean(missingSubAgentMessages.length) && (
+        <Box
+          sx={styles.actionBlock}
+          data-testid="agent-import-missing-sub-agents"
+        >
+          <Typography sx={styles.label}>Action required:</Typography>
+          {missingSubAgentMessages.map(({ key, text }) => (
+            <Box
+              key={key}
+              sx={styles.notificationWrapper}
+            >
+              <AttentionIcon />
+              <Typography
+                component="p"
+                sx={styles.warningMessage}
+              >
+                {text}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
       {Boolean(invalidToolkits.length) && (
         <Box sx={styles.actionBlock}>
           <Typography sx={styles.label}>Action require:</Typography>
