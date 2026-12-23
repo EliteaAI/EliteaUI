@@ -21,9 +21,10 @@ import {
 import { useCredentialPageStoredLogin } from '@/[fsd]/features/credentials/lib/hooks';
 import { CredentialLogoutModal, LlmModelForm } from '@/[fsd]/features/credentials/ui';
 import { CREDENTIALS_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours/lib/constants';
+import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
 import { McpAuthFlowHelpers, McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useConfigOAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp/lib/hooks';
-import { McpAuthModal } from '@/[fsd]/features/mcp/ui';
+import { McpAuthModal, McpCredentialLoginStatus } from '@/[fsd]/features/mcp/ui';
 import { ToolComponentHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { ToolkitForm } from '@/[fsd]/features/toolkits/ui';
 import { useFormDirtyExcluding, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
@@ -380,6 +381,7 @@ const CredentialForm = memo(props => {
   const [connectPending, setConnectPending] = useState(
     () => searchParams.get(StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM) === '1',
   );
+  const onLoginStarted = useCallback(() => setConnectPending(false), []);
   useEffect(() => {
     if (searchParams.get(StoredLoginConstants.CONNECT_AFTER_SAVE_PARAM) !== '1') return;
     setSearchParams(
@@ -479,6 +481,15 @@ const CredentialForm = memo(props => {
           containerSX={styles.formViewToggle}
           view={view}
           onChangeView={setView}
+        />
+      )}
+      {toolType === McpSavedLoginConstants.MCP_LOGIN_TYPE && credentialDetails?.uuid && (
+        <McpCredentialLoginStatus
+          credential={credentialDetails}
+          hasUnsavedChanges={isFormDirty}
+          startLogin={connectPending}
+          onLoginStarted={onLoginStarted}
+          onLoginChange={onLoginSaved}
         />
       )}
       <Box data-tour={CREDENTIALS_TOUR_TARGET_IDS.form}>

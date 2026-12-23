@@ -6,3 +6,4 @@ export * as McpCryptoHelpers from './mcpCrypto.helpers';
 export * as McpDiscoveryHelpers from './mcpDiscovery.helpers';
 export * as McpAuthWindowHelpers from './mcpAuthWindow.helpers';
 export * as McpSavedLoginHelpers from './mcpSavedLogin.helpers';
+export * as McpToolsHelpers from './mcpTools.helpers';

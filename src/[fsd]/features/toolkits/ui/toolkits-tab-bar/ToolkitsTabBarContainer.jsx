@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 
 import { Box, Button as MuiButton, Typography } from '@mui/material';
 
+import { McpToolsHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { selectIndexesAvailable } from '@/[fsd]/features/toolkits/indexes/model/indexes.slice';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useFormDirtyExcluding, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
@@ -95,6 +96,10 @@ const ToolkitsTabBarContainer = memo(props => {
             projectId,
             toolId: values?.id,
             ...values,
+            settings: McpToolsHelpers.withoutUnchangedAvailableTools(
+              values?.settings,
+              initialValues?.settings,
+            ),
             name: toolkitNameKey ? values?.settings?.[toolkitNameKey] : values?.name,
           }).then(async () => {
             resetForm({ values });
@@ -107,7 +112,16 @@ const ToolkitsTabBarContainer = memo(props => {
         saveNewVersionButtonRef.current?.onSaveVersion();
       }
     },
-    [canUpdateToolkit, toolSchema?.properties, projectId, values, onSave, onClearEditTool, resetForm],
+    [
+      canUpdateToolkit,
+      toolSchema?.properties,
+      projectId,
+      values,
+      initialValues?.settings,
+      onSave,
+      onClearEditTool,
+      resetForm,
+    ],
   );
 
   const onDiscardAlertChanges = useCallback(() => {

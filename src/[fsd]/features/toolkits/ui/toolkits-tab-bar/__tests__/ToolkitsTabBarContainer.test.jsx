@@ -1,23 +1,28 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import eventEmitter from '@/common/eventEmitter';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
 import ToolkitsTabBarContainer from '../ToolkitsTabBarContainer';
 
 const mocks = vi.hoisted(() => ({
+  saveToolkit: vi.fn(() => Promise.resolve()),
   canUpdate: false,
 }));
 
 vi.mock('formik', () => ({
   useFormikContext: () => ({
-    values: { id: 42, name: 'Jira', settings: { embedding_model: 'old' } },
-    initialValues: { settings: { embedding_model: 'old' } },
+    values: { id: 42, name: 'Jira', settings: { embedding_model: 'old', available_mcp_tools: ['a'] } },
+    initialValues: { settings: { embedding_model: 'old', available_mcp_tools: ['a'] } },
     resetForm: vi.fn(),
   }),
 }));
 vi.mock('react-redux', () => ({ useSelector: () => false }));
+vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpToolsHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpTools.helpers'),
+}));
 vi.mock('@/[fsd]/features/toolkits/indexes/model/indexes.slice', () => ({
   selectIndexesAvailable: vi.fn(),
 }));
@@ -38,7 +43,7 @@ vi.mock('@/[fsd]/shared/ui', () => ({
 }));
 vi.mock('@/api/toolkits', () => ({
   useToolkitEditMutation: () => [
-    vi.fn(),
+    mocks.saveToolkit,
     { isError: false, isSuccess: false, error: null, isLoading: false },
   ],
 }));
@@ -98,5 +103,16 @@ describe('ToolkitsTabBarContainer permissions', () => {
     renderContainer();
 
     expect(screen.getByTestId('toolkit-detail-save-button')).toBeEnabled();
+  });
+
+  it('does not send back a tool list the user did not load', async () => {
+    mocks.canUpdate = true;
+    renderContainer();
+
+    const [, onSaveEvent] = eventEmitter.on.mock.calls.findLast(([event]) => event === 'SaveEvent');
+    onSaveEvent('saveLatestVersion');
+
+    await waitFor(() => expect(mocks.saveToolkit).toHaveBeenCalledOnce());
+    expect(mocks.saveToolkit.mock.lastCall[0].settings).toEqual({ embedding_model: 'old' });
   });
 });

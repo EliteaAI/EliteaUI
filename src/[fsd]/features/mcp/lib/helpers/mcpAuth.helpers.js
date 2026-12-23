@@ -1,4 +1,4 @@
-import { McpAuthConstants } from '@/[fsd]/features/mcp/lib/constants';
+import { McpAuthConstants, McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
 
 import { triggerProactiveRefresh } from './mcpAuthFlow.helpers';
 
@@ -94,6 +94,7 @@ export const isPrebuildMcpType = toolkitType => {
   return (
     typeof toolkitType === 'string' &&
     toolkitType.startsWith(McpAuthConstants.MCP_PREBUILD_PREFIX) &&
+    toolkitType !== McpSavedLoginConstants.MCP_LOGIN_TYPE &&
     toolkitType !== 'mcp' // 'mcp' alone is remote MCP, not pre-built
   );
 };

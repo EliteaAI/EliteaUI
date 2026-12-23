@@ -1,12 +1,12 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 
 import { useFormikContext } from 'formik';
 
 import { Box, Tooltip, Typography } from '@mui/material';
 
-import { useMcpSavedLogin } from '@/[fsd]/features/mcp/lib/hooks';
+import { useLoadToolsAfterLogin, useMcpSavedLogin } from '@/[fsd]/features/mcp/lib/hooks';
 import { McpAuthModal, McpLogoutModal } from '@/[fsd]/features/mcp/ui/modal';
-import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { useFormDirtyExcluding, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
@@ -16,10 +16,20 @@ const LOCKED_DISCONNECTED = 'Not connected, ask a project editor or admin to log
 
 // #7643 bar on an MCP toolkit with a saved login: one admin sign-in serves schedules, webhooks and chats
 const McpSavedLoginStatus = memo(props => {
-  const { onLoginChange } = props;
-  const { values } = useFormikContext();
+  const {
+    toolkit,
+    blockedHint = '',
+    startLogin = false,
+    onLoginStarted,
+    onLoginChange,
+    onToolsLoaded,
+  } = props;
+  const { values: formValues } = useFormikContext();
+  const values = toolkit ?? formValues;
+  const isFormDirty = useFormDirtyExcluding();
   const projectId = useSelectedProjectId();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const loadTools = useLoadToolsAfterLogin({ values, projectId, isFormDirty, onToolsLoaded });
 
   const {
     hasLoginRef,
@@ -33,7 +43,18 @@ const McpSavedLoginStatus = memo(props => {
     login,
     logout,
     modalProps,
-  } = useMcpSavedLogin({ values, projectId, onLoginChange });
+  } = useMcpSavedLogin({
+    values,
+    projectId,
+    onLoginChange,
+    onLoginSaved: toolkit ? undefined : loadTools,
+  });
+
+  useEffect(() => {
+    if (!startLogin || !credential) return;
+    onLoginStarted?.();
+    if (!isConnected) login();
+  }, [startLogin, credential, isConnected, login, onLoginStarted]);
 
   const onOpenLogout = useCallback(() => setShowLogoutModal(true), []);
   const onCloseLogout = useCallback(() => setShowLogoutModal(false), []);
@@ -64,7 +85,8 @@ const McpSavedLoginStatus = memo(props => {
     : isConnected
       ? `Connected${account ? ` as ${account}` : ''}`
       : 'Not connected';
-  const lockHint = canManageLogin ? '' : isConnected ? LOCKED_CONNECTED : LOCKED_DISCONNECTED;
+  const lockHint = canManageLogin ? blockedHint : isConnected ? LOCKED_CONNECTED : LOCKED_DISCONNECTED;
+  const isLocked = isBusy || Boolean(lockHint);
   const styles = mcpSavedLoginStatusStyles(isConnected);
 
   return (
@@ -91,7 +113,7 @@ const McpSavedLoginStatus = memo(props => {
             {isConnected && (
               <Button.BaseBtn
                 onClick={login}
-                disabled={isBusy || !canManageLogin}
+                disabled={isLocked}
                 variant={BUTTON_VARIANTS.tertiary}
                 data-testid="mcp-saved-login-relogin"
               >
@@ -100,7 +122,7 @@ const McpSavedLoginStatus = memo(props => {
             )}
             <Button.BaseBtn
               onClick={isConnected ? onOpenLogout : login}
-              disabled={isBusy || !canManageLogin || !matchesServer}
+              disabled={isLocked || !matchesServer}
               variant={BUTTON_VARIANTS.secondary}
               data-testid="mcp-saved-login-button"
             >

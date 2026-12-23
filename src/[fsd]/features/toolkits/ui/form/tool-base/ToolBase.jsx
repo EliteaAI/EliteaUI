@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Typography, useTheme } from '@mui/material';
 
 import { StoredLoginHelpers, StoredLoginStatus } from '@/[fsd]/features/credentials';
-import { McpAuthStatus, McpSavedLoginHelpers, McpSavedLoginStatus } from '@/[fsd]/features/mcp';
+import { McpAuthHelpers, McpConnectionStatus, McpToolsHelpers } from '@/[fsd]/features/mcp';
 import { OpenApiOAuthStatus } from '@/[fsd]/features/openapi/ui';
 import { SharepointOAuthStatus } from '@/[fsd]/features/sharepoint';
 import { ToolBaseHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
@@ -65,6 +65,7 @@ const ToolBase = memo(props => {
     validationErrorMessages = {},
     advancedFields = [],
     onCredentialReload,
+    onToolsLoaded,
     configurationSection,
     toolsSection,
   } = props;
@@ -588,17 +589,7 @@ const ToolBase = memo(props => {
           settings: {
             ...prevState?.settings,
             selected_tools: toolNames,
-            available_mcp_tools: tools.map(tool => {
-              const toolName = tool.name || tool;
-              // Get schema from: 1) separate argsSchemas object, 2) tool.inputSchema, 3) tool.args_schema
-              const toolSchema = argsSchemas?.[toolName] || tool.inputSchema || tool.args_schema || null;
-              return {
-                label: toolName,
-                value: toolName,
-                args_schema: toolSchema,
-                description: tool.description || '',
-              };
-            }),
+            available_mcp_tools: McpToolsHelpers.toAvailableTools(tools, argsSchemas),
           },
         };
       });
@@ -614,7 +605,7 @@ const ToolBase = memo(props => {
       (hasArgsSchemas ? Object.keys(args_schemas) : items?.enum) || settings?.available_mcp_tools || [];
 
     // Check if this is a pre-configured MCP toolkit (type starts with 'mcp_')
-    const isPreconfiguredMcp = editToolDetail?.type?.startsWith('mcp_') && editToolDetail?.type !== 'mcp';
+    const isPreconfiguredMcp = McpAuthHelpers.isPrebuildMcpType(editToolDetail?.type);
 
     const selectedToolsError =
       typeof toolErrors?.selected_tools === 'string' ? toolErrors.selected_tools : '';
@@ -657,10 +648,8 @@ const ToolBase = memo(props => {
   };
 
   // Check if this is any MCP type (remote MCP or pre-built MCP like mcp_github)
-  const isAnyMcpType =
-    schema?.title === 'mcp' || (editToolDetail?.type?.startsWith('mcp_') && editToolDetail?.type !== 'mcp');
+  const isAnyMcpType = schema?.title === 'mcp' || McpAuthHelpers.isPrebuildMcpType(editToolDetail?.type);
 
-  const hasMcpLoginLinked = McpSavedLoginHelpers.hasLinkedMcpLogin(settings);
   const isSharepointToolkit = schema?.title === 'sharepoint';
   const isOpenApiToolkit = editToolDetail?.type === 'openapi';
   const storedLogin = StoredLoginHelpers.getStoredLoginConfig(editToolDetail?.type);
@@ -668,10 +657,14 @@ const ToolBase = memo(props => {
   return (
     <>
       {/* One bar: a linked saved login also serves chats server-side, so the per-tab login is not shown */}
-      {isAnyMcpType && !hasMcpLoginLinked && (
-        <McpAuthStatus browserOnlyNote="The login stays in this browser tab. Pick a Team or Private MCP login for schedules and webhooks." />
+      {isAnyMcpType && (
+        <McpConnectionStatus
+          settings={settings}
+          browserOnlyNote="The login stays in this browser tab. Pick a Team or Private MCP login for schedules and webhooks."
+          onLoginChange={onCredentialReload}
+          onToolsLoaded={onToolsLoaded}
+        />
       )}
-      {isAnyMcpType && hasMcpLoginLinked && <McpSavedLoginStatus onLoginChange={onCredentialReload} />}
       {isSharepointToolkit && (
         <SharepointOAuthStatus
           loginExpired={StoredLoginHelpers.isLoginExpired(toolErrors.sharepoint_configuration)}

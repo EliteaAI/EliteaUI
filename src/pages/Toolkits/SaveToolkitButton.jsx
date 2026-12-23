@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 
 import { useFormikContext } from 'formik';
 
+import { McpToolsHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 import { useToolkitEditMutation } from '@/api/toolkits';
@@ -16,7 +17,7 @@ export default function SaveToolkitButton({
   projectId,
   onBeforeSave,
 }) {
-  const { dirty: isFormDirty, values, resetForm } = useFormikContext();
+  const { dirty: isFormDirty, values, initialValues, resetForm } = useFormikContext();
   const { toastError, toastSuccess } = useToast();
 
   const [onSave, { isLoading: isSaving }] = useToolkitEditMutation();
@@ -43,7 +44,10 @@ export default function SaveToolkitButton({
           name: toolkitNameKey ? values?.settings?.[toolkitNameKey] : values?.name,
         };
 
-        const result = await onSave(toolkitData).unwrap();
+        const result = await onSave({
+          ...toolkitData,
+          settings: McpToolsHelpers.withoutUnchangedAvailableTools(values?.settings, initialValues?.settings),
+        }).unwrap();
         toastSuccess('The toolkit has been updated successfully');
 
         // Notify parent component that save was successful
@@ -72,6 +76,7 @@ export default function SaveToolkitButton({
     toolSchema?.properties,
     projectId,
     values,
+    initialValues?.settings,
     onSave,
     toastSuccess,
     toastError,
