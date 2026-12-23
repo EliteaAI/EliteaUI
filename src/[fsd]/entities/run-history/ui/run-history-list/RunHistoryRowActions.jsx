@@ -10,6 +10,7 @@ import RunHistoryDeleteModal from './RunHistoryDeleteModal';
 const ANCHOR_ORIGIN = { vertical: 'bottom', horizontal: 'right' };
 const TRANSFORM_ORIGIN = { vertical: 'top', horizontal: 'right' };
 const ANCHOR_BUTTON_PROPS = { 'aria-label': 'Run actions' };
+const stopPropagation = event => event.stopPropagation();
 
 const RunHistoryRowActions = memo(props => {
   const menu = useRunHistoryRowMenu(props);
@@ -24,6 +25,7 @@ const RunHistoryRowActions = memo(props => {
       <Box
         id="actions-block"
         sx={[styles.actions, menuOpened && styles.actionsRevealed]}
+        onClick={stopPropagation}
       >
         <DotMenu
           id="run-history-menu"
@@ -36,9 +38,8 @@ const RunHistoryRowActions = memo(props => {
         >
           {menuItems}
         </DotMenu>
+        <RunHistoryDeleteModal {...deleteModal} />
       </Box>
-
-      <RunHistoryDeleteModal {...deleteModal} />
     </>
   );
 });
