@@ -26,6 +26,8 @@ const screen = ({ collapsed = false, path = '/chat?create=1' } = {}) =>
 // The chats list opens Today only after its sample answer, with a Collapse animation, and the page on the right loads
 // after the menu: the story is done once Today has opened and the page is quiet, so a shot never catches it halfway
 const TODAY_OPEN = '[data-testid="chat-conversation-group-header-today"] .MuiCollapse-entered';
+// The collapsed menu shows no chats list: the chat input on the right is the last thing to come
+const CHAT_INPUT = '[data-testid="chat-message-input"]';
 
 const isCompareFrame = globals => globals.screenshot && globals.screenshot !== SCREENSHOT_MODES.live;
 
@@ -33,8 +35,7 @@ const waitForMenu =
   collapsed =>
   async ({ globals }) => {
     if (isCompareFrame(globals)) return;
-    // The collapsed menu shows no chats list
-    await waitForQuietPage({ readySelector: collapsed ? undefined : TODAY_OPEN });
+    await waitForQuietPage({ readySelector: collapsed ? CHAT_INPUT : TODAY_OPEN });
   };
 
 // In the compare modes the screen lives in a frame that runs this on its own
