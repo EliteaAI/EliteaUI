@@ -114,7 +114,7 @@ describe('Settings → Users of a project linked to an Entra ID group', () => {
     expect(screen.getByTestId('invite-dialog')).toBeInTheDocument();
   });
 
-  it('disables bulk delete while the current admin is selected', () => {
+  it('keeps bulk delete enabled while the current admin is selected', () => {
     server.list = {
       ...loaded,
       data: {
@@ -132,11 +132,8 @@ describe('Settings → Users of a project linked to an Entra ID group', () => {
     expect(screen.getByTestId('delete-button')).toBeEnabled();
 
     fireEvent.click(screen.getByTestId('select-3'));
-    expect(screen.getByTestId('delete-button')).toBeDisabled();
-    expect(screen.getByTestId('delete-button')).toHaveAttribute(
-      'title',
-      'You cannot delete yourself while you have the admin role',
-    );
+    expect(screen.getByTestId('delete-button')).toBeEnabled();
+    expect(screen.getByTestId('delete-button')).toHaveTextContent(/^2,3$/);
   });
 
   it('keeps bulk delete enabled when the current user selects themselves without the admin role', () => {

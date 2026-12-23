@@ -2,7 +2,7 @@ import { PUBLIC_PROJECT_ID } from '@/common/constants.js';
 
 import { eliteaApi } from './eliteaApi.js';
 
-const TAG_TYPE_PROJECT = 'PROJECT';
+export const TAG_TYPE_PROJECT = 'PROJECT';
 const TAG_TYPE_PROJECT_GROUP = 'TAG_TYPE_PROJECT_GROUP';
 const PROJECT_MODE = 'default';
 

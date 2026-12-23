@@ -2,6 +2,7 @@ import { PAGE_SIZE } from '@/common/constants.js';
 import { convertToJson, removeDuplicateObjects } from '@/common/utils.jsx';
 
 import { eliteaApi } from './eliteaApi.js';
+import { TAG_TYPE_PROJECT } from './project.js';
 
 const apiSlicePath = '/admin';
 const TAG_TYPE_USERS = 'TAG_TYPE_USERS';
@@ -15,7 +16,7 @@ const getUsersUrl = projectId => apiSlicePath + '/users/' + PROJECT_MODE + '/' +
 
 export const apis = eliteaApi
   .enhanceEndpoints({
-    addTagTypes: [TAG_TYPE_USERS],
+    addTagTypes: [TAG_TYPE_USERS, TAG_TYPE_PROJECT],
   })
   .injectEndpoints({
     endpoints: build => ({
@@ -175,7 +176,13 @@ export const apis = eliteaApi
             method: 'DELETE',
           };
         },
-        invalidatesTags: [TAG_TYPE_USERS],
+        // Removing yourself revokes the permission to list users, so refetching it would only return a 403.
+        // The project list is refetched instead so the project the user just left disappears from it.
+        // A rejected mutation also runs this callback, and a failed delete changed nothing.
+        invalidatesTags: (_result, error, { removesSelf }) => {
+          if (!removesSelf) return [TAG_TYPE_USERS];
+          return error ? [] : [TAG_TYPE_PROJECT];
+        },
       }),
       moderationStatus: build.query({
         query: ({ projectId, entityId }) => ({
