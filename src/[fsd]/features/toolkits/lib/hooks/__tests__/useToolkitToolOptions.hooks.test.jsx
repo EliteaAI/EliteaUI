@@ -8,7 +8,16 @@ import { useToolkitToolOptions } from '../useToolkitToolOptions.hooks';
 
 vi.mock('@/[fsd]/features/toolkits/lib/hooks/useGetCurrentToolkitSchemas.hooks', () => ({
   useGetCurrentToolkitSchemas: () => ({
-    toolkitSchemas: { jira: { properties: { selected_tools: { items: { enum: ['search_using_jql'] } } } } },
+    toolkitSchemas: {
+      jira: {
+        properties: {
+          selected_tools: {
+            items: { enum: ['search_using_jql', 'raw_request'] },
+            opt_in_tools: ['raw_request'],
+          },
+        },
+      },
+    },
   }),
 }));
 
@@ -49,6 +58,14 @@ describe('useToolkitToolOptions', () => {
     const options = renderToolOptions(selectedTools);
 
     expect(options.map(option => option.value).sort()).toEqual([...selectedTools].sort());
+  });
+
+  it('leaves out a tool that must be switched on while nothing is selected', () => {
+    expect(renderToolOptions([]).map(option => option.value)).toEqual(['search_using_jql']);
+  });
+
+  it('offers a switched on tool', () => {
+    expect(renderToolOptions(['raw_request']).map(option => option.value)).toEqual(['raw_request']);
   });
 
   it('labels index tools like every other tool', () => {

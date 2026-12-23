@@ -25,6 +25,7 @@ export {
 };
 
 export {
+  getDefaultTools,
   getToolkitSchema,
   isLocalMcpToolkit,
   isMcpToolkitType,

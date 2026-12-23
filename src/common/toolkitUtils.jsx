@@ -572,9 +572,3 @@ export const getAvailableTools = (selectedToolsSchema, defaultMapping = []) => {
   }
   return defaultMapping;
 };
-
-export const getDefaultTools = selectedToolsSchema => {
-  const argsSchemasKeys = Object.keys(selectedToolsSchema?.args_schemas || {});
-  if (argsSchemasKeys.length) return argsSchemasKeys;
-  return [...(selectedToolsSchema?.items?.enum || [])];
-};

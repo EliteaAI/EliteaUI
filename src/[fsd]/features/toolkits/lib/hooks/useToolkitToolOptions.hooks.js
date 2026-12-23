@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useFormikContext } from 'formik';
 
 import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks/useGetCurrentToolkitSchemas.hooks';
-import { getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
+import { getDefaultTools, getToolkitSchema } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useToolkitAvailableToolsQuery } from '@/api/toolkits.js';
 
@@ -14,11 +14,7 @@ export const useToolkitToolOptions = ({ toolkitId }) => {
   const selectedToolsSchema = getToolkitSchema(values, toolkitSchemas, mcpSchemas)?.properties
     ?.selected_tools;
 
-  const schemaToolNames = useMemo(() => {
-    const argsSchemasKeys = Object.keys(selectedToolsSchema?.args_schemas || {});
-    if (argsSchemasKeys.length) return argsSchemasKeys;
-    return [...(selectedToolsSchema?.items?.enum || [])];
-  }, [selectedToolsSchema?.args_schemas, selectedToolsSchema?.items?.enum]);
+  const schemaToolNames = useMemo(() => getDefaultTools(selectedToolsSchema), [selectedToolsSchema]);
 
   const shouldFetchDynamicTools = useMemo(() => {
     if (!projectId || !toolkitId) return false;
