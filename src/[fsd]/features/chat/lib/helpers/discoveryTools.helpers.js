@@ -27,7 +27,9 @@ export const getDiscoveryToolTitle = (action, separator) => {
 };
 
 export const getBuilderRunTitle = (action, separator) => {
-  const agentName = action?.toolMeta?.ran_agent;
+  if (action?.type !== 'tool') return null;
+  const ranAgent = action.toolMeta?.ran_agent;
+  const agentName = typeof ranAgent === 'string' ? ranAgent.trim() : '';
   return agentName ? `${RUN_AGENT_TITLE}${separator}${agentName}` : null;
 };
 
