@@ -33,6 +33,8 @@ const useSaveNewVersion = ({
   versionDetails,
   sourceVersionId,
   onSuccess,
+  // Called with the new version after it was created, so a caller can point its editor at it
+  onVersionCreated,
   webhook_secret,
 }) => {
   const dispatch = useDispatch();
@@ -93,6 +95,7 @@ const useSaveNewVersion = ({
         }
 
         onSuccess?.();
+        onVersionCreated?.(newVersionData);
         // Note: No need to manually reset pipelineEditor - the new page's resetFlag effect
         // in FlowEditor will sync nodes with measured heights to Redux automatically
 
@@ -129,6 +132,7 @@ const useSaveNewVersion = ({
       searchParams,
       viewMode,
       onSuccess,
+      onVersionCreated,
       setBlockNav,
       isSaveTargetCurrent,
       isFromChat,

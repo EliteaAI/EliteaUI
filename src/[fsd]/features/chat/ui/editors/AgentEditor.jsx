@@ -226,9 +226,13 @@ const AgentEditor = memo(props => {
 
   // Tools and skills "Apply without Saving" of Edit with AI are detached again when leaving unsaved, and they
   // count as unsaved changes (the same as the full agent page)
-  useDetachAppliedAgentToolsOnLeave(initialValues?.version_details?.id);
-  const hasPendingAiAttachments = useHasPendingAiAttachments(initialValues?.version_details?.id);
-  const headerAction = useMemo(() => (isCreateMode ? null : <AIEditAgentButton />), [isCreateMode]);
+  useDetachAppliedAgentToolsOnLeave(versionId);
+  const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
+  // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
+  const headerAction = useMemo(
+    () => (isCreateMode ? null : <AIEditAgentButton onVersionCreated={handleSaveSuccess} />),
+    [isCreateMode, handleSaveSuccess],
+  );
 
   // Early return null when agent is null and not in create mode
   if (!agent && !isCreateMode) {

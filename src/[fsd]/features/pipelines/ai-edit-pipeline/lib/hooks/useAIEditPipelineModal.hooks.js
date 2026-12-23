@@ -8,7 +8,6 @@ import { useFieldApplyFlags } from '@/[fsd]/entities/edit-entity-with-ai/lib/hoo
 import { useSaveApplicationNameDescription } from '@/[fsd]/features/agent/lib/hooks/useSaveApplicationNameDescription.hooks';
 import { useGeneratePipelineDraftMutation } from '@/[fsd]/features/pipelines/api/generatePipelineApi';
 import { FlowEditorHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
-import { DEFAULT_PIPELINE_KEY } from '@/[fsd]/features/pipelines/lib/constants';
 import { toggleSet } from '@/[fsd]/features/pipelines/lib/helpers';
 import { pipelineSkillAttachmentsActions } from '@/[fsd]/features/pipelines/model';
 import { getAttachmentKey } from '@/[fsd]/features/pipelines/tool-picker/lib/helpers/attachmentDiff.helpers';
@@ -16,7 +15,7 @@ import { useGetApplicationSkillsQuery } from '@/[fsd]/features/skill';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import useSaveNewVersion from '@/hooks/application/useSaveNewVersion';
 import { calculateNodesAndEdges } from '@/pages/Pipelines/useSavePipeline';
-import { actions } from '@/slices/pipeline';
+import { actions, selectActivePipeline } from '@/slices/pipeline';
 import { actions as editorActions } from '@/slices/pipelineEditor';
 
 import { DEFAULT_PIPELINE_FIELD_FLAGS } from '../constants/aiEditPipeline.constants';
@@ -35,7 +34,7 @@ import { useSuggestedAttachments } from './useSuggestedAttachments.hooks';
 const CANVAS_SETTLE_INTERVAL_MS = 100;
 const CANVAS_SETTLE_MAX_CHECKS = 30;
 
-export const useAIEditPipelineModal = ({ onClose }) => {
+export const useAIEditPipelineModal = ({ onClose, onVersionCreated }) => {
   const formik = useFormikContext();
   const dispatch = useDispatch();
   const store = useStore();
@@ -97,6 +96,12 @@ export const useAIEditPipelineModal = ({ onClose }) => {
     },
     sourceVersionId: formik.values?.version_details?.id,
     webhook_secret: formik.values?.webhook_secret,
+    // Same shape as a normal save: the form's version fields with the new id
+    onVersionCreated: newVersion =>
+      onVersionCreated?.({
+        ...formik.values,
+        version_details: { ...formik.values?.version_details, id: newVersion?.id },
+      }),
   });
 
   onCreateNewVersionRef.current = onCreateNewVersion;
@@ -220,7 +225,8 @@ export const useAIEditPipelineModal = ({ onClose }) => {
   // The canvas fills in node defaults and rewrites the draft in the editor's YAML format after it renders it.
   // A version created before that stores YAML the editor rewrites again on open, so it opens as changed.
   const waitForCanvasYaml = useCallback(async () => {
-    const readYaml = () => store.getState().pipeline.byKey[DEFAULT_PIPELINE_KEY] || {};
+    // The reducers write the draft to the active key (the pipeline open in Chat has its own), so read that key too
+    const readYaml = () => selectActivePipeline(store.getState());
     let previous = null;
     for (let i = 0; i < CANVAS_SETTLE_MAX_CHECKS; i++) {
       await new Promise(resolve => setTimeout(resolve, CANVAS_SETTLE_INTERVAL_MS));

@@ -5,18 +5,23 @@ import { PERMISSIONS } from '@/common/constants';
 
 import AIEditAgentModal from './AIEditAgentModal';
 
-const AIEditAgentButton = memo(() => (
-  <EditEntityButton
-    permission={PERMISSIONS.applications.update}
-    buttonTestId="edit-agent-with-ai-button"
-    renderModal={({ open, onClose }) => (
-      <AIEditAgentModal
-        open={open}
-        onClose={onClose}
-      />
-    )}
-  />
-));
+const AIEditAgentButton = memo(props => {
+  const { onVersionCreated } = props;
+
+  return (
+    <EditEntityButton
+      permission={PERMISSIONS.applications.update}
+      buttonTestId="edit-agent-with-ai-button"
+      renderModal={({ open, onClose }) => (
+        <AIEditAgentModal
+          open={open}
+          onClose={onClose}
+          onVersionCreated={onVersionCreated}
+        />
+      )}
+    />
+  );
+});
 
 AIEditAgentButton.displayName = 'AIEditAgentButton';
 

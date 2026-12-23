@@ -124,7 +124,10 @@ vi.mock('@/common/applicationUtils', () => ({ filterEmptyStrings: list => (list 
 vi.mock('@/common/utils', () => ({ buildErrorMessage: () => 'failed' }));
 vi.mock('@/hooks/application/useAgentPipelineAssociation', () => ({ mapAssociationError: () => 'failed' }));
 vi.mock('@/hooks/application/useSaveNewVersion', () => ({
-  default: () => ({ onCreateNewVersion: mocks.createVersion }),
+  default: options => {
+    mocks.saveNewVersionOptions = options;
+    return { onCreateNewVersion: mocks.createVersion };
+  },
 }));
 vi.mock('../steps', () => ({
   SummaryStep: () => null,
@@ -132,11 +135,12 @@ vi.mock('../steps', () => ({
   UserInteractionStep: () => null,
 }));
 
-const renderModal = () =>
+const renderModal = (props = {}) =>
   render(
     <AIEditAgentModal
       open
       onClose={mocks.onClose}
+      {...props}
     />,
   );
 
@@ -175,6 +179,25 @@ describe('AIEditAgentModal saving', () => {
   });
 
   describe('Save as Version', () => {
+    it('hands the new version to onVersionCreated, keeping the version fields of the form, as a normal save does', () => {
+      const onVersionCreated = vi.fn();
+      renderModal({ onVersionCreated });
+
+      expect(mocks.saveNewVersionOptions.onVersionCreated).toBeTypeOf('function');
+      mocks.saveNewVersionOptions.onVersionCreated({ id: 77 });
+
+      expect(onVersionCreated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 45,
+          version_details: expect.objectContaining({
+            id: 77,
+            agent_type: 'openai',
+            instructions: 'old',
+          }),
+        }),
+      );
+    });
+
     it('creates the version first and saves name and description only after it succeeded', async () => {
       const order = [];
       mocks.createVersion.mockImplementation(async () => {

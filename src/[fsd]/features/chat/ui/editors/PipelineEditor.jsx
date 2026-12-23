@@ -64,6 +64,7 @@ const PipelineEditor = memo(
       isCreateMode = false,
       onPipelineCreated,
       onPipelineSaved,
+      onVersionCreated,
       onPipelineDirtyStateChange,
       stopRunOnNodeStop,
       activeParticipantId,
@@ -532,7 +533,11 @@ const PipelineEditor = memo(
     // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
     const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(versionId);
     const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
-    const headerAction = useMemo(() => (isCreateMode ? null : <AIEditPipelineButton />), [isCreateMode]);
+    // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
+    const headerAction = useMemo(
+      () => (isCreateMode ? null : <AIEditPipelineButton onVersionCreated={onVersionCreated} />),
+      [isCreateMode, onVersionCreated],
+    );
 
     const handleDiscard = useCallback(() => {
       // Reset the form to initial values

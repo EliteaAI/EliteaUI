@@ -24,7 +24,7 @@ import PipelineYamlFlowStep from './PipelineYamlFlowStep';
 const { AI_EDIT_PIPELINE_STEPS, AI_EDIT_PIPELINE_STEP_KEYS } = AiEditPipelineConstants;
 
 const AIEditPipelineModal = memo(props => {
-  const { open, onClose } = props;
+  const { open, onClose, onVersionCreated } = props;
 
   const formik = useFormikContext();
 
@@ -57,7 +57,7 @@ const AIEditPipelineModal = memo(props => {
     setVersionName,
     isSavingAsVersion,
     handleConfirmSaveAsVersion,
-  } = useAIEditPipelineModal({ onClose });
+  } = useAIEditPipelineModal({ onClose, onVersionCreated });
 
   const styles = useMemo(() => aiEditPipelineModalStyles(), []);
 
