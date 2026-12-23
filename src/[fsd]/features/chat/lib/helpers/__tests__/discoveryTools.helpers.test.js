@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getToolInfoFromAction } from '@/common/toolActionUitls';
 
-import { getDiscoveryToolTitle, isMetaToolAction } from '../discoveryTools.helpers';
+import { getBuilderRunTitle, getDiscoveryToolTitle, isMetaToolAction } from '../discoveryTools.helpers';
 import { getSubAgentName, isDelegationWrapperAction } from '../executionHierarchy.helpers';
 
 const DISCOVERY_TOOLKIT_OF = {
@@ -63,6 +63,29 @@ describe('discovery tool titles', () => {
   it('leaves other tools and non-tool actions to the default title', () => {
     expect(getDiscoveryToolTitle(internalAction('load_skill', 'Skills'), ': ')).toBeNull();
     expect(getDiscoveryToolTitle({ type: 'llm', name: 'search_capabilities' }, ': ')).toBeNull();
+  });
+});
+
+describe('builder run title', () => {
+  const builderAction = (ranAgent, type = 'tool') => ({
+    type,
+    name: 'post_elitea_core_builder_apply',
+    toolMeta: { toolkit_name: 'Elitea Builder', ran_agent: ranAgent },
+  });
+
+  it('names the agent the builder ran', () => {
+    expect(getBuilderRunTitle(builderAction('Deck Writer'), ': ')).toBe('Run agent: Deck Writer');
+    expect(getBuilderRunTitle(builderAction('Deck Writer'), ' - ')).toBe('Run agent - Deck Writer');
+  });
+
+  it.each([
+    ['a missing name', builderAction(undefined)],
+    ['a blank name', builderAction('  ')],
+    ['a name that is not text', builderAction({ name: 'Deck Writer' })],
+    ['a non-tool action', builderAction('Deck Writer', 'llm')],
+    ['no action', undefined],
+  ])('leaves %s to the default title', (_, action) => {
+    expect(getBuilderRunTitle(action, ': ')).toBeNull();
   });
 });
 

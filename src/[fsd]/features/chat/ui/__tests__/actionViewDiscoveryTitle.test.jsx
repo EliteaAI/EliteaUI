@@ -89,6 +89,27 @@ describe('ActionView capability discovery titles (EL-6748)', () => {
     expect(chipTitle()).toBe('Run agent: Release Notes Agent');
   });
 
+  it('names the agent the Elitea Builder ran', () => {
+    wrap(
+      discoveryAction('post_elitea_core_builder_apply', {
+        toolkit_type: 'mcp',
+        toolkit_name: 'Elitea Builder',
+        ran_agent: 'Deck Writer',
+      }),
+    );
+    expect(chipTitle()).toBe('Run agent: Deck Writer');
+  });
+
+  it('keeps the tool title of a Builder step that ran no agent', () => {
+    wrap(
+      discoveryAction('post_elitea_core_builder_apply', {
+        toolkit_type: 'mcp',
+        toolkit_name: 'Elitea Builder',
+      }),
+    );
+    expect(chipTitle()).toBe('Elitea Builder: post_elitea_core_builder_apply');
+  });
+
   it('labels a call that runs on the personal credential', () => {
     wrap(
       discoveryAction('get_issue', {

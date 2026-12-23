@@ -354,6 +354,7 @@ export const convertToAIAnswer = (message_group, message_groups, participants, t
             step.metadata?.personal_credential === true ||
             step.tool_meta?.metadata?.personal_credential === true,
           discovered_ref: step.metadata?.discovered_ref || step.tool_meta?.metadata?.discovered_ref,
+          ran_agent: step.metadata?.ran_agent,
           ...hierarchy,
         },
         created_at: step.timestamp_start || convertTime(created_at),

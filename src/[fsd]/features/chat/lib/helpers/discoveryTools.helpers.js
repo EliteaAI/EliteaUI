@@ -26,6 +26,13 @@ export const getDiscoveryToolTitle = (action, separator) => {
   return DISCOVERY_TOOL_TITLES[action.name] ?? null;
 };
 
+export const getBuilderRunTitle = (action, separator) => {
+  if (action?.type !== 'tool') return null;
+  const ranAgent = action.toolMeta?.ran_agent;
+  const agentName = typeof ranAgent === 'string' ? ranAgent.trim() : '';
+  return agentName ? `${RUN_AGENT_TITLE}${separator}${agentName}` : null;
+};
+
 export const discoveredByModelLabel = (name, ref) => `Discovered by the model — ${name} (${ref})`;
 
 export const PERSONAL_CREDENTIAL_LABEL = 'using your personal credential';

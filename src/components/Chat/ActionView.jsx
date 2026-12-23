@@ -7,6 +7,7 @@ import { Box, Collapse, Tooltip, Typography, useTheme } from '@mui/material';
 import { useSelectedChatModelContext } from '@/[fsd]/features/chat/lib/context/SelectedChatModelContext';
 import {
   PERSONAL_CREDENTIAL_LABEL,
+  getBuilderRunTitle,
   getDiscoveryToolTitle,
   usesPersonalCredential,
 } from '@/[fsd]/features/chat/lib/helpers/discoveryTools.helpers';
@@ -237,8 +238,8 @@ const ActionView = memo(props => {
         return `Skill${separator}${loadedSkillName}`;
       }
 
-      const discoveryToolTitle = getDiscoveryToolTitle(action, separator);
-      if (discoveryToolTitle) return discoveryToolTitle;
+      const specialTitle = getDiscoveryToolTitle(action, separator) ?? getBuilderRunTitle(action, separator);
+      if (specialTitle) return specialTitle;
 
       let title = resolvedToolkitName || '';
 
