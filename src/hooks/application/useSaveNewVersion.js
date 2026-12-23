@@ -9,6 +9,7 @@ import { agentAppliedAttachmentsActions } from '@/[fsd]/features/agent/model';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { PipelineNodeIdHelpers } from '@/[fsd]/shared/lib/helpers';
 import {
+  useIsFrom,
   useNameFromUrl,
   useSelectedProjectId,
   useStaleSaveGuard,
@@ -18,6 +19,7 @@ import { useSaveApplicationNewVersionMutation } from '@/api/applications';
 import clearTools, { filterEmptyStrings } from '@/common/applicationUtils';
 import { buildErrorMessage, replaceVersionInPath } from '@/common/utils';
 import useSavePipeline, { calculateNodesAndEdges } from '@/pages/Pipelines/useSavePipeline';
+import RouteDefinitions from '@/routes';
 
 import useNavBlocker from '../useNavBlocker';
 import useSaveChangedTools from './useSaveChangedTools';
@@ -31,6 +33,8 @@ const useSaveNewVersion = ({
   versionDetails,
   sourceVersionId,
   onSuccess,
+  // Called with the new version after it was created, so a caller can point its editor at it
+  onVersionCreated,
   webhook_secret,
 }) => {
   const dispatch = useDispatch();
@@ -47,6 +51,8 @@ const useSaveNewVersion = ({
   const { setBlockNav } = useNavBlocker();
   const { captureSaveTarget, isSaveTargetCurrent } = useStaleSaveGuard(applicationId);
   const refetchLimit = useRefetchConversationStartersLimit();
+  // In Chat the URL is the conversation, so a new version must not navigate the user out of it
+  const isFromChat = useIsFrom(RouteDefinitions.Chat);
 
   const [
     saveNewVersion,
@@ -67,8 +73,9 @@ const useSaveNewVersion = ({
         return;
       }
       if (newVersionData?.id) {
-        // The new version carries what Edit with AI attached straight away, so Discard must not detach it
-        dispatch(agentAppliedAttachmentsActions.clearAppliedAttachments());
+        // The new version carries what Edit with AI attached straight away, so Discard must not detach it.
+        // Only the source version's attachments are cleared, so other agents open in Chat keep their tracking.
+        dispatch(agentAppliedAttachmentsActions.removeAppliedAttachmentsOfVersion(sourceVersionId));
         // Use the new version ID directly from the response
         const newVersionId = newVersionData.id;
         const newPath = replaceVersionInPath(newVersionId, pathname, currentVersionId, applicationId);
@@ -89,6 +96,7 @@ const useSaveNewVersion = ({
         }
 
         onSuccess?.();
+        onVersionCreated?.(newVersionData);
         // Note: No need to manually reset pipelineEditor - the new page's resetFlag effect
         // in FlowEditor will sync nodes with measured heights to Redux automatically
 
@@ -96,6 +104,7 @@ const useSaveNewVersion = ({
         // Increase timeout to allow cache invalidation to complete
         setTimeout(() => {
           if (saveTarget && !isSaveTargetCurrent(saveTarget)) return;
+          if (isFromChat) return;
           navigate(
             {
               pathname: newPath,
@@ -124,8 +133,11 @@ const useSaveNewVersion = ({
       searchParams,
       viewMode,
       onSuccess,
+      onVersionCreated,
+      sourceVersionId,
       setBlockNav,
       isSaveTargetCurrent,
+      isFromChat,
     ],
   );
 

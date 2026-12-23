@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Formik } from 'formik';
+import { Formik, useFormikContext } from 'formik';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
   handleChangeName: vi.fn(),
+  syncParticipant: vi.fn(),
   updateQueryData: vi.fn((endpoint, args) => ({ type: 'updateQueryData', endpoint, args })),
   applyAttachments: vi.fn(),
   onSaveTools: vi.fn(),
@@ -42,7 +43,7 @@ vi.mock('@/[fsd]/shared/lib/hooks', async () => ({
   useToast: () => ({ toastError: mocks.toastError, toastSuccess: mocks.toastSuccess }),
 }));
 vi.mock('@/[fsd]/features/chat/participants/lib/hooks', () => ({
-  useSyncChatConfigParticipant: () => ({ syncParticipant: vi.fn() }),
+  useSyncChatConfigParticipant: () => ({ syncParticipant: mocks.syncParticipant }),
 }));
 vi.mock('@/api/applications', () => ({
   useApplicationEditMutation: () => [mocks.saveFn, { isLoading: false, reset: vi.fn() }],
@@ -116,7 +117,8 @@ const renderSave = () => {
       </Routes>
     </MemoryRouter>
   );
-  const utils = renderHook(() => useSaveVersion(), { wrapper });
+  // The form is exposed so a test can change a field the way the user does
+  const utils = renderHook(() => ({ ...useSaveVersion(), formik: useFormikContext() }), { wrapper });
   return { ...utils, harness };
 };
 
@@ -254,6 +256,9 @@ describe('useSaveVersion', () => {
     });
 
     expect(mocks.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'agentAppliedAttachments/removeAppliedAttachmentsOfVersion' }),
+    );
+    expect(mocks.dispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
     );
   });
@@ -267,7 +272,7 @@ describe('useSaveVersion', () => {
     });
 
     expect(mocks.dispatch).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
+      expect.objectContaining({ type: 'agentAppliedAttachments/removeAppliedAttachmentsOfVersion' }),
     );
   });
 
@@ -314,5 +319,82 @@ describe('useSaveVersion', () => {
     expect(saved).toBe(false);
     expect(mocks.saveFn).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalled();
+  });
+  describe('name', () => {
+    it('always sends the name, even when unchanged, since a request with no application field is rejected by the backend', async () => {
+      mocks.saveFn.mockResolvedValue(savedResponse(PIPELINE_A));
+      const { result } = renderSave();
+
+      await act(async () => {
+        await result.current.onSave();
+      });
+
+      expect(mocks.saveFn).toHaveBeenCalledTimes(1);
+      expect(mocks.saveFn.mock.calls[0][0].name).toBe('CodeExecutor');
+    });
+
+    it('sends the trimmed name when the user changed it', async () => {
+      mocks.saveFn.mockResolvedValue(savedResponse(PIPELINE_A));
+      const { result } = renderSave();
+      act(() => {
+        result.current.formik.setFieldValue('name', '  Renamed pipeline  ');
+      });
+
+      await act(async () => {
+        await result.current.onSave();
+      });
+
+      expect(mocks.saveFn.mock.calls[0][0].name).toBe('Renamed pipeline');
+    });
+
+    it('syncs the participant with the name the server stored, not the older one in the form', async () => {
+      // Edit with AI renamed the entity on the server while the Chat form still carries the participant's name
+      mocks.saveFn.mockResolvedValue({
+        data: { id: 545, name: 'Name from server', version_details: PIPELINE_A.version_details },
+      });
+      const { result } = renderSave();
+
+      await act(async () => {
+        await result.current.onSave();
+      });
+
+      expect(mocks.syncParticipant).toHaveBeenCalledWith(
+        expect.objectContaining({ applicationId: 545, newName: 'Name from server' }),
+      );
+    });
+
+    it('syncs the participant with the form name when the response carries none', async () => {
+      mocks.saveFn.mockResolvedValue({
+        data: { id: 545, version_details: PIPELINE_A.version_details },
+      });
+      const { result } = renderSave();
+
+      await act(async () => {
+        await result.current.onSave();
+      });
+
+      expect(mocks.syncParticipant).toHaveBeenCalledWith(
+        expect.objectContaining({ applicationId: 545, newName: 'CodeExecutor' }),
+      );
+    });
+  });
+
+  describe('applied attachments', () => {
+    it('forgets only the saved version, so another open agent keeps its pending attachments', async () => {
+      mocks.saveFn.mockResolvedValue(savedResponse(PIPELINE_A));
+      const { result } = renderSave();
+
+      await act(async () => {
+        await result.current.onSave();
+      });
+
+      expect(mocks.dispatch).toHaveBeenCalledWith({
+        type: 'agentAppliedAttachments/removeAppliedAttachmentsOfVersion',
+        payload: 1092,
+      });
+      expect(mocks.dispatch).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'agentAppliedAttachments/clearAppliedAttachments' }),
+      );
+    });
   });
 });

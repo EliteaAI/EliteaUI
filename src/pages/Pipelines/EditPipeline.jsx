@@ -59,7 +59,7 @@ const EditPipeline = memo(() => {
     initialValues?.version_details?.id,
   );
   // Not in the form, but leaving would detach them, so they count as unsaved changes
-  const hasPendingSkills = useHasPendingAiAttachments();
+  const hasPendingSkills = useHasPendingAiAttachments(initialValues?.version_details?.id);
 
   const handleDiscard = useCallback(() => {
     detachAppliedSkills();

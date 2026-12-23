@@ -15,7 +15,8 @@ vi.mock('@/[fsd]/features/agent/model', () => ({
     (state.removed || []).filter(entry => entry.versionId === versionId),
 }));
 vi.mock('@/[fsd]/features/pipelines/model', () => ({
-  selectAttachedSkills: state => state.pipelineSkills || [],
+  selectAttachedSkillsOfVersion: (state, versionId) =>
+    (state.pipelineSkills || []).filter(entry => entry.versionId === versionId),
 }));
 
 beforeEach(() => {
@@ -46,9 +47,21 @@ describe('useHasPendingAiAttachments', () => {
     expect(result.current).toBe(false);
   });
 
-  it('is true when skills were attached to the open pipeline', () => {
+  it('is true when skills were attached to the open pipeline version', () => {
+    mocks.state.pipelineSkills = [{ skillId: 1, versionId: 10 }];
+    const { result } = renderHook(() => useHasPendingAiAttachments(10));
+    expect(result.current).toBe(true);
+  });
+
+  it('ignores skills attached to another pipeline version', () => {
+    mocks.state.pipelineSkills = [{ skillId: 1, versionId: 99 }];
+    const { result } = renderHook(() => useHasPendingAiAttachments(10));
+    expect(result.current).toBe(false);
+  });
+
+  it('is false without a version', () => {
     mocks.state.pipelineSkills = [{ skillId: 1, versionId: 10 }];
     const { result } = renderHook(() => useHasPendingAiAttachments());
-    expect(result.current).toBe(true);
+    expect(result.current).toBe(false);
   });
 });

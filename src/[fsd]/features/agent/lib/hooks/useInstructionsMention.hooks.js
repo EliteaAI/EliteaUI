@@ -52,6 +52,8 @@ export const useInstructionsMention = ({ fileReaderRef, applicationId, projectId
   const mentionableItems = useMemo(
     () =>
       (versionDetails?.tools || [])
+        // A tool that is still only an id (just attached, details not loaded yet) cannot be mentioned or sorted by name
+        .filter(tool => Boolean(tool?.name))
         .filter(tool => {
           if (toolsValidationInfo[tool.id]) return false;
           if (tool.type === 'mcp') {

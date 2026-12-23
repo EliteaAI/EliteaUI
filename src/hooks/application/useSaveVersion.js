@@ -165,7 +165,8 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     }
 
     // Saved: what Edit with AI attached straight away is part of the agent now, Discard must not detach it
-    dispatch(agentAppliedAttachmentsActions.clearAppliedAttachments());
+    // Only this version's records: other agents open in Chat may still have pending attachments of their own
+    dispatch(agentAppliedAttachmentsActions.removeAppliedAttachmentsOfVersion(version_details?.id));
 
     const cloneData = deepClone(data);
     toastSuccess(`The ${isFromPipeline ? 'pipeline' : 'agent'} has been updated`);
@@ -210,7 +211,7 @@ const useSaveVersion = ({ isAgent = false } = {}) => {
     );
     syncParticipant({
       applicationId,
-      newName: name?.trim() || '',
+      newName: data?.name ?? (name?.trim() || ''),
       newAgentType: savedVersionDetails.agent_type,
     });
 

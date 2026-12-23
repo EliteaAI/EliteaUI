@@ -15,12 +15,14 @@ import { useDispatch, useStore } from 'react-redux';
 import { Box } from '@mui/material';
 
 import { useTrackEvent } from '@/GA';
+import { useHasPendingAiAttachments } from '@/[fsd]/features/agent/lib/hooks/useHasPendingAiAttachments.hooks';
 import { CreateAgentForm } from '@/[fsd]/features/agent/ui';
 import { useRefetchAgentVersionDetailsOnClose } from '@/[fsd]/features/chat/lib/hooks/useRefetchAgentVersionDetailsOnClose.hooks';
 import BaseEditor from '@/[fsd]/features/chat/ui/editors/BaseEditor.jsx';
 import EditorTabBar from '@/[fsd]/features/chat/ui/editors/EditorTabBar';
 import PipelineAttachmentYamlSync from '@/[fsd]/features/chat/ui/editors/PipelineAttachmentYamlSync';
 import PipelineEditorContent from '@/[fsd]/features/chat/ui/editors/PipelineEditorContent';
+import { AIEditPipelineButton, useDetachAppliedSkills } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
 import { FlowEditorConstants } from '@/[fsd]/features/pipelines/flow-editor/lib/constants';
 import { LayoutHelpers, ParsePipelineHelpers } from '@/[fsd]/features/pipelines/flow-editor/lib/helpers';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
@@ -62,6 +64,7 @@ const PipelineEditor = memo(
       isCreateMode = false,
       onPipelineCreated,
       onPipelineSaved,
+      onVersionCreated,
       onPipelineDirtyStateChange,
       stopRunOnNodeStop,
       activeParticipantId,
@@ -122,6 +125,9 @@ const PipelineEditor = memo(
     // State for dirty tracking
     const [isDirty, setIsDirty] = useState(false);
     const [isYamlDirty, setIsYamlDirty] = useState(false);
+    // Name of the last Save and the pipeline it belongs to, so the form keeps it after the participant still
+    // carries the older name, and another pipeline taking this editor never shows it
+    const savedNameRef = useRef(null);
     const isDirtyRef = useRef(false);
     useEffect(() => {
       isDirtyRef.current = isDirty;
@@ -216,7 +222,12 @@ const PipelineEditor = memo(
     );
 
     // Track both form and YAML dirty states
-    const totalDirty = useMemo(() => isDirty || isYamlDirty, [isDirty, isYamlDirty]);
+    // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
+    const hasPendingAiAttachments = useHasPendingAiAttachments(versionId);
+    const totalDirty = useMemo(
+      () => isDirty || isYamlDirty || hasPendingAiAttachments,
+      [isDirty, isYamlDirty, hasPendingAiAttachments],
+    );
 
     // Keep parent (GeneratedEntityEditorPanel) in sync with the composite dirty state.
     // BaseEditor only calls onDirtyStateChange via DirtyDetector (Formik), which misses
@@ -387,7 +398,8 @@ const PipelineEditor = memo(
         const isValidVersion = currentVersionId === versionId;
 
         if (isValidVersion) {
-          const pipelineName = pipeline?.meta?.name || pipeline?.name || '';
+          const savedName = savedNameRef.current?.id === pipelineId ? savedNameRef.current.name : null;
+          const pipelineName = savedName || pipeline?.meta?.name || pipeline?.name || '';
 
           // Use nested structure if available, otherwise flatten
           if (versionDetails.version_details) {
@@ -525,18 +537,38 @@ const PipelineEditor = memo(
       setActiveTab(newValue);
     }, []);
 
+    // Skills and tools attached by "Apply without Saving" of Edit with AI are detached when Discarded or when leaving
+    // unsaved, and they count as unsaved changes (the same as the full pipeline page)
+    // The version comes from the pipeline entity, not the form, which is a placeholder while this tab is hidden
+    const { detachAppliedSkills, clearAppliedSkills } = useDetachAppliedSkills(versionId);
+    // A version Edit with AI saved as a new version is what the chat participant runs now, as after a normal save
+    const headerAction = useMemo(
+      () =>
+        isCreateMode ? null : (
+          <AIEditPipelineButton
+            onVersionCreated={onVersionCreated}
+            hideSaveAsVersion
+          />
+        ),
+      [isCreateMode, onVersionCreated],
+    );
+
     const handleDiscard = useCallback(() => {
       // Reset the form to initial values
       fileReaderEnhancerRef.current?.restoreValue(initialValues?.version_details?.instructions || '');
+      detachAppliedSkills();
       setIsDirty(false);
       setIsYamlDirty(false);
       dispatch(actions.resetPipeline());
       dispatch(editorActions.resetPipelineEditor());
-    }, [dispatch, initialValues?.version_details?.instructions]);
+    }, [dispatch, detachAppliedSkills, initialValues?.version_details?.instructions]);
 
     // Reset dirty states after save; versionDetails useEffect handles Redux updates
     const handleSaveSuccess = useCallback(
       savedFormData => {
+        if (savedFormData?.name) savedNameRef.current = { id: pipelineId, name: savedFormData.name };
+        // Saved: the skills are part of the version now
+        clearAppliedSkills();
         setIsDirty(false);
         setIsYamlDirty(false);
         onAttachmentToolChange?.(pipeline?.entity_meta?.id);
@@ -553,7 +585,14 @@ const PipelineEditor = memo(
           onPipelineSaved(savedFormData);
         }
       },
-      [onAttachmentToolChange, onPipelineSaved, pipeline?.entity_meta?.id, pipelineId, trackEvent],
+      [
+        clearAppliedSkills,
+        onAttachmentToolChange,
+        onPipelineSaved,
+        pipeline?.entity_meta?.id,
+        pipelineId,
+        trackEvent,
+      ],
     );
 
     const handleAttachmentToolChange = useCallback(() => {
@@ -609,6 +648,7 @@ const PipelineEditor = memo(
               <SaveApplicationButton onSuccess={handleSaveSuccess} />
             )
           }
+          headerAction={headerAction}
           isPublic={!canEditIt}
         >
           <ApplicationValidator

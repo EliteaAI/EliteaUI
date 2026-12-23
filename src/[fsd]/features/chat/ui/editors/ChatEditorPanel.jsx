@@ -131,6 +131,7 @@ const ChatEditorPanel = memo(props => {
             onClosePipelineEditor={handleClosePipelineEditor}
             onPipelineCreated={onPipelineCreated}
             onPipelineSaved={onChangeParticipantSettings}
+            onVersionCreated={handleAgentSaved}
             isVisible={isEditingPipeline}
             isCreateMode={isPipelineCreateMode}
             onPipelineDirtyStateChange={handleEditorDirtyStateChange}

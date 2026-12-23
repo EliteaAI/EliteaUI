@@ -41,7 +41,7 @@ import useSaveNewVersion from '@/hooks/application/useSaveNewVersion';
 import { SummaryStep, ToolsSkillsStep, UserInteractionStep } from './steps';
 
 const AIEditAgentModal = memo(props => {
-  const { open, onClose } = props;
+  const { open, onClose, onVersionCreated, hideSaveAsVersion = false } = props;
 
   const currentDataRef = useRef(null);
   const pendingDraftDataRef = useRef(null);
@@ -85,6 +85,13 @@ const AIEditAgentModal = memo(props => {
     },
     sourceVersionId: formik.values.version_details?.id,
     webhook_secret: formik.values.webhook_secret,
+    // Same shape as a normal save: the form's version fields (llm_settings, variables, tools) with the new id,
+    // so the chat participant does not lose them when it switches to the new version
+    onVersionCreated: newVersion =>
+      onVersionCreated?.({
+        ...formik.values,
+        version_details: { ...formik.values.version_details, id: newVersion?.id },
+      }),
   });
 
   onCreateNewVersionRef.current = onCreateNewVersion;
@@ -241,6 +248,11 @@ const AIEditAgentModal = memo(props => {
               entity_id: entityId,
               entity_type: 'agent',
               has_relation: true,
+              // The version cache is updated with these before the server answers, so the new tool has a
+              // name and type right away instead of being listed as a bare id
+              toolkitName: t.name,
+              toolkitType: t.type,
+              toolkitDescription: t.description,
             }).unwrap(),
           ),
         );
@@ -471,6 +483,9 @@ const AIEditAgentModal = memo(props => {
         const currentValues = formik.values;
         const withFreshTools = values => ({
           ...values,
+          // The Chat form also holds the version's tools at the top level, and a stale copy there makes the
+          // form reinitialize and drop the text that was just applied
+          ...('tools' in values && { tools: freshVersion.tools }),
           version_details: { ...values.version_details, tools: freshVersion.tools },
         });
         formik.resetForm({ values: withFreshTools(formik.initialValues) });
@@ -649,7 +664,7 @@ const AIEditAgentModal = memo(props => {
         steps={steps}
         renderStep={renderStep}
         onSave={handleSave}
-        onSaveAsVersion={handleSaveAsVersionClick}
+        onSaveAsVersion={hideSaveAsVersion ? undefined : handleSaveAsVersionClick}
         isSavingAsVersion={isSavingAsVersion}
         saveLabel="Apply without Saving"
         savingLabel="Applying..."

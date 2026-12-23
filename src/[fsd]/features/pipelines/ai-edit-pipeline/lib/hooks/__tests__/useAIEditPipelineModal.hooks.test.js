@@ -72,8 +72,13 @@ vi.mock('@/api', () => ({
   useLazyToolkitsDetailsQuery: vi.fn(() => [vi.fn()]),
 }));
 
+const mockSaveNewVersionOptions = { current: null };
+
 vi.mock('@/hooks/application/useSaveNewVersion', () => ({
-  default: vi.fn(() => ({ onCreateNewVersion: vi.fn() })),
+  default: vi.fn(options => {
+    mockSaveNewVersionOptions.current = options;
+    return { onCreateNewVersion: vi.fn() };
+  }),
 }));
 vi.mock('@/[fsd]/features/agent/lib/hooks/useSaveApplicationNameDescription.hooks', () => ({
   useSaveApplicationNameDescription: () => mockSaveNameDescription,
@@ -88,12 +93,17 @@ vi.mock('@/slices/pipeline', () => ({
     applyPipelineDraft: vi.fn(p => ({ type: 'pipeline/applyDraft', payload: p })),
     markPipelineSaved: vi.fn(p => ({ type: 'pipeline/markSaved', payload: p })),
   },
+  // Same rule as the real selector: the active key, else the default key
+  selectActivePipeline: state => {
+    const { byKey, activePipelineKey } = state.pipeline;
+    return byKey[activePipelineKey ?? '__default__'] || {};
+  },
 }));
 
 vi.mock('@/[fsd]/features/pipelines/model', () => ({
   pipelineSkillAttachmentsActions: {
     addAttachedSkills: vi.fn(p => ({ type: 'skills/add', payload: p })),
-    clearAttachedSkills: vi.fn(() => ({ type: 'skills/clear' })),
+    removeAttachedSkillsOfVersion: vi.fn(v => ({ type: 'skills/removeOfVersion', payload: v })),
   },
 }));
 
@@ -524,6 +534,30 @@ describe('useAIEditPipelineModal', () => {
     });
   });
 
+  describe('onVersionCreated', () => {
+    it('hands the new version to the chat in the same shape as a normal save', () => {
+      const onVersionCreated = vi.fn();
+      renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose, onVersionCreated }));
+
+      mockSaveNewVersionOptions.current.onVersionCreated({ id: 77 });
+
+      expect(onVersionCreated).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 1,
+          version_details: expect.objectContaining({
+            id: 77,
+            instructions: baseVersionDetails.instructions,
+          }),
+        }),
+      );
+    });
+
+    it('does nothing when the caller does not listen', () => {
+      renderHook(() => useAIEditPipelineModal({ onClose: mockOnClose }));
+      expect(() => mockSaveNewVersionOptions.current.onVersionCreated({ id: 77 })).not.toThrow();
+    });
+  });
+
   describe('handleConfirmSaveAsVersion', () => {
     const draft = {
       name: 'ai suggested name',
@@ -577,16 +611,33 @@ describe('useAIEditPipelineModal', () => {
       expect(create).toHaveBeenCalledWith('v2', { yamlCode: 'canvas_yaml: true' });
     });
 
-    it('forgets the attached skills once the version exists: the new version carries them', async () => {
+    it('reads the canvas of the active pipeline when it is not the default key (Chat editor)', async () => {
+      const chatCanvas = { resetFlag: false, yamlCode: 'chat_canvas_yaml: true' };
+      vi.mocked(useStore).mockReturnValue({
+        getState: () => ({
+          pipeline: {
+            activePipelineKey: '5_42',
+            byKey: { __default__: { resetFlag: false, yamlCode: 'stale: true' }, '5_42': chatCanvas },
+          },
+          pipelineEditor: { nodes: [{ id: 'n' }] },
+        }),
+      });
+      const create = await mockCreate();
+      await confirm('v2');
+      expect(create).toHaveBeenCalledWith('v2', { yamlCode: 'chat_canvas_yaml: true' });
+    });
+
+    it('forgets only the skills of the version it saved from: other pipelines keep theirs', async () => {
       await mockCreate();
       await confirm();
-      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/clear' });
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'skills/removeOfVersion', payload: 10 });
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
     });
 
     it('keeps them remembered when the version could not be created', async () => {
       await mockCreate({ data: undefined });
       await confirm();
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/clear' });
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'skills/removeOfVersion', payload: 10 });
     });
 
     it('saves the suggested name and description only after the version was created', async () => {
