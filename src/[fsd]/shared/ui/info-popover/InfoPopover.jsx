@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import CloseIcon from '@mui/icons-material/Close';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Box, ClickAwayListener, Paper, Popper, Tooltip, Typography } from '@mui/material';
 
-import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
+import { Button } from '@/[fsd]/shared/ui';
+import CloseIcon from '@/assets/close-icon.svg?react';
+import ErrorIcon from '@/assets/error-icon.svg?react';
 
 const InfoPopover = memo(props => {
   const { label, storageKey, testIdPrefix, title = 'Note', autoOpen = true, onAutoOpen, children } = props;
@@ -74,17 +74,15 @@ const InfoPopover = memo(props => {
           component="span"
           ref={anchorRef}
         >
-          <BaseBtn
-            variant={BUTTON_VARIANTS.icon}
-            color="secondary"
+          <Button.BaseBtn
+            variant={Button.BUTTON_VARIANTS.secondary}
             onClick={handleToggle}
             aria-label={label}
             aria-haspopup="true"
             aria-expanded={open}
             data-testid={`${testIdPrefix}-button`}
-          >
-            <InfoOutlinedIcon fontSize="small" />
-          </BaseBtn>
+            startIcon={<ErrorIcon />}
+          />
         </Box>
       </Tooltip>
 
@@ -106,7 +104,7 @@ const InfoPopover = memo(props => {
           >
             <Box sx={styles.inner}>
               <Box sx={styles.header}>
-                <InfoOutlinedIcon sx={styles.headerIcon} />
+                <ErrorIcon sx={styles.headerIcon} />
                 <Typography
                   variant="labelMedium"
                   sx={styles.headerTitle}
@@ -114,15 +112,13 @@ const InfoPopover = memo(props => {
                   {title}
                 </Typography>
                 <Box sx={styles.headerSpacer} />
-                <BaseBtn
-                  variant={BUTTON_VARIANTS.icon}
-                  color="secondary"
+                <Button.BaseBtn
+                  variant={Button.BUTTON_VARIANTS.secondary}
                   onClick={handleClose}
                   aria-label="Close"
                   data-testid={`${testIdPrefix}-close-button`}
-                >
-                  <CloseIcon fontSize="small" />
-                </BaseBtn>
+                  startIcon={<CloseIcon />}
+                />
               </Box>
 
               <Box sx={styles.body}>{children}</Box>
