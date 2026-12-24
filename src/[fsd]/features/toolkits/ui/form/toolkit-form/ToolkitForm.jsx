@@ -299,6 +299,18 @@ export const ToolkitForm = memo(props => {
     [onChangeToolDetail, setFieldValue, resetForm, toolType, values?.settings?.url],
   );
 
+  const onToolsLoaded = useCallback(
+    availableTools =>
+      onChangeToolDetail(
+        toolkit => ({
+          ...toolkit,
+          settings: { ...toolkit?.settings, available_mcp_tools: availableTools },
+        }),
+        { isAutoSelect: true },
+      ),
+    [onChangeToolDetail],
+  );
+
   const isValidSchema = useMemo(
     () => Object.keys(effectiveToolSchema || {}).length > 0,
     [effectiveToolSchema],
@@ -662,6 +674,7 @@ export const ToolkitForm = memo(props => {
             onSyntaxError={onSyntaxError}
             excludedFields={toolType !== 'mcp' ? [] : mcpExcludedFields}
             onCredentialReload={onCredentialReload}
+            onToolsLoaded={onToolsLoaded}
           />
         </Box>
       </Box>

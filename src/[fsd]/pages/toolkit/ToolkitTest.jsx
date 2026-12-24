@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { Box, CircularProgress } from '@mui/material';
 
-import { McpAuthStatus, McpPatBanner } from '@/[fsd]/features/mcp';
+import { McpConnectionStatus, McpPatBanner } from '@/[fsd]/features/mcp';
 import { DrawerPageHeader } from '@/[fsd]/features/settings/ui/drawer-page';
 import { ToolkitFormHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { ToolkitTestPanel } from '@/[fsd]/features/toolkits/ui';
@@ -78,7 +78,7 @@ const ToolkitTest = memo(() => {
                     projectId={projectId}
                     toolkitType={toolkitData?.type}
                   />
-                  <McpAuthStatus />
+                  <McpConnectionStatus settings={toolkitData?.settings} />
                 </Box>
               )}
               <ToolkitTestPanel toolkitId={entityId} />

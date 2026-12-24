@@ -86,6 +86,21 @@ describe('useMcpSavedLogin takes the OAuth client only from the linked credentia
   });
 });
 
+describe('useMcpSavedLogin reports a saved sign-in', () => {
+  it('to the page and to the tool loader', () => {
+    const onLoginChange = vi.fn();
+    const onLoginSaved = vi.fn();
+    const { result } = renderHook(() =>
+      useMcpSavedLogin({ values: TOOLKIT, projectId: 3, onLoginChange, onLoginSaved }),
+    );
+
+    result.current.modalProps.onSaved();
+
+    expect(onLoginChange).toHaveBeenCalledOnce();
+    expect(onLoginSaved).toHaveBeenCalledOnce();
+  });
+});
+
 describe('useMcpSavedLogin looks the credential up where it lives', () => {
   it.each([
     ['the personal project for a private login', true, 2],

@@ -11,3 +11,4 @@ export { useMcpTokenChange } from './useMcpTokenChange.hooks';
 export { useMcpLogin } from './useMcpLogin.hooks';
 export { useInternalMcpPatStatus } from './useInternalMcpPatStatus.hooks';
 export * from './useMcpSavedLogin.hooks';
+export { useLoadToolsAfterLogin } from './useLoadToolsAfterLogin.hooks';

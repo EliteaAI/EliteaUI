@@ -5,20 +5,23 @@ import { act, renderHook } from '@testing-library/react';
 
 import { useGetRemoteMcpTools } from '../useGetRemoteMcpTools.hooks';
 
-const { mcpSyncTools, toasts, linked } = vi.hoisted(() => ({
+const { mcpSyncTools, toasts, linked, setConnectionVerified } = vi.hoisted(() => ({
+  setConnectionVerified: vi.fn(),
   linked: { modalProps: {}, login: undefined },
   mcpSyncTools: vi.fn(),
   toasts: { toastError: vi.fn(), toastSuccess: vi.fn(), toastWarning: vi.fn(), toastInfo: vi.fn() },
 }));
 
-vi.mock('@/[fsd]/features/mcp/lib/helpers', () => ({
+vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpSavedLoginHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpSavedLogin.helpers'),
   McpAuthHelpers: {
     getAllTokens: () => ({}),
     isPrebuildMcpType: () => false,
-    setConnectionVerified: vi.fn(),
+    setConnectionVerified,
   },
 }));
 
+vi.mock('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers', () => ({ canonicalizeServerUrl: url => url }));
 vi.mock('@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks', () => ({
   useMcpAuthModal: () => ({
     handleMcpAuthRequired: vi.fn(),
@@ -87,6 +90,28 @@ describe('useGetRemoteMcpTools Load Tools result handling', () => {
 
     expect(toasts.toastError).toHaveBeenCalledWith('Failed to sync MCP tools: boom');
     expect(toasts.toastWarning).not.toHaveBeenCalled();
+  });
+});
+
+describe('useGetRemoteMcpTools loads tools with the saved login', () => {
+  const login = { elitea_title: 'bot', private: false };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    ['a linked login is sent and does not mark this browser as signed in', login, login, 0],
+    ['no linked login keeps the browser sign-in', undefined, undefined, 1],
+  ])('%s', async (_case, mcp_login_configuration, sent, markers) => {
+    respondWith({ success: true, tools: [{ name: 'echo' }] });
+    const values = { ...VALUES, settings: { ...VALUES.settings, mcp_login_configuration } };
+    const { result } = renderHook(() => useGetRemoteMcpTools({ values }));
+
+    await act(async () => {
+      await result.current.fetchTools();
+    });
+
+    expect(mcpSyncTools.mock.lastCall[0].mcp_login_configuration).toEqual(sent);
+    expect(setConnectionVerified).toHaveBeenCalledTimes(markers);
   });
 });
 

@@ -328,6 +328,8 @@ export const toolkitsApi = eliteaApi
           sid,
           ssl_verify,
           toolkit_type, // For pre-built MCPs, backend will resolve server URL from toolkit_type
+          mcp_login_configuration,
+          toolkit_id,
           awaitResponse = true,
         }) => {
           return {
@@ -343,6 +345,8 @@ export const toolkitsApi = eliteaApi
               sid,
               ssl_verify,
               toolkit_type,
+              mcp_login_configuration,
+              toolkit_id,
             },
           };
         },
@@ -530,3 +534,15 @@ export const {
   useListToolkitTypesQuery,
   useInternalMcpPatStatusQuery,
 } = toolkitsApi;
+
+export const patchCachedToolkitTools = (toolkitId, availableTools) => (dispatch, getState) =>
+  toolkitsApi.util
+    .selectInvalidatedBy(getState(), [{ type: TAG_TYPE_DETAILS_TOOLKITS, id: toolkitId }])
+    .filter(({ endpointName }) => endpointName === 'toolkitsDetails')
+    .forEach(({ endpointName, originalArgs }) =>
+      dispatch(
+        toolkitsApi.util.updateQueryData(endpointName, originalArgs, toolkit => {
+          if (toolkit?.settings) toolkit.settings.available_mcp_tools = availableTools;
+        }),
+      ),
+    );

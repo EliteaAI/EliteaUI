@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
-import { McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useMcpAuthModal } from '@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks';
 import { SocketContext } from '@/[fsd]/shared/lib/context';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
@@ -84,6 +84,7 @@ export const useGetRemoteMcpTools = ({ values, toolkitType, onToolsFetched }) =>
     if (isLoading) return;
 
     const serverUrl = values?.settings?.url;
+    const hasLinkedLogin = McpSavedLoginHelpers.hasLinkedMcpLogin(values?.settings);
 
     // For remote MCPs, serverUrl is required
     // For pre-built MCPs, serverUrl is optional (backend resolves it from toolkit_type)
@@ -112,6 +113,7 @@ export const useGetRemoteMcpTools = ({ values, toolkitType, onToolsFetched }) =>
         sid: socket?.id,
         ssl_verify: values?.settings?.ssl_verify,
         toolkit_type: isPrebuildMcp ? effectiveToolkitType : undefined, // Pass toolkit_type for pre-built MCPs
+        mcp_login_configuration: hasLinkedLogin ? values.settings.mcp_login_configuration : undefined,
       }).unwrap();
 
       // Check if the response contains the result (for awaited responses)
@@ -136,7 +138,7 @@ export const useGetRemoteMcpTools = ({ values, toolkitType, onToolsFetched }) =>
         // Mark as connected
         if (isPrebuildMcp) {
           McpAuthHelpers.setConnectionVerified(null, effectiveToolkitType);
-        } else if (serverUrl) {
+        } else if (serverUrl && !hasLinkedLogin) {
           McpAuthHelpers.setConnectionVerified(serverUrl);
         }
 

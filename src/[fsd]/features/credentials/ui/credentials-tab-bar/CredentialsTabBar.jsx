@@ -14,6 +14,7 @@ import {
   LlmModelFormHelpers,
   StoredLoginHelpers,
 } from '@/[fsd]/features/credentials/lib/helpers';
+import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
 import { useFormDirtyExcluding, useProjectType, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
@@ -129,9 +130,8 @@ const CredentialTabBar = memo(props => {
   // A new credential that keeps a server-side login is saved and connected in one step
   const connectAfterSave =
     !isEditing &&
-    Boolean(
-      StoredLoginHelpers.getCredentialFormLoginConfig(credentialDetails?.type, formik.values?.settings),
-    );
+    (toolType === McpSavedLoginConstants.MCP_LOGIN_TYPE ||
+      Boolean(StoredLoginHelpers.getCredentialFormLoginConfig(toolType, formik.values?.settings)));
 
   const isLoading = useMemo(() => isCreateLoading || isUpdateLoading, [isCreateLoading, isUpdateLoading]);
   const isNewLlmModel = isLlmModel && !isEditing;

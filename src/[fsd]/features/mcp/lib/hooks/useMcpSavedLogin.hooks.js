@@ -10,7 +10,7 @@ import { useMcpAuthCheck } from './useMcpAuthCheck.hooks';
 import { extractMcpAuthMetadata } from './useMcpAuthModal.hooks';
 
 // #7643 one admin sign-in for unattended runs; checked with NO browser tokens, so a 401 means "not saved yet"
-export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
+export const useMcpSavedLogin = ({ values, projectId, onLoginChange, onLoginSaved }) => {
   const { toastSuccess, toastError } = useToast();
   const { canManageTeamLogin } = useCanManageTeamLogin();
   const [authMetadata, setAuthMetadata] = useState(null);
@@ -55,7 +55,8 @@ export const useMcpSavedLogin = ({ values, projectId, onLoginChange }) => {
     refetch();
     toastSuccess('Connected! The login is saved for scheduled and webhook runs.');
     onLoginChange?.();
-  }, [refetch, toastSuccess, onLoginChange]);
+    onLoginSaved?.();
+  }, [refetch, toastSuccess, onLoginChange, onLoginSaved]);
 
   const closeModal = useCallback(() => setAuthMetadata(null), []);
 

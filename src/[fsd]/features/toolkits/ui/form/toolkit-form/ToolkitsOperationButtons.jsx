@@ -9,6 +9,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 
 import { useCredentialWarning } from '@/[fsd]/entities/credential-warning';
 import { CredentialWarningModal } from '@/[fsd]/entities/credential-warning/ui';
+import { McpToolsHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { ToolkitFormConstants } from '@/[fsd]/features/toolkits/lib/constants';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
@@ -78,6 +79,7 @@ const ToolkitsOperationButtons = memo(props => {
         projectId,
         toolId: values?.id,
         ...values,
+        settings: McpToolsHelpers.withoutUnchangedAvailableTools(values?.settings, initialValues?.settings),
         name: toolkitName,
       }).unwrap();
 
@@ -91,7 +93,7 @@ const ToolkitsOperationButtons = memo(props => {
       toastError(buildErrorMessage(error) || 'An error occurred while saving. Please try again.');
       throw error;
     }
-  }, [values, toolSchema, projectId, onSave, setValues, dispatch, toastError]);
+  }, [values, initialValues?.settings, toolSchema, projectId, onSave, setValues, dispatch, toastError]);
 
   const onCloseAlert = useCallback(() => {
     setOpenAlert(false);

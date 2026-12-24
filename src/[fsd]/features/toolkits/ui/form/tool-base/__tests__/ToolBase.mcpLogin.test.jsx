@@ -10,9 +10,13 @@ import { cleanup, render, screen } from '@testing-library/react';
 import ToolBase from '../ToolBase';
 
 vi.mock('@/[fsd]/features/mcp', async () => ({
-  McpAuthStatus: () => <div data-testid="tab-login" />,
-  McpSavedLoginStatus: () => <div data-testid="saved-login" />,
-  McpSavedLoginHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpSavedLogin.helpers'),
+  McpConnectionStatus: (await vi.importActual('@/[fsd]/features/mcp/ui/McpConnectionStatus')).default,
+  McpAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers'),
+  McpToolsHelpers: {},
+}));
+vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({ default: () => <div data-testid="tab-login" /> }));
+vi.mock('@/[fsd]/features/mcp/ui/McpToolkitLoginStatus', () => ({
+  default: () => <div data-testid="saved-login" />,
 }));
 vi.mock('@/[fsd]/features/credentials', () => ({
   StoredLoginHelpers: { getStoredLoginConfig: () => undefined, isLoginExpired: () => false },
@@ -60,5 +64,22 @@ describe('ToolBase shows the login bar that matches the toolkit', () => {
 
     expect(screen.queryByTestId(shown)).not.toBeNull();
     expect(screen.queryByTestId(hidden)).toBeNull();
+  });
+
+  it('for the MCP login credential itself, which the credential page handles', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ToolBase
+          schema={{ title: 'MCP login', properties: {} }}
+          editToolDetail={{ type: 'mcp_login', settings: {} }}
+          hideNameDescriptionInput
+          hideNameInput
+          showTools={false}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByTestId('tab-login')).toBeNull();
+    expect(screen.queryByTestId('saved-login')).toBeNull();
   });
 });
