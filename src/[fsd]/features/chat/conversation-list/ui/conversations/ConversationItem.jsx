@@ -101,7 +101,6 @@ const ConversationItem = memo(props => {
     isActive,
     isHovering,
     showMenu,
-    isSaveEnabled,
     isDuplicating,
   });
 
@@ -427,7 +426,7 @@ const ConversationItem = memo(props => {
         {conversationType === 'private_with_users' && (
           <UsersIcon
             fontSize=".875rem"
-            fill={theme.palette.icon.default}
+            fill={theme.palette.icon.muted}
           />
         )}
         {conversationType === 'public' && (
@@ -469,6 +468,7 @@ const ConversationItem = memo(props => {
           ) : (
             <DotMenu
               id="conversation-menu"
+              menuIconSX={styles.menuIcon}
               slotProps={{
                 ListItemText: {
                   sx: { color: theme.palette.text.secondary },
@@ -520,6 +520,7 @@ const ConversationItem = memo(props => {
     >
       <Box sx={styles.inputWrapper}>
         <Input.StyledInputEnhancer
+          disableUnderline
           autoFocus
           autoComplete="off"
           maxRows={1}
@@ -536,18 +537,24 @@ const ConversationItem = memo(props => {
           placement="top"
         >
           <Box
-            onClick={isSaveEnabled ? (isNew ? onCreate : onSave) : null}
-            sx={styles.checkedIconWrapper}
+            component="span"
+            sx={styles.tooltipAnchor}
           >
-            <CheckedIcon fill={isSaveEnabled ? theme.palette.icon.default : theme.palette.icon.disabled} />
+            <Button.BaseBtn
+              variant={BUTTON_VARIANTS.tertiary}
+              aria-label="Save chat name"
+              disabled={!isSaveEnabled}
+              onClick={isNew ? onCreate : onSave}
+              startIcon={<CheckedIcon />}
+            />
           </Box>
         </StyledTooltip>
-        <Box
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.tertiary}
+          aria-label="Cancel"
           onClick={isNew ? onCancelCreate : onCloseEdit}
-          sx={styles.cancelIconWrapper}
-        >
-          <CancelIcon fill={theme.palette.icon.default} />
-        </Box>
+          startIcon={<CancelIcon />}
+        />
       </Box>
     </ClickAwayListener>
   );
@@ -556,7 +563,7 @@ const ConversationItem = memo(props => {
 ConversationItem.displayName = 'ConversationItem';
 
 /** @type {MuiSx} */
-const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEnabled, showMenu }) => {
+const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu }) => {
   const getBackgroundColor = palette => {
     if (isActive) return palette.components.conversation.background.selected;
     if (isHovering && !isActive) return palette.components.conversation.background.hover;
@@ -565,7 +572,8 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
 
   return {
     conversationContentWrapper: ({ palette }) => ({
-      padding: '.25rem .75rem',
+      // 4px from the right edge, with or without the menu button
+      padding: '.25rem .25rem .25rem .75rem',
       gap: '.5rem',
       display: 'flex',
       flexDirection: 'row',
@@ -574,10 +582,7 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       height: '2.25rem',
       boxSizing: 'border-box',
       background: getBackgroundColor(palette),
-      borderTopRightRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderTopLeftRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderBottomRightRadius: isActive || isHovering ? '.375rem' : '0rem',
-      borderBottomLeftRadius: isActive || isHovering ? '.375rem' : '0rem',
+      borderRadius: '.5rem',
       margin: '0rem', // Remove any extra margins
       // Remove hover styles from CSS as they conflict with isHovering state
 
@@ -597,12 +602,14 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
     // The name takes what the icons leave, so the icons keep one column however long the name is
     nameColumn: { flex: 1, minWidth: 0 },
     mainBody: { width: '100%', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '.375rem' },
-    nameText: {
+    nameText: ({ palette }) => ({
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
       whiteSpaceCollapse: 'preserve',
-    },
+      // Alita Library: 500 in the light theme only
+      fontWeight: palette.mode === 'light' ? 500 : 400,
+    }),
     conversationIconWrapper: {
       display: 'flex',
       flexDirection: 'row',
@@ -611,18 +618,24 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       minWidth: 'fit-content',
       flexShrink: 0,
     },
+    // Margins even out the drawn gaps users icon → pin → ⋮ while the ⋮ is shown
     pinButton: ({ palette }) => ({
-      minWidth: '1.25rem !important',
-      width: '1.25rem',
-      height: '1.25rem',
-      padding: '0 !important',
-      '&:hover path': {
-        fill: palette.icon.secondary,
+      '--btn-icon-fill': isHovering ? palette.icon.default : palette.icon.muted,
+      marginLeft: '0.4375rem',
+      marginRight: isHovering || showMenu || isDuplicating ? '-0.5rem' : 0,
+      '&:hover': {
+        '--btn-icon-fill': palette.icon.secondary,
       },
     }),
     pinIcon: {
       fontSize: '.875rem',
     },
+    // The ⋮ button as the tertiary icon button: grey at rest, bright on its own hover and while its menu is open
+    menuIcon: ({ palette }) => ({
+      svg: { fill: palette.icon.default },
+      // The button colors the path from its own variable, so a fill set on the svg would not reach it
+      '&[aria-expanded="true"]': { '--btn-icon-fill': palette.icon.secondary },
+    }),
     menuWrapper: {
       height: '100%',
       width: isHovering || isDuplicating ? undefined : 0,
@@ -633,47 +646,26 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, isSaveEna
       alignSelf: 'center',
       flexShrink: 0,
     },
-    inputWrapper: ({ palette }) => ({
+    // The chat's row while it is renamed, styled as the folder's name row: an outline instead of the underline
+    inputWrapper: ({ palette, typography }) => ({
       width: '100%',
-      height: '3.125rem', // Reduced from 4.625rem to 3.125rem
-      borderRadius: '.375rem',
-      padding: '.5rem 1rem', // Reduced padding from .75rem 1rem .8125rem 1rem
+      boxSizing: 'border-box',
+      height: '2.25rem',
+      borderRadius: '.5rem',
+      padding: '.25rem .25rem .25rem .75rem',
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
-      gap: '.75rem',
-      background: palette.components.conversation.background.editor,
+      gap: '.5rem',
+      backgroundColor: palette.components.conversation.background.hover,
+      border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
+      // The name is typed in the row's own 12px text, not the field's default 14px
+      '& .MuiInputBase-root input': typography.bodySmall2,
     }),
-    checkedIconWrapper: ({ palette }) => ({
-      width: '1.75rem',
-      height: '1.75rem',
+    // Keeps the tooltip on the save button while the button is disabled
+    tooltipAnchor: {
       display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: '1rem',
-      cursor: isSaveEnabled ? 'pointer' : 'default',
-      boxSizing: 'border-box',
-
-      '&:hover': {
-        background: isSaveEnabled ? palette.background.interactiveItem.hover : undefined,
-      },
-    }),
-    cancelIconWrapper: ({ palette }) => ({
-      width: '1.75rem',
-      height: '1.75rem',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: '.875rem',
-      cursor: 'pointer',
-      boxSizing: 'border-box',
-      paddingTop: '.125rem',
-      paddingLeft: '.125rem',
-
-      '&:hover': {
-        background: palette.background.interactiveItem.hover,
-      },
-    }),
+    },
   };
 };
 

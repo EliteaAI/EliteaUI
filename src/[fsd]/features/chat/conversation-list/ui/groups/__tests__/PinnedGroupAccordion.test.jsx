@@ -7,30 +7,32 @@ import getDesignTokens from '@/MainTheme';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-import PinnedGroup from '../PinnedGroup';
+vi.mock('@/components/DotMenu.jsx', () => ({ default: () => null }));
+
+const { default: PinnedGroupAccordion } = await import('../PinnedGroupAccordion');
 
 const theme = createTheme(getDesignTokens('dark'));
 
-const renderGroup = (isExpanded, onToggle = vi.fn()) =>
+const renderGroup = (expanded, onToggle = vi.fn()) =>
   render(
     <ThemeProvider theme={theme}>
-      <PinnedGroup
-        isExpanded={isExpanded}
+      <PinnedGroupAccordion
+        expanded={expanded}
         onToggle={onToggle}
       >
         <div data-testid="pinned-content">Roadmap Q1</div>
-      </PinnedGroup>
+      </PinnedGroupAccordion>
     </ThemeProvider>,
   );
 
-describe('PinnedGroup', () => {
+describe('PinnedGroupAccordion', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
   it('shows the Pinned header with its items when open', () => {
     renderGroup(true);
 
-    const header = screen.getByRole('button', { name: 'Pinned' });
+    const header = screen.getByRole('button', { name: /Pinned/ });
     expect(header).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('pinned-content')).toBeVisible();
     expect(screen.getByTestId('chat-conversation-group-header-pinned')).toContainElement(header);
@@ -39,19 +41,15 @@ describe('PinnedGroup', () => {
   it('marks the header folded when closed', () => {
     renderGroup(false);
 
-    expect(screen.getByRole('button', { name: 'Pinned' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /Pinned/ })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('toggles on click and on Enter or Space', () => {
+  it('toggles on click', () => {
     const onToggle = vi.fn();
     renderGroup(true, onToggle);
-    const header = screen.getByRole('button', { name: 'Pinned' });
 
-    fireEvent.click(header);
-    fireEvent.keyDown(header, { key: 'Enter' });
-    fireEvent.keyDown(header, { key: ' ' });
-    fireEvent.keyDown(header, { key: 'a' });
+    fireEvent.click(screen.getByRole('button', { name: /Pinned/ }));
 
-    expect(onToggle).toHaveBeenCalledTimes(3);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

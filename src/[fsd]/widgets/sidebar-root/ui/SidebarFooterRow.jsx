@@ -74,10 +74,7 @@ const SidebarFooterRow = memo(props => {
       data-testid="sidebar-footer-row"
     >
       <Box sx={styles.settingsCell}>
-        <SettingsButton
-          navigateToPage={navigateToPage}
-          sx={styles.settingsButton}
-        />
+        <SettingsButton navigateToPage={navigateToPage} />
       </Box>
       <ResourcesButton cell />
       {assistantCell}
@@ -102,17 +99,15 @@ const sidebarFooterRowStyles = sideBarCollapsed => {
       boxSizing: 'border-box',
       borderTop: `0.0625rem solid ${palette.border.subtle}`,
     }),
+    // Hover and the open page light a rounded tab inside the cell, not the whole cell
     settingsCell: ({ palette }) => ({
       flex: 1,
       minWidth: 0,
       display: 'flex',
+      alignItems: 'center',
+      paddingInline: '1rem 0.5rem',
       borderRight: `0.0625rem solid ${palette.border.subtle}`,
     }),
-    settingsButton: {
-      height: '100%',
-      borderRadius: 0,
-      paddingInline: '1.5rem 1rem',
-    },
     assistantCell: ({ palette }) => ({
       flexShrink: 0,
       boxSizing: 'border-box',
@@ -126,9 +121,7 @@ const sidebarFooterRowStyles = sideBarCollapsed => {
             width: `${FOOTER_CELL_SIZE / 16}rem`,
             borderLeft: `0.0625rem solid ${palette.border.subtle}`,
           }),
-      '&:hover': {
-        backgroundColor: palette.components.sidebar.menuItem.hover,
-      },
+      // No fill on hover: the assistant's own button grows instead
     }),
     // The assistant package only docks to a window corner; this centres its button in the bot's cell
     assistantPosition: {

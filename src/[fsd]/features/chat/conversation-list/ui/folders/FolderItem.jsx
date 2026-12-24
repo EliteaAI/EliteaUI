@@ -7,7 +7,8 @@ import { Box, ClickAwayListener, useTheme } from '@mui/material';
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { FolderAccordion, FolderAccordionItem } from '@/[fsd]/features/chat/conversation-list/ui';
 import { AccordionConstants } from '@/[fsd]/shared/lib/constants';
-import { Input } from '@/[fsd]/shared/ui';
+import { Button, Input } from '@/[fsd]/shared/ui';
+import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import CheckedIcon from '@/assets/checked-icon.svg?react';
 import {
   ConversationNameRegExp,
@@ -68,7 +69,7 @@ const FolderItem = memo(props => {
     [isFolderNameValid, isNewFolder, folderName, name],
   );
 
-  const styles = folderItemStyles(isFolderSaveEnabled);
+  const styles = folderItemStyles();
 
   const handleDeleteFolder = useCallback(async () => {
     onDeleteFolder(folder);
@@ -312,6 +313,7 @@ const FolderItem = memo(props => {
     >
       <Box sx={styles.editorContainer}>
         <Input.StyledInputEnhancer
+          disableUnderline
           autoComplete="off"
           autoFocus
           maxRows={1}
@@ -330,30 +332,34 @@ const FolderItem = memo(props => {
           slotProps={{ popper: { 'data-testid': 'chat-folder-name-confirm-tooltip-content' } }}
         >
           <Box
-            data-testid="chat-folder-name-confirm-button"
-            data-disabled={!isFolderSaveEnabled ? 'true' : 'false'}
-            onClick={isFolderSaveEnabled ? (isNewFolder ? handleOnCreateFolder : handleOnSaveFolder) : null}
-            sx={styles.checkButton}
+            component="span"
+            sx={styles.tooltipAnchor}
           >
-            <CheckedIcon
-              fill={isFolderSaveEnabled ? theme.palette.icon.default : theme.palette.icon.disabled}
+            <Button.BaseBtn
+              variant={BUTTON_VARIANTS.tertiary}
+              data-testid="chat-folder-name-confirm-button"
+              data-disabled={!isFolderSaveEnabled ? 'true' : 'false'}
+              aria-label="Save folder name"
+              disabled={!isFolderSaveEnabled}
+              onClick={isNewFolder ? handleOnCreateFolder : handleOnSaveFolder}
+              startIcon={<CheckedIcon />}
             />
           </Box>
         </Tooltip>
-        <Box
+        <Button.BaseBtn
+          variant={BUTTON_VARIANTS.tertiary}
           data-testid="chat-folder-name-cancel-button"
+          aria-label="Cancel"
           onClick={isNewFolder ? handleOnCancelCreateFolder : handleOnCloseEditFolder}
-          sx={styles.cancelButton}
-        >
-          <CancelIcon fill={theme.palette.icon.default} />
-        </Box>
+          startIcon={<CancelIcon />}
+        />
       </Box>
     </ClickAwayListener>
   );
 });
 
 /** @type {MuiSx} */
-const folderItemStyles = isFolderSaveEnabled => ({
+const folderItemStyles = () => ({
   slotProps: {
     summary: {
       sx: {
@@ -364,14 +370,16 @@ const folderItemStyles = isFolderSaveEnabled => ({
     },
     summaryContainer: {
       sx: {
-        padding: '0.25rem 0.75rem !important',
+        // With the title's margin, the folder icon starts where a conversation's text starts
+        padding: '0.25rem 0.25rem 0.25rem 0.5rem',
         height: '2.25rem',
       },
     },
-    // The folder's chats start under the folder's name, as in the prototype
+    // The folder's chats: their text starts under the folder's name
     detail: {
       sx: {
-        paddingLeft: '2.75rem !important',
+        // !important: a folder inside the Pinned accordion meets the nested-details reset of StyledAccordionDetails
+        paddingLeft: '1.5rem !important',
       },
     },
     sx: {
@@ -379,46 +387,26 @@ const folderItemStyles = isFolderSaveEnabled => ({
       boxShadow: 'none',
     },
   },
-  editorContainer: ({ palette }) => ({
+  // The folder's row while it is named: the row's size, no folder icon, an outline instead of the field's underline
+  editorContainer: ({ palette, typography }) => ({
     width: '100%',
     boxSizing: 'border-box',
-    height: '3.125rem',
-    borderRadius: '0.375rem',
-    padding: '0.5rem 0.75rem',
+    height: '2.25rem',
+    borderRadius: '0.5rem',
+    padding: '0.25rem 0.25rem 0.25rem 0.75rem',
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: '0.75rem',
-    background: palette.components.conversation.background.editor,
+    gap: '0.5rem',
+    backgroundColor: palette.components.conversation.background.hover,
+    border: `0.0625rem solid ${palette.components.userMessageEditor.border}`,
+    // The name is typed in the row's own 12px text, not the field's default 14px
+    '& .MuiInputBase-root input': typography.bodySmall2,
   }),
-  checkButton: ({ palette }) => ({
-    width: '1.75rem',
-    height: '1.75rem',
+  // Keeps the tooltip on the save button while the button is disabled
+  tooltipAnchor: {
     display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: '1rem',
-    cursor: isFolderSaveEnabled ? 'pointer' : 'default',
-    boxSizing: 'border-box',
-    '&:hover': {
-      background: isFolderSaveEnabled ? palette.background.interactiveItem.hover : undefined,
-    },
-  }),
-  cancelButton: ({ palette }) => ({
-    width: '1.75rem',
-    height: '1.75rem',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: '0.875rem',
-    cursor: 'pointer',
-    boxSizing: 'border-box',
-    paddingTop: '0.125rem',
-    paddingLeft: '0.125rem',
-    '&:hover': {
-      background: palette.background.interactiveItem.hover,
-    },
-  }),
+  },
 });
 
 FolderItem.displayName = 'FolderItem';

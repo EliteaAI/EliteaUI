@@ -49,6 +49,14 @@ describe('FolderAccordion', () => {
     expect(folder()).toHaveAttribute('data-expanded', 'true');
   });
 
+  it('has no chevron and opens on a click on the row', () => {
+    renderAccordion({});
+    expect(screen.queryByTestId('chat-folder-expand-icon')).not.toBeInTheDocument();
+
+    toggle();
+    expect(folder()).toHaveAttribute('data-expanded', 'true');
+  });
+
   it('reports every toggle so it can be kept', () => {
     const onExpandedChange = vi.fn();
     renderAccordion({ onExpandedChange });
@@ -72,5 +80,33 @@ describe('FolderAccordion', () => {
     rerenderWith({ defaultExpanded: true, storedExpanded: false, onExpandedChange });
     expect(folder()).toHaveAttribute('data-expanded', 'true');
     expect(onExpandedChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  describe('when the parent owns the expanded state', () => {
+    it('follows the `expanded` prop and only reports toggles', () => {
+      const onExpandedChange = vi.fn();
+      const { rerenderWith } = renderAccordion({ expanded: false, onExpandedChange });
+      expect(folder()).toHaveAttribute('data-expanded', 'false');
+
+      toggle();
+      expect(onExpandedChange).toHaveBeenLastCalledWith(true);
+      expect(folder()).toHaveAttribute('data-expanded', 'false');
+
+      rerenderWith({ expanded: true, onExpandedChange });
+      expect(folder()).toHaveAttribute('data-expanded', 'true');
+    });
+  });
+
+  it('uses a custom test id, hides the folder icon and the menu when asked', () => {
+    renderAccordion({ testId: 'group-today', showFolderIcon: false, folderId: undefined });
+    expect(screen.getByTestId('group-today')).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-folder-icon')).not.toBeInTheDocument();
+  });
+
+  it('shows an arrow instead of the folder icon for a group header, and no menu without items', () => {
+    renderAccordion({ showFolderIcon: false, showArrow: true });
+    expect(screen.getByTestId('chat-group-arrow')).toBeInTheDocument();
+    expect(screen.queryByTestId('chat-folder-icon')).not.toBeInTheDocument();
+    expect(document.getElementById('Menu')).toBeNull();
   });
 });

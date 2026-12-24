@@ -1,16 +1,19 @@
 import { memo, useMemo } from 'react';
 
-import { Box, Skeleton, Typography, useTheme } from '@mui/material';
+import { Box, Skeleton, Typography } from '@mui/material';
 
 import ListInfiniteMoreLoader from '@/ComponentsLib/ListInfiniteMoreLoader';
 
 const FolderAccordionItem = memo(props => {
-  const { folder, renderConversationItem, onLoadMore, isLoadingMore } = props;
+  const { folder, renderConversationItem, onLoadMore, isLoadingMore, keepOrder = false } = props;
 
-  const theme = useTheme();
+  const styles = folderAccordionItemStyles();
 
   const sortedConversations = useMemo(() => {
     if (!folder?.conversations?.length) return [];
+    // A date group is already in the order the list gave it: `updated_at` mixes zoneless server times with
+    // local `toISOString()` ones, so sorting by it again can drop a chat that was just updated
+    if (keepOrder) return folder.conversations;
 
     return [...folder.conversations].sort((a, b) => {
       const dateA = new Date(a.updated_at || a.created_at || 0);
@@ -18,17 +21,10 @@ const FolderAccordionItem = memo(props => {
 
       return dateB.getTime() - dateA.getTime();
     });
-  }, [folder?.conversations]);
+  }, [folder?.conversations, keepOrder]);
 
   return (
-    <Box
-      sx={{
-        borderBottom: !sortedConversations?.length
-          ? `0.0625rem solid ${theme.palette.background.surface.interactive.active}`
-          : undefined,
-        color: theme.palette.text.muted,
-      }}
-    >
+    <Box sx={styles.root}>
       {sortedConversations?.length ? (
         <>
           {sortedConversations.map(conversation => renderConversationItem(conversation))}
@@ -40,8 +36,8 @@ const FolderAccordionItem = memo(props => {
                 animation="wave"
                 variant="rectangular"
                 width="100%"
-                height="2.5rem"
-                sx={{ borderRadius: '.375rem', marginBottom: '0.125rem' }}
+                height="2.25rem"
+                sx={styles.skeleton}
               />
             ))}
           <ListInfiniteMoreLoader
@@ -54,11 +50,8 @@ const FolderAccordionItem = memo(props => {
       ) : (
         <Typography
           data-testid="chat-folder-empty-state"
-          variant="bodyMedium"
-          sx={{
-            lineHeight: '3rem',
-            marginLeft: '0.5rem',
-          }}
+          variant="bodySmall2"
+          sx={styles.emptyState}
         >
           No chats added
         </Typography>
@@ -68,5 +61,22 @@ const FolderAccordionItem = memo(props => {
 });
 
 FolderAccordionItem.displayName = 'FolderAccordionItem';
+
+/** @type {MuiSx} */
+const folderAccordionItemStyles = () => ({
+  root: ({ palette }) => ({
+    color: palette.text.primary,
+  }),
+  // As high and round as a row, so the list does not jump when the next page loads
+  skeleton: {
+    borderRadius: '0.5rem',
+    marginBottom: '0.125rem',
+  },
+  // One row high, its text under the folder's name like a chat's
+  emptyState: {
+    lineHeight: '2.25rem',
+    marginLeft: '0.75rem',
+  },
+});
 
 export default FolderAccordionItem;

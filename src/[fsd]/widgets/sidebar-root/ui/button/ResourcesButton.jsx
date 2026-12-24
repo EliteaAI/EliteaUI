@@ -77,14 +77,14 @@ const resourcesButtonStyles = (isActive, cell) => ({
     justifyContent: 'center',
     cursor: 'pointer',
     flexShrink: 0,
-    color: palette.text.metrics,
+    color: isActive ? palette.text.secondary : palette.text.metrics,
     ...(cell && { alignSelf: 'stretch' }),
   }),
-  // In a footer cell the whole cell is the button
+  // In a footer cell too, hover and the open page light a rounded tab in the cell's middle
   iconButton: ({ palette }) => ({
-    width: cell ? '100%' : '2rem',
-    height: cell ? '100%' : '2rem',
-    borderRadius: cell ? 0 : '0.5rem',
+    width: '2rem',
+    height: '2rem',
+    borderRadius: '0.5rem',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

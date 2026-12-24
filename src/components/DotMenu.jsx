@@ -1,12 +1,13 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 
-import { Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, useTheme } from '@mui/material';
+import { Box, Divider, ListItemIcon, Menu, MenuItem, useTheme } from '@mui/material';
 import ListItemText from '@mui/material/ListItemText';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
 import { useDeleteConfirmationDisabled } from '@/[fsd]/shared/lib/hooks';
-import { AppLink, Modal } from '@/[fsd]/shared/ui';
+import { AppLink, Button, Modal } from '@/[fsd]/shared/ui';
+import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button';
 import CheckedIcon from '@/assets/checked-icon.svg?react';
 import DotsMenuIcon from '@/components/Icons/DotsMenuIcon';
 
@@ -316,8 +317,6 @@ const DotMenu = memo(props => {
     [handleClose],
   );
 
-  const styles = dotMenuStyles();
-
   const splittedChildren = useMemo(() => {
     if (!multipleColumns) {
       return children;
@@ -352,9 +351,9 @@ const DotMenu = memo(props => {
           onClick={handleClick}
         />
       ) : (
-        <IconButton
+        <Button.BaseBtn
           data-testid={id ? `${id}-menu-button` : undefined}
-          variant="elitea"
+          variant={BUTTON_VARIANTS.tertiary}
           color={iconColor}
           id={id + '-action'}
           // aria-label="more"
@@ -363,11 +362,10 @@ const DotMenu = memo(props => {
           aria-expanded={open ? 'true' : undefined}
           onClick={handleClick}
           disabled={disabled}
-          sx={[styles.iconButton, menuIconSX]}
+          sx={menuIconSX}
           {...anchorButtonProps}
-        >
-          {menuIcon || <DotsMenuIcon />}
-        </IconButton>
+          startIcon={menuIcon || <DotsMenuIcon />}
+        />
       )}
       <Menu
         data-testid={id ? `${id}-menu` : undefined}
@@ -538,13 +536,5 @@ const DotMenu = memo(props => {
 });
 
 DotMenu.displayName = 'DotMenu';
-
-/** @type {MuiSx} */
-const dotMenuStyles = () => ({
-  iconButton: ({ palette }) => ({
-    marginLeft: 0,
-    'svg, &:hover svg': { fill: palette.icon.secondary },
-  }),
-});
 
 export default DotMenu;

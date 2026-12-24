@@ -2,10 +2,9 @@ import React, { memo, useEffect, useMemo, useRef } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import { DATE_GROUP_DISPLAY_NAMES } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import { useChatHistoryData } from '@/[fsd]/features/chat/conversation-list/lib/hooks';
 
-import DateGroup from './DateGroup';
+import DateGroupAccordion from './DateGroupAccordion';
 
 const GroupedConversations = memo(props => {
   const {
@@ -14,8 +13,6 @@ const GroupedConversations = memo(props => {
     renderConversationItem,
     onLoadMoreInGroup,
     loadingGroups,
-    enableDragAndDrop = false,
-    getDropAreaState,
     selectedConversationId,
     isSearchMode = false,
     searchQuery = '',
@@ -60,21 +57,14 @@ const GroupedConversations = memo(props => {
       {visibleGroups.length > 0 && (
         <Box>
           {visibleGroups.map(group => (
-            <DateGroup
+            <DateGroupAccordion
               key={group.name}
-              group={{
-                ...group,
-                displayName: DATE_GROUP_DISPLAY_NAMES[group.name] || group.name,
-              }}
+              group={group}
+              expanded={isGroupExpanded(group.name)}
+              onToggle={toggleGroup}
               renderConversationItem={renderConversationItem}
-              enableDragAndDrop={enableDragAndDrop}
-              getDropAreaState={getDropAreaState}
-              isExpanded={isGroupExpanded(group.name)}
-              onToggleExpanded={toggleGroup}
-              selectedConversationId={selectedConversationId}
-              hasMore={!group.exhausted && group.conversations.length < (group.total || 0)}
-              onLoadMore={() => onLoadMoreInGroup?.(group.name)}
-              isLoadingMore={loadingGroups?.has(group.name)}
+              onLoadMore={onLoadMoreInGroup}
+              isLoadingMore={!!loadingGroups?.has(group.name)}
             />
           ))}
         </Box>

@@ -37,10 +37,10 @@ vi.mock('@/[fsd]/features/chat/conversation-list/ui', () => ({
       />
     )),
   PinnedConversations: props => props.pinnedConversations.map(chat => props.renderConversationItem(chat)),
-  PinnedGroup: props => (
+  PinnedGroupAccordion: props => (
     <section
       data-testid="pinned-group"
-      data-expanded={String(props.isExpanded)}
+      data-expanded={String(props.expanded)}
       onClick={props.onToggle}
     >
       {props.children}

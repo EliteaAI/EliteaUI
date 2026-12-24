@@ -16,7 +16,7 @@ import {
   Folders,
   GroupedConversations,
   PinnedConversations,
-  PinnedGroup,
+  PinnedGroupAccordion,
 } from '@/[fsd]/features/chat/conversation-list/ui';
 import { CHAT_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import {
@@ -530,6 +530,20 @@ const ChatHistory = memo(props => {
     ],
   );
 
+  // Kept between renders, so the Pinned group does not render again when something else in the list changes
+  const pinnedContent = useMemo(
+    () => (
+      <>
+        {renderFoldersSection({ isPinned: true })}
+        <PinnedConversations
+          pinnedConversations={pinnedConversations}
+          renderConversationItem={renderConversationItem}
+        />
+      </>
+    ),
+    [pinnedConversations, renderConversationItem, renderFoldersSection],
+  );
+
   const styles = chatHistoryStyles();
 
   return (
@@ -573,16 +587,12 @@ const ChatHistory = memo(props => {
           ) : (
             <>
               {hasPinnedItems && (
-                <PinnedGroup
-                  isExpanded={isPinnedExpanded}
+                <PinnedGroupAccordion
+                  expanded={isPinnedExpanded}
                   onToggle={togglePinnedGroup}
                 >
-                  {renderFoldersSection({ isPinned: true })}
-                  <PinnedConversations
-                    pinnedConversations={pinnedConversations}
-                    renderConversationItem={renderConversationItem}
-                  />
-                </PinnedGroup>
+                  {pinnedContent}
+                </PinnedGroupAccordion>
               )}
 
               <Box data-tour={CHAT_TOUR_TARGET_IDS.folders}>{renderFoldersSection({ isPinned: false })}</Box>
@@ -597,8 +607,6 @@ const ChatHistory = memo(props => {
                   onLoadMoreInGroup={onLoadMoreInGroup}
                   loadingGroups={loadingGroups}
                   totalConversationsAmount={totalConversationsAmount}
-                  enableDragAndDrop
-                  getDropAreaState={getDropAreaState}
                   selectedConversationId={selectedConversationId}
                   isSearchMode={isSearchMode}
                   searchQuery={debouncedSearchQuery}
