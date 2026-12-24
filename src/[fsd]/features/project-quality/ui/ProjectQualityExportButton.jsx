@@ -1,10 +1,10 @@
 import { memo } from 'react';
 
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { Alert, Box, CircularProgress, Snackbar, Tooltip } from '@mui/material';
 
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
-import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
+import { Button } from '@/[fsd]/shared/ui';
+import DownloadIcon from '@/assets/download.svg?react';
 
 import { useProjectQualityExport } from '../lib/hooks/useProjectQualityExport.hooks';
 
@@ -21,16 +21,14 @@ const ProjectQualityExportButton = memo(props => {
         placement="top"
       >
         <Box component="span">
-          <BaseBtn
-            variant={BUTTON_VARIANTS.icon}
-            color="secondary"
+          <Button.BaseBtn
+            variant={Button.BUTTON_VARIANTS.secondary}
             onClick={exportAll}
             disabled={isExporting || !projectId}
             aria-label="Export to Excel"
             data-testid="project-quality-export"
-          >
-            {isExporting ? <CircularProgress size={16} /> : <FileDownloadOutlinedIcon fontSize="small" />}
-          </BaseBtn>
+            startIcon={isExporting ? <CircularProgress /> : <DownloadIcon />}
+          />
         </Box>
       </Tooltip>
       <Snackbar

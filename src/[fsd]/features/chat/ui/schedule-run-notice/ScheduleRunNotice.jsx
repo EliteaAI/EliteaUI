@@ -101,7 +101,10 @@ const ScheduleRunNotice = memo(props => {
           onClick={handleClose}
           sx={styles.closeButton}
         >
-          <CloseIcon sx={styles.closeIcon} />
+          <CloseIcon
+            sx={styles.closeIcon}
+            fill="currentColor"
+          />
         </BaseBtn>
       </StyledTooltip>
     </BannerMessage>

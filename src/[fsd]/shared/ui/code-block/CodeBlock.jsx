@@ -38,7 +38,7 @@ const CodeBlock = memo(props => {
   const { toastInfo } = useToast();
   const shouldDisableEdit = useShouldDisableEditCanvas(isStreaming);
   const { isBlockEditing, blockId } = useCheckIsBlockEditing(canvasId, selectedCodeBlockInfo);
-  const styles = codeBlockStyles(theme);
+  const styles = codeBlockStyles();
   const prismTheme = theme.palette.mode === 'dark' ? themes.vsDark : themes.oneLight;
 
   const onCopy = useCallback(async () => {
@@ -120,7 +120,10 @@ const CodeBlock = memo(props => {
           variant={BUTTON_VARIANTS.icon}
           onClick={onClickDownload}
         >
-          <DownloadIcon sx={styles.icon} />
+          <DownloadIcon
+            sx={styles.icon}
+            fill="currentColor"
+          />
         </Button.BaseBtn>
       </Tooltip>
       {onEdit && (
@@ -136,7 +139,7 @@ const CodeBlock = memo(props => {
             >
               <EditIcon
                 sx={styles.icon}
-                fill={!shouldDisableEdit ? theme.palette.icon.default : theme.palette.icon.disabled}
+                fill="currentColor"
               />
             </Button.BaseBtn>
           </Box>
@@ -150,7 +153,10 @@ const CodeBlock = memo(props => {
           variant={BUTTON_VARIANTS.icon}
           onClick={onClickCopy}
         >
-          <CopyIcon sx={styles.copyIcon} />
+          <CopyIcon
+            sx={styles.icon}
+            fill="currentColor"
+          />
         </Button.BaseBtn>
       </Tooltip>
     </Box>
@@ -205,7 +211,7 @@ const CodeBlock = memo(props => {
 CodeBlock.displayName = 'CodeBlock';
 
 /** @type {MuiSx} */
-const codeBlockStyles = theme => ({
+const codeBlockStyles = () => ({
   mermaidFallback: { padding: '0.5rem' },
   pre: baseStyle => ({ ...baseStyle, overflow: 'hidden', paddingRight: '0.5rem', paddingBottom: '0.5rem' }),
   toolbar: {
@@ -225,10 +231,6 @@ const codeBlockStyles = theme => ({
     overflowX: 'scroll',
   },
   icon: { fontSize: '1rem' },
-  copyIcon: {
-    fontSize: '1rem',
-    color: theme.palette.icon.default,
-  },
 });
 
 export default CodeBlock;

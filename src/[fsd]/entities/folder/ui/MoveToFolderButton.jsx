@@ -118,13 +118,10 @@ const moveToFolderButtonVisibilityStyles = isVisible => ({
     backgroundColor: 'transparent',
     '& svg': {
       fontSize: '1rem',
-      fill: palette.icon.default,
+      fill: 'currentColor',
     },
     '&:hover': {
       backgroundColor: palette.background.surface.interactive.active,
-      '& svg': {
-        fill: palette.icon.secondary,
-      },
     },
   }),
 });

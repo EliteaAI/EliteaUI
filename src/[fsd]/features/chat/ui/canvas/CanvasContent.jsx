@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 import Tooltip from '@/ComponentsLib/Tooltip';
 import { Button, Markdown } from '@/[fsd]/shared/ui';
@@ -31,7 +31,6 @@ const CanvasContent = memo(props => {
 
   const { checkPermission } = useCheckPermission();
   const styles = canvasContentStyles();
-  const theme = useTheme();
   const isEditDisabled = isStreaming || !checkPermission(PERMISSIONS.chat.canvas.update);
 
   return (
@@ -59,7 +58,10 @@ const CanvasContent = memo(props => {
             variant={BUTTON_VARIANTS.icon}
             onClick={onClickDownload}
           >
-            <DownloadIcon sx={styles.icon} />
+            <DownloadIcon
+              sx={styles.icon}
+              fill="currentColor"
+            />
           </Button.BaseBtn>
         </Tooltip>
         {showEdit && (
@@ -75,7 +77,7 @@ const CanvasContent = memo(props => {
               >
                 <EditIcon
                   sx={styles.icon}
-                  fill={isEditDisabled ? theme.palette.icon.disabled : theme.palette.icon.default}
+                  fill="currentColor"
                 />
               </Button.BaseBtn>
             </Box>
@@ -89,7 +91,10 @@ const CanvasContent = memo(props => {
             variant={BUTTON_VARIANTS.icon}
             onClick={onClickCopy}
           >
-            <CopyIcon sx={styles.copyIcon} />
+            <CopyIcon
+              sx={styles.copyIcon}
+              fill="currentColor"
+            />
           </Button.BaseBtn>
         </Tooltip>
       </Box>

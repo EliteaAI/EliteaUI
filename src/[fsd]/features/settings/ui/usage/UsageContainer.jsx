@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useSearchParams } from 'react-router-dom';
 
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { Alert, Box, CircularProgress, Snackbar, Tooltip, Typography } from '@mui/material';
 
 import { usePagination } from '@/[fsd]/entities/grid-table';
@@ -11,9 +10,10 @@ import { PeriodHelpers, UsageExportHelpers, UsageHelpers } from '@/[fsd]/feature
 import { DrawerPage } from '@/[fsd]/features/settings/ui/drawer-page';
 import { useDebounceValue, useSelectedProject, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { exportToExcel } from '@/[fsd]/shared/lib/utils';
-import { BUTTON_VARIANTS, BaseBtn } from '@/[fsd]/shared/ui/button';
+import { Button } from '@/[fsd]/shared/ui';
 import { BaseTab, BaseTabs } from '@/[fsd]/shared/ui/tabs';
 import { useLazyUsageMembersQuery, useProjectUsageQuery, useUsageMembersQuery } from '@/api';
+import DownloadIcon from '@/assets/download.svg?react';
 import RefreshIcon from '@/assets/refresh-icon.svg?react';
 
 import UsageBudgetHero from './components/UsageBudgetHero';
@@ -426,23 +426,14 @@ const UsageContainer = memo(() => {
           placement="top"
         >
           <Box component="span">
-            <BaseBtn
-              variant={BUTTON_VARIANTS.icon}
-              color="secondary"
+            <Button.BaseBtn
+              variant={Button.BUTTON_VARIANTS.secondary}
               onClick={handleRefresh}
               disabled={refreshDisabled}
               aria-label="Refresh data"
               data-testid="usage-refresh-button"
-            >
-              {refreshing ? (
-                <CircularProgress size={16} />
-              ) : (
-                <RefreshIcon
-                  width="1rem"
-                  height="1rem"
-                />
-              )}
-            </BaseBtn>
+              startIcon={refreshing ? <CircularProgress /> : <RefreshIcon />}
+            />
           </Box>
         </Tooltip>
 
@@ -451,16 +442,14 @@ const UsageContainer = memo(() => {
           placement="top"
         >
           <Box component="span">
-            <BaseBtn
-              variant={BUTTON_VARIANTS.icon}
-              color="secondary"
+            <Button.BaseBtn
+              variant={Button.BUTTON_VARIANTS.secondary}
               onClick={handleExport}
               disabled={exportDisabled}
               aria-label="Export to Excel"
               data-testid="usage-export-button"
-            >
-              {exporting ? <CircularProgress size={16} /> : <FileDownloadOutlinedIcon fontSize="small" />}
-            </BaseBtn>
+              startIcon={exporting ? <CircularProgress /> : <DownloadIcon />}
+            />
           </Box>
         </Tooltip>
         <UsageInfoPopover isPersonalProject={isPersonalProject} />
