@@ -47,3 +47,11 @@ export const getToolkitSchema = (toolkit, toolkitSchemas, mcpSchemas) =>
   isLocalMcpToolkit(toolkit)
     ? mcpSchemas?.[toolkit.type]
     : resolveToolkitSchemaByType(toolkit?.type, toolkitSchemas || {});
+
+/** The tools a toolkit has while nothing is selected: every tool, except those the user must switch on. */
+export const getDefaultTools = selectedToolsSchema => {
+  const argsSchemasKeys = Object.keys(selectedToolsSchema?.args_schemas || {});
+  const tools = argsSchemasKeys.length ? argsSchemasKeys : [...(selectedToolsSchema?.items?.enum || [])];
+  const optInTools = selectedToolsSchema?.opt_in_tools || [];
+  return tools.filter(tool => !optInTools.includes(tool));
+};

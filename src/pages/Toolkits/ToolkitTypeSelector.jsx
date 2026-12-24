@@ -5,12 +5,12 @@ import { useParams } from 'react-router-dom';
 
 import { Link, Typography } from '@mui/material';
 
+import { getDefaultTools } from '@/[fsd]/shared/lib/helpers';
 import { useIsMcpVisible, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Category } from '@/[fsd]/shared/ui';
 import { useLazyListModelsQuery } from '@/api/configurations';
 import getToolInitialValueBySchema from '@/common/getToolInitialValueBySchema.js';
 import { convertToolkitSchema } from '@/common/toolkitSchemaUtils';
-import { getDefaultTools } from '@/common/toolkitUtils';
 import useToolMenuItems from '@/hooks/application/useToolMenuItems';
 import { useToolkitSearch } from '@/hooks/toolkit/useToolkitSearch';
 import { ToolInitialValues } from '@/pages/Applications/Components/Tools/consts';
