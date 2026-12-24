@@ -15,7 +15,7 @@ vi.mock('@/[fsd]/features/mcp', async () => ({
   McpToolsHelpers: {},
 }));
 vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({ default: () => <div data-testid="tab-login" /> }));
-vi.mock('@/[fsd]/features/mcp/ui/McpSavedLoginStatus', () => ({
+vi.mock('@/[fsd]/features/mcp/ui/McpToolkitLoginStatus', () => ({
   default: () => <div data-testid="saved-login" />,
 }));
 vi.mock('@/[fsd]/features/credentials', () => ({

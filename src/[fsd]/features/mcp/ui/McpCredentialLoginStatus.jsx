@@ -29,7 +29,7 @@ const McpCredentialLoginStatus = memo(props => {
 
   return (
     <McpSavedLoginStatus
-      toolkit={loginAsToolkit}
+      values={loginAsToolkit}
       blockedHint={hasUnsavedChanges ? SAVE_FIRST : ''}
       startLogin={startLogin}
       onLoginStarted={onLoginStarted}

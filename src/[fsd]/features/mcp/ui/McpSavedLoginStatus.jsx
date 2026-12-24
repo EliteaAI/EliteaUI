@@ -1,12 +1,10 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 
-import { useFormikContext } from 'formik';
-
 import { Box, Tooltip, Typography } from '@mui/material';
 
-import { useLoadToolsAfterLogin, useMcpSavedLogin } from '@/[fsd]/features/mcp/lib/hooks';
+import { useMcpSavedLogin } from '@/[fsd]/features/mcp/lib/hooks';
 import { McpAuthModal, McpLogoutModal } from '@/[fsd]/features/mcp/ui/modal';
-import { useFormDirtyExcluding, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
@@ -16,20 +14,9 @@ const LOCKED_DISCONNECTED = 'Not connected, ask a project editor or admin to log
 
 // #7643 bar on an MCP toolkit with a saved login: one admin sign-in serves schedules, webhooks and chats
 const McpSavedLoginStatus = memo(props => {
-  const {
-    toolkit,
-    blockedHint = '',
-    startLogin = false,
-    onLoginStarted,
-    onLoginChange,
-    onToolsLoaded,
-  } = props;
-  const { values: formValues } = useFormikContext();
-  const values = toolkit ?? formValues;
-  const isFormDirty = useFormDirtyExcluding();
+  const { values, blockedHint = '', startLogin = false, onLoginStarted, onLoginChange, onLoginSaved } = props;
   const projectId = useSelectedProjectId();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const loadTools = useLoadToolsAfterLogin({ values, projectId, isFormDirty, onToolsLoaded });
 
   const {
     hasLoginRef,
@@ -47,7 +34,7 @@ const McpSavedLoginStatus = memo(props => {
     values,
     projectId,
     onLoginChange,
-    onLoginSaved: toolkit ? undefined : loadTools,
+    onLoginSaved,
   });
 
   useEffect(() => {

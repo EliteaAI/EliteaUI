@@ -542,7 +542,7 @@ export const patchCachedToolkitTools = (toolkitId, availableTools) => (dispatch,
     .forEach(({ endpointName, originalArgs }) =>
       dispatch(
         toolkitsApi.util.updateQueryData(endpointName, originalArgs, toolkit => {
-          toolkit.settings.available_mcp_tools = availableTools;
+          if (toolkit?.settings) toolkit.settings.available_mcp_tools = availableTools;
         }),
       ),
     );

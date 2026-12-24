@@ -2,13 +2,13 @@ import { memo } from 'react';
 
 import { McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import McpAuthStatus from '@/[fsd]/features/mcp/ui/McpAuthStatus';
-import McpSavedLoginStatus from '@/[fsd]/features/mcp/ui/McpSavedLoginStatus';
+import McpToolkitLoginStatus from '@/[fsd]/features/mcp/ui/McpToolkitLoginStatus';
 
 const McpConnectionStatus = memo(props => {
   const { settings, browserOnlyNote, onLoginChange, onToolsLoaded } = props;
 
   return McpSavedLoginHelpers.hasLinkedMcpLogin(settings) ? (
-    <McpSavedLoginStatus
+    <McpToolkitLoginStatus
       onLoginChange={onLoginChange}
       onToolsLoaded={onToolsLoaded}
     />

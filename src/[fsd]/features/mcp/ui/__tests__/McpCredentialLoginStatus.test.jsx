@@ -12,15 +12,12 @@ import McpCredentialLoginStatus from '../McpCredentialLoginStatus';
 
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
-  loadTools: vi.fn(),
   useMcpSavedLogin: vi.fn(),
   state: {},
 }));
 
 vi.mock('react-redux', () => ({ useSelector: select => select({ user: { personal_project_id: 2 } }) }));
-vi.mock('formik', () => ({ useFormikContext: () => ({ values: { settings: { url: 'https://unsaved' } } }) }));
 vi.mock('@/[fsd]/features/mcp/lib/hooks', () => ({
-  useLoadToolsAfterLogin: () => mocks.loadTools,
   useMcpSavedLogin: options => {
     mocks.useMcpSavedLogin(options);
     return {
@@ -37,10 +34,7 @@ vi.mock('@/[fsd]/features/mcp/lib/hooks', () => ({
   },
 }));
 vi.mock('@/[fsd]/features/mcp/ui/modal', () => ({ McpAuthModal: () => null, McpLogoutModal: () => null }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({
-  useFormDirtyExcluding: () => false,
-  useSelectedProjectId: () => 7,
-}));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 7 }));
 
 const theme = createTheme(getDesignTokens('dark'));
 const CREDENTIAL = {
