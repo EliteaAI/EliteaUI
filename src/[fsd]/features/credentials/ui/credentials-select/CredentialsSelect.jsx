@@ -8,7 +8,7 @@ import { useTrackEvent } from '@/GA';
 import { ConfigurationTitlesConstants } from '@/[fsd]/features/credentials/lib/constants';
 import { useCredentialValidation, useCredentialsData } from '@/[fsd]/features/credentials/lib/hooks';
 import { CredentialOptionLabel } from '@/[fsd]/features/credentials/ui';
-import { McpAuthHelpers } from '@/[fsd]/features/mcp';
+import { McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp';
 import { AnalyticConstants } from '@/[fsd]/shared/lib/constants';
 import { useContextExecutionEntity, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Select } from '@/[fsd]/shared/ui';
@@ -158,6 +158,7 @@ const CredentialsSelect = memo(props => {
     onSelectionListedChange,
     getOptionTypeTag,
     noneOption,
+    serverUrl, // offers only credentials of this server and fills the URL into a new one
   } = props;
 
   const trackEvent = useTrackEvent();
@@ -267,7 +268,12 @@ const CredentialsSelect = memo(props => {
       .filter(configuration => {
         const isConfigurationPersonal = configuration.project_id === personal_project_id;
         if (onlyPublic) return !isConfigurationPersonal;
-        return true;
+        // The current pick stays listed, so a server moved by the admin does not read as a deleted credential
+        return (
+          !serverUrl ||
+          McpSavedLoginHelpers.isLoginForServer(configuration, serverUrl) ||
+          configuration.elitea_title === value?.elitea_title
+        );
       })
       .map(configuration => {
         const isConfigurationPersonal = configuration.project_id === personal_project_id;
@@ -357,6 +363,7 @@ const CredentialsSelect = memo(props => {
     value?.elitea_title,
     tokens,
     getOptionTypeTag,
+    serverUrl,
   ]);
 
   const menuData = useMemo(
@@ -482,13 +489,13 @@ const CredentialsSelect = memo(props => {
         const baseUrl = `${window.location.protocol}//${window.location.host}`;
         const basename = getBasename();
         const projectId = option.private ? personal_project_id : selectedProjectId;
-        const newPath = `${baseUrl}${basename}/${projectId}${RouteDefinitions.CreateCredentialTypeFromMain.replace(':credentialType', type)}?${section ? `section=${section}` : ''}`;
+        const newPath = `${baseUrl}${basename}/${projectId}${RouteDefinitions.CreateCredentialTypeFromMain.replace(':credentialType', type)}?${section ? `section=${section}` : ''}${serverUrl ? `&prefill_url=${encodeURIComponent(serverUrl)}` : ''}`;
         window.open(newPath, '_blank', 'noopener,noreferrer');
       } else {
         onSelectItem(option);
       }
     },
-    [disabled, onSelectItem, personal_project_id, section, selectedProjectId, type],
+    [disabled, onSelectItem, personal_project_id, section, selectedProjectId, type, serverUrl],
   );
 
   const optionGroups = useMemo(() => {

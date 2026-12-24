@@ -11,6 +11,12 @@ export const isMcpLoginRef = loginRef => Boolean(loginRef?.elitea_title || login
 
 export const hasLinkedMcpLogin = settings => isMcpLoginRef(settings?.mcp_login_configuration);
 
+// A pre-configured server keeps its URL in the admin config, which its schema carries
+export const withServerUrl = (toolkit, schema) => {
+  const serverUrl = schema?.metadata?.mcp_server_url;
+  return serverUrl ? { ...toolkit, settings: { ...toolkit?.settings, url: serverUrl } } : toolkit;
+};
+
 export const getToolkitOAuthClient = settings =>
   hasLinkedMcpLogin(settings)
     ? {}

@@ -577,8 +577,8 @@ export const startMcpAuthFlow = async options => {
     // Determine which credentials to send:
     // - If we used DCR: Always send the dynamically registered client_id
     // - If pre-built MCP WITHOUT DCR: Don't send credentials (backend looks them up via toolkit_type)
-    // - If remote MCP: Send whatever credentials were provided
-    const shouldSendCredentials = usedDCR || !isPrebuildMcp;
+    // - If remote MCP or a saved login: Send whatever credentials were provided (a saved login's own client wins)
+    const shouldSendCredentials = usedDCR || !isPrebuildMcp || Boolean(saveLogin);
 
     // When DCR was used: send dcrClientSecret (issued during registration, may be null for
     // true public clients). Never fall back to the pre-configured developer-app clientSecret —

@@ -130,7 +130,10 @@ vi.mock('@/[fsd]/features/credentials/lib/hooks', () => ({
 }));
 
 const EMPTY_TOKENS = Object.freeze({});
-vi.mock('@/[fsd]/features/mcp', () => ({ McpAuthHelpers: { loadTokens: () => EMPTY_TOKENS } }));
+vi.mock('@/[fsd]/features/mcp', () => ({
+  McpAuthHelpers: { loadTokens: () => EMPTY_TOKENS },
+  McpSavedLoginHelpers: { isLoginForServer: (credential, url) => credential.data?.url === url },
+}));
 
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => TEAM_PROJECT_ID,
@@ -413,6 +416,80 @@ describe('CredentialsSelect', () => {
       expect(singleSelectProps.value).toBe(optionValueFor(GITHUB_TITLE));
       singleSelectProps.onValueChange(singleSelectProps.optionGroups[0].options[0].value);
       expect(onSelectConfiguration).toHaveBeenCalledWith(null);
+    });
+  });
+
+  describe('#8086 a new credential created from the select', () => {
+    const openedUrlWith = props => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      stubCredentialsData({ configurations: CREDENTIAL_CONFIGURATIONS, projectDefault: '' });
+      render(
+        <CredentialsSelect
+          section="credentials"
+          type="mcp_login"
+          value={null}
+          onSelectConfiguration={onSelectConfiguration}
+          {...props}
+        />,
+      );
+      singleSelectProps.optionGroups.find(group => group.key === 'Create').options[0].onActivate();
+      const [url] = open.mock.lastCall;
+      open.mockRestore();
+      return new URL(url);
+    };
+
+    it('opens with the server URL filled in', () => {
+      const serverUrl = 'https://mcp.example.test/mcp/a&b';
+
+      expect(openedUrlWith({ serverUrl }).searchParams.get('prefill_url')).toBe(serverUrl);
+    });
+
+    it('opens without it when no URL is known', () => {
+      expect(openedUrlWith({}).searchParams.has('prefill_url')).toBe(false);
+    });
+  });
+
+  describe('#8086 credentials of one server only', () => {
+    const SERVER_URL = 'https://mcp.example.test/mcp';
+    const LOGINS = [
+      {
+        id: 7,
+        uuid: 'u-other',
+        elitea_title: 'other',
+        project_id: TEAM_PROJECT_ID,
+        data: { url: 'https://x' },
+      },
+      { id: 8, uuid: 'u-mine', elitea_title: 'mine', project_id: TEAM_PROJECT_ID, data: { url: SERVER_URL } },
+    ];
+    const renderForServer = value => {
+      stubCredentialsData({ configurations: LOGINS, projectDefault: '' });
+      return render(
+        <CredentialsSelect
+          section="credentials"
+          type="mcp_login"
+          value={value}
+          onSelectConfiguration={onSelectConfiguration}
+          serverUrl={SERVER_URL}
+        />,
+      );
+    };
+
+    it('lists and picks the login made for this server', async () => {
+      renderForServer(null);
+
+      expect(savedOptions().map(option => option.meta.elitea_title)).toEqual(['mine']);
+      await waitFor(() =>
+        expect(onSelectConfiguration).toHaveBeenCalledWith(savedCredential('mine', 'u-mine'), {
+          isAutoSelect: true,
+        }),
+      );
+    });
+
+    it('keeps showing the current pick after the admin moved the server', () => {
+      renderForServer(savedCredential('other', 'u-other'));
+
+      expect(savedOptions().map(option => option.meta.elitea_title)).toEqual(['other', 'mine']);
+      expect(onSelectConfiguration).not.toHaveBeenCalled();
     });
   });
 

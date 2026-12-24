@@ -5,10 +5,15 @@ import McpAuthStatus from '@/[fsd]/features/mcp/ui/McpAuthStatus';
 import McpToolkitLoginStatus from '@/[fsd]/features/mcp/ui/McpToolkitLoginStatus';
 
 const McpConnectionStatus = memo(props => {
-  const { settings, browserOnlyNote, onLoginChange, onToolsLoaded } = props;
+  const { settings, schema, browserOnlyNote, onLoginChange, onToolsLoaded } = props;
 
-  return McpSavedLoginHelpers.hasLinkedMcpLogin(settings) ? (
+  const { mcp_server_url: catalogueUrl, refresh_supported: isRefreshSupported = true } =
+    schema?.metadata ?? {};
+  const hasUsableLogin = isRefreshSupported && McpSavedLoginHelpers.hasLinkedMcpLogin(settings);
+
+  return hasUsableLogin || catalogueUrl ? (
     <McpToolkitLoginStatus
+      schema={schema}
       onLoginChange={onLoginChange}
       onToolsLoaded={onToolsLoaded}
     />

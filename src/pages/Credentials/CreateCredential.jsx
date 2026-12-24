@@ -9,6 +9,7 @@ import { LlmModelFormConstants } from '@/[fsd]/features/credentials/lib/constant
 import { LlmModelFormHelpers } from '@/[fsd]/features/credentials/lib/helpers';
 import { useGetCurrentConfigurationAsSchemas } from '@/[fsd]/features/credentials/lib/hooks';
 import { CredentialsTabBar } from '@/[fsd]/features/credentials/ui';
+import { McpSavedLoginConstants } from '@/[fsd]/features/mcp';
 import { useToolkitConfigurationProperties } from '@/[fsd]/features/toolkits/lib/hooks';
 import { useSystemSenderName } from '@/[fsd]/shared/lib/hooks';
 import { Tooltip } from '@/[fsd]/shared/ui';
@@ -34,6 +35,7 @@ const CreateCredential = memo(({ forceShowTitle, typeSelectorTitle, searchPlaceh
   // Pre-fill credential name and ID when navigating from a missing-credential banner
   const prefillName = searchParams.get('prefill_name') ?? '';
   const prefillId = searchParams.get('prefill_id') ?? '';
+  const prefillUrl = searchParams.get('prefill_url') ?? '';
   const [toolErrors, setToolErrors] = useState({});
   const [showValidation, setShowValidation] = useState(false);
   const [validationErrorMessages, setValidationErrorMessages] = useState({});
@@ -129,12 +131,15 @@ const CreateCredential = memo(({ forceShowTitle, typeSelectorTitle, searchPlaceh
     // Apply pre-fill values from URL params (set by CredentialWarningBanner "Create a credential" link)
     if (prefillId) result.settings.elitea_title = prefillId;
     if (prefillName) result.settings.label = prefillName;
+    // Only an MCP login: a crafted link must not put another host into a credential that takes a typed token
+    if (prefillUrl && credentialType === McpSavedLoginConstants.MCP_LOGIN_TYPE)
+      result.settings.url = prefillUrl;
     // Enable editing the elitea_title field so the pre-filled ID is visible and editable
     if (prefillId) result.enableEditEliteaTitle = true;
 
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credentialType, sectionProps, toolSchema, schema, prefillId, prefillName]);
+  }, [credentialType, sectionProps, toolSchema, schema, prefillId, prefillName, prefillUrl]);
 
   const isEditing = editCredentialDetail && credentialType && Object.keys(initialValues).length > 0;
 

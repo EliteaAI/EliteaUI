@@ -39,11 +39,11 @@ const INDEX_TOOLS = [
   'remove_index',
 ];
 
-const renderToolOptions = selectedTools =>
+const renderToolOptions = (selectedTools, { type = 'jira', ...settings } = {}) =>
   renderHook(() => useToolkitToolOptions({ toolkitId: 1 }), {
     wrapper: ({ children }) => (
       <Formik
-        initialValues={{ type: 'jira', settings: { selected_tools: selectedTools } }}
+        initialValues={{ type, settings: { selected_tools: selectedTools, ...settings } }}
         onSubmit={() => {}}
       >
         {children}
@@ -62,6 +62,16 @@ describe('useToolkitToolOptions', () => {
 
   it('leaves out a tool that must be switched on while nothing is selected', () => {
     expect(renderToolOptions([]).map(option => option.value)).toEqual(['search_using_jql']);
+  });
+
+  it('offers every loaded tool of an MCP toolkit while nothing is selected', () => {
+    const mcp = {
+      type: 'mcp_Epam LevelUP',
+      available_mcp_tools: [{ value: 'get_titles' }, { value: 'get_skills' }],
+    };
+
+    expect(renderToolOptions([], mcp).map(option => option.value)).toEqual(['get_skills', 'get_titles']);
+    expect(renderToolOptions(['get_titles'], mcp).map(option => option.value)).toEqual(['get_titles']);
   });
 
   it('offers a switched on tool', () => {

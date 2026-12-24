@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 
 import McpConnectionStatus from '../McpConnectionStatus';
 
@@ -23,7 +23,11 @@ vi.mock('@/[fsd]/features/mcp/lib/hooks', () => ({
     return { hasLoginRef: false };
   },
 }));
-vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({ default: () => null }));
+vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({ default: () => <p>browser sign-in</p> }));
+vi.mock('@mui/material', async () => ({
+  ...(await vi.importActual('@mui/material')),
+  Box: ({ children }) => <div>{children}</div>,
+}));
 vi.mock('@/[fsd]/features/mcp/ui/modal', () => ({ McpAuthModal: () => null, McpLogoutModal: () => null }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFormDirtyExcluding: () => true,
@@ -56,5 +60,34 @@ describe('McpToolkitLoginStatus', () => {
       onLoginChange,
       onLoginSaved: mocks.loadTools,
     });
+  });
+
+  it('takes the URL of a pre-configured server from its schema', () => {
+    render(
+      <McpConnectionStatus
+        settings={{ mcp_login_configuration: { elitea_title: 'bot' } }}
+        schema={{ metadata: { mcp_server_url: 'https://catalogue.example.test/mcp' } }}
+      />,
+    );
+
+    const { values } = mocks.useMcpSavedLogin.mock.lastCall[0];
+    expect(values).toEqual({ id: 9, settings: { url: 'https://catalogue.example.test/mcp' } });
+    expect(mocks.useLoadToolsAfterLogin.mock.lastCall[0].values).toBe(values);
+  });
+
+  it.each([
+    ['a saved login is the only choice', { mcp_server_url: 'https://c.example.test/mcp' }, null, false],
+    ['the server gives no refresh token', { refresh_supported: false }, { elitea_title: 'bot' }, true],
+    ['a Remote MCP toolkit has no login', undefined, null, true],
+  ])('shows the browser sign-in or not when %s', (_case, metadata, login, isBrowser) => {
+    render(
+      <McpConnectionStatus
+        settings={{ mcp_login_configuration: login }}
+        schema={{ metadata }}
+      />,
+    );
+
+    expect(Boolean(screen.queryByText('browser sign-in'))).toBe(isBrowser);
+    expect(Boolean(screen.queryByText(/No MCP login selected/))).toBe(!isBrowser);
   });
 });

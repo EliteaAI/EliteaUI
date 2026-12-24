@@ -14,7 +14,15 @@ const LOCKED_DISCONNECTED = 'Not connected, ask a project editor or admin to log
 
 // #7643 bar on an MCP toolkit with a saved login: one admin sign-in serves schedules, webhooks and chats
 const McpSavedLoginStatus = memo(props => {
-  const { values, blockedHint = '', startLogin = false, onLoginStarted, onLoginChange, onLoginSaved } = props;
+  const {
+    values,
+    isLoginExpected = false,
+    blockedHint = '',
+    startLogin = false,
+    onLoginStarted,
+    onLoginChange,
+    onLoginSaved,
+  } = props;
   const projectId = useSelectedProjectId();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -50,8 +58,13 @@ const McpSavedLoginStatus = memo(props => {
     logout();
   }, [logout]);
 
-  if (!hasLoginRef) return null;
-  if (!credential) {
+  if (!hasLoginRef && !isLoginExpected) return null;
+  if (!hasLoginRef || !credential) {
+    const missingText = !hasLoginRef
+      ? 'No MCP login selected. Pick or create one below if this server needs a sign-in.'
+      : isLoading
+        ? 'Checking saved login…'
+        : `The linked MCP login was not found. Pick another one${isLoginExpected ? '' : ' or Browser only'}.`;
     // Still loading, or the linked login was deleted / is not visible to this user: say so, never show nothing
     return (
       <Box sx={mcpSavedLoginStatusStyles(false).container}>
@@ -59,16 +72,14 @@ const McpSavedLoginStatus = memo(props => {
           variant="bodySmall"
           data-testid="mcp-saved-login-missing"
         >
-          {isLoading
-            ? 'Checking saved login…'
-            : 'The linked MCP login was not found. Pick another one or Browser only.'}
+          {missingText}
         </Typography>
       </Box>
     );
   }
 
   const statusText = !matchesServer
-    ? 'This saved login is for a different MCP server'
+    ? 'Not connected: this saved login is for a different MCP server'
     : isConnected
       ? `Connected${account ? ` as ${account}` : ''}`
       : 'Not connected';

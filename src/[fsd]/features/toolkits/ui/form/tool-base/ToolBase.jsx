@@ -322,6 +322,8 @@ const ToolBase = memo(props => {
       toolErrors={toolErrors}
       setToolErrors={setToolErrors}
       settings={settings}
+      mcpServerUrl={schema?.metadata?.mcp_server_url}
+      isCreating={autoLoadMcpTools}
       editField={editField}
       handleInputChange={handleInputChange}
       required={
@@ -619,6 +621,7 @@ const ToolBase = memo(props => {
         onChange={value => editField('settings.selected_tools', value)}
         isRemoteMcp={schema.title === 'mcp'}
         isPreconfiguredMcp={isPreconfiguredMcp}
+        usesSavedLoginOnly={Boolean(schema?.metadata?.mcp_server_url)}
         autoLoadTools={autoLoadMcpTools}
         toolkitType={editToolDetail?.type}
         onToolsFetched={handleToolsFetched}
@@ -660,7 +663,12 @@ const ToolBase = memo(props => {
       {isAnyMcpType && (
         <McpConnectionStatus
           settings={settings}
-          browserOnlyNote="The login stays in this browser tab. Pick a Team or Private MCP login for schedules and webhooks."
+          schema={schema}
+          browserOnlyNote={
+            schema?.metadata?.refresh_supported === false
+              ? 'The login stays in this browser tab. This server does not support saved logins.'
+              : 'The login stays in this browser tab. Pick a Team or Private MCP login for schedules and webhooks.'
+          }
           onLoginChange={onCredentialReload}
           onToolsLoaded={onToolsLoaded}
         />

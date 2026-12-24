@@ -32,10 +32,13 @@ export const useToolkitToolOptions = ({ toolkitId }) => {
     return tools.map(t => t?.name).filter(name => typeof name === 'string' && name.trim());
   }, [toolkitAvailableToolsData?.tools]);
 
-  const dynamicOrSchemaToolNames = useMemo(
-    () => (dynamicToolNames.length ? dynamicToolNames : schemaToolNames),
-    [dynamicToolNames, schemaToolNames],
-  );
+  // An MCP toolkit keeps the tools its server listed; with none selected a run gets all of them
+  const loadedMcpTools = values?.settings?.available_mcp_tools;
+  const dynamicOrSchemaToolNames = useMemo(() => {
+    if (dynamicToolNames.length) return dynamicToolNames;
+    if (schemaToolNames.length) return schemaToolNames;
+    return (loadedMcpTools || []).map(tool => tool?.value).filter(Boolean);
+  }, [dynamicToolNames, schemaToolNames, loadedMcpTools]);
 
   const allToolsOptions = useMemo(() => {
     const explicitSelectedTools = values?.settings?.selected_tools || [];

@@ -37,6 +37,8 @@ const ToolBaseProperty = memo(props => {
     toolErrors,
     setToolErrors,
     settings,
+    isCreating = false,
+    mcpServerUrl, // set for a pre-configured MCP server: its URL comes from the admin config
     editField,
     setDefaultField,
     handleInputChange,
@@ -556,8 +558,13 @@ const ToolBaseProperty = memo(props => {
           disabled={disabled}
           presetOptions={presetOptions}
           propKey={k}
+          serverUrl={
+            v.configuration_types?.[0] === McpSavedLoginConstants.MCP_LOGIN_TYPE ? mcpServerUrl : undefined
+          }
+          // A saved toolkit without a login must not get one just by being opened
+          fallbackToFirstCredential={!mcpServerUrl || isCreating}
           noneOption={
-            v.configuration_types?.[0] === McpSavedLoginConstants.MCP_LOGIN_TYPE
+            v.configuration_types?.[0] === McpSavedLoginConstants.MCP_LOGIN_TYPE && !mcpServerUrl
               ? MCP_BROWSER_ONLY_OPTION
               : undefined
           }

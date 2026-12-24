@@ -8,8 +8,9 @@ import { Box, CircularProgress } from '@mui/material';
 import { McpConnectionStatus, McpPatBanner } from '@/[fsd]/features/mcp';
 import { DrawerPageHeader } from '@/[fsd]/features/settings/ui/drawer-page';
 import { ToolkitFormHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
+import { useGetCurrentToolkitSchemas } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolkitTestPanel } from '@/[fsd]/features/toolkits/ui';
-import { NavigationHelpers, isMcpToolkitType } from '@/[fsd]/shared/lib/helpers';
+import { NavigationHelpers, getToolkitSchema, isMcpToolkitType } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import Breadcrumbs from '@/[fsd]/shared/ui/breadcrumbs';
 import { useToolkitsDetailsQuery } from '@/api/toolkits.js';
@@ -26,6 +27,7 @@ const ToolkitTest = memo(() => {
   const projectId = useSelectedProjectId();
   const { toastError } = useToast();
   const styles = toolkitTestStyles();
+  const { toolkitSchemas, mcpSchemas, isSettled } = useGetCurrentToolkitSchemas();
 
   const goToList = useCallback(() => {
     const listRoute = isMCP ? RouteDefinitions.MCPsWithTab : RouteDefinitions.ToolkitsWithTab;
@@ -78,7 +80,12 @@ const ToolkitTest = memo(() => {
                     projectId={projectId}
                     toolkitType={toolkitData?.type}
                   />
-                  <McpConnectionStatus settings={toolkitData?.settings} />
+                  {isSettled && (
+                    <McpConnectionStatus
+                      settings={toolkitData?.settings}
+                      schema={getToolkitSchema(toolkitData, toolkitSchemas, mcpSchemas)}
+                    />
+                  )}
                 </Box>
               )}
               <ToolkitTestPanel toolkitId={entityId} />
