@@ -59,7 +59,7 @@ const FolderAccordion = memo(props => {
 
   const shouldBeSelected = !isControlled && !expanded && defaultExpanded;
 
-  const styles = folderAccordionStyles(
+  const styles = folderAccordionStyles({
     isActive,
     isHovering,
     expanded,
@@ -67,7 +67,7 @@ const FolderAccordion = memo(props => {
     showMenu,
     shouldBeSelected,
     showArrow,
-  );
+  });
 
   const onChange = useCallback(
     (_, value) => {
@@ -204,7 +204,7 @@ const FolderAccordion = memo(props => {
 FolderAccordion.displayName = 'FolderAccordion';
 
 /** @type {MuiSx} */
-const folderAccordionStyles = (
+const folderAccordionStyles = ({
   isActive,
   isHovering,
   expanded,
@@ -212,7 +212,7 @@ const folderAccordionStyles = (
   showMenu,
   shouldBeSelected,
   showArrow,
-) => ({
+}) => ({
   accordion: {
     background: 'transparent',
   },
@@ -293,7 +293,7 @@ const folderAccordionStyles = (
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
-    // A group header (Pinned, Today...) is quieter than the folder names under it
+    // A group header (Pinned, Today...) is brighter than the folder names under it, as in the design
     color: showArrow ? palette.text.primary : palette.text.secondary,
     fontFamily: typography.fontFamily,
     fontFeatureSettings: typography.fontFeatureSettings,

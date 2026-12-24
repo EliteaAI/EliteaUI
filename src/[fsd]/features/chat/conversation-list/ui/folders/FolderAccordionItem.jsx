@@ -1,13 +1,13 @@
 import { memo, useMemo } from 'react';
 
-import { Box, Skeleton, Typography, useTheme } from '@mui/material';
+import { Box, Skeleton, Typography } from '@mui/material';
 
 import ListInfiniteMoreLoader from '@/ComponentsLib/ListInfiniteMoreLoader';
 
 const FolderAccordionItem = memo(props => {
   const { folder, renderConversationItem, onLoadMore, isLoadingMore } = props;
 
-  const theme = useTheme();
+  const styles = folderAccordionItemStyles();
 
   const sortedConversations = useMemo(() => {
     if (!folder?.conversations?.length) return [];
@@ -21,7 +21,7 @@ const FolderAccordionItem = memo(props => {
   }, [folder?.conversations]);
 
   return (
-    <Box sx={{ color: theme.palette.text.primary }}>
+    <Box sx={styles.root}>
       {sortedConversations?.length ? (
         <>
           {sortedConversations.map(conversation => renderConversationItem(conversation))}
@@ -33,8 +33,8 @@ const FolderAccordionItem = memo(props => {
                 animation="wave"
                 variant="rectangular"
                 width="100%"
-                height="2.5rem"
-                sx={{ borderRadius: '.375rem', marginBottom: '0.125rem' }}
+                height="2.25rem"
+                sx={styles.skeleton}
               />
             ))}
           <ListInfiniteMoreLoader
@@ -48,11 +48,7 @@ const FolderAccordionItem = memo(props => {
         <Typography
           data-testid="chat-folder-empty-state"
           variant="bodySmall2"
-          sx={{
-            // One row high, its text under the folder's name like a chat's
-            lineHeight: '2.25rem',
-            marginLeft: '0.75rem',
-          }}
+          sx={styles.emptyState}
         >
           No chats added
         </Typography>
@@ -62,5 +58,22 @@ const FolderAccordionItem = memo(props => {
 });
 
 FolderAccordionItem.displayName = 'FolderAccordionItem';
+
+/** @type {MuiSx} */
+const folderAccordionItemStyles = () => ({
+  root: ({ palette }) => ({
+    color: palette.text.primary,
+  }),
+  // As high and round as a row, so the list does not jump when the next page loads
+  skeleton: {
+    borderRadius: '0.5rem',
+    marginBottom: '0.125rem',
+  },
+  // One row high, its text under the folder's name like a chat's
+  emptyState: {
+    lineHeight: '2.25rem',
+    marginLeft: '0.75rem',
+  },
+});
 
 export default FolderAccordionItem;
