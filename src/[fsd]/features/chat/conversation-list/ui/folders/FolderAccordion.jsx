@@ -8,6 +8,7 @@ import { Button, Tooltip } from '@/[fsd]/shared/ui';
 import { StyledAccordion, StyledAccordionDetails, StyledAccordionSummary } from '@/[fsd]/shared/ui/accordion';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import DotMenu from '@/components/DotMenu.jsx';
+import ArrowRightIcon from '@/components/Icons/ArrowRightIcon';
 import FolderIcon from '@/components/Icons/FolderIcon.jsx';
 import PinIcon from '@/components/Icons/PinIcon';
 
@@ -30,6 +31,10 @@ const FolderAccordion = memo(props => {
     },
     defaultExpanded = false,
     storedExpanded,
+    expanded: controlledExpanded,
+    showFolderIcon = true,
+    showArrow = false,
+    testId,
     onExpandedChange,
     menuItems,
     isActive,
@@ -46,9 +51,13 @@ const FolderAccordion = memo(props => {
   } = props;
 
   // The user's own choice, kept over a remount of the list, wins over the default
-  const [expanded, setExpanded] = useState(storedExpanded ?? defaultExpanded);
+  const [uncontrolledExpanded, setExpanded] = useState(storedExpanded ?? defaultExpanded);
 
-  const shouldBeSelected = !expanded && defaultExpanded;
+  // A parent that owns the state (e.g. date groups folded by search) passes `expanded` and wins
+  const isControlled = controlledExpanded !== undefined;
+  const expanded = isControlled ? controlledExpanded : uncontrolledExpanded;
+
+  const shouldBeSelected = !isControlled && !expanded && defaultExpanded;
 
   const styles = folderAccordionStyles(
     isActive,
@@ -57,14 +66,15 @@ const FolderAccordion = memo(props => {
     is_private,
     showMenu,
     shouldBeSelected,
+    showArrow,
   );
 
   const onChange = useCallback(
     (_, value) => {
-      setExpanded(value);
+      if (!isControlled) setExpanded(value);
       onExpandedChange?.(value);
     },
-    [onExpandedChange],
+    [isControlled, onExpandedChange],
   );
 
   const handleUnpinClick = useCallback(
@@ -78,12 +88,12 @@ const FolderAccordion = memo(props => {
   // Auto-opens (e.g. its chat gets selected) and keeps that, so a remount does not fold it again
   const prevDefaultExpandedRef = useRef(defaultExpanded);
   useEffect(() => {
-    if (defaultExpanded && !prevDefaultExpandedRef.current) {
+    if (!isControlled && defaultExpanded && !prevDefaultExpandedRef.current) {
       setExpanded(true);
       onExpandedChange?.(true);
     }
     prevDefaultExpandedRef.current = defaultExpanded;
-  }, [defaultExpanded, onExpandedChange]);
+  }, [defaultExpanded, isControlled, onExpandedChange]);
 
   return (
     <Box sx={style}>
@@ -91,7 +101,7 @@ const FolderAccordion = memo(props => {
         <StyledAccordion
           showMode={showMode}
           key={index}
-          data-testid={folderId != null ? `chat-folder-item-${folderId}` : undefined}
+          data-testid={testId ?? (folderId != null ? `chat-folder-item-${folderId}` : undefined)}
           data-expanded={expanded}
           sx={[styles.accordion, slotProps?.sx]}
           expanded={expanded}
@@ -109,10 +119,22 @@ const FolderAccordion = memo(props => {
               sx={[styles.summary, slotProps?.summary?.sx]}
             >
               <Box sx={styles.titleContainer}>
-                <FolderIcon
-                  data-testid="chat-folder-icon"
-                  sx={styles.folderIcon}
-                />
+                {/* A group header (Pinned, Today...) has an arrow in place of the folder icon */}
+                {showArrow && (
+                  <Box
+                    component="span"
+                    data-testid="chat-group-arrow"
+                    sx={styles.arrow}
+                  >
+                    <ArrowRightIcon />
+                  </Box>
+                )}
+                {showFolderIcon && (
+                  <FolderIcon
+                    data-testid="chat-folder-icon"
+                    sx={styles.folderIcon}
+                  />
+                )}
                 <Tooltip.TypographyWithConditionalTooltip
                   title={title}
                   placement="top"
@@ -139,36 +161,38 @@ const FolderAccordion = memo(props => {
                 />
               </StyledTooltip>
             )}
-            <Box
-              id={'Menu'}
-              sx={styles.menuContainer}
-            >
-              <DotMenu
-                id="conversation-menu"
-                menuIconSX={styles.menuIcon}
-                slotProps={{
-                  ListItemText: {
-                    sx: styles.menuItemText,
-                    primaryTypographyProps: { variant: 'bodyMedium' },
-                  },
-                  ListItemIcon: {
-                    sx: styles.menuItemIcon,
-                  },
-                }}
-                onClose={onCloseMenuList}
-                onShowMenuList={onShowMenuList}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'right',
-                }}
-                transformOrigin={{
-                  vertical: 'top',
-                  horizontal: 'right',
-                }}
+            {menuItems && (
+              <Box
+                id={'Menu'}
+                sx={styles.menuContainer}
               >
-                {menuItems}
-              </DotMenu>
-            </Box>
+                <DotMenu
+                  id="conversation-menu"
+                  menuIconSX={styles.menuIcon}
+                  slotProps={{
+                    ListItemText: {
+                      sx: styles.menuItemText,
+                      primaryTypographyProps: { variant: 'bodyMedium' },
+                    },
+                    ListItemIcon: {
+                      sx: styles.menuItemIcon,
+                    },
+                  }}
+                  onClose={onCloseMenuList}
+                  onShowMenuList={onShowMenuList}
+                  anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'right',
+                  }}
+                  transformOrigin={{
+                    vertical: 'top',
+                    horizontal: 'right',
+                  }}
+                >
+                  {menuItems}
+                </DotMenu>
+              </Box>
+            )}
           </Box>
           <StyledAccordionDetails sx={slotProps?.detail?.sx}>{content}</StyledAccordionDetails>
         </StyledAccordion>
@@ -180,7 +204,15 @@ const FolderAccordion = memo(props => {
 FolderAccordion.displayName = 'FolderAccordion';
 
 /** @type {MuiSx} */
-const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showMenu, shouldBeSelected) => ({
+const folderAccordionStyles = (
+  isActive,
+  isHovering,
+  expanded,
+  is_private,
+  showMenu,
+  shouldBeSelected,
+  showArrow,
+) => ({
   accordion: {
     background: 'transparent',
   },
@@ -240,6 +272,17 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
   pinIcon: {
     fontSize: '0.875rem',
   },
+  // Rotate the icon itself, so the arrow stays on the row's vertical centre both collapsed and expanded
+  arrow: ({ palette }) => ({
+    display: 'flex',
+    '& svg': {
+      width: '1rem',
+      height: '1rem',
+      fill: palette.icon.default,
+      transform: expanded ? 'rotate(90deg)' : 'none',
+      transition: 'transform 0.15s',
+    },
+  }),
   folderIcon: ({ palette }) => ({
     width: '1rem',
     height: '1rem',
@@ -250,10 +293,11 @@ const folderAccordionStyles = (isActive, isHovering, expanded, is_private, showM
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
-    color: palette.text.secondary,
+    // A group header (Pinned, Today...) is quieter than the folder names under it
+    color: showArrow ? palette.text.primary : palette.text.secondary,
     fontFamily: typography.fontFamily,
     fontFeatureSettings: typography.fontFeatureSettings,
-    fontWeight: palette.mode === 'light' ? 500 : 400,
+    fontWeight: showArrow || palette.mode === 'light' ? 500 : 400,
   }),
   menuContainer: {
     height: '100%',

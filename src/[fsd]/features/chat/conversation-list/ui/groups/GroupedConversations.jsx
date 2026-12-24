@@ -4,8 +4,9 @@ import { Box, Typography } from '@mui/material';
 
 import { DATE_GROUP_DISPLAY_NAMES } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import { useChatHistoryData } from '@/[fsd]/features/chat/conversation-list/lib/hooks';
+import { FolderAccordion, FolderAccordionItem } from '@/[fsd]/features/chat/conversation-list/ui/folders';
 
-import DateGroup from './DateGroup';
+import { groupAccordionSlotProps } from './groupAccordion.styles';
 
 const GroupedConversations = memo(props => {
   const {
@@ -14,8 +15,6 @@ const GroupedConversations = memo(props => {
     renderConversationItem,
     onLoadMoreInGroup,
     loadingGroups,
-    enableDragAndDrop = false,
-    getDropAreaState,
     selectedConversationId,
     isSearchMode = false,
     searchQuery = '',
@@ -60,21 +59,29 @@ const GroupedConversations = memo(props => {
       {visibleGroups.length > 0 && (
         <Box>
           {visibleGroups.map(group => (
-            <DateGroup
+            <FolderAccordion
               key={group.name}
-              group={{
-                ...group,
-                displayName: DATE_GROUP_DISPLAY_NAMES[group.name] || group.name,
-              }}
-              renderConversationItem={renderConversationItem}
-              enableDragAndDrop={enableDragAndDrop}
-              getDropAreaState={getDropAreaState}
-              isExpanded={isGroupExpanded(group.name)}
-              onToggleExpanded={toggleGroup}
-              selectedConversationId={selectedConversationId}
-              hasMore={!group.exhausted && group.conversations.length < (group.total || 0)}
-              onLoadMore={() => onLoadMoreInGroup?.(group.name)}
-              isLoadingMore={loadingGroups?.has(group.name)}
+              // Scopes the group's header row AND its conversations, so automation can assert
+              // "conversation X is under Today specifically" (ELITEA-2095)
+              testId={`chat-conversation-group-header-${group.name}`}
+              showFolderIcon={false}
+              showArrow
+              expanded={isGroupExpanded(group.name)}
+              onExpandedChange={() => toggleGroup(group.name)}
+              slotProps={groupAccordionSlotProps}
+              items={[
+                {
+                  title: DATE_GROUP_DISPLAY_NAMES[group.name] || group.name,
+                  content: (
+                    <FolderAccordionItem
+                      folder={group}
+                      renderConversationItem={renderConversationItem}
+                      onLoadMore={() => onLoadMoreInGroup?.(group.name)}
+                      isLoadingMore={loadingGroups?.has(group.name)}
+                    />
+                  ),
+                },
+              ]}
             />
           ))}
         </Box>

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { Box, Skeleton, Typography, useTheme } from '@mui/material';
 
-import { CHAT_HISTORY_SORT } from '@/[fsd]/features/chat/conversation-list/lib/constants';
+import { CHAT_HISTORY_SORT, PINNED_GROUP } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import {
   useChatHistoryActions,
   useChatHistoryData,
@@ -13,10 +13,11 @@ import {
 import {
   ConversationItem,
   DroppableGroupedArea,
+  FolderAccordion,
   Folders,
   GroupedConversations,
   PinnedConversations,
-  PinnedGroup,
+  groupAccordionSlotProps,
 } from '@/[fsd]/features/chat/conversation-list/ui';
 import { CHAT_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import {
@@ -573,16 +574,28 @@ const ChatHistory = memo(props => {
           ) : (
             <>
               {hasPinnedItems && (
-                <PinnedGroup
-                  isExpanded={isPinnedExpanded}
-                  onToggle={togglePinnedGroup}
-                >
-                  {renderFoldersSection({ isPinned: true })}
-                  <PinnedConversations
-                    pinnedConversations={pinnedConversations}
-                    renderConversationItem={renderConversationItem}
-                  />
-                </PinnedGroup>
+                <FolderAccordion
+                  testId={`chat-conversation-group-header-${PINNED_GROUP.name}`}
+                  showFolderIcon={false}
+                  showArrow
+                  expanded={isPinnedExpanded}
+                  onExpandedChange={togglePinnedGroup}
+                  slotProps={groupAccordionSlotProps}
+                  items={[
+                    {
+                      title: PINNED_GROUP.displayName,
+                      content: (
+                        <>
+                          {renderFoldersSection({ isPinned: true })}
+                          <PinnedConversations
+                            pinnedConversations={pinnedConversations}
+                            renderConversationItem={renderConversationItem}
+                          />
+                        </>
+                      ),
+                    },
+                  ]}
+                />
               )}
 
               <Box data-tour={CHAT_TOUR_TARGET_IDS.folders}>{renderFoldersSection({ isPinned: false })}</Box>
@@ -597,8 +610,6 @@ const ChatHistory = memo(props => {
                   onLoadMoreInGroup={onLoadMoreInGroup}
                   loadingGroups={loadingGroups}
                   totalConversationsAmount={totalConversationsAmount}
-                  enableDragAndDrop
-                  getDropAreaState={getDropAreaState}
                   selectedConversationId={selectedConversationId}
                   isSearchMode={isSearchMode}
                   searchQuery={debouncedSearchQuery}
