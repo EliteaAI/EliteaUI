@@ -4,7 +4,7 @@ import { Box, ClickAwayListener, Paper, Popper, Tooltip, Typography } from '@mui
 
 import { Button } from '@/[fsd]/shared/ui';
 import CloseIcon from '@/assets/close-icon.svg?react';
-import ErrorIcon from '@/assets/error-icon.svg?react';
+import InfoIcon from '@/assets/info.svg?react';
 
 const InfoPopover = memo(props => {
   const { label, storageKey, testIdPrefix, title = 'Note', autoOpen = true, onAutoOpen, children } = props;
@@ -81,7 +81,7 @@ const InfoPopover = memo(props => {
             aria-haspopup="true"
             aria-expanded={open}
             data-testid={`${testIdPrefix}-button`}
-            startIcon={<ErrorIcon />}
+            startIcon={<InfoIcon />}
           />
         </Box>
       </Tooltip>
@@ -104,7 +104,10 @@ const InfoPopover = memo(props => {
           >
             <Box sx={styles.inner}>
               <Box sx={styles.header}>
-                <ErrorIcon sx={styles.headerIcon} />
+                <Box
+                  component={InfoIcon}
+                  sx={styles.headerIcon}
+                />
                 <Typography
                   variant="labelMedium"
                   sx={styles.headerTitle}

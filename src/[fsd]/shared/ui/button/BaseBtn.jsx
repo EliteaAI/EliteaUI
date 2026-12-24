@@ -763,7 +763,7 @@ export const eliteaButtonVariants = [
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.palette.components.button.background.secondary.default,
-      color: theme.palette.text.primary,
+      color: theme.palette.text.secondary,
 
       '& .MuiButton-startIcon': {
         margin: 0,
