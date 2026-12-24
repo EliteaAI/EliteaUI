@@ -35,7 +35,7 @@ vi.mock('@/api/mcpOAuth', () => ({
   },
 }));
 vi.mock('../mcpAuth.helpers', () => ({
-  isPrebuildMcpType: () => false,
+  isPrebuildMcpType: type => Boolean(type?.startsWith('mcp_')),
   canonicalizeServerUrl: url => url,
   getTokenInfo: vi.fn(),
   getRefreshToken: () => 'refresh-me',
@@ -107,6 +107,30 @@ beforeEach(() => {
   store.dispatch.mockImplementation(async action => {
     if (action.register) return { data: { client_id: 'dcr-client', client_secret: 'dcr-secret' } };
     return { data: { access_token: 'issued', refresh_token: 'next-refresh', expires_in: 3600 } };
+  });
+});
+
+describe('#8086 the client of a pre-configured server', () => {
+  const withoutRegistration = { ...authorizationServer, registration_endpoint: undefined };
+  const signInToCatalogue = extra =>
+    signIn({
+      toolkitType: 'mcp_example',
+      clientSecret: undefined,
+      resourceMetadata: { oauth_authorization_server: withoutRegistration },
+      ...extra,
+    });
+
+  it('typed into the sign-in window reaches the server when the login is saved', async () => {
+    const { exchangeBody } = await signInToCatalogue({ saveLogin: { configurationUuid: 'cfg-uuid-1' } });
+
+    expect(exchangeBody).toMatchObject({ save_login: true, client_id: 'own-client' });
+  });
+
+  it('is looked up by the server for a browser sign-in', async () => {
+    const { exchangeBody } = await signInToCatalogue();
+
+    expect(exchangeBody.client_id).toBeUndefined();
+    expect(exchangeBody.toolkit_type).toBe('mcp_example');
   });
 });
 

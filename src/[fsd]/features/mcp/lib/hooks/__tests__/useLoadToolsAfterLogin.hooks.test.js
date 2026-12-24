@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('react-redux', () => ({ useDispatch: () => mocks.dispatch }));
 vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
+  McpAuthHelpers: { isPrebuildMcpType: type => type?.startsWith('mcp_') ?? false },
   McpToolsHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpTools.helpers'),
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastWarning: mocks.toastWarning }) }));
@@ -34,14 +35,19 @@ const TOOLKIT = {
 };
 const LISTED = [{ label: 'ping', value: 'ping', args_schema: null, description: '' }];
 
-const loadAfterLogin = async ({ response, isFormDirty = false, editedWhileLoading } = {}) => {
+const loadAfterLogin = async ({
+  response,
+  values = TOOLKIT,
+  isFormDirty = false,
+  editedWhileLoading,
+} = {}) => {
   const onToolsLoaded = vi.fn();
   let answer;
   mocks.mcpSyncTools.mockReturnValue({
     unwrap: () => new Promise((resolve, reject) => (answer = { resolve, reject })),
   });
   const { result, rerender } = renderHook(props => useLoadToolsAfterLogin(props), {
-    initialProps: { values: TOOLKIT, projectId: 2, isFormDirty, onToolsLoaded },
+    initialProps: { values, projectId: 2, isFormDirty, onToolsLoaded },
   });
   let loading;
   act(() => {
@@ -77,6 +83,15 @@ describe('useLoadToolsAfterLogin', () => {
     });
     expect(onToolsLoaded).toHaveBeenCalledWith(LISTED);
     expect(mocks.patchCachedToolkitTools).toHaveBeenCalledWith(9, LISTED);
+  });
+
+  it.each([
+    ['mcp', undefined],
+    ['mcp_Epam LevelUP', 'mcp_Epam LevelUP'],
+  ])('names the type of a pre-configured server only: %s', async (type, expected) => {
+    await loadAfterLogin({ response: listed(true), values: { ...TOOLKIT, type } });
+
+    expect(mocks.mcpSyncTools.mock.lastCall[0].toolkit_type).toBe(expected);
   });
 
   it.each([

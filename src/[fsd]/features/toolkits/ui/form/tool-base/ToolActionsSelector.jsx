@@ -32,6 +32,7 @@ export const ToolActionsSelector = memo(props => {
     disabled,
     isRemoteMcp,
     isPreconfiguredMcp,
+    usesSavedLoginOnly,
     autoLoadTools = false,
     toolkitType,
     onToolsFetched,
@@ -59,6 +60,7 @@ export const ToolActionsSelector = memo(props => {
     values,
     toolkitType, // Pass toolkitType for pre-built MCPs
     onToolsFetched,
+    usesSavedLoginOnly,
   });
 
   const projectId = useSelectedProjectId();
@@ -79,11 +81,9 @@ export const ToolActionsSelector = memo(props => {
 
     if (!shouldLoad) return;
 
-    // Selecting a static MCP during creation starts discovery immediately.
-    // The first family member may open OAuth; later members reuse the family
-    // token and finish discovery without requiring a Load Tools click.
+    // Fills the tools of a server that answers without a sign-in; never opens a sign-in window by itself
     automaticallyLoadedToolkitRef.current = toolkitType;
-    fetchTools();
+    fetchTools({ silent: true });
   }, [
     autoLoadTools,
     isPreconfiguredMcp,

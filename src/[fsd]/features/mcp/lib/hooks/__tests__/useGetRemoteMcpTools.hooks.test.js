@@ -7,7 +7,7 @@ import { useGetRemoteMcpTools } from '../useGetRemoteMcpTools.hooks';
 
 const { mcpSyncTools, toasts, linked, setConnectionVerified } = vi.hoisted(() => ({
   setConnectionVerified: vi.fn(),
-  linked: { modalProps: {}, login: undefined },
+  linked: { modalProps: {}, login: undefined, askToSignIn: vi.fn() },
   mcpSyncTools: vi.fn(),
   toasts: { toastError: vi.fn(), toastSuccess: vi.fn(), toastWarning: vi.fn(), toastInfo: vi.fn() },
 }));
@@ -24,7 +24,7 @@ vi.mock('@/[fsd]/features/mcp/lib/helpers', async () => ({
 vi.mock('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers', () => ({ canonicalizeServerUrl: url => url }));
 vi.mock('@/[fsd]/features/mcp/lib/hooks/useMcpAuthModal.hooks', () => ({
   useMcpAuthModal: () => ({
-    handleMcpAuthRequired: vi.fn(),
+    handleMcpAuthRequired: linked.askToSignIn,
     getModalProps: () => linked.modalProps,
     linkedLogin: linked.login,
     linkedLoginProjectId: 2,
@@ -137,5 +137,45 @@ describe('useGetRemoteMcpTools names the linked login to the backend', () => {
     ['the login stores no secret', { uuid: 'u1' }, { hasStoredClientSecret: false }],
   ])('not when %s', (_case, login, modalProps) => {
     expect(modalPropsFor(login, modalProps)).toEqual(modalProps);
+  });
+});
+
+describe('#8086 a server that needs a sign-in', () => {
+  const fetchWith = async (hookProps, fetchOptions, response) => {
+    respondWith(response ?? { success: false, requires_authorization: true, response_metadata: {} });
+    const { result } = renderHook(() => useGetRemoteMcpTools({ values: VALUES, ...hookProps }));
+    await act(async () => {
+      await result.current.fetchTools(fetchOptions);
+    });
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('opens the sign-in window for a click on Load Tools', async () => {
+    await fetchWith({});
+
+    expect(linked.askToSignIn).toHaveBeenCalledOnce();
+  });
+
+  it.each([undefined, { success: false, error: 'server down' }])(
+    'stays quiet when the page loads the tools by itself',
+    async response => {
+      await fetchWith({}, { silent: true }, response);
+
+      expect(linked.askToSignIn).not.toHaveBeenCalled();
+      expect(toasts.toastError).not.toHaveBeenCalled();
+      expect(toasts.toastWarning).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [undefined, /Pick or create an MCP login/],
+    [{ elitea_title: 'bot' }, /Click Login first/],
+  ])('says what to do instead of a browser sign-in when only saved logins work', async (login, hint) => {
+    const values = { ...VALUES, settings: { ...VALUES.settings, mcp_login_configuration: login } };
+    await fetchWith({ values, usesSavedLoginOnly: true });
+
+    expect(linked.askToSignIn).not.toHaveBeenCalled();
+    expect(toasts.toastWarning).toHaveBeenCalledWith(expect.stringMatching(hint));
   });
 });
