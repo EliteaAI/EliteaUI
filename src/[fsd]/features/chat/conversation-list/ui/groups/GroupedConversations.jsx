@@ -2,11 +2,9 @@ import React, { memo, useEffect, useMemo, useRef } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
-import { DATE_GROUP_DISPLAY_NAMES } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import { useChatHistoryData } from '@/[fsd]/features/chat/conversation-list/lib/hooks';
-import { FolderAccordion, FolderAccordionItem } from '@/[fsd]/features/chat/conversation-list/ui/folders';
 
-import { groupAccordionSlotProps } from './groupAccordion.styles';
+import DateGroupAccordion from './DateGroupAccordion';
 
 const GroupedConversations = memo(props => {
   const {
@@ -59,29 +57,14 @@ const GroupedConversations = memo(props => {
       {visibleGroups.length > 0 && (
         <Box>
           {visibleGroups.map(group => (
-            <FolderAccordion
+            <DateGroupAccordion
               key={group.name}
-              // Scopes the group's header row AND its conversations, so automation can assert
-              // "conversation X is under Today specifically" (ELITEA-2095)
-              testId={`chat-conversation-group-header-${group.name}`}
-              showFolderIcon={false}
-              showArrow
+              group={group}
               expanded={isGroupExpanded(group.name)}
-              onExpandedChange={() => toggleGroup(group.name)}
-              slotProps={groupAccordionSlotProps}
-              items={[
-                {
-                  title: DATE_GROUP_DISPLAY_NAMES[group.name] || group.name,
-                  content: (
-                    <FolderAccordionItem
-                      folder={group}
-                      renderConversationItem={renderConversationItem}
-                      onLoadMore={() => onLoadMoreInGroup?.(group.name)}
-                      isLoadingMore={loadingGroups?.has(group.name)}
-                    />
-                  ),
-                },
-              ]}
+              onToggle={toggleGroup}
+              renderConversationItem={renderConversationItem}
+              onLoadMore={onLoadMoreInGroup}
+              isLoadingMore={!!loadingGroups?.has(group.name)}
             />
           ))}
         </Box>

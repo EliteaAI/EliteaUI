@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { Box, Skeleton, Typography, useTheme } from '@mui/material';
 
-import { CHAT_HISTORY_SORT, PINNED_GROUP } from '@/[fsd]/features/chat/conversation-list/lib/constants';
+import { CHAT_HISTORY_SORT } from '@/[fsd]/features/chat/conversation-list/lib/constants';
 import {
   useChatHistoryActions,
   useChatHistoryData,
@@ -13,11 +13,10 @@ import {
 import {
   ConversationItem,
   DroppableGroupedArea,
-  FolderAccordion,
   Folders,
   GroupedConversations,
   PinnedConversations,
-  groupAccordionSlotProps,
+  PinnedGroupAccordion,
 } from '@/[fsd]/features/chat/conversation-list/ui';
 import { CHAT_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours';
 import {
@@ -531,6 +530,20 @@ const ChatHistory = memo(props => {
     ],
   );
 
+  // Kept between renders, so the Pinned group does not render again when something else in the list changes
+  const pinnedContent = useMemo(
+    () => (
+      <>
+        {renderFoldersSection({ isPinned: true })}
+        <PinnedConversations
+          pinnedConversations={pinnedConversations}
+          renderConversationItem={renderConversationItem}
+        />
+      </>
+    ),
+    [pinnedConversations, renderConversationItem, renderFoldersSection],
+  );
+
   const styles = chatHistoryStyles();
 
   return (
@@ -574,28 +587,12 @@ const ChatHistory = memo(props => {
           ) : (
             <>
               {hasPinnedItems && (
-                <FolderAccordion
-                  testId={`chat-conversation-group-header-${PINNED_GROUP.name}`}
-                  showFolderIcon={false}
-                  showArrow
+                <PinnedGroupAccordion
                   expanded={isPinnedExpanded}
-                  onExpandedChange={togglePinnedGroup}
-                  slotProps={groupAccordionSlotProps}
-                  items={[
-                    {
-                      title: PINNED_GROUP.displayName,
-                      content: (
-                        <>
-                          {renderFoldersSection({ isPinned: true })}
-                          <PinnedConversations
-                            pinnedConversations={pinnedConversations}
-                            renderConversationItem={renderConversationItem}
-                          />
-                        </>
-                      ),
-                    },
-                  ]}
-                />
+                  onToggle={togglePinnedGroup}
+                >
+                  {pinnedContent}
+                </PinnedGroupAccordion>
               )}
 
               <Box data-tour={CHAT_TOUR_TARGET_IDS.folders}>{renderFoldersSection({ isPinned: false })}</Box>

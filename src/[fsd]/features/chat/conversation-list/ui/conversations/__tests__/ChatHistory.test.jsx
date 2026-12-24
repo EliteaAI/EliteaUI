@@ -37,16 +37,15 @@ vi.mock('@/[fsd]/features/chat/conversation-list/ui', () => ({
       />
     )),
   PinnedConversations: props => props.pinnedConversations.map(chat => props.renderConversationItem(chat)),
-  FolderAccordion: props => (
+  PinnedGroupAccordion: props => (
     <section
       data-testid="pinned-group"
       data-expanded={String(props.expanded)}
-      onClick={() => props.onExpandedChange(!props.expanded)}
+      onClick={props.onToggle}
     >
-      {props.items[0].content}
+      {props.children}
     </section>
   ),
-  groupAccordionSlotProps: {},
   DroppableGroupedArea: props => props.children,
   GroupedConversations: props =>
     props.dateGroups.map(group => (
