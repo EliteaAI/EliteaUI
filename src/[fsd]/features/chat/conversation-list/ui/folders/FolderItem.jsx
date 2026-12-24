@@ -378,7 +378,8 @@ const folderItemStyles = () => ({
     // The folder's chats: their text starts under the folder's name
     detail: {
       sx: {
-        paddingLeft: '1.5rem',
+        // !important: a folder inside the Pinned accordion meets the nested-details reset of StyledAccordionDetails
+        paddingLeft: '1.5rem !important',
       },
     },
     sx: {

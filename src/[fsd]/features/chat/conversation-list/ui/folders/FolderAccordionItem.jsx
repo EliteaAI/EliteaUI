@@ -5,12 +5,15 @@ import { Box, Skeleton, Typography } from '@mui/material';
 import ListInfiniteMoreLoader from '@/ComponentsLib/ListInfiniteMoreLoader';
 
 const FolderAccordionItem = memo(props => {
-  const { folder, renderConversationItem, onLoadMore, isLoadingMore } = props;
+  const { folder, renderConversationItem, onLoadMore, isLoadingMore, keepOrder = false } = props;
 
   const styles = folderAccordionItemStyles();
 
   const sortedConversations = useMemo(() => {
     if (!folder?.conversations?.length) return [];
+    // A date group is already in the order the list gave it: `updated_at` mixes zoneless server times with
+    // local `toISOString()` ones, so sorting by it again can drop a chat that was just updated
+    if (keepOrder) return folder.conversations;
 
     return [...folder.conversations].sort((a, b) => {
       const dateA = new Date(a.updated_at || a.created_at || 0);
@@ -18,7 +21,7 @@ const FolderAccordionItem = memo(props => {
 
       return dateB.getTime() - dateA.getTime();
     });
-  }, [folder?.conversations]);
+  }, [folder?.conversations, keepOrder]);
 
   return (
     <Box sx={styles.root}>

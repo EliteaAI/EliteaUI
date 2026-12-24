@@ -307,10 +307,11 @@ const folderAccordionStyles = ({
     alignItems: 'center',
     alignSelf: 'center',
   },
-  // The ⋮ button as the tertiary icon button: grey at rest, bright on its own hover
+  // The ⋮ button as the tertiary icon button: grey at rest, bright on its own hover and while its menu is open
   menuIcon: ({ palette }) => ({
     svg: { fill: palette.icon.default },
-    '&:hover svg, &[aria-expanded="true"] svg': { fill: palette.icon.secondary },
+    // The button colors the path from its own variable, so a fill set on the svg would not reach it
+    '&[aria-expanded="true"]': { '--btn-icon-fill': palette.icon.secondary },
   }),
   menuItemText: ({ palette }) => ({
     color: palette.text.secondary,

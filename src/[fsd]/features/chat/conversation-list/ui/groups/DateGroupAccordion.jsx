@@ -21,6 +21,7 @@ const DateGroupAccordion = memo(props => {
         content: (
           <FolderAccordionItem
             folder={group}
+            keepOrder
             renderConversationItem={renderConversationItem}
             onLoadMore={handleLoadMore}
             isLoadingMore={isLoadingMore}
