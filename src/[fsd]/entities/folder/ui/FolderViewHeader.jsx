@@ -87,10 +87,8 @@ const folderViewHeaderStyles = () => ({
     flexShrink: 0,
   }),
   closeButton: ({ palette }) => ({
-    color: palette.icon.default,
     backgroundColor: 'transparent',
     '&:hover': {
-      color: palette.icon.secondary,
       backgroundColor: palette.background.surface.interactive.active,
     },
   }),

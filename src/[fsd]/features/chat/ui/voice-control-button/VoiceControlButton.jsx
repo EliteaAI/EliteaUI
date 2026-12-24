@@ -119,16 +119,12 @@ const voiceControlButtonStyles = () => ({
     '&.Mui-disabled path': {
       fill: ({ palette }) => palette.icon.disabled,
     },
-    color: ({ palette }) => `${palette.text.primary} !important`,
     minWidth: '1.75rem !important',
     minHeight: '1.75rem !important',
     maxWidth: '1.75rem !important',
     maxHeight: '1.75rem !important',
     borderRadius: '1.75rem',
     padding: '0 !important',
-    '&:hover': {
-      color: ({ palette }) => `${palette.text.secondary} !important`,
-    },
   },
   icon: {
     fontSize: '1rem',
