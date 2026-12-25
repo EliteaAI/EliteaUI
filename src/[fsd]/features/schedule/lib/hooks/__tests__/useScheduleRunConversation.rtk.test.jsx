@@ -95,6 +95,13 @@ describe('useScheduleRunConversation with the real query cache', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('loads the chat of a waiting run whose loaded detail has no expiry', async () => {
+    const { result } = setup([jsonResponse(chatPausedFor('X'))], pause(null));
+
+    await waitFor(() => expect(shownPath(result)).toBe('X'));
+    expect(result.current.conversationUuid).toBe('conv-uuid');
+  });
+
   it.each([null, '2026-12-26T04:00:00Z'])(
     'loads the chat of an ended run once when its detail brings the expiry %s',
     async expiry => {

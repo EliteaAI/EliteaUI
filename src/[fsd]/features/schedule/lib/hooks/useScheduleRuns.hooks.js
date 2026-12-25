@@ -97,7 +97,7 @@ export const useScheduleRunConversation = run => {
   const status = run?.status;
   const isWaiting = status === 'waiting_for_approval';
   const approvalExpiresAt = isWaiting ? run.approval_expires_at : undefined;
-  const isPauseUnknown = isWaiting && !approvalExpiresAt;
+  const isPauseUnknown = isWaiting && approvalExpiresAt === undefined;
 
   // The status and the expiry are in the args only so that each pause and the end load their own messages
   const { currentData } = RunHistoryApi.useGetRunHistoryDetailsQuery(
