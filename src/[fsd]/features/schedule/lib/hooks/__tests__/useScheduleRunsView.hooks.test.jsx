@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, renderHook } from '@testing-library/react';
@@ -149,7 +149,7 @@ describe('useScheduleRunsView', () => {
 
   it('keeps the Test runs of an earlier visit out of the card and shows new ones', () => {
     mocks.draft = [testRun(3, '2026-10-20T09:00:00Z')];
-    const { result, rerender } = setup();
+    const { result, rerender } = setup('/', null);
     expect(result.current.runs).toEqual([]);
 
     mocks.draft = [testRun(4, '2026-10-22T09:00:00Z'), testRun(3, '2026-10-20T09:00:00Z')];
@@ -236,5 +236,55 @@ describe('useScheduleRunsView', () => {
 
     expect(card.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(card.focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  describe('the Test run of the URL', () => {
+    const setupWithNavigate = entry =>
+      renderHook(() => ({ ...useScheduleRunsView(9, 3), navigate: useNavigate() }), {
+        wrapper: wrapperFor(entry),
+      });
+
+    it('shows and opens only that run, above the runs of the schedule', () => {
+      mocks.saved = [waiting, saved];
+      mocks.draft = [testRun(8, '2026-10-20T09:00:00Z'), testRun(7, '2026-10-19T09:00:00Z')];
+      const { result } = setup('/?test_run_id=8');
+
+      expect(mocks.draftSkip).toBe(false);
+      expect(result.current.runs.map(run => run.id)).toEqual([8, 2, 1]);
+      expect(result.current.expandedRunId).toBe(8);
+    });
+
+    it('shows the page as usual when the run is not one of the viewer', () => {
+      mocks.saved = [waiting, saved];
+      mocks.draft = [testRun(7, '2026-10-19T09:00:00Z')];
+      const { result } = setup('/?test_run_id=8');
+
+      expect(result.current.runs.map(run => run.id)).toEqual([2, 1]);
+      expect(result.current.expandedRunId).toBe(2);
+    });
+
+    it('opens the run again on a second start after the user closed its card', () => {
+      mocks.saved = [waiting];
+      mocks.draft = [testRun(8, '2026-10-23T09:00:00Z')];
+      const { result } = setupWithNavigate('/?test_run_id=8');
+      act(() => result.current.onExpand(8));
+      expect(result.current.expandedRunId).toBeNull();
+
+      act(() => result.current.navigate('/?test_run_id=8', { replace: true }));
+
+      expect(result.current.expandedRunId).toBe(8);
+    });
+
+    it('does not take the Test run for the run that Run Now started', () => {
+      mocks.saved = [saved];
+      mocks.draft = [testRun(8, '2026-10-23T09:00:00Z')];
+      const { result, rerender } = setup('/?test_run_id=8');
+
+      act(() => result.current.expectRun());
+      mocks.saved = [{ ...waiting, status: 'running' }, saved];
+      rerender();
+
+      expect(result.current.expandedRunId).toBe(2);
+    });
   });
 });

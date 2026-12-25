@@ -128,6 +128,15 @@ describe('ScheduleRunDetail', () => {
     expect(mocks.detail.refetch).toHaveBeenCalledTimes(1);
   });
 
+  it('offers a retry above the approval card when the detail of a waiting run fails to load', () => {
+    mocks.detail = { run: undefined, isError: true, refetch: vi.fn() };
+    renderDetail({ id: 3, status: 'waiting_for_approval' });
+
+    expect(screen.getByTestId('waiting-stub')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mocks.detail.refetch).toHaveBeenCalledOnce();
+  });
+
   it('links a saved run to the Run History of its schedule', () => {
     renderDetail();
 

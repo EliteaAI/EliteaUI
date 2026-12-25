@@ -6,7 +6,7 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { Box, Chip, Typography } from '@mui/material';
 
 import { buildEntityEditorLink } from '@/[fsd]/entities/schedule';
-import { ChatContinue, ToolkitActionPanel } from '@/[fsd]/features/chat';
+import { ChatContinue, SensitiveToolParams, ToolkitActionPanel } from '@/[fsd]/features/chat';
 import { useMcpTokenChange } from '@/[fsd]/features/mcp';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
@@ -92,7 +92,7 @@ const ScheduleWaitingCard = memo(
     // The lead sentence claims a tool-call pause, so it needs a tool or the server's pause text behind it
     const knowsToolCall = pausedTools.length > 0 || Boolean(pausedEvent?.text);
     const moreToolsCount = listedTools.length > 0 ? getPausedMoreCount(pausedEvent) : 0;
-    const { authAction } = conversation;
+    const { authAction, pausedCalls = [] } = conversation;
     // The credential check and the sign-in tokens come from the user the run acts as
     const actorId = getCredentialOwnerId(shownRun, schedule);
     const isOtherActor = actorId != null && actorId !== userId;
@@ -220,6 +220,21 @@ const ScheduleWaitingCard = memo(
             tools={listedTools}
             moreCount={moreToolsCount}
           />
+          {pausedCalls.map((call, index) => (
+            <Box
+              key={`${shownRun.id}-${formatTool(call)}-${index}`}
+              data-testid="schedule-waiting-call"
+              sx={styles.call}
+            >
+              {(listedTools.length > 1 || pausedCalls.length > 1) && (
+                <Typography variant="labelSmall">{formatTool(call)}</Typography>
+              )}
+              <SensitiveToolParams
+                toolArgs={call.args}
+                defaultExpanded
+              />
+            </Box>
+          ))}
           {expiry && (
             <Typography
               data-testid="schedule-waiting-expiry"
@@ -369,6 +384,7 @@ const scheduleWaitingCardStyles = () => ({
   panelTitle: ({ palette }) => ({ color: palette.warning.scheduleCard }),
   button: { width: 'auto !important' },
   plain: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0 1.25rem 1.25rem' },
+  call: { display: 'flex', flexDirection: 'column', gap: '0.25rem' },
   notice: ({ palette }) => ({
     display: 'flex',
     alignItems: 'center',

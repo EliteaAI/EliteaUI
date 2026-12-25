@@ -47,7 +47,9 @@ const ScheduleRunsCard = memo(
 
     const { checkPermission } = useCheckPermission();
     const { runs, total, versionNames, expandedRunId, onExpand } = view;
-    const hasActiveRun = runs.some(run => isRunActive(run.status));
+    const isOwnTestRun = run => Boolean(schedule?.id && run.isDraftRun);
+    const blocksNewRun = run => entityType === TOOLKIT_INDEX_TYPE || !isOwnTestRun(run);
+    const hasActiveRun = runs.some(run => isRunActive(run.status) && blocksNewRun(run));
     const isWebhook = isWebhookRow(schedule);
     // Test Run stays off while a run is active; for an index the card says why
     const showIndexRunActive = entityType === TOOLKIT_INDEX_TYPE && !schedule?.id && hasActiveRun;
@@ -66,13 +68,14 @@ const ScheduleRunsCard = memo(
         cancelExpectRun?.();
       }
     };
-    const newestId = runs[0]?.id;
+    const newestId = runs.find(run => !isOwnTestRun(run))?.id;
     const [trigger, setTrigger] = useState(ALL_RUNS);
     const [status, setStatus] = useState(ALL_RUNS);
     const [sampleOpen, setSampleOpen] = useState(false);
     const shownRuns = runs.filter(
       run =>
-        (trigger === ALL_RUNS || run.trigger === trigger) && (status === ALL_RUNS || run.status === status),
+        isOwnTestRun(run) ||
+        ((trigger === ALL_RUNS || run.trigger === trigger) && (status === ALL_RUNS || run.status === status)),
     );
     // The list API sends the newest rows only; a filter works on those, so the card says so
     const savedLoaded = runs.filter(item => !item.isDraftRun).length;
@@ -240,7 +243,7 @@ const ScheduleRunsCard = memo(
                 onToggle={onExpand}
                 // A webhook has no Run Now: its Run again opens the sample dialog
                 onRunAgain={
-                  canRunNow && !busy
+                  canRunNow && !busy && !isOwnTestRun(run)
                     ? isWebhook
                       ? () => setSampleOpen(true)
                       : startRun(onRunNow)

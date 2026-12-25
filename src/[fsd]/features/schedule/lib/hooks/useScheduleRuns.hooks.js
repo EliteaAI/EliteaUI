@@ -11,7 +11,7 @@ import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { convertConversationToChatHistory } from '@/common/convertChatConversationMessages';
 import { buildErrorMessage } from '@/common/utils.jsx';
 
-import { findPendingAuthAction, findRunAnswer, isRunActive } from '../helpers';
+import { findPendingAuthAction, findRunAnswer, getPausedCalls, isRunActive } from '../helpers';
 
 const POLLING_INTERVAL_MS = 3000;
 const RUN_POLLING_INTERVAL_MS = 2000;
@@ -95,11 +95,14 @@ export const useScheduleRunConversation = run => {
   const projectId = useSelectedProjectId();
   const conversationId = run?.conversation_id;
   const status = run?.status;
+  const isWaiting = status === 'waiting_for_approval';
+  const approvalExpiresAt = isWaiting ? run.approval_expires_at : undefined;
+  const isPauseUnknown = isWaiting && !approvalExpiresAt;
 
-  // The status is in the args only so that a pause or an end loads the new messages
+  // The status and the expiry are in the args only so that each pause and the end load their own messages
   const { currentData } = RunHistoryApi.useGetRunHistoryDetailsQuery(
-    { projectId, conversationId, status },
-    { skip: !projectId || conversationId == null || status === 'running' },
+    { projectId, conversationId, status, approvalExpiresAt },
+    { skip: !projectId || conversationId == null || status === 'running' || isPauseUnknown },
   );
 
   return useMemo(() => {
@@ -108,6 +111,7 @@ export const useScheduleRunConversation = run => {
       conversationUuid: currentData?.uuid,
       pausedMessageId: messages.at(-1)?.id,
       authAction: findPendingAuthAction(messages.at(-1)),
+      pausedCalls: getPausedCalls(messages.at(-1)),
       answer: findRunAnswer(messages),
     };
   }, [currentData]);

@@ -116,12 +116,22 @@ describe('useScheduleRunConversation', () => {
   });
 
   const conversation = { uuid: 'conv-uuid', message_groups: [] };
+  const waitingRun = {
+    conversation_id: 70,
+    status: 'waiting_for_approval',
+    approval_expires_at: '2026-12-26T04:00:00Z',
+  };
 
   it('loads the conversation again after a status change and skips a running run', () => {
     mocks.useGetRunHistoryDetailsQuery.mockReturnValue({});
-    renderHook(() => useScheduleRunConversation({ conversation_id: 70, status: 'waiting_for_approval' }));
+    renderHook(() => useScheduleRunConversation(waitingRun));
     expect(mocks.useGetRunHistoryDetailsQuery).toHaveBeenLastCalledWith(
-      { projectId: 5, conversationId: 70, status: 'waiting_for_approval' },
+      {
+        projectId: 5,
+        conversationId: 70,
+        status: 'waiting_for_approval',
+        approvalExpiresAt: waitingRun.approval_expires_at,
+      },
       { skip: false },
     );
 
@@ -142,6 +152,7 @@ describe('useScheduleRunConversation', () => {
       conversationUuid: 'conv-uuid',
       pausedMessageId: 'a2',
       authAction: undefined,
+      pausedCalls: [],
       answer: '## Open PRs',
     });
   });
@@ -153,9 +164,7 @@ describe('useScheduleRunConversation', () => {
       { id: 'a1', role: 'assistant', content: '', toolActions: [{ status: 'complete' }, card] },
     ];
     mocks.useGetRunHistoryDetailsQuery.mockReturnValue({ currentData: conversation });
-    const { result } = renderHook(() =>
-      useScheduleRunConversation({ conversation_id: 70, status: 'waiting_for_approval' }),
-    );
+    const { result } = renderHook(() => useScheduleRunConversation(waitingRun));
 
     expect(result.current.authAction).toBe(card);
   });

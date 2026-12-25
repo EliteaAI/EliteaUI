@@ -742,6 +742,24 @@ describe('schedule details, update, test run and runs', () => {
     expect(SCHEDULE_RUNS_TAG).toBe('SCHEDULE_RUNS_TAG');
   });
 
+  it.each([
+    [409, 1],
+    [500, 0],
+  ])('startDraftTestRun answered with %i loads the Test runs again %i times', async (status, reloads) => {
+    const store = makeStore();
+    await store.dispatch(scheduleApi.endpoints.getDraftTestRuns.initiate({ projectId: 5, applicationId: 3 }));
+    fetchSpy.mockClear();
+    handler = async args =>
+      args.method === 'POST'
+        ? jsonResponse({ error: 'busy', active_run_id: 3 }, status)
+        : jsonResponse({ rows: [] });
+
+    await store.dispatch(scheduleApi.endpoints.startDraftTestRun.initiate({ projectId: 5, name: 'n' }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(fetchSpy.mock.calls.filter(([request]) => request.method === 'GET')).toHaveLength(reloads);
+  });
+
   it('runSchedule keeps the runs cache when the run is refused', async () => {
     const store = makeStore();
     await store.dispatch(scheduleApi.endpoints.getScheduleRuns.initiate({ projectId: 5, scheduleId: 7 }));

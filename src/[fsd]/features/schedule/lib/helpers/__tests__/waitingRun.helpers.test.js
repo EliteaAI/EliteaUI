@@ -7,6 +7,7 @@ import {
   findWaitingRun,
   formatTool,
   getCredentialOwnerId,
+  getPausedCalls,
   getPausedMoreCount,
   getPausedTools,
   getRunDeciderId,
@@ -414,5 +415,28 @@ describe('isSignInUnanswerable', () => {
     expect(isSignInUnanswerable({ trigger: 'manual', requested_by: 5, decider_id: 5 }, schedule)).toBe(false);
     expect(isSignInUnanswerable({ isDraftRun: true, requested_by: 9, decider_id: 9 }, undefined)).toBe(false);
     expect(isSignInUnanswerable({ trigger: 'cron', requested_by: 9, decider_id: 5 }, schedule)).toBe(false);
+  });
+});
+
+describe('getPausedCalls', () => {
+  const call = { toolkit_name: 'Files', tool_name: 'delete_file', tool_args: { path: 'a.txt' } };
+  const shown = { toolkit: 'Files', tool: 'delete_file', args: { path: 'a.txt' } };
+
+  it('reads one paused call and each of several', () => {
+    expect(getPausedCalls({ hitlInterrupt: call })).toEqual([shown]);
+    expect(getPausedCalls({ hitlInterrupt: call, hitlInterrupts: [call, call] })).toEqual([shown, shown]);
+  });
+
+  it('is empty without a message, a pause or arguments', () => {
+    expect(getPausedCalls(undefined)).toEqual([]);
+    expect(getPausedCalls({})).toEqual([]);
+    expect(
+      getPausedCalls({
+        hitlInterrupts: [
+          { ...call, tool_args: null },
+          { ...call, tool_args: {} },
+        ],
+      }),
+    ).toEqual([]);
   });
 });

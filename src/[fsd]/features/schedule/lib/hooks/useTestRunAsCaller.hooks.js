@@ -1,7 +1,10 @@
 import { useCallback, useState } from 'react';
 
+import { useLocation, useSearchParams } from 'react-router-dom';
+
 import { APPROVAL_RULE, useStartDraftTestRunMutation } from '@/[fsd]/entities/schedule';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
+import { SearchParams } from '@/common/constants';
 
 import { buildEditValues, toCreateBody } from '../helpers';
 import { DRAFT_TEST_ERROR, TEST_RUN_UNAVAILABLE } from './useScheduleSave.hooks';
@@ -15,6 +18,11 @@ const testRunErrorText = error => {
   return 'Failed to start the test run';
 };
 
+const getOwnActiveRunId = (error, schedule) =>
+  error?.status === 409 && error.data?.code === 'run_active' && schedule.application_id != null
+    ? error.data.active_run_id
+    : undefined;
+
 /**
  * Starts a Test run of a saved schedule as the viewer. The body is the Save body of the schedule with the rule
  * `pause_and_ask` and no `enabled`, so the server runs it as a run with no schedule row. It acts as the caller,
@@ -22,11 +30,26 @@ const testRunErrorText = error => {
  */
 export const useTestRunAsCaller = schedule => {
   const projectId = useSelectedProjectId();
-  const { toastError, toastSuccess } = useToast();
+  const { toastError, toastInfo, toastSuccess } = useToast();
+  const { state } = useLocation();
+  const [, setSearchParams] = useSearchParams();
   const [startDraftTestRun] = useStartDraftTestRunMutation();
   const [pending, setPending] = useState(false);
 
   const start = useCallback(async () => {
+    const startedOn = window.location.pathname;
+    const showRun = runId => {
+      const hasLeftPage = window.location.pathname !== startedOn;
+      if (runId == null || hasLeftPage) return;
+      setSearchParams(
+        current => {
+          const next = new URLSearchParams(current);
+          next.set(SearchParams.TestRunId, String(runId));
+          return next;
+        },
+        { replace: true, state },
+      );
+    };
     setPending(true);
     try {
       // The owner's consent to run without asking and the enabled flag stay behind: the caller's run always asks
@@ -35,16 +58,22 @@ export const useTestRunAsCaller = schedule => {
         approval_rule: APPROVAL_RULE.PAUSE_AND_ASK,
         enabled: undefined,
       };
-      await startDraftTestRun({ projectId, ...toCreateBody(values) }).unwrap();
+      const { run_id: runId } = await startDraftTestRun({ projectId, ...toCreateBody(values) }).unwrap();
+      showRun(runId);
       toastSuccess('Test run started as you');
       return true;
     } catch (error) {
-      toastError(testRunErrorText(error));
+      const activeRunId = getOwnActiveRunId(error, schedule);
+      if (activeRunId == null) toastError(testRunErrorText(error));
+      else {
+        showRun(activeRunId);
+        toastInfo(`You already have an active Test run of this ${schedule.entity_type}`);
+      }
       return false;
     } finally {
       setPending(false);
     }
-  }, [schedule, projectId, startDraftTestRun, toastError, toastSuccess]);
+  }, [schedule, projectId, startDraftTestRun, state, setSearchParams, toastError, toastInfo, toastSuccess]);
 
   return { start, pending };
 };

@@ -55,6 +55,8 @@ const setEnabledMutation = (build, action, enabled) =>
     invalidatesTags: (_, error, { scheduleId }) => (error ? [] : scheduleTags(scheduleId)),
   });
 
+const isRunActiveRefusal = error => error.status === 409;
+
 export const scheduleApi = eliteaApi
   .enhanceEndpoints({
     addTagTypes: [SCHEDULES_TAG, SCHEDULE_RUNS_TAG, SCHEDULE_SETTINGS_TAG],
@@ -196,7 +198,8 @@ export const scheduleApi = eliteaApi
           method: 'POST',
           body,
         }),
-        invalidatesTags: (_, error) => (error ? [] : [{ type: SCHEDULE_RUNS_TAG, id: DRAFT_RUNS_ID }]),
+        invalidatesTags: (_, error) =>
+          error && !isRunActiveRefusal(error) ? [] : [{ type: SCHEDULE_RUNS_TAG, id: DRAFT_RUNS_ID }],
       }),
 
       // The caller's Test runs of one application or toolkit index, newest first

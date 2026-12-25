@@ -20,6 +20,7 @@ export const useEntityScheduleRoute = entityType => {
     // The editor version rides in SearchParams.VersionId: the form locks to it and Save returns to it
     const versionId = query.get(SearchParams.VersionId);
     query.delete(SearchParams.VersionId);
+    query.delete(SearchParams.TestRunId);
 
     if (entityType === TOOLKIT_INDEX_TYPE)
       return {
