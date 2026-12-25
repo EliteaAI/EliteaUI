@@ -265,4 +265,34 @@ describe('ScheduleRunsCard', () => {
       expect(mocks.cardProps.at(-1).onRunAgain).toBeUndefined();
     });
   });
+
+  describe('the Test run of the viewer on a saved schedule', () => {
+    const own = extra =>
+      run(8, { trigger: 'test', isDraftRun: true, status: 'waiting_for_approval', ...extra });
+
+    it('leaves Run Now on, is not the latest run and offers no Run again', () => {
+      renderCard({ view: makeView([own(), run(2)]) });
+
+      expect(screen.getByTestId('schedule-run-now')).toBeEnabled();
+      expect(screen.getAllByTestId('run-card-stub').map(card => card.textContent)).toEqual(['8', '2 latest']);
+      const [ownCard, savedCard] = mocks.cardProps.slice(-2);
+      expect(ownCard.onRunAgain).toBeUndefined();
+      expect(savedCard.onRunAgain).toBeInstanceOf(Function);
+    });
+
+    it('stays in the list when the filter leaves out its type', () => {
+      renderCard({ view: makeView([own(), run(2, { trigger: 'cron' }), run(1)]) });
+
+      fireEvent.mouseDown(screen.getAllByRole('combobox')[0]);
+      fireEvent.click(screen.getByRole('option', { name: 'Scheduled' }));
+
+      expect(screen.getAllByTestId('run-card-stub').map(card => card.textContent)).toEqual(['8', '2 latest']);
+    });
+
+    it('keeps Run Now off for an index, where the server refuses a second run', () => {
+      renderCard({ entityType: 'toolkit_index', view: makeView([own(), run(2)]) });
+
+      expect(screen.getByTestId('schedule-run-now')).toBeDisabled();
+    });
+  });
 });

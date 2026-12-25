@@ -7,7 +7,7 @@ export { BudgetWarningBanner, WebSearchBudgetWarning } from './budget-warning';
 export { InputGuardrailNotice } from './input-guardrail';
 export { ChatWelcomeMessage } from './chat-welcome-message';
 export { ChatParticipantsWelcome } from './chat-participants-welcome';
-export { AskUserAnswerSummary, ChatHitlActions } from './chat-hitl-actions';
+export { AskUserAnswerSummary, ChatHitlActions, SensitiveToolParams } from './chat-hitl-actions';
 export { SubAgentAccordion } from './sub-agent-section';
 export { DurationLabel } from './duration-label';
 export { SlashSuggestionList } from './slash-suggestion-list';

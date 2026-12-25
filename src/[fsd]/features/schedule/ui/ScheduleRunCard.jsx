@@ -5,9 +5,11 @@ import { Box, ButtonBase, Chip, Typography, alpha } from '@mui/material';
 
 import { isWebhookRow } from '@/[fsd]/entities/schedule';
 
-import { describeRunFacts, formatRunStarted, toTriggerLabel } from '../lib/helpers';
+import { describeRunFacts, formatRunStarted, isOwnTestRun, toTriggerLabel } from '../lib/helpers';
 import ScheduleRunDetail from './ScheduleRunDetail';
 import ScheduleRunStatusChip from './ScheduleRunStatusChip';
+
+const OWN_TEST_RUN_LABEL = 'Test · started by you';
 
 // One run of the Runs card: the compact line always, the detail only while the card is open
 const ScheduleRunCard = memo(props => {
@@ -29,6 +31,8 @@ const ScheduleRunCard = memo(props => {
     version_label: run.version_label ?? versionNames[run.version_id],
     index_name: run.index_name ?? indexName,
   });
+  const isOwnRun = isOwnTestRun(run, schedule);
+  const triggerLabel = toTriggerLabel(run.trigger, isWebhookRow(schedule));
   const styles = scheduleRunCardStyles(expanded, isLatest);
 
   return (
@@ -64,7 +68,7 @@ const ScheduleRunCard = memo(props => {
           <Chip
             data-testid="schedule-run-trigger"
             size="small"
-            label={toTriggerLabel(run.trigger, isWebhookRow(schedule))}
+            label={isOwnRun ? OWN_TEST_RUN_LABEL : triggerLabel}
             sx={styles.trigger}
           />
           <Box sx={styles.status}>
@@ -87,7 +91,7 @@ const ScheduleRunCard = memo(props => {
       {expanded && (
         <ScheduleRunDetail
           run={run}
-          schedule={schedule}
+          schedule={isOwnRun ? undefined : schedule}
           entityType={entityType}
           applicationId={applicationId}
           indexName={indexName}

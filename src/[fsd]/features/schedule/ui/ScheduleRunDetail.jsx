@@ -38,14 +38,33 @@ const ScheduleRunDetail = memo(props => {
   }, [failed]);
   const styles = scheduleRunDetailStyles();
 
+  const loadError = isError && (
+    <BannerMessage variant="error">
+      <Typography variant="bodySmall">
+        Failed to load the run.{' '}
+        <Link
+          component="button"
+          type="button"
+          variant="bodySmall"
+          onClick={refetch}
+        >
+          Retry
+        </Link>
+      </Typography>
+    </BannerMessage>
+  );
+
   if (shown.status === 'waiting_for_approval' && (schedule || run.isDraftRun))
     return (
-      <ScheduleWaitingCard
-        schedule={schedule}
-        run={run}
-        entityType={entityType}
-        applicationId={applicationId}
-      />
+      <>
+        {loadError && <Box sx={styles.waitingError}>{loadError}</Box>}
+        <ScheduleWaitingCard
+          schedule={schedule}
+          run={run}
+          entityType={entityType}
+          applicationId={applicationId}
+        />
+      </>
     );
 
   const response = toPlainText(conversation.answer);
@@ -67,21 +86,7 @@ const ScheduleRunDetail = memo(props => {
       data-testid="schedule-run-detail"
       sx={styles.root}
     >
-      {isError && (
-        <BannerMessage variant="error">
-          <Typography variant="bodySmall">
-            Failed to load the run.{' '}
-            <Link
-              component="button"
-              type="button"
-              variant="bodySmall"
-              onClick={refetch}
-            >
-              Retry
-            </Link>
-          </Typography>
-        </BannerMessage>
-      )}
+      {loadError}
       {failed && (
         <BannerMessage
           variant="error"
@@ -169,6 +174,7 @@ ScheduleRunDetail.displayName = 'ScheduleRunDetail';
 /** @type {MuiSx} */
 const scheduleRunDetailStyles = () => ({
   root: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0 1.25rem 1.25rem' },
+  waitingError: { padding: '0 1.25rem 0.75rem' },
   section: { display: 'flex', flexDirection: 'column', gap: '0.25rem' },
   answer: { whiteSpace: 'pre-line' },
   toggle: ({ palette }) => ({

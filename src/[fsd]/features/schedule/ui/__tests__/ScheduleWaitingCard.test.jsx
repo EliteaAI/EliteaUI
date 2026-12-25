@@ -696,4 +696,50 @@ describe('ScheduleWaitingCard', () => {
 
     expect(onShowTest).toHaveBeenCalledTimes(1);
   });
+
+  describe('the arguments of the paused call', () => {
+    const deleteFile = { toolkit: 'Files', tool: 'delete_file', args: { path: 'report.txt' } };
+    beforeEach(() => {
+      mocks.detail = {
+        ...mocks.detail,
+        conversation_id: 70,
+        events: [paused({ text: 'Paused for approval' })],
+      };
+    });
+
+    it('shows them without a click', () => {
+      mocks.conversation = { conversationUuid: 'u', pausedCalls: [deleteFile] };
+      renderCard();
+
+      expect(screen.getByText('report.txt')).toBeVisible();
+    });
+
+    it('names the tool of each call when there are several', () => {
+      const mail = { toolkit: 'Mail', tool: 'send', args: { to: 'team' } };
+      mocks.conversation = { conversationUuid: 'u', pausedCalls: [deleteFile, mail] };
+      renderCard();
+
+      const calls = screen.getAllByTestId('schedule-waiting-call');
+      expect(calls[0]).toHaveTextContent('Files · delete_file');
+      expect(calls[1]).toHaveTextContent('Mail · send');
+    });
+
+    it('names the tool of the only call with arguments when several tools are paused', () => {
+      const tools = [
+        { toolkit: 'Files', tool: 'delete_file' },
+        { toolkit: 'Jobs', tool: 'purge_queue' },
+      ];
+      mocks.detail.events = [paused({ tools })];
+      mocks.conversation = { conversationUuid: 'u', pausedCalls: [deleteFile] };
+      renderCard();
+
+      expect(screen.getByTestId('schedule-waiting-call')).toHaveTextContent('Files · delete_file');
+    });
+
+    it('shows none when the chat is not readable for the viewer', () => {
+      renderCard();
+
+      expect(screen.queryByTestId('schedule-waiting-call')).not.toBeInTheDocument();
+    });
+  });
 });

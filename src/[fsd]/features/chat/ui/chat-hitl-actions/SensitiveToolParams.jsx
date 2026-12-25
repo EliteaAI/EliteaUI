@@ -5,8 +5,8 @@ import { Box, Collapse, Typography } from '@mui/material';
 const SENSITIVE_PARAM_MASK = '***';
 
 const SensitiveToolParams = memo(props => {
-  const { toolArgs } = props;
-  const [expanded, setExpanded] = useState(false);
+  const { toolArgs, defaultExpanded = false } = props;
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const contentId = useId();
 
   const toggleExpanded = useCallback(() => {

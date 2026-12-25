@@ -113,3 +113,5 @@ export const formatApprovalExpiry = ({ expiresAt, pausedAt }, now) =>
   expiresAt && !Number.isNaN(Date.parse(expiresAt))
     ? formatTimeLeft(Date.parse(expiresAt), now)
     : formatExpiresIn(pausedAt, now);
+
+export const isOwnTestRun = (run, schedule) => Boolean(schedule?.id && run.isDraftRun);

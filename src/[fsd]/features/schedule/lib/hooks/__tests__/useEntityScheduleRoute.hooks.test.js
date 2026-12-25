@@ -69,4 +69,13 @@ describe('useEntityScheduleRoute', () => {
 
     expect(renderHook(() => useEntityScheduleRoute()).result.current).toEqual({});
   });
+
+  it('keeps the Test run of the schedule page out of the return target', () => {
+    mocks.params = { tab: 'all', agentId: '12' };
+    mocks.search = '?viewMode=owner&test_run_id=31';
+
+    const { result } = renderHook(() => useEntityScheduleRoute('agent'));
+
+    expect(result.current.returnTo).toBe('/agents/all/12?viewMode=owner');
+  });
 });

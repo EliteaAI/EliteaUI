@@ -18,6 +18,7 @@ export const useOpenScheduleNested = () => {
   return useCallback(
     (to, versionId) => {
       const params = new URLSearchParams(search);
+      params.delete(SearchParams.TestRunId);
       // Params of the link itself win over the editor search
       new URLSearchParams(to.search).forEach((value, key) => params.set(key, value));
       if (versionId) params.set(SearchParams.VersionId, versionId);

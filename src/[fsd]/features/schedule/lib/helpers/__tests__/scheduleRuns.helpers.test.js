@@ -10,6 +10,7 @@ import {
   formatRunDuration,
   formatRunStarted,
   formatRunSummary,
+  isOwnTestRun,
   isRunActive,
   toLogLevel,
   toPlainText,
@@ -157,5 +158,13 @@ describe('test panel values', () => {
     expect(findPendingAuthAction({ toolActions: [{ status: 'action_required' }] })).toBeUndefined();
     expect(findPendingAuthAction({ toolActions: [] })).toBeUndefined();
     expect(findPendingAuthAction(undefined)).toBeUndefined();
+  });
+});
+
+describe('isOwnTestRun', () => {
+  it('is true only for a Test run on the page of a saved schedule', () => {
+    expect(isOwnTestRun({ isDraftRun: true }, { id: 9 })).toBe(true);
+    expect(isOwnTestRun({}, { id: 9 })).toBe(false);
+    expect(isOwnTestRun({ isDraftRun: true }, undefined)).toBe(false);
   });
 });

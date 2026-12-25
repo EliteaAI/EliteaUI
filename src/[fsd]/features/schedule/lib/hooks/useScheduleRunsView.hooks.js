@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useApplicationDetailsQuery } from '@/api/applications';
+import { SearchParams } from '@/common/constants';
 
 import { mergeRuns } from '../helpers/scheduleRunsCard.helpers';
 import { findWaitingRun } from '../helpers/waitingRun.helpers';
@@ -26,17 +27,20 @@ const scrollBehavior = () => (matches('(prefers-reduced-motion: reduce)') ? 'aut
 export const useScheduleRunsView = (scheduleId, applicationId, indexName) => {
   const projectId = useSelectedProjectId();
   const savedRuns = useScheduleRuns(scheduleId);
-  // A saved schedule has no Test Run on its page, so its page never asks for the draft runs
+  const isSaved = scheduleId != null;
+  const [searchParams] = useSearchParams();
+  const { hash, key: locationKey } = useLocation();
+  const linkedTestRunId = isSaved ? searchParams.get(SearchParams.TestRunId) : null;
   const {
     rows: draftRuns,
     loaded: draftLoaded,
     failed: draftFailed,
     settled: draftSettled,
-  } = useDraftTestRuns(applicationId, scheduleId != null, indexName);
+  } = useDraftTestRuns(applicationId, isSaved && linkedTestRunId == null, indexName);
   const runsLoaded = useScheduleRunsLoaded(scheduleId);
   const savedTotal = useScheduleRunsTotal(scheduleId);
   // The approval notice links here with the conversation of the waiting run
-  const linkedConversationId = useSearchParams()[0].get('history_run_id');
+  const linkedConversationId = searchParams.get(SearchParams.HistoryRunId);
   // undefined: nothing chosen yet, so the notice link decides; null: all cards closed
   const [chosenRunId, setChosenRunId] = useState();
   const cardRef = useRef(null);
@@ -64,10 +68,14 @@ export const useScheduleRunsView = (scheduleId, applicationId, indexName) => {
     [details],
   );
 
-  const runs = useMemo(
-    () => mergeRuns(savedRuns, baseline.targetKey === targetKey ? draftRuns : [], baseline.id),
-    [savedRuns, draftRuns, targetKey, baseline],
+  const linkedTestRun = useMemo(
+    () => (linkedTestRunId == null ? undefined : draftRuns.find(run => String(run.id) === linkedTestRunId)),
+    [draftRuns, linkedTestRunId],
   );
+  const runs = useMemo(() => {
+    if (isSaved) return linkedTestRun ? [linkedTestRun, ...savedRuns] : savedRuns;
+    return mergeRuns(savedRuns, baseline.targetKey === targetKey ? draftRuns : [], baseline.id);
+  }, [isSaved, linkedTestRun, savedRuns, draftRuns, targetKey, baseline]);
   const draftCount = runs.length - savedRuns.length;
   const total = Number.isFinite(savedTotal)
     ? savedTotal + draftCount
@@ -77,7 +85,7 @@ export const useScheduleRunsView = (scheduleId, applicationId, indexName) => {
 
   // A run the user starts (Test Run, Run Now) opens by itself, so its log shows at once. A scheduled run that
   // starts meanwhile must not close the card the user reads.
-  const newestRunId = runs[0]?.id;
+  const newestRunId = (isSaved ? savedRuns : runs)[0]?.id;
   const previousNewestId = useRef(newestRunId);
   const expectingRun = useRef(false);
   const expectRun = useCallback(() => {
@@ -95,27 +103,35 @@ export const useScheduleRunsView = (scheduleId, applicationId, indexName) => {
     previousNewestId.current = newestRunId;
   }, [newestRunId]);
 
+  useEffect(() => {
+    if (linkedTestRunId != null) setChosenRunId(undefined);
+  }, [linkedTestRunId, locationKey]);
+
   const linkedRun =
     linkedConversationId != null && runs.find(run => String(run.conversation_id) === linkedConversationId);
-  // Nothing chosen yet: the linked run, else the run that waits for a decision
-  const expandedRunId = chosenRunId === undefined ? (linkedRun?.id ?? findWaitingRun(runs)?.id) : chosenRunId;
+  // Nothing chosen yet: the Test run of the URL, else the linked run, else the run that waits for a decision
+  const expandedRunId =
+    chosenRunId === undefined ? (linkedTestRun ?? (linkedRun || findWaitingRun(runs)))?.id : chosenRunId;
 
-  const onExpand = useCallback(runId => setChosenRunId(current => (current === runId ? null : runId)), []);
+  const onExpand = useCallback(
+    runId => setChosenRunId(runId === expandedRunId ? null : runId),
+    [expandedRunId],
+  );
 
-  // A #runs or history_run_id link brings the card into view once the runs are there
-  const hash = useLocation().hash;
+  // A #runs, history_run_id or test_run_id link brings the card into view once the runs are there
   const handledLink = useRef(null);
   useEffect(() => {
-    if (hash !== '#runs' && linkedConversationId == null) {
+    if (hash !== '#runs' && linkedConversationId == null && linkedTestRunId == null) {
       handledLink.current = null;
       return;
     }
-    const key = `${hash}|${linkedConversationId}`;
-    if (!runsLoaded || handledLink.current === key) return;
+    const testRunLink = linkedTestRunId == null ? '' : `${linkedTestRunId}|${locationKey}`;
+    const key = `${hash}|${linkedConversationId}|${testRunLink}`;
+    if (!runsLoaded || !draftSettled || handledLink.current === key) return;
     handledLink.current = key;
     cardRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' });
     cardRef.current?.focus?.({ preventScroll: true });
-  }, [hash, linkedConversationId, runsLoaded]);
+  }, [hash, linkedConversationId, linkedTestRunId, locationKey, runsLoaded, draftSettled]);
 
   return {
     runs,

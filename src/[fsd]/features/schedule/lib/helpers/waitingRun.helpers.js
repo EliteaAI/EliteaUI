@@ -65,6 +65,13 @@ export const getPausedMoreCount = pausedEvent => {
   return Math.max(0, namedInText + Number(match[1]) - getPausedTools(pausedEvent).length);
 };
 
+export const getPausedCalls = message => {
+  const interrupts = message?.hitlInterrupts?.length ? message.hitlInterrupts : [message?.hitlInterrupt];
+  return interrupts
+    .filter(interrupt => Object.keys(interrupt?.tool_args ?? {}).length > 0)
+    .map(({ toolkit_name: toolkit, tool_name: tool, tool_args: args }) => ({ toolkit, tool, args }));
+};
+
 /** One tool as the user reads it: `Toolkit · tool`. */
 export const formatTool = ({ toolkit, tool }) => (toolkit ? `${toolkit}${TOOL_SEPARATOR}${tool}` : `${tool}`);
 

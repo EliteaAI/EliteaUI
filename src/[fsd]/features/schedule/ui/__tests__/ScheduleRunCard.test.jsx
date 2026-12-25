@@ -11,7 +11,14 @@ import ScheduleRunCard from '../ScheduleRunCard';
 
 // one compact run line and its open detail
 
-vi.mock('../ScheduleRunDetail', () => ({ default: () => <div data-testid="detail-stub" /> }));
+const mocks = vi.hoisted(() => ({ detailProps: null }));
+
+vi.mock('../ScheduleRunDetail', () => ({
+  default: props => {
+    mocks.detailProps = props;
+    return <div data-testid="detail-stub" />;
+  },
+}));
 
 const theme = createTheme(getDesignTokens('light'));
 const run = {
@@ -84,5 +91,18 @@ describe('ScheduleRunCard', () => {
     renderCard({ run: { ...run, trigger: 'test' } });
 
     expect(screen.getByTestId('schedule-run-trigger')).toHaveTextContent('Test');
+  });
+
+  it('names the Test run of the viewer on a saved schedule and opens it as a run without a schedule', () => {
+    renderCard({ run: { ...run, trigger: 'test', isDraftRun: true }, expanded: true });
+
+    expect(screen.getByTestId('schedule-run-trigger')).toHaveTextContent('Test · started by you');
+    expect(mocks.detailProps.schedule).toBeUndefined();
+  });
+
+  it('keeps the short Test label on the page of a new schedule', () => {
+    renderCard({ run: { ...run, trigger: 'test', isDraftRun: true }, schedule: undefined });
+
+    expect(screen.getByTestId('schedule-run-trigger').textContent).toBe('Test');
   });
 });
