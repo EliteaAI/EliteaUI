@@ -424,16 +424,20 @@ const ConversationItem = memo(props => {
         )}
         {/* Always show users icon with appropriate color based on type */}
         {conversationType === 'private_with_users' && (
-          <UsersIcon
-            fontSize=".875rem"
-            fill={theme.palette.icon.muted}
-          />
+          <Box sx={styles.userIconContainer}>
+            <UsersIcon
+              fontSize=".875rem"
+              fill={theme.palette.icon.muted}
+            />
+          </Box>
         )}
         {conversationType === 'public' && (
-          <UsersIcon
-            fontSize=".875rem"
-            fill={theme.palette.icon.success}
-          />
+          <Box sx={styles.userIconContainer}>
+            <UsersIcon
+              fontSize=".875rem"
+              fill={theme.palette.icon.success}
+            />
+          </Box>
         )}
         {/* Private without users shows nothing as requested */}
         {/* Pin icon */}
@@ -617,6 +621,13 @@ const conversationItemStyles = ({ isActive, isHovering, isDuplicating, showMenu 
       alignItems: 'center',
       minWidth: 'fit-content',
       flexShrink: 0,
+    },
+    userIconContainer: {
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingLeft: '0.3125rem',
+      paddingRight: '0.3125rem',
     },
     // Margins even out the drawn gaps users icon → pin → ⋮ while the ⋮ is shown
     pinButton: ({ palette }) => ({
