@@ -37,6 +37,23 @@ const CONCEPT_SWAPS = [
     source: 'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantWarning',
     to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantWarning.swap.jsx',
   },
+  // the Participants panel stays on the right in a narrow window (keepPanelOnRight), the team's hooks otherwise
+  {
+    importers: [
+      'src/pages/NewChat/NewChat.jsx',
+      'src/[fsd]/features/chat/participants/ui/Participants.jsx',
+      'src/[fsd]/features/chat/participants/ui/ParticipantsWrapper.jsx',
+      'src/[fsd]/features/chat/participants/ui/expanded-participants/ParticipantSection.jsx',
+    ],
+    source: 'src/[fsd]/shared/lib/hooks',
+    to: 'src/[fsd]/stories/concepts/chat/swaps/useIsSmallWindow.swap.hooks.js',
+  },
+  // in a narrow chat the Participants panel cannot be expanded (lockNarrowPanel), the team's panel otherwise
+  {
+    importers: ['src/pages/NewChat/NewChat.jsx'],
+    source: 'src/[fsd]/features/chat/participants/ui',
+    to: 'src/[fsd]/stories/concepts/chat/swaps/ParticipantsWrapper.swap.jsx',
+  },
   // analytics: Settings › Analytics with a new Overview and Costs
   {
     importers: ['src/[fsd]/app/routes/ProtectedRoutes.jsx'],
@@ -114,6 +131,48 @@ const CONCEPT_PATCHES = [
           'newConversationSelectedManager={newConversationSelectedManager}',
         ].join(' '),
       },
+      // concept «chat access»: a header over the chat column — its name and the access control (ConceptChatHeaderSlot
+      // draws it only in a story with `chatAccess`; every other story gets nothing here)
+      {
+        from: "import { ChatBox } from '@/[fsd]/features/chat/ui';",
+        to: [
+          "import { ChatBox } from '@/[fsd]/features/chat/ui';",
+          "import ConceptChatHeaderSlot from '@/[fsd]/stories/concepts/chat/ConceptChatHeaderSlot';",
+        ].join(' '),
+      },
+      {
+        from: '<Box sx={styles.splitChatWrapper}>',
+        to: [
+          '<Box sx={styles.splitChatWrapper}>',
+          '<ConceptChatHeaderSlot conversation={activeConversation} onAccessSaved={handleRestrictAccessSuccess} />',
+        ].join(' '),
+      },
+    ],
+  },
+  {
+    // concept «chat access»: dev's Share Chat window as the header's control opens it — the title «Chat Access», the tabs
+    // «Teammates» and «External links»; the chats list and the Participants panel keep dev's texts
+    importers: ['src/[fsd]/stories/concepts/chat/ConceptShareChatModal.jsx'],
+    source: 'src/[fsd]/features/chat/conversation-list/ui/share/ShareChatModal',
+    query: 'concept-chat-access',
+    edits: [
+      { from: '        Share Chat\n', to: '        Chat Access\n' },
+      { from: 'label="Team"', to: 'label="Teammates"' },
+      { from: '                  Externally\n', to: '                  External links\n' },
+      // the Teammates tab's copy button: the library's icon + label button (iconLabel, as ChatImportButton), «Copy team
+      // link», in place of dev's round icon-only secondary one; its icon takes the label's colour
+      {
+        from: 'aria-label="Copy link"\n            variant={BUTTON_VARIANTS.secondary}\n            size="small"',
+        to: 'variant={BUTTON_VARIANTS.iconLabel}',
+      },
+      {
+        from: '            onClick={handleCopyChatLink}\n            sx={styles.copyButton}\n          />',
+        to: '            onClick={handleCopyChatLink}\n            sx={styles.copyButton}\n          >\n            Copy team link\n          </Button.BaseBtn>',
+      },
+      {
+        from: "  copyButton: ({ palette }) => ({\n    '& svg path': { fill: palette.icon.secondary },",
+        to: "  copyButton: ({ palette }) => ({\n    '& svg path': { fill: 'currentColor' },",
+      },
     ],
   },
   {
@@ -145,6 +204,36 @@ const CONCEPT_PATCHES = [
     query: 'concept-version-label',
     from: 'sx={styles.versionLabel}',
     to: 'sx={styles.versionLabel}\n                className="concept-version-label" /* concept */',
+  },
+  {
+    // concept: a long question collapses with «Show more» / «Show less»: the question's text goes into
+    // ConceptCollapsibleQuestion, which collapses only in a story that turns collapseQuestion on
+    importers: ['src/[fsd]/features/chat/ui/chat-box/index.js'],
+    source: 'src/[fsd]/features/chat/ui/chat-box/UserMessage',
+    query: 'concept-collapse-question',
+    edits: [
+      {
+        from: "import MessageMentionInput from './MessageMentionInput';",
+        to: [
+          "import MessageMentionInput from './MessageMentionInput';",
+          "import ConceptCollapsibleQuestion from '@/[fsd]/stories/concepts/chat/ConceptCollapsibleQuestion';",
+        ].join(' '),
+      },
+      { from: '{markdown ? (', to: '<ConceptCollapsibleQuestion>{markdown ? (' },
+      {
+        from: '{/* Also shown as a timeline pin',
+        to: '</ConceptCollapsibleQuestion>{/* Also shown as a timeline pin',
+      },
+    ],
+  },
+  {
+    // concept: the count badge of a collapsed participant sticks out 0.5625rem above it, and the list's .5rem
+    // top padding cut its top; 0.625rem shows it whole (a point of the issue for the product code)
+    importers: ['src/[fsd]/features/chat/participants/ui/ParticipantsWrapper.jsx'],
+    source: 'src/[fsd]/features/chat/participants/ui/Participants',
+    query: 'concept-participants-badge',
+    from: "paddingTop: !collapsed || isSmallWindow ? '0rem' : '.5rem',",
+    to: "paddingTop: !collapsed || isSmallWindow ? '0rem' : '0.625rem', /* concept: the count badge is not cut */",
   },
   {
     // concept: the «+» lists show each kind's total («All agents · 116», «Scroll for more · 20 of 116»), so the
