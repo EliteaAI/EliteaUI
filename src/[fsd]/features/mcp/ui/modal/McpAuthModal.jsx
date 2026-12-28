@@ -25,7 +25,8 @@ import OAuthFormFields from './OAuthFormFields';
 const { MCP_OAUTH_FLOWS, MCP_OAUTH_ERRORS } = McpAuthFlowConstants;
 
 const PRE_REGISTERED_APPLICATION_NOTICE = 'This server requires a pre-registered OAuth application.';
-const POPUP_CLOSED_HINT = 'If you closed the sign-in window, click Cancel and try again.';
+const POPUP_CLOSED_HINT =
+  'We have not received your sign-in. If the window is still open, finish there. If it has closed, the sign-in did not complete: click Try again.';
 
 // Microsoft credentials sign in with the user's own Entra app; none of them is an MCP server (#7496)
 const MICROSOFT_CREDENTIAL_LABELS = {
@@ -275,7 +276,7 @@ const McpAuthModal = memo(props => {
   ]);
 
   const isAuthorizeDisabled = useMemo(() => {
-    if (authLoading || authSuccess) return true;
+    if ((authLoading && !popupClosedHint) || authSuccess) return true;
 
     // For pre-built MCPs, storageKey may not be required (backend manages it)
     if (!storageKey && !isPrebuildMcp) return true;
@@ -286,6 +287,7 @@ const McpAuthModal = memo(props => {
     return !!(mustEnterClientSecret && !clientSecret?.trim());
   }, [
     authLoading,
+    popupClosedHint,
     authSuccess,
     storageKey,
     isPrebuildMcp,
@@ -331,6 +333,8 @@ const McpAuthModal = memo(props => {
     }
     // Store reference so we can close it if user cancels
     authWindowRef.current = authWindow;
+    McpAuthWindowHelpers.showPreparingText(authWindow);
+    McpAuthWindowHelpers.detachFromOpener(authWindow);
 
     setAuthLoading(true);
     setAuthError('');
@@ -372,7 +376,10 @@ const McpAuthModal = memo(props => {
         saveLogin,
         appSignIn,
         // The callback page closes the popup while the token exchange still runs
-        onAuthCode: stopPopupWatch,
+        onAuthCode: () => {
+          stopPopupWatch();
+          if (attempt === attemptRef.current) setPopupClosedHint(false);
+        },
       });
       if (saveLogin) onSaved?.();
 
@@ -615,7 +622,7 @@ const McpAuthModal = memo(props => {
           disabled={isAuthorizeDisabled}
           disableRipple
         >
-          {authLoading ? 'Authorizing…' : 'Authorize'}
+          {popupClosedHint ? 'Try again' : authLoading ? 'Authorizing…' : 'Authorize'}
         </Button>
       </DialogActions>
     </Dialog>

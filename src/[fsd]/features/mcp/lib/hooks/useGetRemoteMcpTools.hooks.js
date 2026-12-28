@@ -7,8 +7,8 @@ import { SocketContext } from '@/[fsd]/shared/lib/context';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { useMcpSyncToolsMutation } from '@/api/toolkits';
 
-const PICK_LOGIN_FIRST = 'This server needs a sign-in. Pick or create an MCP login first.';
-const SIGN_IN_FIRST = 'This server needs a sign-in. Click Login first.';
+const PICK_LOGIN_FIRST = 'This server needs a sign-in. Click Connect or pick an MCP login first.';
+const SIGN_IN_FIRST = 'The selected MCP login needs a new sign-in. Click Login or Re-login.';
 
 /**
  * Hook for fetching MCP tools with OAuth support.

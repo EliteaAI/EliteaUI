@@ -302,13 +302,17 @@ export const ToolkitForm = memo(props => {
   const onToolsLoaded = useCallback(
     availableTools =>
       onChangeToolDetail(
-        toolkit => ({
-          ...toolkit,
-          settings: { ...toolkit?.settings, available_mcp_tools: availableTools },
-        }),
+        toolkit => {
+          const settings = { ...toolkit?.settings, available_mcp_tools: availableTools };
+          // Like Load Tools: a new toolkit starts with every tool; a saved one keeps its own choice
+          if (!isEditing && !settings.selected_tools?.length) {
+            settings.selected_tools = availableTools.map(tool => tool.value ?? tool);
+          }
+          return { ...toolkit, settings };
+        },
         { isAutoSelect: true },
       ),
-    [onChangeToolDetail],
+    [onChangeToolDetail, isEditing],
   );
 
   const isValidSchema = useMemo(
@@ -335,8 +339,10 @@ export const ToolkitForm = memo(props => {
    *   equality check !== would always be true without JSON.stringify deep comparison
    */
   const currentValuesRef = useRef(values);
+  const savedSettingsRef = useRef(initialValues?.settings);
   useEffect(() => {
     currentValuesRef.current = values;
+    savedSettingsRef.current = initialValues?.settings;
   });
 
   useEffect(() => {
@@ -465,6 +471,7 @@ export const ToolkitForm = memo(props => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateKey]);
 
+  const canValidateToolkit = Boolean(editToolDetail?.id && selectedProjectId && isEditing);
   const {
     error,
     isError,
@@ -474,13 +481,14 @@ export const ToolkitForm = memo(props => {
       toolkitId: editToolDetail?.id,
       projectId: selectedProjectId,
     },
-    { skip: !editToolDetail?.id || !selectedProjectId || !isEditing },
+    { skip: !canValidateToolkit },
   );
 
   const onCredentialReload = useCallback(
     ({ notReload, clearValidationError, key, credentialMessage } = {}) => {
       if (!notReload) {
-        refetchToolkitValidation();
+        // An unsaved toolkit has no validation query, and refetching a skipped one throws
+        if (canValidateToolkit) refetchToolkitValidation();
       } else {
         if (clearValidationError) {
           setServerToolErrors(prev => {
@@ -498,7 +506,7 @@ export const ToolkitForm = memo(props => {
         }
       }
     },
-    [refetchToolkitValidation],
+    [canValidateToolkit, refetchToolkitValidation],
   );
 
   useEffect(() => {
@@ -528,6 +536,9 @@ export const ToolkitForm = memo(props => {
       };
       const activeErrors = Object.fromEntries(
         Object.entries(validationErrors).filter(([key, message]) => {
+          // The check is about the saved toolkit, so it says nothing about a field changed since
+          if (JSON.stringify(currentSettings[key]) !== JSON.stringify(savedSettingsRef.current?.[key]))
+            return false;
           const isFieldRequired = message.endsWith('Field required');
           return !isFieldRequired || isFieldEmpty(currentSettings[key]);
         }),

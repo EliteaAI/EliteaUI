@@ -208,3 +208,21 @@ describe('useSectionExpansion', () => {
     expect(result.current.isExpanded).toBe(true);
   });
 });
+
+describe('useSectionExpansion that starts collapsed', () => {
+  it.each([
+    ['stays collapsed when nothing needs attention', false, false],
+    ['opens when its fields are filled in', true, true],
+  ])('%s', (_case, needsAttention, expected) => {
+    const { result } = renderHook(() => useSectionExpansion(needsAttention, false));
+    expect(result.current.isExpanded).toBe(expected);
+  });
+
+  it('opens once the filled-in credential has loaded', () => {
+    const { result, rerender } = renderHook(({ flag }) => useSectionExpansion(flag, false), {
+      initialProps: { flag: false },
+    });
+    rerender({ flag: true });
+    expect(result.current.isExpanded).toBe(true);
+  });
+});

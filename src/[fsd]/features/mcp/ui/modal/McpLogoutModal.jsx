@@ -15,7 +15,7 @@ import { isPrebuildMcpType, logout } from '@/[fsd]/features/mcp/lib/helpers/mcpA
 import CloseIcon from '@/components/Icons/CloseIcon';
 
 const McpLogoutModal = memo(props => {
-  const { serverUrl, toolkitType, open, onClose, onConfirm } = props;
+  const { serverUrl, toolkitType, note, open, onClose, onConfirm } = props;
 
   const styles = getModalStyles();
 
@@ -126,7 +126,7 @@ const McpLogoutModal = memo(props => {
           component="div"
           sx={{ marginTop: '1.5rem' }}
         >
-          Are you sure to log out?
+          {note ? `${note} ` : ''}Are you sure to log out?
         </Typography>
       </DialogContent>
       <DialogActions sx={styles.dialogActions}>

@@ -588,7 +588,7 @@ describe('McpAuthModal after a popup that cannot finish the sign-in', () => {
 });
 
 describe('McpAuthModal after the user closes the sign-in window', () => {
-  const HINT = 'If you closed the sign-in window, click Cancel and try again.';
+  const HINT = /We have not received your sign-in/;
   let isClosed;
   let attempts;
   const popup = {
@@ -636,9 +636,38 @@ describe('McpAuthModal after the user closes the sign-in window', () => {
     await authorizeAndClose();
 
     expect(screen.getByText(HINT)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
     expect(screen.queryByText(/The sign-in window was closed/)).not.toBeInTheDocument();
+  });
+
+  // access.epam.com closes a window whose opener is not on its list
+  it('cuts the link from the sign-in window back to this page before leaving for the server', async () => {
+    popup.opener = window;
+    openModal();
+    await click(authorizeButton());
+
+    expect(startMcpAuthFlow).toHaveBeenCalled();
+    expect(popup.opener).toBeNull();
+  });
+
+  it('starts a new sign-in from Try again', async () => {
+    await authorizeAndClose();
+    isClosed.mockReturnValue(false);
+    await click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(attempts).toHaveLength(2);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
+  });
+
+  // A sign-in page can read closed while it is open, so its code may still arrive after the hint
+  it('drops the hint once the code arrives, so nobody retries during the exchange', async () => {
+    await authorizeAndClose();
+    await act(async () => startMcpAuthFlow.mock.lastCall[0].onAuthCode());
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Authorizing…' })).toBeDisabled();
   });
 
   it('drops the hint and succeeds on a late success of the same flow', async () => {

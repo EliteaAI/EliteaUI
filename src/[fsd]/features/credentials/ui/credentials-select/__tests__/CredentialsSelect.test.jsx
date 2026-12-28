@@ -485,6 +485,29 @@ describe('CredentialsSelect', () => {
       );
     });
 
+    // The field once kept showing the first login while the form had none selected
+    it('looks empty after the user clears the login', () => {
+      const picked = savedCredential('mine', 'u-mine');
+      const { rerender } = renderForServer(picked);
+      expect(singleSelectProps.value).toBe(optionValueFor('mine'));
+
+      fireEvent.click(screen.getByTestId('select-option-mine'));
+      expect(onSelectConfiguration).toHaveBeenCalledWith(null);
+      onSelectConfiguration.mockClear();
+      rerender(
+        <CredentialsSelect
+          section="credentials"
+          type="mcp_login"
+          value={null}
+          onSelectConfiguration={onSelectConfiguration}
+          serverUrl={SERVER_URL}
+        />,
+      );
+
+      expect(singleSelectProps.value).toBe('');
+      expect(onSelectConfiguration).not.toHaveBeenCalled();
+    });
+
     it('keeps showing the current pick after the admin moved the server', () => {
       renderForServer(savedCredential('other', 'u-other'));
 
