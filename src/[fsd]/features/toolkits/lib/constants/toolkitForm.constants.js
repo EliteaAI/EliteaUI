@@ -12,6 +12,7 @@ export const ToolTypes = {
   ado_boards: { label: 'ADO Boards', value: 'ado_boards' },
   ado_plans: { label: 'ADO Plans', value: 'ado_plans' },
   ado_repos: { label: 'ADO Repos', value: 'ado_repos' },
+  ado_tfvc: { label: 'ADO TFVC', value: 'ado_tfvc' },
   ado_wiki: { label: 'ADO Wiki', value: 'ado_wiki' },
   application: { label: 'Agent', value: 'application' },
   artifact: { label: 'Artifact', value: 'artifact' },

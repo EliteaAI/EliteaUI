@@ -56,6 +56,10 @@ export const ToolTypes = {
     label: 'ADO Repos',
     value: 'ado_repos',
   },
+  ado_tfvc: {
+    label: 'ADO TFVC',
+    value: 'ado_tfvc',
+  },
   ado_wiki: {
     label: 'ADO Wiki',
     value: 'ado_wiki',
