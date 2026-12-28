@@ -5,7 +5,7 @@ import McpAuthStatus from '@/[fsd]/features/mcp/ui/McpAuthStatus';
 import McpToolkitLoginStatus from '@/[fsd]/features/mcp/ui/McpToolkitLoginStatus';
 
 const McpConnectionStatus = memo(props => {
-  const { settings, schema, browserOnlyNote, onLoginChange, onToolsLoaded } = props;
+  const { settings, schema, browserOnlyNote, onLoginChange, onToolsLoaded, disabled = false } = props;
 
   const { mcp_server_url: catalogueUrl, refresh_supported: isRefreshSupported = true } =
     schema?.metadata ?? {};
@@ -16,9 +16,13 @@ const McpConnectionStatus = memo(props => {
       schema={schema}
       onLoginChange={onLoginChange}
       onToolsLoaded={onToolsLoaded}
+      disabled={disabled}
     />
   ) : (
-    <McpAuthStatus browserOnlyNote={browserOnlyNote} />
+    <McpAuthStatus
+      browserOnlyNote={browserOnlyNote}
+      disabled={disabled}
+    />
   );
 });
 

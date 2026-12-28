@@ -104,6 +104,7 @@ const AgentEditorWorkspace = memo(props => {
               testId="agent-governance-readiness"
             />
             <ApplicationEditForm
+              disabled={isDisabled}
               showAIEditButton={false}
               summaryAction={toolbar}
             />

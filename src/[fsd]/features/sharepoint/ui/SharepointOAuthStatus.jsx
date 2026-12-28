@@ -22,7 +22,7 @@ import OnlineIcon from '@/assets/online-icon.svg?react';
 
 const getAuthority = credential => credential.data?.oauth_discovery_endpoint;
 const SharepointOAuthStatus = memo(props => {
-  const { onLoginChange, loginExpired } = props;
+  const { onLoginChange, loginExpired, disabled = false } = props;
   const { values } = useFormikContext();
   const projectId = useSelectedProjectId();
   const { toastSuccess } = useToast();
@@ -125,7 +125,7 @@ const SharepointOAuthStatus = memo(props => {
           <Box component="span">
             <Button.BaseBtn
               onClick={isOAuthLoggedIn ? onLogout : onLogin}
-              disabled={isRunning || storedLogin.isBusy || !canManageLogin}
+              disabled={disabled || isRunning || storedLogin.isBusy || !canManageLogin}
               variant="secondary"
             >
               {isOAuthLoggedIn ? 'Logout' : isRunning || storedLogin.isBusy ? 'Logging in...' : 'Login'}

@@ -5,37 +5,31 @@ import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import { SKILL_VERSION_MISSING_MESSAGE } from '@/[fsd]/features/skill/lib/constants';
 import { useDetachSkill } from '@/[fsd]/features/skill/lib/hooks';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
+import { ViewModeHelpers } from '@/[fsd]/shared/lib/helpers';
+import { useSearchParamValue, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Banner, Modal } from '@/[fsd]/shared/ui';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 import SkillIcon from '@/assets/skill-icon.svg?react';
-import { PERMISSIONS, SearchParams, SkillsTabs, ViewMode } from '@/common/constants';
+import { SearchParams, SkillsTabs } from '@/common/constants';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
 import EliteAImage from '@/components/EliteAImage';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
-import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions, { getBasename } from '@/routes';
 
 import SkillVersionSelector from './SkillVersionSelector.jsx';
 
 const SkillCard = memo(props => {
-  const {
-    skill,
-    entityVersionId,
-    disabled,
-    isPublicView,
-    isForeignProject = false,
-    parentEntityType = 'agent',
-  } = props;
+  const { skill, entityVersionId, disabled, isForeignProject = false, parentEntityType = 'agent' } = props;
   const theme = useTheme();
+  const selectedProjectId = useSelectedProjectId();
+  const parentViewMode = useSearchParamValue('ViewMode');
   const [openAlert, setOpenAlert] = useState(false);
   const { detachSkill, isLoading } = useDetachSkill({ entityVersionId });
-  const { checkPermission } = useCheckPermission();
   const styles = useMemo(() => skillCardStyles(), []);
 
   const isOpenDisabled = isForeignProject || !skill.skill_id;
-  const viewMode =
-    isPublicView || !checkPermission(PERMISSIONS.skills.update) ? ViewMode.Public : ViewMode.Owner;
+  const viewMode = ViewModeHelpers.getLinkedEntityViewMode({ projectId: selectedProjectId, parentViewMode });
 
   const onOpenInNewTab = useCallback(() => {
     const baseUrl = `${window.location.protocol}//${window.location.host}`;

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
 
+import { PUBLIC_PROJECT_ID } from '@/common/constants';
 import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -10,7 +11,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import SkillCard from '../SkillCard';
 
 const mocks = vi.hoisted(() => ({
-  canUpdate: false,
+  projectId: 2,
+  parentViewMode: undefined,
 }));
 
 vi.mock('@/[fsd]/features/skill/lib/hooks', () => ({
@@ -23,8 +25,9 @@ vi.mock('@/[fsd]/shared/ui', () => ({
 vi.mock('@/[fsd]/shared/ui/tooltip', () => ({
   TypographyWithConditionalTooltip: ({ children }) => <div>{children}</div>,
 }));
-vi.mock('@/hooks/useCheckPermission', () => ({
-  default: () => ({ checkPermission: () => mocks.canUpdate }),
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({
+  useSelectedProjectId: () => mocks.projectId,
+  useSearchParamValue: () => mocks.parentViewMode,
 }));
 vi.mock('@/routes', async importOriginal => ({
   ...(await importOriginal()),
@@ -48,7 +51,8 @@ const renderCard = props =>
 
 describe('SkillCard read-only access', () => {
   beforeEach(() => {
-    mocks.canUpdate = false;
+    mocks.projectId = 2;
+    mocks.parentViewMode = undefined;
   });
 
   afterEach(() => {
@@ -56,9 +60,9 @@ describe('SkillCard read-only access', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the open button enabled and uses public mode for a viewer', () => {
+  it('keeps the open button enabled and uses owner mode for a viewer of this project', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-    renderCard({ isPublicView: true });
+    renderCard();
 
     const openButton = screen.getByTestId('skill-card-open-button');
     expect(openButton).toBeEnabled();
@@ -66,24 +70,34 @@ describe('SkillCard read-only access', () => {
 
     expect(screen.getByTestId('skill-card-remove-button')).toBeDisabled();
     expect(open).toHaveBeenCalledWith(
-      expect.stringContaining('/skills/all/42?viewMode=public&name=My%20Skill'),
+      expect.stringContaining('/skills/all/42?viewMode=owner&name=My%20Skill'),
       '_blank',
     );
   });
 
-  it('uses owner mode when the user can update the skill', () => {
-    mocks.canUpdate = true;
+  it('uses public mode only in the public project', () => {
+    mocks.projectId = PUBLIC_PROJECT_ID;
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-    renderCard({ isPublicView: false });
+    renderCard();
 
     fireEvent.click(screen.getByTestId('skill-card-open-button'));
 
-    expect(open).toHaveBeenCalledWith(expect.stringContaining('/skills/all/42?viewMode=owner'), '_blank');
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/skills/all/42?viewMode=public'), '_blank');
+  });
+
+  it('keeps public mode when the parent page was opened in public mode', () => {
+    mocks.parentViewMode = 'public';
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard();
+
+    fireEvent.click(screen.getByTestId('skill-card-open-button'));
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/skills/all/42?viewMode=public'), '_blank');
   });
 
   it('disables open for a skill from another project', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-    renderCard({ isPublicView: true, isForeignProject: true });
+    renderCard({ isForeignProject: true });
 
     const openButton = screen.getByTestId('skill-card-open-button');
     expect(openButton).toBeDisabled();

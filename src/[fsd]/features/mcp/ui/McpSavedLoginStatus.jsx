@@ -22,6 +22,7 @@ const McpSavedLoginStatus = memo(props => {
     onLoginStarted,
     onLoginChange,
     onLoginSaved,
+    disabled = false,
   } = props;
   const projectId = useSelectedProjectId();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -84,7 +85,7 @@ const McpSavedLoginStatus = memo(props => {
       ? `Connected${account ? ` as ${account}` : ''}`
       : 'Not connected';
   const lockHint = canManageLogin ? blockedHint : isConnected ? LOCKED_CONNECTED : LOCKED_DISCONNECTED;
-  const isLocked = isBusy || Boolean(lockHint);
+  const isLocked = disabled || isBusy || Boolean(lockHint);
   const styles = mcpSavedLoginStatusStyles(isConnected);
 
   return (

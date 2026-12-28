@@ -671,12 +671,14 @@ const ToolBase = memo(props => {
           }
           onLoginChange={onCredentialReload}
           onToolsLoaded={onToolsLoaded}
+          disabled={disabled}
         />
       )}
       {isSharepointToolkit && (
         <SharepointOAuthStatus
           loginExpired={StoredLoginHelpers.isLoginExpired(toolErrors.sharepoint_configuration)}
           onLoginChange={onCredentialReload}
+          disabled={disabled}
         />
       )}
       {/* SharePoint has its own bar above, which also saves the login */}
@@ -685,9 +687,10 @@ const ToolBase = memo(props => {
           {...storedLogin}
           loginExpired={StoredLoginHelpers.isLoginExpired(toolErrors[storedLogin.settingsKey])}
           onLoginChange={onCredentialReload}
+          disabled={disabled}
         />
       )}
-      {isOpenApiToolkit && showTools && <OpenApiOAuthStatus />}
+      {isOpenApiToolkit && showTools && <OpenApiOAuthStatus disabled={disabled} />}
 
       {shouldUseAccordionView && !shouldHideConfigurationHeader ? (
         <BasicAccordion

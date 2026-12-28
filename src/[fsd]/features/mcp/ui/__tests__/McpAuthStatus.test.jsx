@@ -194,6 +194,18 @@ describe('McpAuthStatus existing toolkit login', () => {
     expect(button.textContent).toBe('Login');
     expect(button.disabled).toBe(false);
   });
+
+  it('locks Login when the toolkit is read-only', () => {
+    mocks.values = {
+      id: 925,
+      type: 'mcp',
+      settings: { url: 'https://example.com/mcp', headers: { 'X-Api-Key': 'secret-reference' } },
+    };
+
+    render(<McpAuthStatus disabled />);
+
+    expect(screen.getByTestId('toolkit-connection-login-button').disabled).toBe(true);
+  });
 });
 
 // #7988: a remote MCP with a configured Authorization header has no OAuth login to show
