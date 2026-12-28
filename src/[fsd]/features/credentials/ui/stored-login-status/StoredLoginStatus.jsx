@@ -23,6 +23,7 @@ const StoredLoginStatus = memo(props => {
     onLoginChange,
     credentialRef,
     compact = false,
+    disabled = false,
   } = props;
   const values = useContext(FormikContext)?.values;
   const projectId = useSelectedProjectId();
@@ -78,7 +79,7 @@ const StoredLoginStatus = memo(props => {
           <Box component="span">
             <Button.BaseBtn
               onClick={isConnected ? onOpenLogout : login}
-              disabled={isBusy || !canManageLogin}
+              disabled={disabled || isBusy || !canManageLogin}
               variant={BUTTON_VARIANTS.secondary}
               data-testid="stored-login-button"
             >

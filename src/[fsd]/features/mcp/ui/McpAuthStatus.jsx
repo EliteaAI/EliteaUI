@@ -22,7 +22,7 @@ import OnlineIcon from '@/assets/online-icon.svg?react';
 import RouteDefinitions from '@/routes';
 
 const McpAuthStatus = memo((props = {}) => {
-  const { authConfig, browserOnlyNote } = props;
+  const { authConfig, browserOnlyNote, disabled = false } = props;
   const { values } = useFormikContext();
   const { id, type: toolkitType, settings: { url, headers } = {} } = values ?? {};
   const { values: formValues } = useFormikContext();
@@ -160,7 +160,7 @@ const McpAuthStatus = memo((props = {}) => {
   // For pre-built MCPs, we don't require URL to show the auth status.
   // authConfig implies an external flow (e.g. SharePoint) that is always capable of login.
   const canLogin = !!(authConfig || isPrebuildMcp || url);
-  const isButtonDisabled = !canLogin || isRunning || authConfig?.isRunning || patInvalid;
+  const isButtonDisabled = disabled || !canLogin || isRunning || authConfig?.isRunning || patInvalid;
   const buttonLabel = hasLoggedInToMcp ? 'Logout' : isRunning ? 'Logging in...' : 'Login';
 
   // For injected auth flows (authConfig), always render regardless of id/create-mode,

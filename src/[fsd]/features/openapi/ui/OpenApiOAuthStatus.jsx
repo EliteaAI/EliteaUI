@@ -16,7 +16,8 @@ import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import BaseBtn from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
-const OpenApiOAuthStatus = memo(() => {
+const OpenApiOAuthStatus = memo(props => {
+  const { disabled = false } = props;
   const { values } = useFormikContext();
   const projectId = useSelectedProjectId();
   const { toastSuccess } = useToast();
@@ -99,7 +100,7 @@ const OpenApiOAuthStatus = memo(() => {
         </Box>
         <BaseBtn
           onClick={isOAuthLoggedIn ? onLogout : onLogin}
-          disabled={isRunning}
+          disabled={disabled || isRunning}
           variant="secondary"
         >
           {isOAuthLoggedIn ? 'Logout' : isRunning ? 'Logging in...' : 'Login'}

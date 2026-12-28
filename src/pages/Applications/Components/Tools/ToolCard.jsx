@@ -17,7 +17,7 @@ import { ToolkitsHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { useToolValidation } from '@/[fsd]/features/toolkits/lib/hooks';
 import { ToolValidationBanner } from '@/[fsd]/features/toolkits/ui/tool-validation-banner';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
-import { useSearchParamValue, useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
+import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { Banner, Modal } from '@/[fsd]/shared/ui';
 import { EntityIcon } from '@/[fsd]/shared/ui/icon';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
@@ -26,14 +26,13 @@ import OfflineIcon from '@/assets/offline-icon.svg?react';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 import RefreshIcon from '@/assets/refresh-icon.svg?react';
-import { PERMISSIONS, PUBLIC_PROJECT_ID, SearchParams, ViewMode } from '@/common/constants';
+import { PUBLIC_PROJECT_ID, SearchParams, ViewMode } from '@/common/constants';
 import { buildErrorMessage } from '@/common/utils';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
 import AttentionIcon from '@/components/Icons/AttentionIcon.jsx';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
 import { useGetToolkitIconMeta } from '@/hooks/application/useLibraryToolkits';
 import { useManualValidateApplicationVersion } from '@/hooks/application/useValidateApplicationVersion';
-import useCheckPermission from '@/hooks/useCheckPermission';
 import { getBasename } from '@/routes';
 
 import AgentPipelineVersionSelector from './AgentPipelineVersionSelector.jsx';
@@ -57,8 +56,6 @@ const ToolCard = memo(props => {
   const { toastError } = useToast();
   const selectedProjectId = useSelectedProjectId();
   const projectId = entityProjectId || selectedProjectId;
-  const { checkPermission } = useCheckPermission();
-  const viewModeFromUrl = useSearchParamValue('ViewMode');
   const [showActions, setShowActions] = useState(false);
   const { showVariables, onToggleVariables, variables, onChangeVariable } = useSaveAgentToolVariables({
     tool,
@@ -96,28 +93,11 @@ const ToolCard = memo(props => {
     [isMcpAuthorized, tool.name],
   );
 
-  // If no viewMode in URL, determine view mode based on permissions
-  const getPermissionBasedViewMode = useMemo(() => {
-    // If on public project, always use public view mode
-    if (projectId === PUBLIC_PROJECT_ID) {
-      return ViewMode.Public;
-    }
-
-    // Determine the entity type for permission checking
-    // Both agents and pipelines use applications permissions, everything else is toolkits
-    const entityType = tool?.type === 'application' ? 'applications' : 'toolkits';
-
-    // Check if user has update permissions - this grants Owner access
-    if (checkPermission(PERMISSIONS[entityType]?.update)) {
-      return ViewMode.Owner;
-    }
-
-    // Default to public view mode if no update permissions
-    return ViewMode.Public;
-  }, [projectId, checkPermission, tool]);
-
-  // An owner-mode parent must not grant edit mode to a linked entity the user cannot update.
-  const viewMode = viewModeFromUrl === ViewMode.Public ? ViewMode.Public : getPermissionBasedViewMode;
+  // View mode says where the linked entity lives, not what the user may do with it. Public mode loads an
+  // agent or pipeline from the public project, where a linked entity of this project does not exist (page
+  // not found), so only the public project is public. A viewer without the update permission still gets a
+  // read-only page in owner mode, because editing is gated on that permission.
+  const viewMode = Number(projectId) === PUBLIC_PROJECT_ID ? ViewMode.Public : ViewMode.Owner;
 
   const { values } = useFormikContext();
   const versionId = values?.version_details?.id;

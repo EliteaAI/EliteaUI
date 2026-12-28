@@ -5,37 +5,31 @@ import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import { SKILL_VERSION_MISSING_MESSAGE } from '@/[fsd]/features/skill/lib/constants';
 import { useDetachSkill } from '@/[fsd]/features/skill/lib/hooks';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
+import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Banner, Modal } from '@/[fsd]/shared/ui';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 import SkillIcon from '@/assets/skill-icon.svg?react';
-import { PERMISSIONS, SearchParams, SkillsTabs, ViewMode } from '@/common/constants';
+import { PUBLIC_PROJECT_ID, SearchParams, SkillsTabs, ViewMode } from '@/common/constants';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
 import EliteAImage from '@/components/EliteAImage';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
-import useCheckPermission from '@/hooks/useCheckPermission';
 import RouteDefinitions, { getBasename } from '@/routes';
 
 import SkillVersionSelector from './SkillVersionSelector.jsx';
 
 const SkillCard = memo(props => {
-  const {
-    skill,
-    entityVersionId,
-    disabled,
-    isPublicView,
-    isForeignProject = false,
-    parentEntityType = 'agent',
-  } = props;
+  const { skill, entityVersionId, disabled, isForeignProject = false, parentEntityType = 'agent' } = props;
   const theme = useTheme();
+  const selectedProjectId = useSelectedProjectId();
   const [openAlert, setOpenAlert] = useState(false);
   const { detachSkill, isLoading } = useDetachSkill({ entityVersionId });
-  const { checkPermission } = useCheckPermission();
   const styles = useMemo(() => skillCardStyles(), []);
 
   const isOpenDisabled = isForeignProject || !skill.skill_id;
-  const viewMode =
-    isPublicView || !checkPermission(PERMISSIONS.skills.update) ? ViewMode.Public : ViewMode.Owner;
+  // View mode says where the skill lives, not what the user may do with it: only the public project is public.
+  // A viewer without the update permission still gets a read-only page in owner mode.
+  const viewMode = Number(selectedProjectId) === PUBLIC_PROJECT_ID ? ViewMode.Public : ViewMode.Owner;
 
   const onOpenInNewTab = useCallback(() => {
     const baseUrl = `${window.location.protocol}//${window.location.host}`;

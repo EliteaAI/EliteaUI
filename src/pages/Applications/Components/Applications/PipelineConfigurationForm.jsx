@@ -42,7 +42,7 @@ const PipelineConfigurationForm = memo(props => {
 
   return (
     <Box sx={containerStyle}>
-      {!isChatView && <ApplicationEditForm />}
+      {!isChatView && <ApplicationEditForm disabled={isDisabled} />}
       <PipelineToolsSection
         style={styles.applicationTools}
         disabled={isDisabled}

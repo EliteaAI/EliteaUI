@@ -14,9 +14,21 @@ vi.mock('@/[fsd]/features/mcp', async () => ({
   McpAuthHelpers: await vi.importActual('@/[fsd]/features/mcp/lib/helpers/mcpAuth.helpers'),
   McpToolsHelpers: {},
 }));
-vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({ default: () => <div data-testid="tab-login" /> }));
+vi.mock('@/[fsd]/features/mcp/ui/McpAuthStatus', () => ({
+  default: ({ disabled }) => (
+    <div
+      data-testid="tab-login"
+      data-disabled={String(Boolean(disabled))}
+    />
+  ),
+}));
 vi.mock('@/[fsd]/features/mcp/ui/McpToolkitLoginStatus', () => ({
-  default: () => <div data-testid="saved-login" />,
+  default: ({ disabled }) => (
+    <div
+      data-testid="saved-login"
+      data-disabled={String(Boolean(disabled))}
+    />
+  ),
 }));
 vi.mock('@/[fsd]/features/credentials', () => ({
   StoredLoginHelpers: { getStoredLoginConfig: () => undefined, isLoginExpired: () => false },
@@ -64,6 +76,32 @@ describe('ToolBase shows the login bar that matches the toolkit', () => {
 
     expect(screen.queryByTestId(shown)).not.toBeNull();
     expect(screen.queryByTestId(hidden)).toBeNull();
+  });
+
+  it.each([
+    ['a saved login', { elitea_title: 'bot' }, 'saved-login'],
+    ['a browser login', undefined, 'tab-login'],
+  ])('locks %s when the toolkit is read-only', (_case, mcp_login_configuration, testId) => {
+    const renderToolBase = disabled =>
+      render(
+        <ThemeProvider theme={theme}>
+          <ToolBase
+            schema={{ title: 'mcp', properties: {} }}
+            editToolDetail={{ type: 'mcp', settings: { mcp_login_configuration } }}
+            hideNameDescriptionInput
+            hideNameInput
+            showTools={false}
+            disabled={disabled}
+          />
+        </ThemeProvider>,
+      );
+
+    renderToolBase(true);
+    expect(screen.getByTestId(testId).dataset.disabled).toBe('true');
+    cleanup();
+
+    renderToolBase(false);
+    expect(screen.getByTestId(testId).dataset.disabled).toBe('false');
   });
 
   it('for the MCP login credential itself, which the credential page handles', () => {

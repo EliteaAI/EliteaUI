@@ -70,4 +70,35 @@ describe('StoredLoginStatus', () => {
     expect(mocks.hook).toHaveBeenCalledWith(expect.objectContaining({ credentialRef: ref }));
     expect(screen.getByTestId('stored-login-status')).toHaveTextContent('Not Connected');
   });
+
+  it.each([
+    ['Login', false],
+    ['Logout', true],
+  ])('locks %s when the toolkit is read-only, even for a private login', (label, isConnected) => {
+    mocks.hook.mockReturnValue({ ...LOGIN, isConnected });
+    render(
+      <ThemeProvider theme={theme}>
+        <StoredLoginStatus
+          {...PROPS}
+          credentialRef={{ elitea_title: 'mine', private: true }}
+          disabled
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('stored-login-button')).toHaveTextContent(label);
+    expect(screen.getByTestId('stored-login-button')).toBeDisabled();
+  });
+
+  it('keeps Login enabled when the toolkit is editable', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <StoredLoginStatus
+          {...PROPS}
+          credentialRef={{ elitea_title: 'mine', private: true }}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('stored-login-button')).toBeEnabled();
+  });
 });

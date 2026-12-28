@@ -37,7 +37,7 @@ const ApplicationConfigurationForm = memo(props => {
 
   return (
     <Box sx={{ ...styles.container, ...containerStyle }}>
-      {!isChatView && <ApplicationEditForm />}
+      {!isChatView && <ApplicationEditForm disabled={isDisabled} />}
       <AgentInput.InstructionsInput
         style={styles.contextSection}
         disabled={isDisabled}

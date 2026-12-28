@@ -19,7 +19,7 @@ import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, PROMPT_PAYLOAD_KEY } from '@/c
 import TagEditor from '@/pages/Common/Components/TagEditor';
 
 const ApplicationEditForm = memo(props => {
-  const { style, showAIEditButton = true, summaryAction = null } = props;
+  const { style, showAIEditButton = true, summaryAction = null, disabled = false } = props;
 
   const styles = applicationEditFormStyles();
   const theme = useTheme();
@@ -104,7 +104,7 @@ const ApplicationEditForm = memo(props => {
                   imgTestId="agent-form-icon-img"
                   icon={formik.values?.version_details?.meta?.icon_meta}
                   entityType={isFromPipeline ? 'pipeline' : 'application'}
-                  editable={true}
+                  editable={!disabled}
                   onChangeIcon={onChangeApplicationIcon}
                   projectId={projectId}
                   entityId={formik.values?.id}
@@ -123,6 +123,7 @@ const ApplicationEditForm = memo(props => {
                     onFocus={() => toggleFieldFocus(PROMPT_PAYLOAD_KEY.name)}
                     value={name}
                     required
+                    disabled={disabled}
                     inputProps={{ maxLength: MAX_NAME_LENGTH, 'data-testid': 'agent-name-input' }}
                     containerProps={{ flex: 1 }}
                     enableAutoBlur={false}
@@ -150,6 +151,7 @@ const ApplicationEditForm = memo(props => {
                   id="description"
                   name="description"
                   required={!isFromPipeline}
+                  disabled={disabled}
                   multiline
                   maxRows={15}
                   onChange={formik.handleChange}
@@ -213,6 +215,7 @@ const ApplicationEditForm = memo(props => {
                     isFromPipeline ? undefined : option => `agent-tags-chip-delete-${option.name}`
                   }
                   label="Tags"
+                  disabled={disabled}
                   tagList={tagList || []}
                   stateTags={formik.values?.version_details?.tags || []}
                   onChangeTags={onChangeTags}

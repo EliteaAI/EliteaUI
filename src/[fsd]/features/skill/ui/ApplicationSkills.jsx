@@ -123,7 +123,6 @@ const ApplicationSkills = memo(props => {
                   skill={skill}
                   entityVersionId={entityVersionId}
                   disabled={disabled || isVersionLocked}
-                  isPublicView={disabled}
                   isForeignProject={isForeignProject}
                 />
               ))}

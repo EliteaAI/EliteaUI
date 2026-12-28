@@ -8,7 +8,7 @@ import McpSavedLoginStatus from '@/[fsd]/features/mcp/ui/McpSavedLoginStatus';
 import { useFormDirtyExcluding, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 
 const McpToolkitLoginStatus = memo(props => {
-  const { schema, onLoginChange, onToolsLoaded } = props;
+  const { schema, onLoginChange, onToolsLoaded, disabled = false } = props;
   const { values: formValues } = useFormikContext();
   const values = useMemo(() => McpSavedLoginHelpers.withServerUrl(formValues, schema), [formValues, schema]);
   const isFormDirty = useFormDirtyExcluding();
@@ -21,6 +21,7 @@ const McpToolkitLoginStatus = memo(props => {
       isLoginExpected={Boolean(schema?.metadata?.mcp_server_url)}
       onLoginChange={onLoginChange}
       onLoginSaved={loadTools}
+      disabled={disabled}
     />
   );
 });

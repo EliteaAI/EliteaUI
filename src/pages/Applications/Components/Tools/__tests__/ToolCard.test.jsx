@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider, createTheme } from '@mui/material';
 
+import { PUBLIC_PROJECT_ID } from '@/common/constants';
 import darkPalette from '@/darkPalette';
 import ToolCard from '@/pages/Applications/Components/Tools/ToolCard';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
-  canUpdate: false,
-  viewMode: 'owner',
+  projectId: 2,
 }));
 
 vi.mock('formik', () => ({
@@ -74,8 +74,7 @@ vi.mock('@/[fsd]/features/toolkits/ui/tool-validation-banner', () => ({
   ToolValidationBanner: () => null,
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
-  useSearchParamValue: () => mocks.viewMode,
-  useSelectedProjectId: () => 2,
+  useSelectedProjectId: () => mocks.projectId,
   useToast: () => ({ toastError: vi.fn() }),
 }));
 vi.mock('@/[fsd]/shared/ui', () => ({
@@ -91,9 +90,6 @@ vi.mock('@/hooks/application/useLibraryToolkits', () => ({
 }));
 vi.mock('@/hooks/application/useValidateApplicationVersion', () => ({
   useManualValidateApplicationVersion: () => ({ doValidateVersion: vi.fn() }),
-}));
-vi.mock('@/hooks/useCheckPermission', () => ({
-  default: () => ({ checkPermission: () => mocks.canUpdate }),
 }));
 vi.mock('@/routes', async importOriginal => ({
   ...(await importOriginal()),
@@ -129,8 +125,7 @@ const renderCard = (disabled, props = {}) =>
 
 describe('ToolCard read-only access', () => {
   beforeEach(() => {
-    mocks.canUpdate = false;
-    mocks.viewMode = 'owner';
+    mocks.projectId = 2;
   });
 
   afterEach(() => {
@@ -138,7 +133,7 @@ describe('ToolCard read-only access', () => {
     vi.restoreAllMocks();
   });
 
-  it('lets a viewer open a linked toolkit in read-only mode', () => {
+  it('lets a viewer open a linked toolkit of this project', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderCard(true);
 
@@ -147,17 +142,17 @@ describe('ToolCard read-only access', () => {
     fireEvent.click(openButton);
 
     expect(screen.getByTestId('agent-toolkit-delete-button')).toBeDisabled();
-    expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=public'), '_blank');
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=owner'), '_blank');
   });
 
-  it('uses owner mode when the viewer has update permission', () => {
-    mocks.canUpdate = true;
+  it('uses public mode only in the public project', () => {
+    mocks.projectId = PUBLIC_PROJECT_ID;
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderCard(true);
 
     fireEvent.click(screen.getByTestId('toolkit-open-button'));
 
-    expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=owner'), '_blank');
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=public'), '_blank');
   });
 
   it('enables open when the linked toolkit belongs to the selected project', () => {
@@ -181,5 +176,25 @@ describe('ToolCard read-only access', () => {
     renderCard(true, { entityProjectId: '2' });
 
     expect(screen.getByTestId('toolkit-open-button')).toBeEnabled();
+  });
+
+  it.each([
+    ['agent', undefined, 'agents'],
+    ['pipeline', 'pipeline', 'pipelines'],
+  ])('opens a linked %s of this project in owner mode', (_label, agentType, route) => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard(true, {
+      tool: {
+        id: 5,
+        name: 'Helper',
+        type: 'application',
+        agent_type: agentType,
+        settings: { application_id: 11, application_version_id: 3 },
+      },
+    });
+
+    fireEvent.click(screen.getByTestId('toolkit-open-button'));
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining(`/${route}/all/11/3?viewMode=owner`), '_blank');
   });
 });
