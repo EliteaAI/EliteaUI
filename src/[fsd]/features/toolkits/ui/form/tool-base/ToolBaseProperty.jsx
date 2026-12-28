@@ -5,7 +5,7 @@ import YAML from 'js-yaml';
 import { Box, FormControlLabel, Typography } from '@mui/material';
 
 import { CredentialsSelect, OAuthAppSelect } from '@/[fsd]/features/credentials';
-import { McpSavedLoginConstants } from '@/[fsd]/features/mcp';
+import { McpSavedLoginConstants, McpSavedLoginHelpers } from '@/[fsd]/features/mcp';
 import { OpenApiHelpers, ToolBaseHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
 import { ToolkitForm } from '@/[fsd]/features/toolkits/ui';
 import { ArrayFieldInput, CheckboxListInput } from '@/[fsd]/features/toolkits/ui/form/tool-base';
@@ -38,6 +38,7 @@ const ToolBaseProperty = memo(props => {
     setToolErrors,
     settings,
     isCreating = false,
+    mcpServerName,
     mcpServerUrl, // set for a pre-configured MCP server: its URL comes from the admin config
     editField,
     setDefaultField,
@@ -561,6 +562,7 @@ const ToolBaseProperty = memo(props => {
           serverUrl={
             v.configuration_types?.[0] === McpSavedLoginConstants.MCP_LOGIN_TYPE ? mcpServerUrl : undefined
           }
+          newCredentialName={mcpServerUrl ? McpSavedLoginHelpers.getLoginName(mcpServerName) : undefined}
           // A saved toolkit without a login must not get one just by being opened
           fallbackToFirstCredential={!mcpServerUrl || isCreating}
           noneOption={

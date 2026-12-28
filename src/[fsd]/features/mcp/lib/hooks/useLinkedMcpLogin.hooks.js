@@ -11,7 +11,7 @@ export const useLinkedMcpLogin = ({ loginRef, projectId }) => {
   // A private login lives in the user's personal project; a team one is shared, so Viewers may not change it (server-enforced)
   const credProjectId = loginRef?.private ? personal_project_id : projectId;
 
-  const { data, refetch, isLoading } = useGetConfigurationsByTypeQuery(
+  const { data, refetch, isFetching } = useGetConfigurationsByTypeQuery(
     // Exact title lookup: a project can hold more mcp_login credentials than one page
     {
       projectId: credProjectId,
@@ -23,14 +23,10 @@ export const useLinkedMcpLogin = ({ loginRef, projectId }) => {
   const credential = useMemo(
     () =>
       McpSavedLoginHelpers.isMcpLoginRef(loginRef)
-        ? data?.items?.find(item =>
-            loginRef.elitea_title
-              ? item.elitea_title === loginRef.elitea_title
-              : item.uuid === loginRef.configuration_uuid,
-          )
+        ? McpSavedLoginHelpers.findLinkedLogin(data?.items, loginRef, personal_project_id)
         : undefined,
-    [data, loginRef],
+    [data, loginRef, personal_project_id],
   );
 
-  return { credential, credProjectId, refetch, isLoading };
+  return { credential, credProjectId, refetch, isLoading: isFetching };
 };

@@ -9,6 +9,7 @@ import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import OnlineIcon from '@/assets/online-icon.svg?react';
 
+const LOGOUT_NOTE = 'This disconnects the login in every toolkit that uses it.';
 const LOCKED_CONNECTED = 'Login managed by a project editor or admin';
 const LOCKED_DISCONNECTED = 'Not connected, ask a project editor or admin to log in';
 
@@ -17,6 +18,9 @@ const McpSavedLoginStatus = memo(props => {
   const {
     values,
     isLoginExpected = false,
+    missingLoginAction,
+    missingLoginText = 'No MCP login selected.',
+    onBusyChange,
     blockedHint = '',
     startLogin = false,
     onLoginStarted,
@@ -49,8 +53,11 @@ const McpSavedLoginStatus = memo(props => {
   useEffect(() => {
     if (!startLogin || !credential) return;
     onLoginStarted?.();
-    if (!isConnected) login();
-  }, [startLogin, credential, isConnected, login, onLoginStarted]);
+    if (isConnected) onLoginSaved?.();
+    else login();
+  }, [startLogin, credential, isConnected, login, onLoginStarted, onLoginSaved]);
+
+  useEffect(() => onBusyChange?.(isBusy), [isBusy, onBusyChange]);
 
   const onOpenLogout = useCallback(() => setShowLogoutModal(true), []);
   const onCloseLogout = useCallback(() => setShowLogoutModal(false), []);
@@ -62,10 +69,14 @@ const McpSavedLoginStatus = memo(props => {
   if (!hasLoginRef && !isLoginExpected) return null;
   if (!hasLoginRef || !credential) {
     const missingText = !hasLoginRef
-      ? 'No MCP login selected. Pick or create one below if this server needs a sign-in.'
+      ? missingLoginText
       : isLoading
         ? 'Checking saved login…'
-        : `The linked MCP login was not found. Pick another one${isLoginExpected ? '' : ' or Browser only'}.`;
+        : missingLoginAction
+          ? 'The linked MCP login was not found. Click Connect or pick another one.'
+          : `The linked MCP login was not found. Pick another one${isLoginExpected ? '' : ' or Browser only'}.`;
+    // A deleted login of either kind is replaced the same way; only a still-loading one waits
+    const canConnect = !hasLoginRef || !isLoading;
     // Still loading, or the linked login was deleted / is not visible to this user: say so, never show nothing
     return (
       <Box sx={mcpSavedLoginStatusStyles(false).container}>
@@ -75,15 +86,19 @@ const McpSavedLoginStatus = memo(props => {
         >
           {missingText}
         </Typography>
+        {canConnect && missingLoginAction}
       </Box>
     );
   }
 
+  const loginName = isLoginExpected
+    ? `: ${credential.label || credential.elitea_title} (${values?.settings?.mcp_login_configuration?.private ? 'private' : 'project'})`
+    : '';
   const statusText = !matchesServer
     ? 'Not connected: this saved login is for a different MCP server'
     : isConnected
-      ? `Connected${account ? ` as ${account}` : ''}`
-      : 'Not connected';
+      ? `Connected${account ? ` as ${account}` : ''}${loginName}`
+      : `Not connected${loginName}`;
   const lockHint = canManageLogin ? blockedHint : isConnected ? LOCKED_CONNECTED : LOCKED_DISCONNECTED;
   const isLocked = disabled || isBusy || Boolean(lockHint);
   const styles = mcpSavedLoginStatusStyles(isConnected);
@@ -134,6 +149,7 @@ const McpSavedLoginStatus = memo(props => {
       <McpLogoutModal
         serverUrl={values?.settings?.url}
         toolkitType={values?.type}
+        note={isLoginExpected ? LOGOUT_NOTE : undefined}
         open={showLogoutModal}
         onClose={onCloseLogout}
         onConfirm={onConfirmLogout}

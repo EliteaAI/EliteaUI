@@ -35,6 +35,55 @@
     <!-- elitea_ui_config -->
   </head>
   <body>
+    <!-- The sign-in popup returns here; McpAuthPage removes this text once the app has loaded -->
+    <p
+      id="auth-callback-note"
+      hidden
+      style="font-family: sans-serif; padding: 1.25rem; text-align: center"
+    >
+      Finishing the sign-in. Please keep this window open…
+    </p>
+    <script>
+      // Answers the waiting tab at once: loading the app first loses the sign-in if the window is closed early
+      (function () {
+        if (!location.pathname.endsWith('/mcp-auth-callback')) return;
+        var note = document.getElementById('auth-callback-note');
+        note.hidden = false;
+        var params = new URLSearchParams(location.search);
+        var code = params.get('code');
+        var error = params.get('error') || (code ? null : 'invalid_request');
+        var message = { type: 'mcp-auth-result', state: params.get('state') };
+        if (error) {
+          message.error = error;
+          message.error_description =
+            params.get('error_description') || (params.get('error') ? null : 'Missing authorization code');
+        } else {
+          message.success = true;
+          message.code = code;
+        }
+        // Three ways, because a sign-in page can cut this window off from the tab that opened it
+        try {
+          if (window.opener) window.opener.postMessage(message, location.origin);
+        } catch (e) {}
+        try {
+          var channel = new BroadcastChannel('mcp-auth-' + message.state);
+          channel.postMessage(message);
+          channel.close();
+        } catch (e) {}
+        try {
+          var key = 'mcp-auth-result-' + message.state;
+          localStorage.setItem(key, JSON.stringify(message));
+          setTimeout(function () {
+            localStorage.removeItem(key);
+          }, 1000);
+        } catch (e) {}
+        if (error) return;
+        note.textContent = 'Sign-in received. You can close this window and return to ELITEA.';
+        setTimeout(function () {
+          window.close();
+        }, 1500);
+      })();
+    </script>
     <div id="root"></div>
     <script
       type="module"

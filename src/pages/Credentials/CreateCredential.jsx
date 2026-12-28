@@ -13,6 +13,7 @@ import { McpSavedLoginConstants } from '@/[fsd]/features/mcp';
 import { useToolkitConfigurationProperties } from '@/[fsd]/features/toolkits/lib/hooks';
 import { useSystemSenderName } from '@/[fsd]/shared/lib/hooks';
 import { Tooltip } from '@/[fsd]/shared/ui';
+import { convertToValidEliteaTitle } from '@/common/configrationTitleUtils';
 import { convertCredentialConfigSchema } from '@/common/credentialSchemaUtils.js';
 import { SPACING } from '@/common/designTokens';
 import { getPropValue } from '@/common/getToolInitialValueBySchema.js';
@@ -132,8 +133,10 @@ const CreateCredential = memo(({ forceShowTitle, typeSelectorTitle, searchPlaceh
     if (prefillId) result.settings.elitea_title = prefillId;
     if (prefillName) result.settings.label = prefillName;
     // Only an MCP login: a crafted link must not put another host into a credential that takes a typed token
-    if (prefillUrl && credentialType === McpSavedLoginConstants.MCP_LOGIN_TYPE)
+    if (prefillUrl && credentialType === McpSavedLoginConstants.MCP_LOGIN_TYPE) {
       result.settings.url = prefillUrl;
+      if (prefillName && !prefillId) result.settings.elitea_title = convertToValidEliteaTitle(prefillName);
+    }
     // Enable editing the elitea_title field so the pre-filled ID is visible and editable
     if (prefillId) result.enableEditEliteaTitle = true;
 

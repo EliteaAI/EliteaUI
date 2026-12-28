@@ -4,58 +4,7 @@ import { Box, CircularProgress, Typography } from '@mui/material';
 
 const isDev = import.meta.env.DEV;
 
-/**
- * Send auth result to parent/opener window.
- * Uses multiple methods to ensure delivery even if window.opener is lost:
- * 1. window.opener.postMessage - direct communication if opener exists
- * 2. BroadcastChannel - works across all tabs/windows of same origin
- * 3. localStorage event - fallback for browsers without BroadcastChannel
- */
-const sendAuthResult = message => {
-  // Method 1: Direct postMessage to opener (if available)
-  if (window.opener && !window.opener.closed) {
-    try {
-      window.opener.postMessage(message, window.location.origin);
-    } catch {
-      // Opener may be blocked or cross-origin
-    }
-  }
-
-  // Method 2: BroadcastChannel (works across all tabs of same origin)
-  // Use state-specific channel name for security
-  if (message.state) {
-    try {
-      const channel = new BroadcastChannel(`mcp-auth-${message.state}`);
-      channel.postMessage(message);
-      channel.close();
-    } catch {
-      // BroadcastChannel not supported
-    }
-  }
-
-  // Method 3: localStorage event (fallback - triggers 'storage' event in other tabs)
-  try {
-    const key = `mcp-auth-result-${message.state}`;
-    localStorage.setItem(key, JSON.stringify(message));
-    // Clean up after a short delay
-    setTimeout(() => localStorage.removeItem(key), 5000);
-  } catch {
-    // localStorage may be disabled
-  }
-};
-
-/**
- * MCP OAuth Callback Page
- *
- * This page receives the OAuth authorization code from the MCP server's redirect.
- * It simply passes the code back to the parent window (main app) via postMessage.
- * The parent window will then perform the token exchange using the authenticated API.
- *
- * This approach ensures:
- * 1. Token exchange uses the app's access_token (user is already logged in)
- * 2. No need to handle authentication in the popup
- * 3. Proper CORS handling via the authenticated API proxy
- */
+// index.html already sent the answer to the waiting tab; this page only shows the outcome
 const McpAuthPage = memo(() => {
   const styles = mcpAuthPageStyles();
   const [status, setStatus] = useState('processing');
@@ -81,16 +30,10 @@ const McpAuthPage = memo(() => {
       return;
     }
     processedRef.current = true;
+    document.getElementById('auth-callback-note')?.remove();
 
     const handleAuth = async () => {
-      // If there's an OAuth error, send it back immediately
       if (authParams.error) {
-        sendAuthResult({
-          type: 'mcp-auth-result',
-          state: authParams.state,
-          error: authParams.error,
-          error_description: authParams.error_description,
-        });
         setStatus('error');
         setErrorMessage(authParams.error_description || authParams.error);
         // Only auto-close in production
@@ -100,28 +43,11 @@ const McpAuthPage = memo(() => {
         return;
       }
 
-      // If we have an authorization code, send it back to parent for token exchange
       if (authParams.code) {
-        // Send authorization code back to parent window
-        // Parent will perform token exchange with authenticated API
-        sendAuthResult({
-          type: 'mcp-auth-result',
-          state: authParams.state,
-          success: true,
-          code: authParams.code,
-        });
-
         setStatus('success');
         // Always close on success
         setTimeout(() => window.close(), 1000);
       } else {
-        // No code, send error back
-        sendAuthResult({
-          type: 'mcp-auth-result',
-          state: authParams.state,
-          error: 'invalid_request',
-          error_description: 'Missing authorization code',
-        });
         setStatus('error');
         setErrorMessage('Invalid authorization response');
         // Only auto-close in production

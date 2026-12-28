@@ -30,6 +30,8 @@ import { MAX_NAME_LENGTH } from '@/common/constants';
 import { getPropValue } from '@/common/getToolInitialValueBySchema';
 import { useToolkitView } from '@/hooks/toolkit/useToolkitView.js';
 
+const MCP_LOGIN_FIELD = 'mcp_login_configuration';
+
 const ToolBase = memo(props => {
   const {
     editToolDetail = {},
@@ -64,6 +66,7 @@ const ToolBase = memo(props => {
     disabled = false,
     validationErrorMessages = {},
     advancedFields = [],
+    isAdvancedInUse, // when given, the section starts open only if its fields are filled in
     onCredentialReload,
     onToolsLoaded,
     configurationSection,
@@ -309,12 +312,25 @@ const ToolBase = memo(props => {
 
   useExpandOnAttention(collapsedFieldsNeedAttention, activeConfigurationSection);
 
-  const { isExpanded: isAdvancedExpanded, toggleExpanded: toggleAdvanced } =
-    useSectionExpansion(advancedFieldsNeedAttention);
+  const { isExpanded: isAdvancedExpanded, toggleExpanded: toggleAdvanced } = useSectionExpansion(
+    advancedFieldsNeedAttention || Boolean(isAdvancedInUse),
+    isAdvancedInUse ?? true,
+  );
+
+  const [isMcpLoginBusy, setIsMcpLoginBusy] = useState(false);
+  // The picker reads its list once; a login made by Connect needs a fresh one
+  const [mcpLoginListVersion, setMcpLoginListVersion] = useState(0);
+  const onSelectMcpLogin = useCallback(
+    loginRef => {
+      editField(`${editFieldRootPath}.${MCP_LOGIN_FIELD}`, loginRef, true, { section: 'credentials' });
+      setMcpLoginListVersion(version => version + 1);
+    },
+    [editField, editFieldRootPath],
+  );
 
   const renderConfigurationProperty = (k, v) => (
     <ToolkitForm.ToolBaseProperty
-      key={k}
+      key={k === MCP_LOGIN_FIELD ? `${k}-${mcpLoginListVersion}` : k}
       k={k}
       v={v}
       theme={theme}
@@ -322,6 +338,7 @@ const ToolBase = memo(props => {
       toolErrors={toolErrors}
       setToolErrors={setToolErrors}
       settings={settings}
+      mcpServerName={schema?.metadata?.mcp_server_name}
       mcpServerUrl={schema?.metadata?.mcp_server_url}
       isCreating={autoLoadMcpTools}
       editField={editField}
@@ -336,7 +353,7 @@ const ToolBase = memo(props => {
       editFieldRootPath={editFieldRootPath}
       disableConfigFields={isDisabledConfigField(k)}
       checkboxAsteriskRequired={checkboxAsteriskRequired}
-      disabled={disabled && v.type !== 'configuration'}
+      disabled={(disabled && v.type !== 'configuration') || (isMcpLoginBusy && k === MCP_LOGIN_FIELD)}
       validationErrorMessages={validationErrorMessages}
       options={editToolDetail.options?.[k]}
       onCredentialReload={onCredentialReload}
@@ -669,6 +686,8 @@ const ToolBase = memo(props => {
               ? 'The login stays in this browser tab. This server does not support saved logins.'
               : 'The login stays in this browser tab. Pick a Team or Private MCP login for schedules and webhooks.'
           }
+          onSelectLogin={onSelectMcpLogin}
+          onBusyChange={setIsMcpLoginBusy}
           onLoginChange={onCredentialReload}
           onToolsLoaded={onToolsLoaded}
           disabled={disabled}

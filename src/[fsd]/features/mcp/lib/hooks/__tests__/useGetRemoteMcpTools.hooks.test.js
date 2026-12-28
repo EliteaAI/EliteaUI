@@ -169,8 +169,8 @@ describe('#8086 a server that needs a sign-in', () => {
   );
 
   it.each([
-    [undefined, /Pick or create an MCP login/],
-    [{ elitea_title: 'bot' }, /Click Login first/],
+    [undefined, /Click Connect or pick an MCP login/],
+    [{ elitea_title: 'bot' }, /Click Login or Re-login/],
   ])('says what to do instead of a browser sign-in when only saved logins work', async (login, hint) => {
     const values = { ...VALUES, settings: { ...VALUES.settings, mcp_login_configuration: login } };
     await fetchWith({ values, usesSavedLoginOnly: true });

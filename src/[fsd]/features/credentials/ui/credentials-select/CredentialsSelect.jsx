@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, memo, useCallback, useEffect, useMemo } from 'react';
+import { cloneElement, isValidElement, memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useSelector } from 'react-redux';
 
@@ -158,6 +158,7 @@ const CredentialsSelect = memo(props => {
     onSelectionListedChange,
     getOptionTypeTag,
     noneOption,
+    newCredentialName, // filled into a new credential together with serverUrl
     serverUrl, // offers only credentials of this server and fills the URL into a new one
   } = props;
 
@@ -194,13 +195,16 @@ const CredentialsSelect = memo(props => {
   const styles = credentialsSelectStyles();
 
   const isClearingAllowed = section !== 'vectorstorage';
+  // An MCP login the user cleared must look empty and stay empty, not fall back to the first one
+  const [isLoginCleared, setIsLoginCleared] = useState(false);
 
   const commitConfiguration = useCallback(
     (configuration, ...rest) => {
       if (configuration === null && !isClearingAllowed) return;
+      setIsLoginCleared(Boolean(serverUrl) && configuration === null);
       onSelectConfiguration?.(configuration, ...rest);
     },
-    [isClearingAllowed, onSelectConfiguration],
+    [isClearingAllowed, onSelectConfiguration, serverUrl],
   );
 
   const mismatchedPrivateCredential = useMemo(() => {
@@ -403,7 +407,9 @@ const CredentialsSelect = memo(props => {
         );
         return sharedMatch ?? null;
       }
-      return fallbackToFirstCredential && !noneOption ? (savedCredentialsMenuData[0] ?? null) : null;
+      return fallbackToFirstCredential && !noneOption && !isLoginCleared
+        ? (savedCredentialsMenuData[0] ?? null)
+        : null;
     }
 
     return null;
@@ -416,6 +422,7 @@ const CredentialsSelect = memo(props => {
     fallbackToFirstCredential,
     personal_project_id,
     noneOption,
+    isLoginCleared,
   ]);
 
   useEffect(() => {
@@ -489,13 +496,22 @@ const CredentialsSelect = memo(props => {
         const baseUrl = `${window.location.protocol}//${window.location.host}`;
         const basename = getBasename();
         const projectId = option.private ? personal_project_id : selectedProjectId;
-        const newPath = `${baseUrl}${basename}/${projectId}${RouteDefinitions.CreateCredentialTypeFromMain.replace(':credentialType', type)}?${section ? `section=${section}` : ''}${serverUrl ? `&prefill_url=${encodeURIComponent(serverUrl)}` : ''}`;
+        const newPath = `${baseUrl}${basename}/${projectId}${RouteDefinitions.CreateCredentialTypeFromMain.replace(':credentialType', type)}?${section ? `section=${section}` : ''}${serverUrl ? `&prefill_url=${encodeURIComponent(serverUrl)}` : ''}${serverUrl && newCredentialName ? `&prefill_name=${encodeURIComponent(newCredentialName)}` : ''}`;
         window.open(newPath, '_blank', 'noopener,noreferrer');
       } else {
         onSelectItem(option);
       }
     },
-    [disabled, onSelectItem, personal_project_id, section, selectedProjectId, type, serverUrl],
+    [
+      disabled,
+      onSelectItem,
+      personal_project_id,
+      section,
+      selectedProjectId,
+      type,
+      serverUrl,
+      newCredentialName,
+    ],
   );
 
   const optionGroups = useMemo(() => {

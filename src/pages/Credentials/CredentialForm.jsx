@@ -22,7 +22,7 @@ import { useCredentialPageStoredLogin } from '@/[fsd]/features/credentials/lib/h
 import { CredentialLogoutModal, LlmModelForm } from '@/[fsd]/features/credentials/ui';
 import { CREDENTIALS_TOUR_TARGET_IDS } from '@/[fsd]/features/interactive-tours/lib/constants';
 import { McpSavedLoginConstants } from '@/[fsd]/features/mcp/lib/constants';
-import { McpAuthFlowHelpers, McpAuthHelpers } from '@/[fsd]/features/mcp/lib/helpers';
+import { McpAuthFlowHelpers, McpAuthHelpers, McpSavedLoginHelpers } from '@/[fsd]/features/mcp/lib/helpers';
 import { useConfigOAuthModal, useMcpTokenChange } from '@/[fsd]/features/mcp/lib/hooks';
 import { McpAuthModal, McpCredentialLoginStatus } from '@/[fsd]/features/mcp/ui';
 import { ToolComponentHelpers } from '@/[fsd]/features/toolkits/lib/helpers';
@@ -127,6 +127,7 @@ const CredentialForm = memo(props => {
     credentialDetails?.settings,
   ]);
 
+  const isMcpLogin = toolType === McpSavedLoginConstants.MCP_LOGIN_TYPE;
   const isLlmModelForm = toolType === LlmModelFormConstants.LLM_MODEL_CONFIGURATION_TYPE;
 
   const ToolComponent = useMemo(() => {
@@ -483,7 +484,7 @@ const CredentialForm = memo(props => {
           onChangeView={setView}
         />
       )}
-      {toolType === McpSavedLoginConstants.MCP_LOGIN_TYPE && credentialDetails?.uuid && (
+      {isMcpLogin && credentialDetails?.uuid && (
         <McpCredentialLoginStatus
           credential={credentialDetails}
           hasUnsavedChanges={isFormDirty}
@@ -519,6 +520,10 @@ const CredentialForm = memo(props => {
           priorityFieldsOrder={['title']}
           fieldNeedToRenderAtBottom={['shared']}
           excludedFields={excludedFields}
+          advancedFields={isMcpLogin ? McpSavedLoginConstants.MCP_LOGIN_ADVANCED_FIELDS : undefined}
+          isAdvancedInUse={
+            isMcpLogin ? McpSavedLoginHelpers.hasOwnOAuthSettings(credentialDetails?.settings) : undefined
+          }
           shouldInitRequiredFields={false}
           showSections
           showTools={false}

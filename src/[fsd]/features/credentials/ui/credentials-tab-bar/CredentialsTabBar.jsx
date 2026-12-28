@@ -135,7 +135,12 @@ const CredentialTabBar = memo(props => {
 
   const isLoading = useMemo(() => isCreateLoading || isUpdateLoading, [isCreateLoading, isUpdateLoading]);
   const isNewLlmModel = isLlmModel && !isEditing;
-  const canAttemptSave = isNewLlmModel || isFormDirtyExcluding;
+  // Opened from a toolkit with everything filled in: there is nothing left to type before Save & Connect
+  const isFilledInMcpLogin =
+    !isEditing &&
+    toolType === McpSavedLoginConstants.MCP_LOGIN_TYPE &&
+    Boolean(formik.values?.settings?.elitea_title && formik.values?.settings?.url);
+  const canAttemptSave = isNewLlmModel || isFilledInMcpLogin || isFormDirtyExcluding;
   const shouldDisableSave = useMemo(
     () => isLoading || !canAttemptSave || (!isLlmModel && hasErrors),
     [isLoading, canAttemptSave, isLlmModel, hasErrors],

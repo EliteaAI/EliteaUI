@@ -9,11 +9,15 @@ const McpConnectionStatus = memo(props => {
 
   const { mcp_server_url: catalogueUrl, refresh_supported: isRefreshSupported = true } =
     schema?.metadata ?? {};
+  const { toolkitPagePath, onSelectLogin, onBusyChange } = props;
   const hasUsableLogin = isRefreshSupported && McpSavedLoginHelpers.hasLinkedMcpLogin(settings);
 
   return hasUsableLogin || catalogueUrl ? (
     <McpToolkitLoginStatus
       schema={schema}
+      toolkitPagePath={toolkitPagePath}
+      onSelectLogin={onSelectLogin}
+      onBusyChange={onBusyChange}
       onLoginChange={onLoginChange}
       onToolsLoaded={onToolsLoaded}
       disabled={disabled}

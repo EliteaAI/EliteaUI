@@ -51,8 +51,8 @@ export const useExpandOnAttention = (needsAttention, section) => {
   }, [needsAttention, setIsExpanded, attentionAlreadyExpanded]);
 };
 
-export const useSectionExpansion = needsAttention => {
-  const section = useCollapsedSection();
+export const useSectionExpansion = (needsAttention, defaultExpanded = true) => {
+  const section = useCollapsedSection(null, defaultExpanded);
 
   useExpandOnAttention(needsAttention, section);
 

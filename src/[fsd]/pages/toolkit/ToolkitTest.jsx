@@ -29,6 +29,11 @@ const ToolkitTest = memo(() => {
   const styles = toolkitTestStyles();
   const { toolkitSchemas, mcpSchemas, isSettled } = useGetCurrentToolkitSchemas();
 
+  const toolkitPagePath = NavigationHelpers.buildRoute(
+    isMCP ? RouteDefinitions.MCPDetail : RouteDefinitions.ToolkitDetail,
+    { tab: tab ?? 'all', [isMCP ? 'mcpId' : 'toolkitId']: entityId },
+  );
+
   const goToList = useCallback(() => {
     const listRoute = isMCP ? RouteDefinitions.MCPsWithTab : RouteDefinitions.ToolkitsWithTab;
     navigate(NavigationHelpers.buildRoute(listRoute, { tab: tab ?? 'all' }));
@@ -84,6 +89,7 @@ const ToolkitTest = memo(() => {
                     <McpConnectionStatus
                       settings={toolkitData?.settings}
                       schema={getToolkitSchema(toolkitData, toolkitSchemas, mcpSchemas)}
+                      toolkitPagePath={toolkitPagePath}
                     />
                   )}
                 </Box>

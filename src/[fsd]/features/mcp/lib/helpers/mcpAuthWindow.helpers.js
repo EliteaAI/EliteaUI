@@ -1,18 +1,29 @@
 import { McpAuthFlowConstants } from '@/[fsd]/features/mcp/lib/constants';
 
+// The popup stays blank until the sign-in page answers, so it says what it is waiting for
+export const showPreparingText = popup => {
+  const doc = popup?.document;
+  if (!doc?.body) return;
+  doc.body.style.cssText = 'font-family: sans-serif; padding: 1.25rem; text-align: center;';
+  const h2 = doc.createElement('h2');
+  h2.textContent = 'Preparing authorization...';
+  const p = doc.createElement('p');
+  p.textContent = 'Please wait while we set up the authentication.';
+  doc.body.appendChild(h2);
+  doc.body.appendChild(p);
+};
+
+// Some login pages (access.epam.com) close a window that an unknown site opened, so the link back to us is cut;
+// the answer returns over BroadcastChannel or localStorage
+export const detachFromOpener = popup => {
+  if (popup) popup.opener = null;
+};
+
 export const openAuthPopup = () => {
   const { width, height } = McpAuthFlowConstants.MCP_SESSION_CONFIG.POPUP_SIZE;
   const popup = window.open('about:blank', '_blank', `width=${width},height=${height}`);
-  if (popup) {
-    const doc = popup.document;
-    doc.body.style.cssText = 'font-family: sans-serif; padding: 1.25rem; text-align: center;';
-    const h2 = doc.createElement('h2');
-    h2.textContent = 'Preparing authorization...';
-    const p = doc.createElement('p');
-    p.textContent = 'Please wait while we set up the authentication.';
-    doc.body.appendChild(h2);
-    doc.body.appendChild(p);
-  }
+  showPreparingText(popup);
+  detachFromOpener(popup);
   return popup;
 };
 
@@ -44,12 +55,16 @@ export const createAuthorizationMonitor = (authWindow, state, onSuccess, onError
       broadcastChannel = null;
     }
     clearTimeout(timeoutId);
-    // Clean up localStorage key if it exists
-    try {
-      localStorage.removeItem(`mcp-auth-result-${state}`);
-    } catch {
-      // Ignore
-    }
+    const removeStoredResult = () => {
+      try {
+        localStorage.removeItem(`mcp-auth-result-${state}`);
+      } catch {
+        // Ignore
+      }
+    };
+    removeStoredResult();
+    // The popup may store its copy after this and be closed before it removes it
+    setTimeout(removeStoredResult, 2000);
   };
 
   const handleAuthResult = data => {
