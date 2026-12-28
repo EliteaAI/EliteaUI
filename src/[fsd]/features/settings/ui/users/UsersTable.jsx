@@ -49,6 +49,7 @@ const UsersTable = memo(props => {
     onSelectRow,
     rolesOptions,
     setSelectedUsers,
+    privateOwnerId,
   } = props;
 
   const styles = usersTableStyles();
@@ -56,6 +57,7 @@ const UsersTable = memo(props => {
   const { windowWidth } = useGetWindowWidth();
   const [hoveredRowId, setHoveredRowId] = useState(null);
   const sideBarCollapsed = useSelector(state => state.settings.sideBarCollapsed);
+  const currentUserId = useSelector(state => state.user?.id);
 
   const { visibleColumns, gridTemplateColumns, dataColumns } = useResponsiveColumns({
     columns: USERS_COLUMNS,
@@ -143,12 +145,17 @@ const UsersTable = memo(props => {
 
   const renderActions = useCallback(
     row => {
+      const isPrivateProject = Boolean(privateOwnerId);
+      const isOwnerRow = row.id === privateOwnerId;
+      const canDelete = checkPermission(PERMISSIONS.users.delete);
+      const canLeave = isPrivateProject && !isOwnerRow && !canDelete && row.id === currentUserId;
+
       return (
         <Box
           data-tour={USERS_TOUR_TARGET_IDS.userActions}
           sx={styles.actionsContainer}
         >
-          {checkPermission(PERMISSIONS.users.edit) && (
+          {!isPrivateProject && checkPermission(PERMISSIONS.users.edit) && (
             <EditUsersButton
               users={row}
               rolesOptions={rolesOptions}
@@ -171,18 +178,20 @@ const UsersTable = memo(props => {
               </Box>
             </Tooltip>
           ) : (
-            checkPermission(PERMISSIONS.users.delete) && (
+            !isOwnerRow &&
+            (canDelete || canLeave) && (
               <DeleteUserButton
                 users={[row]}
                 setSelectedUsers={setSelectedUsers}
                 testId="user-row-delete-button"
+                leave={canLeave}
               />
             )
           )}
         </Box>
       );
     },
-    [checkPermission, rolesOptions, setSelectedUsers, styles],
+    [checkPermission, currentUserId, privateOwnerId, rolesOptions, setSelectedUsers, styles],
   );
 
   return !isFetching ? (

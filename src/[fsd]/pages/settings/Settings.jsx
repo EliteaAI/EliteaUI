@@ -11,6 +11,7 @@ import {
   SettingsLayoutConstants,
   SettingsRedirect,
   useCapabilityDiscoverySettingsQuery,
+  usePrivateProjectGuests,
 } from '@/[fsd]/features/settings';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
@@ -206,7 +207,8 @@ const Settings = memo(() => {
   const isCapabilityDiscoveryAvailable = capabilityDiscoverySettings?.available === true;
 
   const isPrivateProject = projectId == user.personal_project_id;
-  const showUsersSection = !isPrivateProject;
+  const { hasGuests, isResolved: guestsResolved } = usePrivateProjectGuests(projectId, isPrivateProject);
+  const showUsersSection = !isPrivateProject || hasGuests;
 
   const sections = useMemo(
     () =>
@@ -288,12 +290,12 @@ const Settings = memo(() => {
     }
   }, [navigate, projectId, tab]);
 
-  // Guard: hide Users for private projects
+  // Guard: hide Users for a private project nobody else is in (wait for the members to load)
   useEffect(() => {
-    if (tab === 'users' && !showUsersSection) {
+    if (tab === 'users' && !showUsersSection && guestsResolved) {
       handleSettingsItemClick(DEFAULT_TAB);
     }
-  }, [handleSettingsItemClick, showUsersSection, tab]);
+  }, [guestsResolved, handleSettingsItemClick, showUsersSection, tab]);
 
   // Guard: redirect away from analytics if disabled at platform level
   useEffect(() => {

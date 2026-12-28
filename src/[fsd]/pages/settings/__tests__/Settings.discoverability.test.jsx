@@ -32,6 +32,7 @@ vi.mock('@/[fsd]/features/settings', async () => ({
   SettingsLayoutConstants: { SETTINGS_LAYOUT: { DRAWER_WIDTH: '15rem' } },
   SettingsRedirect: () => null,
   useCapabilityDiscoverySettingsQuery: () => ({ data: fixture.capabilityDiscoverySettings }),
+  usePrivateProjectGuests: () => ({ hasGuests: false, isResolved: true }),
 }));
 
 const LIST_AGENTS = 'models.applications.applications.list';

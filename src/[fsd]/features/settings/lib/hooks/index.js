@@ -25,6 +25,7 @@ export { useAnalyticsChatsTable } from './useAnalyticsChatsTable.hooks.js';
 export { useProjectDataDelete, useCanDeleteProjectData } from './useProjectDataDelete.hooks.js';
 export { useProjectConfigRecord } from './useProjectConfigRecord.hooks.js';
 export { useCanManageProjectSettings } from './useCanManageProjectSettings.hooks.js';
+export { usePrivateProjectGuests } from './usePrivateProjectGuests.hooks.js';
 export { useAnalyticsPeriods } from './useAnalyticsPeriods.hooks.js';
 export { useAnalyticsAddressState } from './useAnalyticsAddressState.hooks.js';
 export { useAnalyticsAllPages, useAnalyticsCollection } from './useAnalyticsAllPages.hooks.js';

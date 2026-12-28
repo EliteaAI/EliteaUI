@@ -26,6 +26,7 @@ vi.mock('@/[fsd]/features/settings', async () => ({
   SettingsLayoutConstants: { SETTINGS_LAYOUT: { DRAWER_WIDTH: '15rem' } },
   SettingsRedirect: () => null,
   useCapabilityDiscoverySettingsQuery: () => ({ data: undefined }),
+  usePrivateProjectGuests: () => ({ hasGuests: false, isResolved: true }),
 }));
 
 const renderSettings = (permissions, pathname = '/settings/project-general') => {

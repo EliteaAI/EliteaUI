@@ -17,7 +17,7 @@ import RouteDefinitions from '@/routes';
 import { actions as settingsActions } from '@/slices/settings.js';
 
 const DeleteUserButton = memo(props => {
-  const { users, disabled, setSelectedUsers, useSecondaryButton = false, testId, tooltip } = props;
+  const { users, disabled, setSelectedUsers, useSecondaryButton = false, testId, tooltip, leave } = props;
   const styles = deleteUserButtonStyles(disabled, useSecondaryButton);
   const { toastError, toastSuccess } = useToast();
   const projectId = useSelectedProjectId();
@@ -43,6 +43,7 @@ const DeleteUserButton = memo(props => {
       await deleteUser({
         projectId,
         removesSelf,
+        leave,
         params: {
           ids: users.map(({ id }) => id),
         },
@@ -74,6 +75,7 @@ const DeleteUserButton = memo(props => {
     currentUserId,
     deleteUser,
     dispatch,
+    leave,
     navigate,
     onCloseAlert,
     privateProjectId,
@@ -87,7 +89,7 @@ const DeleteUserButton = memo(props => {
   return (
     <>
       <Tooltip
-        title={tooltip || 'Delete user'}
+        title={tooltip || (leave ? 'Leave project' : 'Delete user')}
         placement="top"
       >
         <Box
@@ -99,7 +101,7 @@ const DeleteUserButton = memo(props => {
             sx={styles.iconButton}
             variant="elitea"
             color={useSecondaryButton ? 'secondary' : 'tertiary'}
-            aria-label="delete user"
+            aria-label={leave ? 'leave project' : 'delete user'}
             onClick={onClickDelete}
             disabled={disabled || isLoading}
           >
@@ -113,11 +115,13 @@ const DeleteUserButton = memo(props => {
         onClose={onCloseAlert}
         onConfirm={onConfirmAlert}
         textContent={
-          users.length > 1
-            ? 'Are you sure to delete the selected users'
-            : 'Are you sure to delete the selected user '
+          leave
+            ? 'Are you sure to leave this project'
+            : users.length > 1
+              ? 'Are you sure to delete the selected users'
+              : 'Are you sure to delete the selected user '
         }
-        name={users.length > 1 ? '' : users[0]?.name || ''}
+        name={leave || users.length > 1 ? '' : users[0]?.name || ''}
         inlineExtraContent="?"
       />
     </>
