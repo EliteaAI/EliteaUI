@@ -79,7 +79,9 @@ const Users = memo(() => {
   );
 
   const rolesOptions = useMemo(() => roles.map(({ name }) => ({ label: name, value: name })), [roles]);
-  const { rows: users = [], total } = data || {};
+  const { rows: users = [], total, private_owner_id: privateOwnerId } = data || {};
+  // A private project takes no invites or role changes here: the owner can only remove who was added
+  const isPrivateProject = Boolean(privateOwnerId);
 
   // If navigated with ?inviteUsers=1, open the invite dialog
   useEffect(() => {
@@ -93,8 +95,11 @@ const Users = memo(() => {
   }, [location.search, setSearchParams, shouldInvite]);
 
   // Members synced from an Entra ID group (EL-5202) can only be removed in the IdP
-  const deletableSelectedUsers = useMemo(() => selectedUsers.filter(u => !u.scim_synced), [selectedUsers]);
-  const skippedSyncedCount = selectedUsers.length - deletableSelectedUsers.length;
+  const deletableSelectedUsers = useMemo(
+    () => selectedUsers.filter(u => !u.scim_synced && u.id !== privateOwnerId),
+    [selectedUsers, privateOwnerId],
+  );
+  const skippedSyncedCount = selectedUsers.filter(u => u.scim_synced).length;
 
   const visibleRows = useMemo(
     () => users.slice(visiblePage * pageSize, visiblePage * pageSize + pageSize),
@@ -200,7 +205,7 @@ const Users = memo(() => {
         <DrawerPageHeader
           title="Users"
           titleTestId="users-page-title"
-          showAddButton={checkPermission(PERMISSIONS.users.create)}
+          showAddButton={!isPrivateProject && checkPermission(PERMISSIONS.users.create)}
           showSearchInput={checkPermission(PERMISSIONS.users.view)}
           slotProps={{
             searchInput: {
@@ -218,7 +223,7 @@ const Users = memo(() => {
           }}
           extraContent={
             <>
-              {checkPermission(PERMISSIONS.users.edit) && (
+              {!isPrivateProject && checkPermission(PERMISSIONS.users.edit) && (
                 <EditUsersButton
                   users={selectedUsers}
                   disabled={!selectedUsers.length}
@@ -272,6 +277,7 @@ const Users = memo(() => {
                 toastSuccess={toastSuccess}
                 rolesOptions={rolesOptions}
                 setSelectedUsers={setSelectedUsers}
+                privateOwnerId={privateOwnerId}
               />
             </Box>
           </>
@@ -279,7 +285,7 @@ const Users = memo(() => {
       </DrawerPage>
       <InviteUserDialog
         title="Invite users"
-        open={openInviteDialog}
+        open={openInviteDialog && !isPrivateProject}
         onClose={handleCloseInviteDialog}
         onCancel={handleCloseInviteDialog}
         onConfirm={handleConfirmInvite}

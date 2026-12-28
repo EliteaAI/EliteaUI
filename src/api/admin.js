@@ -170,9 +170,12 @@ export const apis = eliteaApi
         },
       }),
       userDelete: build.mutation({
-        query: ({ projectId, params }) => {
+        query: ({ projectId, params, leave }) => {
           return {
-            url: apiSlicePath + '/users/' + PROJECT_MODE + '/' + projectId + '?id[]=' + params.ids.join(','),
+            // Leaving needs no right to remove users, so it has its own endpoint
+            url: leave
+              ? apiSlicePath + '/project_leave/' + PROJECT_MODE + '/' + projectId
+              : apiSlicePath + '/users/' + PROJECT_MODE + '/' + projectId + '?id[]=' + params.ids.join(','),
             method: 'DELETE',
           };
         },
