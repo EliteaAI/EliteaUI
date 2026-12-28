@@ -116,12 +116,12 @@ jobs:
         run: rm -rf $GITHUB_WORKSPACE && mkdir $GITHUB_WORKSPACE
 
       - name: Checkout the tagged commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.tag.outputs.tag }}
 
       - name: Setup Node.js environment
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 23.11.0
 
