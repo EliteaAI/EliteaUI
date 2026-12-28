@@ -243,6 +243,7 @@ const getPredefinedIcon = (type, iconProps) => {
     case ToolTypes.ado_plans.value:
       return <AdoPlansIcon {...iconProps} />;
     case ToolTypes.ado_repos.value:
+    case ToolTypes.ado_tfvc.value:
       return <AdoReposIcon {...iconProps} />;
     case ToolTypes.testio.value:
       return <TestIOIcon {...iconProps} />;
@@ -461,6 +462,7 @@ export const getToolIcon = toolType => {
     case ToolTypes.ado_plans.value:
       return AdoPlansIcon;
     case ToolTypes.ado_repos.value:
+    case ToolTypes.ado_tfvc.value:
       return AdoReposIcon;
     case ToolTypes.custom.value:
       return JsonIcon;
