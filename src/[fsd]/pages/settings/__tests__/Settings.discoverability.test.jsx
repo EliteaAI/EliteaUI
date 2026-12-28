@@ -27,14 +27,12 @@ vi.mock('@/api/platformSettings', () => ({
 vi.mock('@/hooks/useCheckPermission', () => ({
   default: () => ({ checkPermission: permission => !permission || fixture.permissions.includes(permission) }),
 }));
-vi.mock('@/[fsd]/features/settings/lib/hooks/usePrivateProjectGuests.hooks', () => ({
-  usePrivateProjectGuests: () => ({ hasGuests: false, isResolved: true }),
-}));
 vi.mock('@/[fsd]/features/settings', async () => ({
   SettingsDrawer: (await import('@/[fsd]/features/settings/ui/settings-drawer/SettingsDrawer')).default,
   SettingsLayoutConstants: { SETTINGS_LAYOUT: { DRAWER_WIDTH: '15rem' } },
   SettingsRedirect: () => null,
   useCapabilityDiscoverySettingsQuery: () => ({ data: fixture.capabilityDiscoverySettings }),
+  usePrivateProjectGuests: () => ({ hasGuests: false, isResolved: true }),
 }));
 
 const LIST_AGENTS = 'models.applications.applications.list';

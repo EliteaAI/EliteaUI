@@ -11,8 +11,8 @@ import {
   SettingsLayoutConstants,
   SettingsRedirect,
   useCapabilityDiscoverySettingsQuery,
+  usePrivateProjectGuests,
 } from '@/[fsd]/features/settings';
-import { usePrivateProjectGuests } from '@/[fsd]/features/settings/lib/hooks/usePrivateProjectGuests.hooks';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { useGetPlatformSettingsQuery } from '@/api/platformSettings';
 import AnalyticsIcon from '@/assets/analytics-icon.svg?react';
