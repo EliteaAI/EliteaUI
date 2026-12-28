@@ -11,9 +11,10 @@ import { useFormDirtyExcluding, useSelectedProjectId } from '@/[fsd]/shared/lib/
 import AppLink from '@/[fsd]/shared/ui/app-link';
 
 const McpToolkitLoginStatus = memo(props => {
-  const { schema, toolkitPagePath, onSelectLogin, onBusyChange, onLoginChange, onToolsLoaded } = props;
+  const { schema, onLoginChange, onToolsLoaded, disabled = false } = props;
   const { values: formValues } = useFormikContext();
   const values = useMemo(() => McpSavedLoginHelpers.withServerUrl(formValues, schema), [formValues, schema]);
+  const { toolkitPagePath, onSelectLogin, onBusyChange } = props;
   const { personal_project_id } = useSelector(state => state.user);
   const isFormDirty = useFormDirtyExcluding();
   const projectId = useSelectedProjectId();
@@ -61,6 +62,7 @@ const McpToolkitLoginStatus = memo(props => {
           <McpConnectButton
             isPrivateOnly={isColleaguesLogin}
             isConnecting={isConnecting}
+            disabled={disabled}
             onConnect={connect}
           />
         ) : (
@@ -72,6 +74,7 @@ const McpToolkitLoginStatus = memo(props => {
       onBusyChange={setIsSigningIn}
       onLoginChange={onLoginChange}
       onLoginSaved={loadTools}
+      disabled={disabled}
     />
   );
 });

@@ -72,6 +72,12 @@ describe('McpConnectButton', () => {
     expect(onConnect).toHaveBeenCalledWith({ isPrivate: false });
   });
 
+  it('does nothing for a user who may not change the toolkit', () => {
+    expect(clickConnect({ disabled: true })).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mcp-connect-button').disabled).toBe(true);
+    expect(screen.queryByTestId('mcp-connect-choice-continue')).toBeNull();
+  });
+
   it('does not let a viewer choose the project login', () => {
     mocks.canManage = false;
     clickConnect();

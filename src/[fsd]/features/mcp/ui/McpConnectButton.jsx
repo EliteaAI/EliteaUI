@@ -9,7 +9,7 @@ import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
 const McpConnectButton = memo(props => {
-  const { isPrivateOnly = false, isConnecting, onConnect } = props;
+  const { isPrivateOnly = false, isConnecting, disabled = false, onConnect } = props;
   const projectId = useSelectedProjectId();
   const { personal_project_id } = useSelector(state => state.user);
   const { canManageTeamLogin } = useCanManageTeamLogin();
@@ -34,7 +34,7 @@ const McpConnectButton = memo(props => {
     <>
       <Button.BaseBtn
         onClick={onClick}
-        disabled={isConnecting}
+        disabled={disabled || isConnecting}
         variant={BUTTON_VARIANTS.secondary}
         data-testid="mcp-connect-button"
       >
