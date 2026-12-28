@@ -5,12 +5,13 @@ import { Box, IconButton, Tooltip, useTheme } from '@mui/material';
 import { SKILL_VERSION_MISSING_MESSAGE } from '@/[fsd]/features/skill/lib/constants';
 import { useDetachSkill } from '@/[fsd]/features/skill/lib/hooks';
 import { ModalConstants } from '@/[fsd]/shared/lib/constants';
-import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
+import { ViewModeHelpers } from '@/[fsd]/shared/lib/helpers';
+import { useSearchParamValue, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Banner, Modal } from '@/[fsd]/shared/ui';
 import { TypographyWithConditionalTooltip } from '@/[fsd]/shared/ui/tooltip';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 import SkillIcon from '@/assets/skill-icon.svg?react';
-import { PUBLIC_PROJECT_ID, SearchParams, SkillsTabs, ViewMode } from '@/common/constants';
+import { SearchParams, SkillsTabs } from '@/common/constants';
 import { StyledCircleProgress } from '@/components/Chat/StyledComponents';
 import EliteAImage from '@/components/EliteAImage';
 import DeleteIcon from '@/components/Icons/DeleteIcon';
@@ -22,14 +23,13 @@ const SkillCard = memo(props => {
   const { skill, entityVersionId, disabled, isForeignProject = false, parentEntityType = 'agent' } = props;
   const theme = useTheme();
   const selectedProjectId = useSelectedProjectId();
+  const parentViewMode = useSearchParamValue('ViewMode');
   const [openAlert, setOpenAlert] = useState(false);
   const { detachSkill, isLoading } = useDetachSkill({ entityVersionId });
   const styles = useMemo(() => skillCardStyles(), []);
 
   const isOpenDisabled = isForeignProject || !skill.skill_id;
-  // View mode says where the skill lives, not what the user may do with it: only the public project is public.
-  // A viewer without the update permission still gets a read-only page in owner mode.
-  const viewMode = Number(selectedProjectId) === PUBLIC_PROJECT_ID ? ViewMode.Public : ViewMode.Owner;
+  const viewMode = ViewModeHelpers.getLinkedEntityViewMode({ projectId: selectedProjectId, parentViewMode });
 
   const onOpenInNewTab = useCallback(() => {
     const baseUrl = `${window.location.protocol}//${window.location.host}`;

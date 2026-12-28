@@ -12,6 +12,7 @@ import SkillCard from '../SkillCard';
 
 const mocks = vi.hoisted(() => ({
   projectId: 2,
+  parentViewMode: undefined,
 }));
 
 vi.mock('@/[fsd]/features/skill/lib/hooks', () => ({
@@ -26,6 +27,7 @@ vi.mock('@/[fsd]/shared/ui/tooltip', () => ({
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => mocks.projectId,
+  useSearchParamValue: () => mocks.parentViewMode,
 }));
 vi.mock('@/routes', async importOriginal => ({
   ...(await importOriginal()),
@@ -50,6 +52,7 @@ const renderCard = props =>
 describe('SkillCard read-only access', () => {
   beforeEach(() => {
     mocks.projectId = 2;
+    mocks.parentViewMode = undefined;
   });
 
   afterEach(() => {
@@ -74,6 +77,16 @@ describe('SkillCard read-only access', () => {
 
   it('uses public mode only in the public project', () => {
     mocks.projectId = PUBLIC_PROJECT_ID;
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard();
+
+    fireEvent.click(screen.getByTestId('skill-card-open-button'));
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/skills/all/42?viewMode=public'), '_blank');
+  });
+
+  it('keeps public mode when the parent page was opened in public mode', () => {
+    mocks.parentViewMode = 'public';
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderCard();
 

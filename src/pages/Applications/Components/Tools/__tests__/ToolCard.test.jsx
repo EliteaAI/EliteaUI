@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   projectId: 2,
+  parentViewMode: undefined,
 }));
 
 vi.mock('formik', () => ({
@@ -75,6 +76,7 @@ vi.mock('@/[fsd]/features/toolkits/ui/tool-validation-banner', () => ({
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => mocks.projectId,
+  useSearchParamValue: () => mocks.parentViewMode,
   useToast: () => ({ toastError: vi.fn() }),
 }));
 vi.mock('@/[fsd]/shared/ui', () => ({
@@ -126,6 +128,7 @@ const renderCard = (disabled, props = {}) =>
 describe('ToolCard read-only access', () => {
   beforeEach(() => {
     mocks.projectId = 2;
+    mocks.parentViewMode = undefined;
   });
 
   afterEach(() => {
@@ -147,6 +150,16 @@ describe('ToolCard read-only access', () => {
 
   it('uses public mode only in the public project', () => {
     mocks.projectId = PUBLIC_PROJECT_ID;
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    renderCard(true);
+
+    fireEvent.click(screen.getByTestId('toolkit-open-button'));
+
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('/toolkits/all/42?viewMode=public'), '_blank');
+  });
+
+  it('keeps public mode when the parent page was opened in public mode', () => {
+    mocks.parentViewMode = 'public';
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     renderCard(true);
 
