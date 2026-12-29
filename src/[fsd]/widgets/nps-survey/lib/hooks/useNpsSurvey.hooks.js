@@ -2,26 +2,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDispatch } from 'react-redux';
 
-import { useGetCurrentSurveysQuery, useSubmitSurveyResponseMutation } from '@/api';
+import { useToast } from '@/[fsd]/shared/lib/hooks';
+import { useDismissSurveyMutation, useGetCurrentSurveysQuery, useSubmitSurveyResponseMutation } from '@/api';
 import { eliteaApi } from '@/api/eliteaApi.js';
 
 import { TAG_CURRENT_SURVEYS } from '../../api';
-import { NPS_THANK_YOU_DELAY_MS, PHASE } from '../constants';
-import { persistDismissedIds, readDismissedIds } from '../helpers';
+import { NPS_SUBMIT_ERROR_MESSAGE, NPS_THANK_YOU_DELAY_MS, PHASE } from '../constants';
+import { buildNpsPayload, getSurveyPlacement, isNpsLayoutSurvey, sortQuestions } from '../helpers';
 
 const useNpsSurvey = () => {
   const dispatch = useDispatch();
+  const { toastError } = useToast();
   const thankYouTimerRef = useRef(null);
+  // The loading flag of the mutation updates one render late, so a fast second click would pass it
+  const submittingRef = useRef(false);
 
   const [phase, setPhase] = useState(PHASE.idle);
   const [answers, setAnswers] = useState(new Map());
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
-  const [dismissedIds, setDismissedIds] = useState(readDismissedIds);
+  // "Not now" is saved on the server; this list only covers the current page session
+  const [dismissedIds, setDismissedIds] = useState([]);
 
   const { data: surveys = [] } = useGetCurrentSurveysQuery();
   const [submitSurveyResponse, { isLoading: isSubmitting }] = useSubmitSurveyResponseMutation();
+  const [dismissSurveyRequest] = useDismissSurveyMutation();
 
   const activeSurvey = useMemo(
     () => surveys.find(s => !dismissedIds.includes(s.id)) ?? null,
@@ -30,15 +36,18 @@ const useNpsSurvey = () => {
 
   const prevSurveyIdRef = useRef(activeSurvey?.id);
 
-  const sortedQuestions = useMemo(
-    () => (activeSurvey?.questions ?? []).slice().sort((a, b) => a.position - b.position),
-    [activeSurvey],
-  );
+  const sortedQuestions = useMemo(() => sortQuestions(activeSurvey), [activeSurvey]);
+
+  const isNpsLayout = useMemo(() => isNpsLayoutSurvey(activeSurvey), [activeSurvey]);
+  const surveyPlacement = useMemo(() => getSurveyPlacement(activeSurvey), [activeSurvey]);
 
   const totalQuestions = sortedQuestions.length;
   const currentQuestion = sortedQuestions[currentQuestionIndex] ?? null;
   const selectedAnswer = currentQuestion ? (answers.get(currentQuestion.id) ?? null) : null;
   const allAnswered = totalQuestions > 0 && answers.size >= totalQuestions;
+
+  // The one-card layout only asks for the score; the step card needs every question answered
+  const canSubmit = isNpsLayout ? answers.has(sortedQuestions[0]?.id) : allAnswered;
 
   useEffect(() => {
     if (phase === PHASE.thankyou) return;
@@ -97,6 +106,27 @@ const useNpsSurvey = () => {
     [sortedQuestions],
   );
 
+  // One-card layout: picking (or changing) the score must not move to another step
+  const handleSelectScore = useCallback((questionId, score) => {
+    setAnswers(prev => {
+      const next = new Map(prev);
+      next.set(questionId, score);
+      return next;
+    });
+  }, []);
+
+  // Radio chips (and an optional second slider): selecting the chosen value again clears it
+  const handleToggleRadio = useCallback((questionId, value) => {
+    setAnswers(prev => {
+      const next = new Map(prev);
+
+      if (next.get(questionId) === value) next.delete(questionId);
+      else next.set(questionId, value);
+
+      return next;
+    });
+  }, []);
+
   const handleToggleCheckbox = useCallback((questionId, value) => {
     setAnswers(prev => {
       const next = new Map(prev);
@@ -131,12 +161,16 @@ const useNpsSurvey = () => {
   }, [sortedQuestions]);
 
   const handleSubmit = useCallback(async () => {
-    if (!activeSurvey || !allAnswered) return;
+    if (!activeSurvey || !canSubmit || submittingRef.current) return;
 
-    const payload = sortedQuestions.map(q => ({
-      question_id: q.id,
-      answer: answers.get(q.id),
-    }));
+    submittingRef.current = true;
+
+    const payload = isNpsLayout
+      ? buildNpsPayload(sortedQuestions, answers)
+      : sortedQuestions.map(q => ({
+          question_id: q.id,
+          answer: answers.get(q.id),
+        }));
 
     try {
       await submitSurveyResponse({
@@ -147,34 +181,60 @@ const useNpsSurvey = () => {
       setPhase(PHASE.thankyou);
       transitionAfterThankYou(activeSurvey.id);
     } catch {
-      // mutation error — widget stays visible so user can retry
+      // The card stays open with every answer kept, so the user can try again
+      toastError(NPS_SUBMIT_ERROR_MESSAGE);
+    } finally {
+      submittingRef.current = false;
     }
-  }, [activeSurvey, allAnswered, sortedQuestions, answers, submitSurveyResponse, transitionAfterThankYou]);
+  }, [
+    activeSurvey,
+    canSubmit,
+    isNpsLayout,
+    sortedQuestions,
+    answers,
+    submitSurveyResponse,
+    transitionAfterThankYou,
+    toastError,
+  ]);
 
-  const handleDismiss = useCallback(() => {
+  const handleDismiss = useCallback(async () => {
     if (!activeSurvey) return;
 
-    const nextDismissed = [...dismissedIds, activeSurvey.id];
-    setDismissedIds(nextDismissed);
-    persistDismissedIds(nextDismissed);
+    const surveyId = activeSurvey.id;
+    const nextDismissed = [...dismissedIds, surveyId];
 
+    // Close first: the card closes and stays closed until the next page load even when saving fails
+    setDismissedIds(nextDismissed);
     setAnswers(new Map());
     setCurrentQuestionIndex(0);
 
     const nextSurvey = surveys.find(s => !nextDismissed.includes(s.id)) ?? null;
     setPhase(nextSurvey ? PHASE.active : PHASE.hidden);
-  }, [activeSurvey, dismissedIds, surveys]);
+
+    try {
+      await dismissSurveyRequest({ surveyId }).unwrap();
+    } catch {
+      // No error is shown for a failed "Not now"
+    }
+  }, [activeSurvey, dismissedIds, surveys, dismissSurveyRequest]);
 
   return {
     activeSurvey,
+    sortedQuestions,
     currentQuestion,
     currentQuestionIndex,
     totalQuestions,
     selectedAnswer,
+    answers,
     allAnswered,
+    canSubmit,
+    isNpsLayout,
+    surveyPlacement,
     phase,
     isSubmitting,
     handleSelectAnswer,
+    handleSelectScore,
+    handleToggleRadio,
     handleToggleCheckbox,
     handleTextChange,
     handleNextQuestion,

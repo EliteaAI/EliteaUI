@@ -1,10 +1,20 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 
 import { Input } from '@/[fsd]/shared/ui';
 
 const TextQuestion = memo(props => {
-  const { question, selectedAnswer, onTextChange } = props;
+  const { question, selectedAnswer, onTextChange, maxLength, ariaLabel, testId } = props;
   const placeholder = question.options?.placeholder ?? '';
+
+  // maxLength on the element also cuts pasted text
+  const inputProps = useMemo(
+    () => ({
+      ...(maxLength ? { maxLength } : {}),
+      ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+      ...(testId ? { 'data-testid': testId } : {}),
+    }),
+    [maxLength, ariaLabel, testId],
+  );
 
   const handleChange = useCallback(
     event => onTextChange(question.id, event.target.value),
@@ -22,6 +32,7 @@ const TextQuestion = memo(props => {
       value={selectedAnswer ?? ''}
       onChange={handleChange}
       placeholder={placeholder}
+      inputProps={inputProps}
       sx={styles.input}
     />
   );

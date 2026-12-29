@@ -30,7 +30,8 @@ const styles = {
     borderRadius: '1rem',
     background: palette.components.npsSurvey.background,
     border: `0.0625rem solid ${palette.components.npsSurvey.border}`,
-    width: '27.375rem',
+    width: '100%',
+    boxSizing: 'border-box',
   }),
   iconWrapper: {
     width: '1.5rem',

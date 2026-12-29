@@ -127,8 +127,9 @@ const settingsSlice = createSlice({
     // True when the session behind the socket is known to be expired: a socket that
     // (re)connected with it is anonymous on the server and its chat events are dropped
     sessionExpired: false,
-    // True while a platform banner occupies the bottom-right corner, so the NPS survey waits for it
-    cornerBannerVisible: false,
+    // Placement of the platform banner that is on screen right now (null when none), so a survey
+    // placed in the same spot, or in the center, waits for it
+    activeBannerPlacement: null,
   },
   reducers: {
     setMode: (state, { payload }) => {
@@ -308,8 +309,8 @@ const settingsSlice = createSlice({
     setSessionExpired: (state, { payload }) => {
       state.sessionExpired = payload;
     },
-    setCornerBannerVisible: (state, { payload }) => {
-      state.cornerBannerVisible = payload;
+    setActiveBannerPlacement: (state, { payload }) => {
+      state.activeBannerPlacement = payload;
     },
   },
   extraReducers: builder => {
@@ -353,7 +354,7 @@ const settingsSlice = createSlice({
   },
 });
 
-export const selectCornerBannerVisible = state => state.settings.cornerBannerVisible;
+export const selectActiveBannerPlacement = state => state.settings.activeBannerPlacement;
 
 export const { name, actions } = settingsSlice;
 export default settingsSlice.reducer;
