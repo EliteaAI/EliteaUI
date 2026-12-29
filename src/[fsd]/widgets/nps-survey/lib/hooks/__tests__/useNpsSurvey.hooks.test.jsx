@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('react-redux', () => ({ useDispatch: () => mocks.dispatch }));
-vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
+vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToastHandlers: () => ({ toastError: mocks.toastError }) }));
 vi.mock('@/api/eliteaApi.js', () => ({ eliteaApi: { util: { invalidateTags: vi.fn() } } }));
 vi.mock('@/api', () => ({
   useGetCurrentSurveysQuery: () => ({ data: mocks.surveys }),
@@ -312,6 +312,33 @@ describe('useNpsSurvey: a survey that is not dismissible', () => {
 });
 
 describe('useNpsSurvey: Not now', () => {
+  it('does nothing while an answer is being sent', async () => {
+    let finishSubmit;
+    mocks.submit.mockReturnValue({ unwrap: () => new Promise(resolve => (finishSubmit = resolve)) });
+
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+    act(() => result.current.handleSelectScore(11, 7));
+    let submitting;
+    act(() => {
+      submitting = result.current.handleSubmit();
+    });
+
+    await act(async () => {
+      await result.current.handleDismiss();
+    });
+
+    expect(mocks.dismiss).not.toHaveBeenCalled();
+    expect(result.current.phase).toBe(PHASE.active);
+    expect(result.current.activeSurvey.id).toBe(5);
+
+    await act(async () => {
+      finishSubmit({});
+      await submitting;
+    });
+    expect(result.current.phase).toBe(PHASE.thankyou);
+  });
+
   it('closes the card and saves the choice on the server, not in the browser', async () => {
     const { result } = renderHook(() => useNpsSurvey());
     await flush();

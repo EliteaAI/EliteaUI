@@ -5,49 +5,60 @@ import { ThemeProvider, createTheme } from '@mui/material';
 
 import darkPalette from '@/darkPalette';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 
 import NpsSurveyWidget from '../NpsSurveyWidget';
 
 const mocks = vi.hoisted(() => ({
   bannerPlacement: null,
   survey: null,
+  // When true the hook answers like it does after Not now: no survey, no answers, no right to dismiss
+  closed: false,
+  answers: new Map(),
+  // Set by the mocked hook, so a test can make the widget render again
+  forceRender: () => {},
 }));
 
 vi.mock('react-redux', () => ({
   useSelector: selector => selector({ settings: { activeBannerPlacement: mocks.bannerPlacement } }),
 }));
 
-vi.mock('../../lib/hooks', () => ({
-  useNpsSurvey: () => {
-    const survey = mocks.survey;
-    const sortedQuestions = survey.questions;
+vi.mock('../../lib/hooks', async () => {
+  const { useState } = await import('react');
 
-    return {
-      activeSurvey: survey,
-      sortedQuestions,
-      currentQuestion: sortedQuestions[0],
-      currentQuestionIndex: 0,
-      totalQuestions: sortedQuestions.length,
-      selectedAnswer: null,
-      answers: new Map(),
-      canSubmit: false,
-      isNpsLayout: sortedQuestions[0].options?.layout === 'nps',
-      surveyPlacement: sortedQuestions[0].options?.placement ?? 'bottom_right',
-      canDismiss: survey.dismissible,
-      phase: 'active',
-      isSubmitting: false,
-      handleSelectAnswer: vi.fn(),
-      handleSelectScore: vi.fn(),
-      handleToggleRadio: vi.fn(),
-      handleToggleCheckbox: vi.fn(),
-      handleTextChange: vi.fn(),
-      handleNextQuestion: vi.fn(),
-      handleSubmit: vi.fn(),
-      handleDismiss: vi.fn(),
-    };
-  },
-}));
+  return {
+    useNpsSurvey: () => {
+      const [, setTick] = useState(0);
+      mocks.forceRender = () => setTick(tick => tick + 1);
+      const survey = mocks.survey;
+      const sortedQuestions = survey.questions;
+
+      return {
+        activeSurvey: mocks.closed ? null : survey,
+        sortedQuestions,
+        currentQuestion: sortedQuestions[0],
+        currentQuestionIndex: 0,
+        totalQuestions: sortedQuestions.length,
+        selectedAnswer: null,
+        answers: mocks.closed ? new Map() : mocks.answers,
+        canSubmit: !mocks.closed && mocks.answers.size > 0,
+        isNpsLayout: sortedQuestions[0].options?.layout === 'nps',
+        surveyPlacement: sortedQuestions[0].options?.placement ?? 'bottom_right',
+        canDismiss: !mocks.closed && survey.dismissible,
+        phase: 'active',
+        isSubmitting: false,
+        handleSelectAnswer: vi.fn(),
+        handleSelectScore: vi.fn(),
+        handleToggleRadio: vi.fn(),
+        handleToggleCheckbox: vi.fn(),
+        handleTextChange: vi.fn(),
+        handleNextQuestion: vi.fn(),
+        handleSubmit: vi.fn(),
+        handleDismiss: vi.fn(),
+      };
+    },
+  };
+});
 
 const theme = createTheme({ palette: darkPalette });
 
@@ -80,6 +91,8 @@ const renderWidget = () =>
   );
 
 beforeEach(() => {
+  mocks.closed = false;
+  mocks.answers = new Map();
   mocks.bannerPlacement = null;
   mocks.survey = makeSurvey({});
 });
@@ -149,5 +162,21 @@ describe('NpsSurveyWidget', () => {
     renderWidget();
 
     expect(screen.getByTestId('nps-survey-card')).toBeInTheDocument();
+  });
+
+  it('keeps the score, Submit and Not now on the card while it fades out after Not now', () => {
+    mocks.answers = new Map([[10, 7]]);
+    renderWidget();
+    expect(screen.getByTestId('nps-survey-dismiss-button')).toBeInTheDocument();
+
+    // The hook has closed the survey: answers cleared, no survey, so no right to dismiss
+    act(() => {
+      mocks.closed = true;
+      mocks.forceRender();
+    });
+
+    expect(screen.getByTestId('nps-survey-dismiss-button')).toBeInTheDocument();
+    expect(screen.getByTestId('nps-survey-submit-button')).toBeEnabled();
+    expect(screen.getByTestId('nps-survey-score-7-button')).toHaveAttribute('aria-pressed', 'true');
   });
 });

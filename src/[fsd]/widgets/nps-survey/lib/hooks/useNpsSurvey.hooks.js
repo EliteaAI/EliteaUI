@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDispatch } from 'react-redux';
 
-import { useToast } from '@/[fsd]/shared/lib/hooks';
+import { useToastHandlers } from '@/[fsd]/shared/lib/hooks';
 import { useDismissSurveyMutation, useGetCurrentSurveysQuery, useSubmitSurveyResponseMutation } from '@/api';
 import { eliteaApi } from '@/api/eliteaApi.js';
 
@@ -12,7 +12,8 @@ import { buildNpsPayload, getSurveyPlacement, isNpsLayoutSurvey, sortQuestions }
 
 const useNpsSurvey = () => {
   const dispatch = useDispatch();
-  const { toastError } = useToast();
+  // Mounted on every page: the handlers only, so the page's own toast position is left alone
+  const { toastError } = useToastHandlers();
   const thankYouTimerRef = useRef(null);
   // The loading flag of the mutation updates one render late, so a fast second click would pass it
   const submittingRef = useRef(false);
@@ -205,7 +206,8 @@ const useNpsSurvey = () => {
   ]);
 
   const handleDismiss = useCallback(async () => {
-    if (!activeSurvey) return;
+    // A submit in flight would finish on whatever survey is shown by then
+    if (!activeSurvey || submittingRef.current) return;
 
     const surveyId = activeSurvey.id;
     const nextDismissed = [...dismissedIds, surveyId];

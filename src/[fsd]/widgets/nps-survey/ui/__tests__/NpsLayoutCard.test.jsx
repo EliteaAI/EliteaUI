@@ -56,7 +56,14 @@ const questions = [
 
 // Small stateful wrapper so the card behaves as it does inside the widget
 const Harness = props => {
-  const { onSubmit = vi.fn(), onDismiss = vi.fn(), dismissible = true, canDismiss, list = questions } = props;
+  const {
+    onSubmit = vi.fn(),
+    onDismiss = vi.fn(),
+    dismissible = true,
+    canDismiss,
+    isSubmitting = false,
+    list = questions,
+  } = props;
   const [answers, setAnswers] = useState(new Map());
 
   const set = (id, value) => setAnswers(prev => new Map(prev).set(id, value));
@@ -82,7 +89,7 @@ const Harness = props => {
         sortedQuestions={list}
         answers={answers}
         canSubmit={answers.has(list[0].id)}
-        isSubmitting={false}
+        isSubmitting={isSubmitting}
         onSelectScore={set}
         onToggleRadio={toggle}
         onToggleCheckbox={toggleMany}
@@ -280,6 +287,12 @@ describe('NpsLayoutCard', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables Not now while the answer is being sent', () => {
+    render(<Harness isSubmitting />);
+
+    expect(screen.getByTestId('nps-survey-dismiss-button')).toBeDisabled();
   });
 
   it('shows Not now on a survey that is not dismissible once the hook allows closing it', () => {

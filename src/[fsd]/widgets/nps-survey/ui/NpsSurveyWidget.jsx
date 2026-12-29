@@ -51,6 +51,9 @@ const NpsSurveyWidget = memo(() => {
   const placementRef = useRef(surveyPlacement);
   const isNpsLayoutRef = useRef(isNpsLayout);
   const sortedQuestionsRef = useRef(sortedQuestions);
+  const canDismissRef = useRef(canDismiss);
+  const answersRef = useRef(answers);
+  const canSubmitRef = useRef(canSubmit);
 
   if (activeSurvey) {
     surveyRef.current = activeSurvey;
@@ -58,6 +61,10 @@ const NpsSurveyWidget = memo(() => {
     placementRef.current = surveyPlacement;
     isNpsLayoutRef.current = isNpsLayout;
     sortedQuestionsRef.current = sortedQuestions;
+    // Closing the card clears the answers and drops the survey, so the card keeps what it showed
+    canDismissRef.current = canDismiss;
+    answersRef.current = answers;
+    canSubmitRef.current = canSubmit;
   }
   if (currentQuestion) questionRef.current = currentQuestion;
   if (contentVisible) selectedAnswerRef.current = selectedAnswer;
@@ -88,9 +95,9 @@ const NpsSurveyWidget = memo(() => {
       return (
         <NpsLayoutCard
           sortedQuestions={sortedQuestionsRef.current}
-          answers={answers}
-          canSubmit={canSubmit}
-          canDismiss={canDismiss}
+          answers={answersRef.current}
+          canSubmit={canSubmitRef.current}
+          canDismiss={canDismissRef.current}
           isSubmitting={isSubmitting}
           onSelectScore={handleSelectScore}
           onToggleRadio={handleToggleRadio}
@@ -110,8 +117,8 @@ const NpsSurveyWidget = memo(() => {
         currentQuestionIndex={currentQuestionIndex}
         totalQuestions={totalQuestions}
         selectedAnswer={selectedAnswerRef.current}
-        allAnswered={canSubmit}
-        canDismiss={canDismiss}
+        allAnswered={canSubmitRef.current}
+        canDismiss={canDismissRef.current}
         isSubmitting={isSubmitting}
         onSelectAnswer={handleSelectAnswer}
         onToggleCheckbox={handleToggleCheckbox}

@@ -24,7 +24,7 @@ const secondQuestion = {
   options: { options: ['C', 'D'] },
 };
 
-const renderCard = currentQuestion => (
+const renderCard = (currentQuestion, isSubmitting = false) => (
   <ThemeProvider theme={theme}>
     <NpsSurveyCard
       currentQuestion={currentQuestion}
@@ -33,7 +33,7 @@ const renderCard = currentQuestion => (
       selectedAnswer={null}
       allAnswered={false}
       canDismiss
-      isSubmitting={false}
+      isSubmitting={isSubmitting}
       onSelectAnswer={vi.fn()}
       onToggleCheckbox={vi.fn()}
       onTextChange={vi.fn()}
@@ -64,5 +64,11 @@ describe('NpsSurveyCard', () => {
 
     await waitFor(() => expect(screen.getByText('Second question')).toBeInTheDocument());
     expect(scrollTop).toBe(0);
+  });
+
+  it('disables Not now while the answer is being sent', () => {
+    render(renderCard(firstQuestion, true));
+
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeDisabled();
   });
 });
