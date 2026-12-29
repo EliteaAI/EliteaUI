@@ -47,7 +47,8 @@ const surveyCenterFrameStyles = () => ({
   content: {
     width: '100%',
     maxHeight: 'none',
-    padding: 0,
+    // BaseModal sets its own padding with !important, so this has to carry it too
+    padding: '0 !important',
     overflow: 'visible',
     overflowY: 'visible',
     background: 'transparent',

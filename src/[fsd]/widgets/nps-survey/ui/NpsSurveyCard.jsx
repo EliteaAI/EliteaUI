@@ -119,22 +119,24 @@ const NpsSurveyCard = memo(props => {
 
   return (
     <Box sx={styles.card}>
-      <Fade
-        in={fadeIn}
-        timeout={300}
-        onExited={handleQuestionFadeOut}
-      >
-        <Box sx={styles.questionContent}>
-          <Typography sx={styles.title}>{displayedQuestion.title}</Typography>
-        </Box>
-      </Fade>
+      <Box sx={styles.scrollArea}>
+        <Fade
+          in={fadeIn}
+          timeout={300}
+          onExited={handleQuestionFadeOut}
+        >
+          <Box sx={styles.questionContent}>
+            <Typography sx={styles.title}>{displayedQuestion.title}</Typography>
+          </Box>
+        </Fade>
 
-      <Fade
-        in={fadeIn}
-        timeout={300}
-      >
-        <Box>{renderQuestionBody()}</Box>
-      </Fade>
+        <Fade
+          in={fadeIn}
+          timeout={300}
+        >
+          <Box>{renderQuestionBody()}</Box>
+        </Fade>
+      </Box>
 
       <Box sx={styles.actionsRow}>
         {canDismiss && (
@@ -188,10 +190,23 @@ const npsSurveyCardStyles = () => ({
     border: `0.0625rem solid ${palette.components.npsSurvey.border}`,
     width: '100%',
     boxSizing: 'border-box',
+    // A long question list scrolls and the buttons stay visible, even in a short window
+    maxHeight: 'calc(100vh - 3rem)',
     display: 'flex',
     flexDirection: 'column',
     gap: '1.25rem',
   }),
+  scrollArea: {
+    flex: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.25rem',
+    // room for the keyboard focus ring of the answers
+    padding: '0.25rem',
+    margin: '-0.25rem',
+  },
   questionContent: {
     display: 'flex',
     flexDirection: 'column',
