@@ -34,6 +34,7 @@ vi.mock('../../lib/hooks', () => ({
       canSubmit: false,
       isNpsLayout: sortedQuestions[0].options?.layout === 'nps',
       surveyPlacement: sortedQuestions[0].options?.placement ?? 'bottom_right',
+      canDismiss: survey.dismissible,
       phase: 'active',
       isSubmitting: false,
       handleSelectAnswer: vi.fn(),
@@ -108,33 +109,31 @@ describe('NpsSurveyWidget', () => {
     expect(screen.getByTestId('nps-survey-frame-top')).toBeInTheDocument();
   });
 
-  it('waits for a corner banner when the survey is in the corner', () => {
-    mocks.bannerPlacement = 'bottom_right';
-    renderWidget();
+  it.each(['top', 'center', 'bottom_right'])(
+    'waits while a banner in the %s place is open, wherever the survey is',
+    bannerPlacement => {
+      mocks.bannerPlacement = bannerPlacement;
+      renderWidget();
 
-    expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
-  });
+      expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
+    },
+  );
 
-  it('is not held back by a banner in another place', () => {
-    mocks.bannerPlacement = 'top';
+  it.each(['top', 'center', 'bottom_right'])(
+    'waits for a banner when the survey is in the %s place',
+    place => {
+      mocks.bannerPlacement = 'top';
+      mocks.survey = makeSurvey({ placement: place });
+      renderWidget();
+
+      expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows the survey when no banner is open', () => {
+    mocks.bannerPlacement = null;
     renderWidget();
 
     expect(screen.getByTestId('nps-survey-card')).toBeInTheDocument();
-  });
-
-  it('waits for a banner in the center, wherever the survey is', () => {
-    mocks.bannerPlacement = 'center';
-    mocks.survey = makeSurvey({ placement: 'top' });
-    renderWidget();
-
-    expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
-  });
-
-  it('waits for a top banner when the survey is at the top', () => {
-    mocks.bannerPlacement = 'top';
-    mocks.survey = makeSurvey({ placement: 'top' });
-    renderWidget();
-
-    expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
   });
 });

@@ -66,8 +66,8 @@ const styles = {
       maxHeight: '5rem !important',
 
       '&::placeholder': {
-        color: palette.components.npsSurvey.text.placeholder,
-        opacity: 1,
+        color: palette.text.alwaysDark,
+        opacity: 0.72,
       },
     },
   }),

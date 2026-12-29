@@ -16,6 +16,7 @@ const SurveyCenterFrame = memo(props => {
   return (
     <Modal.BaseModal
       open={open}
+      ariaLabel="Survey"
       showCloseButton={false}
       hideSections
       content={children}

@@ -267,24 +267,11 @@ describe('buildNpsPayload', () => {
 
 describe('shouldHoldSurvey', () => {
   it('does not hold the survey when no banner is open', () => {
-    expect(shouldHoldSurvey('bottom_right', null)).toBe(false);
-    expect(shouldHoldSurvey('top', undefined)).toBe(false);
+    expect(shouldHoldSurvey(null)).toBe(false);
+    expect(shouldHoldSurvey(undefined)).toBe(false);
   });
 
-  it.each(['top', 'center', 'bottom_right'])('holds a %s survey for a banner in the same place', place => {
-    expect(shouldHoldSurvey(place, place)).toBe(true);
-  });
-
-  it.each(['top', 'bottom_right'])('holds a %s survey for a center banner', place => {
-    expect(shouldHoldSurvey(place, 'center')).toBe(true);
-  });
-
-  it.each([
-    ['bottom_right', 'top'],
-    ['top', 'bottom_right'],
-    ['center', 'top'],
-    ['center', 'bottom_right'],
-  ])('does not hold a %s survey for a %s banner', (surveyPlace, bannerPlace) => {
-    expect(shouldHoldSurvey(surveyPlace, bannerPlace)).toBe(false);
+  it.each(['top', 'center', 'bottom_right'])('holds the survey for a banner in the %s place', place => {
+    expect(shouldHoldSurvey(place)).toBe(true);
   });
 });

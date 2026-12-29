@@ -22,6 +22,9 @@ const useNpsSurvey = () => {
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
+  // After a failed submit the user can always close the card, also when the survey has no "Not now"
+  const [hasSubmitFailed, setHasSubmitFailed] = useState(false);
+
   // "Not now" is saved on the server; this list only covers the current page session
   const [dismissedIds, setDismissedIds] = useState([]);
 
@@ -42,6 +45,7 @@ const useNpsSurvey = () => {
   const surveyPlacement = useMemo(() => getSurveyPlacement(activeSurvey), [activeSurvey]);
 
   const totalQuestions = sortedQuestions.length;
+  const canDismiss = Boolean(activeSurvey?.dismissible) || hasSubmitFailed;
   const currentQuestion = sortedQuestions[currentQuestionIndex] ?? null;
   const selectedAnswer = currentQuestion ? (answers.get(currentQuestion.id) ?? null) : null;
   const allAnswered = totalQuestions > 0 && answers.size >= totalQuestions;
@@ -64,6 +68,7 @@ const useNpsSurvey = () => {
 
     setAnswers(new Map());
     setCurrentQuestionIndex(0);
+    setHasSubmitFailed(false);
   }, [activeSurvey?.id, phase]);
 
   useEffect(
@@ -178,10 +183,12 @@ const useNpsSurvey = () => {
         answers: payload,
       }).unwrap();
 
+      setHasSubmitFailed(false);
       setPhase(PHASE.thankyou);
       transitionAfterThankYou(activeSurvey.id);
     } catch {
-      // The card stays open with every answer kept, so the user can try again
+      // The card stays open with every answer kept, so the user can try again or close it
+      setHasSubmitFailed(true);
       toastError(NPS_SUBMIT_ERROR_MESSAGE);
     } finally {
       submittingRef.current = false;
@@ -202,14 +209,20 @@ const useNpsSurvey = () => {
 
     const surveyId = activeSurvey.id;
     const nextDismissed = [...dismissedIds, surveyId];
+    const shouldSave = activeSurvey.dismissible;
 
     // Close first: the card closes and stays closed until the next page load even when saving fails
     setDismissedIds(nextDismissed);
     setAnswers(new Map());
     setCurrentQuestionIndex(0);
+    setHasSubmitFailed(false);
 
     const nextSurvey = surveys.find(s => !nextDismissed.includes(s.id)) ?? null;
     setPhase(nextSurvey ? PHASE.active : PHASE.hidden);
+
+    // A survey without "Not now" is closed only for this page session: the admin wants it answered, so it
+    // comes back at the next page load
+    if (!shouldSave) return;
 
     try {
       await dismissSurveyRequest({ surveyId }).unwrap();
@@ -230,6 +243,7 @@ const useNpsSurvey = () => {
     canSubmit,
     isNpsLayout,
     surveyPlacement,
+    canDismiss,
     phase,
     isSubmitting,
     handleSelectAnswer,

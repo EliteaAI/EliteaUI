@@ -13,12 +13,12 @@ import TextQuestion from './TextQuestion';
 
 const NpsSurveyCard = memo(props => {
   const {
-    survey,
     currentQuestion,
     currentQuestionIndex,
     totalQuestions,
     selectedAnswer,
     allAnswered,
+    canDismiss,
     isSubmitting,
     onSelectAnswer,
     onToggleCheckbox,
@@ -137,7 +137,7 @@ const NpsSurveyCard = memo(props => {
       </Fade>
 
       <Box sx={styles.actionsRow}>
-        {survey.dismissible && (
+        {canDismiss && (
           <Button.BaseBtn
             variant={BUTTON_VARIANTS.elitea}
             color={BUTTON_COLORS.secondary}

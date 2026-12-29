@@ -72,7 +72,7 @@ const npsSliderQuestionStyles = () => ({
     fontWeight: 500,
     fontSize: '0.625rem',
     lineHeight: '1rem',
-    color: palette.components.npsSurvey.text.label,
+    color: palette.text.alwaysDark,
   }),
 });
 

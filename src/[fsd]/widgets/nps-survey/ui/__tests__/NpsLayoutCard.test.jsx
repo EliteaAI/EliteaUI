@@ -56,7 +56,7 @@ const questions = [
 
 // Small stateful wrapper so the card behaves as it does inside the widget
 const Harness = props => {
-  const { onSubmit = vi.fn(), onDismiss = vi.fn(), dismissible = true, list = questions } = props;
+  const { onSubmit = vi.fn(), onDismiss = vi.fn(), dismissible = true, canDismiss, list = questions } = props;
   const [answers, setAnswers] = useState(new Map());
 
   const set = (id, value) => setAnswers(prev => new Map(prev).set(id, value));
@@ -78,7 +78,7 @@ const Harness = props => {
   return (
     <ThemeProvider theme={theme}>
       <NpsLayoutCard
-        survey={{ id: 9, dismissible }}
+        canDismiss={canDismiss ?? dismissible}
         sortedQuestions={list}
         answers={answers}
         canSubmit={answers.has(list[0].id)}
@@ -280,6 +280,17 @@ describe('NpsLayoutCard', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Not now on a survey that is not dismissible once the hook allows closing it', () => {
+    render(
+      <Harness
+        dismissible={false}
+        canDismiss
+      />,
+    );
+
+    expect(screen.getByTestId('nps-survey-dismiss-button')).toBeInTheDocument();
   });
 
   it('has no Not now button when the survey is not dismissible', () => {

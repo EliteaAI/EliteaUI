@@ -37,6 +37,7 @@ const BaseModal = memo(props => {
     footer,
     showCloseButton = true,
     disableBackdropClose = false,
+    ariaLabel,
   } = props;
 
   const theme = useTheme();
@@ -130,6 +131,13 @@ const BaseModal = memo(props => {
       slotProps={{
         paper: {
           sx: [styles.dialogPaper, sx],
+          // The paper is the element with the dialog role. An explicit name replaces the two label links,
+          // which point to ids that no element in this modal carries
+          ...(ariaLabel && {
+            'aria-label': ariaLabel,
+            'aria-labelledby': undefined,
+            'aria-describedby': undefined,
+          }),
         },
       }}
       onClose={handleDialogClose}

@@ -77,7 +77,7 @@ const npsReasonQuestionStyles = () => ({
     fontWeight: 500,
     fontSize: '0.75rem',
     lineHeight: '1rem',
-    color: palette.components.npsSurvey.text.label,
+    color: palette.text.alwaysDark,
   }),
   counter: ({ palette }) => ({
     alignSelf: 'flex-end',
@@ -85,7 +85,7 @@ const npsReasonQuestionStyles = () => ({
     fontWeight: 500,
     fontSize: '0.75rem',
     lineHeight: '1rem',
-    color: palette.components.npsSurvey.text.label,
+    color: palette.text.alwaysDark,
   }),
 });
 

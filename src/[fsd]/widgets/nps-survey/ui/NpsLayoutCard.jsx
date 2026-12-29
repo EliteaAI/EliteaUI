@@ -23,10 +23,10 @@ import ScoreButton from './ScoreButton';
  */
 const NpsLayoutCard = memo(props => {
   const {
-    survey,
     sortedQuestions,
     answers,
     canSubmit,
+    canDismiss,
     isSubmitting,
     onSelectScore,
     onToggleRadio,
@@ -151,7 +151,7 @@ const NpsLayoutCard = memo(props => {
       </Box>
 
       <Box sx={styles.actionsRow}>
-        {survey.dismissible && (
+        {canDismiss && (
           <Button.BaseBtn
             variant={BUTTON_VARIANTS.elitea}
             color={BUTTON_COLORS.secondary}
@@ -247,7 +247,7 @@ const npsLayoutCardStyles = () => ({
     fontWeight: 500,
     fontSize: '0.625rem',
     lineHeight: '1rem',
-    color: palette.components.npsSurvey.text.label,
+    color: palette.text.alwaysDark,
   }),
   otherQuestions: {
     display: 'flex',

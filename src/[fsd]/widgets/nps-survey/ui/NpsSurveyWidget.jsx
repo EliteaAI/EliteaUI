@@ -26,6 +26,7 @@ const NpsSurveyWidget = memo(() => {
     canSubmit,
     isNpsLayout,
     surveyPlacement,
+    canDismiss,
     phase,
     isSubmitting,
     handleSelectAnswer,
@@ -38,8 +39,7 @@ const NpsSurveyWidget = memo(() => {
     handleDismiss,
   } = useNpsSurvey();
 
-  // A platform banner in the same place as the survey (or in the center) takes the spot; the survey waits
-  // until that banner is closed. A banner in another place does not hold it back
+  // One thing at a time: while a platform banner is open, in any place, the survey waits until it is closed
   const bannerPlacement = useSelector(selectActiveBannerPlacement);
 
   const [contentVisible, setContentVisible] = useState(true);
@@ -62,7 +62,7 @@ const NpsSurveyWidget = memo(() => {
   if (currentQuestion) questionRef.current = currentQuestion;
   if (contentVisible) selectedAnswerRef.current = selectedAnswer;
 
-  const isHeld = shouldHoldSurvey(placementRef.current, bannerPlacement);
+  const isHeld = shouldHoldSurvey(bannerPlacement);
   const isVisible = (phase === PHASE.active || phase === PHASE.thankyou) && !isHeld;
 
   useEffect(() => {
@@ -87,10 +87,10 @@ const NpsSurveyWidget = memo(() => {
     if (isNpsLayoutRef.current) {
       return (
         <NpsLayoutCard
-          survey={surveyRef.current}
           sortedQuestions={sortedQuestionsRef.current}
           answers={answers}
           canSubmit={canSubmit}
+          canDismiss={canDismiss}
           isSubmitting={isSubmitting}
           onSelectScore={handleSelectScore}
           onToggleRadio={handleToggleRadio}
@@ -106,12 +106,12 @@ const NpsSurveyWidget = memo(() => {
 
     return (
       <NpsSurveyCard
-        survey={surveyRef.current}
         currentQuestion={questionRef.current}
         currentQuestionIndex={currentQuestionIndex}
         totalQuestions={totalQuestions}
         selectedAnswer={selectedAnswerRef.current}
         allAnswered={canSubmit}
+        canDismiss={canDismiss}
         isSubmitting={isSubmitting}
         onSelectAnswer={handleSelectAnswer}
         onToggleCheckbox={handleToggleCheckbox}

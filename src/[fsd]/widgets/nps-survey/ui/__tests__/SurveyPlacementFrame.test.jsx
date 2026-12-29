@@ -43,7 +43,7 @@ describe('SurveyPlacementFrame', () => {
   it('draws a center survey as a modal dialog', () => {
     renderFrame({ placement: 'center', open: true });
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Survey' })).toBeInTheDocument();
     expect(screen.getByText('inside')).toBeInTheDocument();
   });
 

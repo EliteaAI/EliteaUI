@@ -239,6 +239,78 @@ describe('useNpsSurvey: submit', () => {
   });
 });
 
+describe('useNpsSurvey: a survey that is not dismissible', () => {
+  const lockedSurvey = () => npsSurvey({ dismissible: false });
+
+  it('cannot be closed before a submit has failed', async () => {
+    mocks.surveys = [lockedSurvey()];
+
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+
+    expect(result.current.canDismiss).toBe(false);
+  });
+
+  it('can be closed after a failed submit, and the answers are kept until then', async () => {
+    mocks.surveys = [lockedSurvey()];
+    mocks.submit.mockReturnValue({ unwrap: () => Promise.reject(new Error('boom')) });
+
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+    act(() => result.current.handleSelectScore(11, 7));
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(result.current.canDismiss).toBe(true);
+    expect(result.current.answers.get(11)).toBe(7);
+  });
+
+  it('closes for this page session only, with nothing saved on the server', async () => {
+    mocks.surveys = [lockedSurvey()];
+    mocks.submit.mockReturnValue({ unwrap: () => Promise.reject(new Error('boom')) });
+
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+    act(() => result.current.handleSelectScore(11, 7));
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    await act(async () => {
+      await result.current.handleDismiss();
+    });
+
+    expect(result.current.phase).toBe(PHASE.hidden);
+    expect(mocks.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('cannot be closed again after a later submit works', async () => {
+    mocks.surveys = [lockedSurvey()];
+    mocks.submit
+      .mockReturnValueOnce({ unwrap: () => Promise.reject(new Error('boom')) })
+      .mockReturnValueOnce({ unwrap: () => Promise.resolve({}) });
+
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+    act(() => result.current.handleSelectScore(11, 7));
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(result.current.canDismiss).toBe(false);
+  });
+
+  it('a dismissible survey can always be closed', async () => {
+    const { result } = renderHook(() => useNpsSurvey());
+    await flush();
+
+    expect(result.current.canDismiss).toBe(true);
+  });
+});
+
 describe('useNpsSurvey: Not now', () => {
   it('closes the card and saves the choice on the server, not in the browser', async () => {
     const { result } = renderHook(() => useNpsSurvey());
