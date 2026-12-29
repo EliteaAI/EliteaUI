@@ -13,7 +13,7 @@ const ScoreButton = memo(props => {
       variant={BUTTON_VARIANTS.secondary}
       onClick={handleClick}
       aria-label={ariaLabel}
-      aria-pressed={ariaLabel ? isSelected : undefined}
+      aria-pressed={isSelected}
       data-testid={testId}
       sx={isSelected ? styles.selected : styles.default}
     >
