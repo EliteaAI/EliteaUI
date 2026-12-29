@@ -127,8 +127,8 @@ const settingsSlice = createSlice({
     // True when the session behind the socket is known to be expired: a socket that
     // (re)connected with it is anonymous on the server and its chat events are dropped
     sessionExpired: false,
-    // Placement of the platform banner that is on screen right now (null when none), so a survey
-    // placed in the same spot, or in the center, waits for it
+    // Placement of the platform banner that is on screen right now (null when none); the survey widget
+    // waits while any banner is open, wherever the banner or the survey is placed
     activeBannerPlacement: null,
   },
   reducers: {

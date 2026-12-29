@@ -28,6 +28,7 @@ const NpsSurveyCard = memo(props => {
     onDismiss,
   } = props;
   const displayedQuestionRef = useRef(currentQuestion);
+  const scrollAreaRef = useRef(null);
 
   const [fadeIn, setFadeIn] = useState(true);
 
@@ -39,6 +40,8 @@ const NpsSurveyCard = memo(props => {
 
   const handleQuestionFadeOut = useCallback(() => {
     displayedQuestionRef.current = currentQuestion;
+    // The next question starts at its title, not where the previous one was scrolled to
+    if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = 0;
     setFadeIn(true);
   }, [currentQuestion]);
 
@@ -119,7 +122,10 @@ const NpsSurveyCard = memo(props => {
 
   return (
     <Box sx={styles.card}>
-      <Box sx={styles.scrollArea}>
+      <Box
+        ref={scrollAreaRef}
+        sx={styles.scrollArea}
+      >
         <Fade
           in={fadeIn}
           timeout={300}
