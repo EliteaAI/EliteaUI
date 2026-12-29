@@ -32,7 +32,8 @@ const PlatformBanner = memo(() => {
       : BANNER_PLACEMENT.top
     : null;
 
-  // Tells the survey widget that a banner is open and where; the survey waits while any banner is open
+  // Tells the survey widget that a banner is open and where; a survey in the same place, or any survey while
+  // the banner is in the center, waits for it
   useEffect(() => {
     dispatch(settingsActions.setActiveBannerPlacement(activePlacement));
 

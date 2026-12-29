@@ -87,5 +87,10 @@ export const buildNpsPayload = (sortedQuestions, answers) =>
     return { question_id: question.id, answer };
   });
 
-/** One thing at a time: a survey waits while a platform banner is open, in any place. */
-export const shouldHoldSurvey = bannerPlacement => Boolean(bannerPlacement);
+/**
+ * A survey waits while a platform banner is open in the same place as the survey, or in the center (AC-39).
+ * A banner in another place does not hold it back.
+ */
+export const shouldHoldSurvey = (bannerPlacement, surveyPlacement) =>
+  Boolean(bannerPlacement) &&
+  (bannerPlacement === SURVEY_PLACEMENT.center || bannerPlacement === surveyPlacement);

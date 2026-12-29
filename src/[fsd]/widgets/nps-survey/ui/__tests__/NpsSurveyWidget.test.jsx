@@ -109,26 +109,40 @@ describe('NpsSurveyWidget', () => {
     expect(screen.getByTestId('nps-survey-frame-top')).toBeInTheDocument();
   });
 
-  it.each(['top', 'center', 'bottom_right'])(
-    'waits while a banner in the %s place is open, wherever the survey is',
-    bannerPlacement => {
-      mocks.bannerPlacement = bannerPlacement;
-      renderWidget();
+  it.each(['top', 'center', 'bottom_right'])('waits for a banner in its own place (%s)', place => {
+    mocks.bannerPlacement = place;
+    mocks.survey = makeSurvey({ placement: place });
+    renderWidget();
 
-      expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
+  });
 
-  it.each(['top', 'center', 'bottom_right'])(
-    'waits for a banner when the survey is in the %s place',
+  it.each(['top', 'bottom_right'])(
+    'waits for a banner in the center when the survey is in the %s place',
     place => {
-      mocks.bannerPlacement = 'top';
+      mocks.bannerPlacement = 'center';
       mocks.survey = makeSurvey({ placement: place });
       renderWidget();
 
       expect(screen.queryByTestId('nps-survey-card')).not.toBeInTheDocument();
     },
   );
+
+  it('shows the corner survey while a top banner is open', () => {
+    mocks.bannerPlacement = 'top';
+    mocks.survey = makeSurvey({ placement: 'bottom_right' });
+    renderWidget();
+
+    expect(screen.getByTestId('nps-survey-card')).toBeInTheDocument();
+  });
+
+  it('shows the top survey while a corner banner is open', () => {
+    mocks.bannerPlacement = 'bottom_right';
+    mocks.survey = makeSurvey({ placement: 'top' });
+    renderWidget();
+
+    expect(screen.getByTestId('nps-survey-card')).toBeInTheDocument();
+  });
 
   it('shows the survey when no banner is open', () => {
     mocks.bannerPlacement = null;

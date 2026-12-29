@@ -39,7 +39,7 @@ const NpsSurveyWidget = memo(() => {
     handleDismiss,
   } = useNpsSurvey();
 
-  // One thing at a time: while a platform banner is open, in any place, the survey waits until it is closed
+  // The survey waits while a banner is open in its place or in the center, and appears when that banner is closed
   const bannerPlacement = useSelector(selectActiveBannerPlacement);
 
   const [contentVisible, setContentVisible] = useState(true);
@@ -62,7 +62,7 @@ const NpsSurveyWidget = memo(() => {
   if (currentQuestion) questionRef.current = currentQuestion;
   if (contentVisible) selectedAnswerRef.current = selectedAnswer;
 
-  const isHeld = shouldHoldSurvey(bannerPlacement);
+  const isHeld = shouldHoldSurvey(bannerPlacement, placementRef.current);
   const isVisible = (phase === PHASE.active || phase === PHASE.thankyou) && !isHeld;
 
   useEffect(() => {
