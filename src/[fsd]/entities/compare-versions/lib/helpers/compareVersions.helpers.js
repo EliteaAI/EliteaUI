@@ -130,19 +130,23 @@ const toPublicCompareTool = tool => ({
 
 // The pipelines attached to a published agent, read from the snapshot in `meta.fork_pipelines`: the pipeline itself is
 // not a tool of the public version, so each attached one is shaped like the sub-agent tool it is on the private side
-const readAttachedPipelines = forkPipelines => {
+const readSnapshotNodes = forkPipelines => (Array.isArray(forkPipelines?.nodes) ? forkPipelines.nodes : []);
+
+const readAttachedNodes = forkPipelines => {
+  const nodes = readSnapshotNodes(forkPipelines);
   const attached = Array.isArray(forkPipelines?.attached) ? forkPipelines.attached : [];
-  const nodes = Array.isArray(forkPipelines?.nodes) ? forkPipelines.nodes : [];
-  return attached
-    .map(({ key }) => nodes.find(node => node.key === key))
-    .filter(Boolean)
-    .map(node => ({
-      type: 'application',
-      name: node.name,
-      description: node.description,
-      agent_type: node.agent_type ?? 'pipeline',
-    }));
+  return attached.map(({ key }) => nodes.find(node => node.key === key)).filter(Boolean);
 };
+
+// A node of the snapshot (a pipeline, or an agent a pipeline calls) as the tool that links to it
+const toSnapshotNodeTool = node => ({
+  type: 'application',
+  name: node.name,
+  description: node.description,
+  agent_type: node.agent_type ?? 'pipeline',
+});
+
+const readAttachedPipelines = forkPipelines => readAttachedNodes(forkPipelines).map(toSnapshotNodeTool);
 
 /**
  * A published version of a public agent. Publishing keeps its toolkits as definitions in `meta.fork_toolkits` (without
@@ -242,12 +246,59 @@ export const matchNestedAgents = (leftEntries = [], rightEntries = []) => {
 // Agents nest at most this deep (the platform's tier limit); a branch stops there
 export const MAX_NESTED_DEPTH = 3;
 
+const toSnapshotNodeEntry = ({ node, nodesByKey, depth, path }) => {
+  const tool = toSnapshotNodeTool(node);
+  const entry = {
+    key: buildPublicCompareKey(tool),
+    name: node.name,
+    entityType: resolveToolEntityType(tool),
+    data: null,
+    unavailable: true,
+    children: [],
+  };
+  if (path.includes(node.key)) return entry;
+  const linked = (Array.isArray(node.links) ? node.links : [])
+    .map(link => nodesByKey.get(link.key))
+    .filter(Boolean);
+  const content = node.version ?? {};
+  return {
+    ...entry,
+    data: {
+      instructions: content.instructions ?? '',
+      welcome_message: content.welcome_message ?? '',
+      conversation_starters: content.conversation_starters ?? [],
+      tools: [...(node.toolkits ?? []), ...linked.map(toSnapshotNodeTool)].map(toPublicCompareTool),
+    },
+    unavailable: false,
+    children:
+      depth < MAX_NESTED_DEPTH
+        ? linked.map(child =>
+            toSnapshotNodeEntry({ node: child, nodesByKey, depth: depth + 1, path: [...path, node.key] }),
+          )
+        : [],
+  };
+};
+
 /**
- * Loads the sub-agents of a version, and theirs in turn. `fetchChild(tool)` resolves to `{ data, tools }`: what the
- * compare steps read, and the raw tools to go on with. A sub-agent that cannot be read, or that links back to one
- * of its own parents, is kept as `unavailable` so it is never shown as equal.
+ * The pipelines attached to a published version, as the entries `loadNestedAgents` makes for the sub-agents. Publishing
+ * keeps them in `meta.fork_pipelines`, not in the tools, with their content, toolkits and the agents they call, so
+ * they are read from there and need no fetch of their own.
  */
-export const loadNestedAgents = async ({ tools, fetchChild, depth = 1, path = [] }) => {
+export const buildPublicPipelineEntries = (forkPipelines, depth = 1) => {
+  if (depth > MAX_NESTED_DEPTH) return [];
+  const nodesByKey = new Map(readSnapshotNodes(forkPipelines).map(node => [node.key, node]));
+  return readAttachedNodes(forkPipelines).map(node =>
+    toSnapshotNodeEntry({ node, nodesByKey, depth, path: [] }),
+  );
+};
+
+/**
+ * Loads the sub-agents of a version, and theirs in turn. `fetchChild(tool)` resolves to `{ data, tools, forkPipelines }`:
+ * what the compare steps read, the raw tools to go on with, and the pipelines the published version keeps outside its
+ * tools (see `buildPublicPipelineEntries`). A sub-agent that cannot be read, or that links back to one of its own
+ * parents, is kept as `unavailable` so it is never shown as equal.
+ */
+export const loadNestedAgents = async ({ tools, fetchChild, forkPipelines, depth = 1, path = [] }) => {
   if (depth > MAX_NESTED_DEPTH) return [];
   const entries = await Promise.all(
     getNestedAgentTools(tools).map(async tool => {
@@ -262,9 +313,10 @@ export const loadNestedAgents = async ({ tools, fetchChild, depth = 1, path = []
       const link = `${tool.settings.application_id}:${tool.settings.application_version_id ?? ''}`;
       if (path.includes(link)) return entry;
       try {
-        const { data, tools: childTools } = await fetchChild(tool);
+        const { data, tools: childTools, forkPipelines: childForkPipelines } = await fetchChild(tool);
         const children = await loadNestedAgents({
           tools: childTools,
+          forkPipelines: childForkPipelines,
           fetchChild,
           depth: depth + 1,
           path: [...path, link],
@@ -275,7 +327,7 @@ export const loadNestedAgents = async ({ tools, fetchChild, depth = 1, path = []
       }
     }),
   );
-  return entries;
+  return [...entries, ...buildPublicPipelineEntries(forkPipelines, depth)];
 };
 
 /** How many sub-agents differ in themselves, counting every level (a parent is not counted for its children). */

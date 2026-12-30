@@ -261,6 +261,49 @@ describe('useComparePublicAgentVersions', () => {
       expect(nestedRows[0].right.data.instructions).toBe('public child');
     });
 
+    it('include a pipeline the public version keeps in its fork snapshot, so it is not reported as missing', async () => {
+      const localPipeline = { ...subAgent('Hi', 8), agent_type: 'pipeline' };
+      mocks.fetchLocal.mockImplementation(({ versionId }) =>
+        unwrapping(
+          versionId === 20
+            ? { ...MINE, tools: [localPipeline] }
+            : { id: versionId, name: 'Hi', instructions: 'yaml', agent_type: 'pipeline', tools: [] },
+        ),
+      );
+      mocks.fetchPublic.mockImplementation(({ applicationId }) =>
+        unwrapping(
+          applicationId === 12
+            ? {
+                version_details: {
+                  ...PUBLIC_V2.version_details,
+                  tools: [],
+                  meta: {
+                    fork_pipelines: {
+                      attached: [{ key: 'n1' }],
+                      nodes: [
+                        {
+                          key: 'n1',
+                          name: 'Hi',
+                          agent_type: 'pipeline',
+                          version: { instructions: 'yaml' },
+                          links: [],
+                        },
+                      ],
+                    },
+                  },
+                },
+              }
+            : publicCopy({ id: 901, name: 'base_subagent' }),
+        ),
+      );
+      const { result } = setup();
+      const { nestedRows } = await result.current.loadVersions(20, 502);
+      expect(nestedRows).toHaveLength(1);
+      expect(nestedRows[0]).toMatchObject({ key: 'pipeline:Hi', status: 'same' });
+      expect(nestedRows[0].left).not.toBeNull();
+      expect(nestedRows[0].right).not.toBeNull();
+    });
+
     describe('which version of a public sub-agent copy', () => {
       // The copy has two versions; the public version links to the older one, the endpoint serves the newer one
       const answerFor = ({ servedId = 902, linkedVersions }) =>

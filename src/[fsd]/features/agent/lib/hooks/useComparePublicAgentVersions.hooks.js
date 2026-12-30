@@ -182,13 +182,21 @@ export const useComparePublicAgentVersions = ({
         // A copy whose skills cannot be read is not compared: the loader keeps it as unavailable
         if (copySkills === null) throw new Error('The skills of the public sub-agent cannot be read');
         const skills = await loadPublicSkillsContent(copySkills);
-        return { data: extractPublicAgentCompareData(detail, skills), tools: detail.tools };
+        return {
+          data: extractPublicAgentCompareData(detail, skills),
+          tools: detail.tools,
+          forkPipelines: detail.meta?.fork_pipelines,
+        };
       };
 
       // A branch that cannot be read is kept as unavailable by the loader, so the rest still compares
       const [leftNested, rightNested, leftSkills, rightSkills] = await Promise.all([
         loadNestedAgents({ tools: leftDetail.tools, fetchChild: fetchLocalChild }),
-        loadNestedAgents({ tools: rightDetail.tools, fetchChild: fetchPublicChild }),
+        loadNestedAgents({
+          tools: rightDetail.tools,
+          forkPipelines: rightDetail.meta?.fork_pipelines,
+          fetchChild: fetchPublicChild,
+        }),
         loadSkillsOrUnknown({ api: skillApi, projectId, appVersionId: leftId }),
         publicSkills === null ? [unknownSkillPlaceholder()] : loadPublicSkillsContent(publicSkills),
       ]);
