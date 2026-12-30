@@ -2,7 +2,7 @@
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ThemeProvider, createTheme } from '@mui/material';
+import { ThemeProvider, alpha, createTheme } from '@mui/material';
 
 import getDesignTokens from '@/MainTheme';
 import '@testing-library/jest-dom/vitest';
@@ -65,5 +65,32 @@ describe('AnalyticsKindIcon', () => {
     renderIn(<AnalyticsKindIcon kind="tool" />);
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('is grey beside a plain name', () => {
+    renderIn(
+      <AnalyticsKindIcon
+        kind="tool"
+        label="Tool"
+      />,
+    );
+
+    const { palette } = createTheme(getDesignTokens('light'));
+    expect(screen.getByRole('img', { name: 'Tool' })).toHaveStyle({ color: palette.icon.default });
+  });
+
+  it('is the primary colour at 30 % opacity beside a linked name', () => {
+    renderIn(
+      <AnalyticsKindIcon
+        kind="tool"
+        label="Tool"
+        isLinked
+      />,
+    );
+
+    const { palette } = createTheme(getDesignTokens('light'));
+    expect(screen.getByRole('img', { name: 'Tool' })).toHaveStyle({
+      color: alpha(palette.primary.main, 0.3),
+    });
   });
 });

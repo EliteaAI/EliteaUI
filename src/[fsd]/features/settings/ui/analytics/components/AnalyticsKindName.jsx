@@ -8,7 +8,7 @@ import AnalyticsKindIcon from './AnalyticsKindIcon';
 
 // A name with the icon of what it names (agent, pipeline, skill, direct model) before it
 const AnalyticsKindName = memo(props => {
-  const { kind, children } = props;
+  const { kind, isLinked, children } = props;
 
   const styles = analyticsKindNameStyles();
 
@@ -17,7 +17,10 @@ const AnalyticsKindName = memo(props => {
       component="span"
       sx={styles.root}
     >
-      <AnalyticsKindIcon kind={kind} />
+      <AnalyticsKindIcon
+        kind={kind}
+        isLinked={isLinked}
+      />
       <Text.EllipsisTypography
         variant="inherit"
         color="inherit"

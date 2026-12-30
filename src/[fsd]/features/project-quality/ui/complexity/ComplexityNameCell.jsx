@@ -16,6 +16,7 @@ const ComplexityNameCell = memo(props => {
       <AnalyticsKindIcon
         kind={row.entity_kind}
         label={KIND_WORDS[row.entity_kind] ?? row.entity_kind}
+        isLinked
       />
       <Link
         component="button"
