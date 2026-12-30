@@ -101,7 +101,10 @@ const AnalyticsBarChart = memo(props => {
               tickFormatter={AnalyticsPeriodHelpers.shortDate}
               axisLine={{ stroke: gridStroke }}
               tickLine={false}
-              minTickGap={16}
+              minTickGap={8}
+              // The default interval picks labels from the right and drops any that is a pixel short of the gap, so a
+              // bar loses its label while its neighbours keep theirs. Equidistant thins them evenly when they do not fit.
+              interval="equidistantPreserveStart"
             />
             <YAxis
               tick={AnalyticCommonHelpers.axisTick(axisStroke)}

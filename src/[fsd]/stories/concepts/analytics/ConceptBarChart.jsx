@@ -94,7 +94,9 @@ const ConceptBarChart = memo(props => {
               tickFormatter={shortDate}
               axisLine={{ stroke: gridStroke }}
               tickLine={false}
-              minTickGap={16}
+              minTickGap={8}
+              // Same as the shipped chart: thin the labels evenly instead of dropping a single one
+              interval="equidistantPreserveStart"
             />
             <YAxis
               tick={AnalyticCommonHelpers.axisTick(axisStroke)}
