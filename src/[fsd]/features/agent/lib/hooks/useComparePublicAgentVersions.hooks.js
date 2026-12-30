@@ -11,6 +11,8 @@ import {
   loadNestedAgents,
   loadSkillsOrUnknown,
   matchNestedAgents,
+  pairNestedSkillsByOrigin,
+  pairSkillsByOrigin,
   resolveLinkedPublicVersionName,
   unknownSkillPlaceholder,
 } from '@/[fsd]/entities/compare-versions';
@@ -19,6 +21,8 @@ import {
   useLazySkillDetailsQuery,
   useLazySkillListQuery,
   useLazySkillVersionFilesQuery,
+  useResolveDefaultSkillModel,
+  withDefaultSkillModel,
 } from '@/[fsd]/features/skill';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
@@ -79,6 +83,7 @@ export const useComparePublicAgentVersions = ({
   const [fetchSkillDetails] = useLazySkillDetailsQuery();
   const [fetchSkillFiles] = useLazySkillVersionFilesQuery();
   const { toastError } = useToast();
+  const resolveDefaultSkillModel = useResolveDefaultSkillModel();
 
   const {
     data: publicApplication,
@@ -111,7 +116,7 @@ export const useComparePublicAgentVersions = ({
   // A public skill is read from the public project that owns it, at the version the public agent links to, for the run
   // settings and the files its runtime payload does not carry. A skill that cannot be read keeps what it has.
   const loadPublicSkillsContent = useCallback(
-    async skills => {
+    async (skills, withRunSettingsDefaults) => {
       if (!skills.length) return [];
       return Promise.all(
         skills.map(async skill => {
@@ -129,7 +134,7 @@ export const useComparePublicAgentVersions = ({
               .unwrap()
               .catch(() => null),
           ]);
-          return enrichPublicSkill(skill, details, files);
+          return enrichPublicSkill(skill, details, files, withRunSettingsDefaults);
         }),
       );
     },
@@ -143,6 +148,11 @@ export const useComparePublicAgentVersions = ({
 
       const readPublicSkills = () => readPublicRuntimeSkills(publicApplicationId, publicVersion.name);
 
+      // A skill that saved no model is shown with the default one, so it is compared with it. The default is waited for
+      // here: a comparison loaded without it would judge a skill by its stored values and show another status.
+      const defaultModel = await resolveDefaultSkillModel();
+      const withRunSettingsDefaults = runSettings => withDefaultSkillModel(runSettings, defaultModel);
+
       const [leftDetail, publicResponse, publicSkills] = await Promise.all([
         fetchLocalVersion({ projectId, applicationId, versionId: leftId }, PREFER_CACHED_RESULT).unwrap(),
         fetchPublicApplication(
@@ -155,7 +165,12 @@ export const useComparePublicAgentVersions = ({
       onLeftVersionLoaded?.(leftDetail);
 
       const skillApi = { fetchSkills: fetchLocalSkills, fetchSkillDetails, fetchSkillFiles };
-      const fetchLocalChild = buildLocalNestedFetcher(fetchLocalVersion, projectId, skillApi);
+      const fetchLocalChild = buildLocalNestedFetcher(
+        fetchLocalVersion,
+        projectId,
+        skillApi,
+        withRunSettingsDefaults,
+      );
 
       // A sub-agent of the public version is a copy in the public project: it is read there, by its application.
       // The endpoint answers with the copy's newest version unless it is asked for one by name, so the version the
@@ -181,7 +196,7 @@ export const useComparePublicAgentVersions = ({
         const copySkills = await readPublicRuntimeSkills(copyApplicationId, linkedVersionName ?? detail.name);
         // A copy whose skills cannot be read is not compared: the loader keeps it as unavailable
         if (copySkills === null) throw new Error('The skills of the public sub-agent cannot be read');
-        const skills = await loadPublicSkillsContent(copySkills);
+        const skills = await loadPublicSkillsContent(copySkills, withRunSettingsDefaults);
         return {
           data: extractPublicAgentCompareData(detail, skills),
           tools: detail.tools,
@@ -197,16 +212,27 @@ export const useComparePublicAgentVersions = ({
           forkPipelines: rightDetail.meta?.fork_pipelines,
           fetchChild: fetchPublicChild,
         }),
-        loadSkillsOrUnknown({ api: skillApi, projectId, appVersionId: leftId }),
-        publicSkills === null ? [unknownSkillPlaceholder()] : loadPublicSkillsContent(publicSkills),
+        loadSkillsOrUnknown({
+          api: skillApi,
+          projectId,
+          appVersionId: leftId,
+          withRunSettingsDefaults,
+        }),
+        publicSkills === null
+          ? [unknownSkillPlaceholder()]
+          : loadPublicSkillsContent(publicSkills, withRunSettingsDefaults),
       ]);
 
       return {
-        leftData: extractAgentCompareDataForPublic({ ...leftDetail, skills: leftSkills }),
+        leftData: extractAgentCompareDataForPublic({
+          ...leftDetail,
+          skills: pairSkillsByOrigin(leftSkills, rightSkills),
+        }),
         rightData: extractPublicAgentCompareData(rightDetail, rightSkills),
         leftVersionMeta: pickMeta(leftDetail),
         rightVersionMeta: pickMeta(rightDetail),
-        nestedRows: matchNestedAgents(leftNested, rightNested),
+        // A renamed fork of a public skill pairs with its original in the sub-agents too
+        nestedRows: matchNestedAgents(pairNestedSkillsByOrigin(leftNested, rightNested), rightNested),
       };
     },
     [
@@ -222,6 +248,7 @@ export const useComparePublicAgentVersions = ({
       publicApplicationId,
       publicVersions,
       readPublicRuntimeSkills,
+      resolveDefaultSkillModel,
     ],
   );
 

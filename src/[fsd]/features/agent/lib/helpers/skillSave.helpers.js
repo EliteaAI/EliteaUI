@@ -88,10 +88,20 @@ export const applySkillChanges = async ({ api, projectId, versionId, data, edits
   let storedSkills;
   try {
     const stored = await api.fetchApplicationSkills({ projectId, appVersionId: versionId }).unwrap();
-    // Compared with a public version, skills pair by name, as the public side has other ids
+    // Compared with a public version, skills pair by name, as the public side has other ids. A skill that was paired
+    // with its public original keeps that pairing.
+    const pairedKeys = new Map(
+      getSavedSkillItems(data)
+        .filter(skill => skill.matchKey)
+        .map(skill => [String(skill.skill_id), skill.matchKey]),
+    );
     storedSkills = (stored?.skills ?? [])
       .map(toCompareSkill)
-      .map(skill => (matchSkillsByName ? { ...skill, matchKey: buildPublicCompareKey(skill) } : skill));
+      .map(skill =>
+        matchSkillsByName
+          ? { ...skill, matchKey: pairedKeys.get(String(skill.skill_id)) ?? buildPublicCompareKey(skill) }
+          : skill,
+      );
   } catch (error) {
     failures.push(`The saved skills could not be read again: ${buildErrorMessage(error)}`);
     storedSkills = isSkillSelectionEdit(selection) ? selection.items : getSavedSkillItems(data);

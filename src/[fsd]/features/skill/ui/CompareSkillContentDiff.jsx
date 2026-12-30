@@ -8,6 +8,7 @@ import {
   buildSkillModelSettingsRows,
   compareIconButtonStyles,
   isSkillContentChanged,
+  sameText,
 } from '@/[fsd]/entities/compare-versions';
 import { TextDiffHighlight } from '@/[fsd]/entities/edit-entity-with-ai';
 import { Button } from '@/[fsd]/shared/ui';
@@ -101,7 +102,7 @@ const CompareSkillContentDiff = memo(props => {
     );
   }
 
-  const sameInstructions = Boolean(other) && own.instructions === counterpart.instructions;
+  const sameInstructions = Boolean(other) && sameText(own.instructions, counterpart.instructions);
   const isContextKnown = Boolean(other) && !own.isDetailsUnknown && !counterpart.isDetailsUnknown;
   const sameContext = own.ignoreProjectContext === counterpart.ignoreProjectContext;
 
@@ -125,6 +126,10 @@ const CompareSkillContentDiff = memo(props => {
       .filter((row, index) => row.value !== counterpartModelSettingsRows[index]?.value)
       .map(row => row.key),
   );
+  // Next to a counterpart only the settings that differ are listed; a skill shown alone lists all of them
+  const visibleModelSettingsRows = other
+    ? ownModelSettingsRows.filter(row => changedModelSettingKeys.has(row.key))
+    : ownModelSettingsRows;
 
   return (
     <Box
@@ -218,37 +223,39 @@ const CompareSkillContentDiff = memo(props => {
               onChange={handleProjectContext}
             />
           </Box>
-          <Box
-            sx={styles.section}
-            data-testid={`compare-skill-diff-model-settings-${skill.skill_id}`}
-          >
-            <Typography
-              variant="labelMedium"
-              color="text.primary"
+          {visibleModelSettingsRows.length > 0 && (
+            <Box
+              sx={styles.section}
+              data-testid={`compare-skill-diff-model-settings-${skill.skill_id}`}
             >
-              {COMPARE_MESSAGES.skillModelSettingsTitle}
-            </Typography>
-            {ownModelSettingsRows.map(row => (
-              <Box
-                key={row.key}
-                sx={styles.settingRow}
-                data-testid={`compare-skill-model-setting-${row.key}-${skill.skill_id}`}
+              <Typography
+                variant="labelMedium"
+                color="text.primary"
               >
-                <Typography
-                  variant="bodySmall"
-                  color="text.primary"
+                {COMPARE_MESSAGES.skillModelSettingsTitle}
+              </Typography>
+              {visibleModelSettingsRows.map(row => (
+                <Box
+                  key={row.key}
+                  sx={styles.settingRow}
+                  data-testid={`compare-skill-model-setting-${row.key}-${skill.skill_id}`}
                 >
-                  {row.label}
-                </Typography>
-                <Typography
-                  variant="bodySmall"
-                  color={changedModelSettingKeys.has(row.key) ? 'text.attention' : 'text.secondary'}
-                >
-                  {row.value}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
+                  <Typography
+                    variant="bodySmall"
+                    color="text.primary"
+                  >
+                    {row.label}
+                  </Typography>
+                  <Typography
+                    variant="bodySmall"
+                    color={changedModelSettingKeys.has(row.key) ? 'text.attention' : 'text.secondary'}
+                  >
+                    {row.value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
           <CompareSkillFiles
             skill={skill}
             other={other}

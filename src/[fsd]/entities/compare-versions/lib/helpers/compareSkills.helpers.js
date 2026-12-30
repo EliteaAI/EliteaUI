@@ -10,7 +10,8 @@ export const SKILL_STATUS = {
   onlyRight: 'only-right',
 };
 
-const sameText = (left = '', right = '') => (left ?? '') === (right ?? '');
+// Whitespace at the end of a text is not a change: an editor adds a final line break when it saves
+export const sameText = (left = '', right = '') => (left ?? '').trimEnd() === (right ?? '').trimEnd();
 
 // Only the settings the compare shows are compared: reasoning effort, max tokens and temperature. The model and the
 // project id differ between a fork and its public twin, so they are not a change in the skill's content.
@@ -55,10 +56,13 @@ export const buildSkillModelSettingsRows = (runSettings, labels, defaultLabel) =
   const llm = runSettings?.llm_settings ?? {};
   const valueOf = value =>
     value === null || value === undefined || value === '' ? defaultLabel : String(value);
+  // Reasoning effort is stored in lowercase ("medium"); it is shown capitalized like the other values
+  const capitalized = value =>
+    value === defaultLabel ? value : value.charAt(0).toUpperCase() + value.slice(1);
   // Max tokens of -1 is the Default option of the model settings, not a number of tokens
   const maxTokens = llm.max_tokens === DEFAULT_MAX_TOKENS ? defaultLabel : valueOf(llm.max_tokens);
   return [
-    { key: 'reasoning_effort', label: labels.reasoning, value: valueOf(llm.reasoning_effort) },
+    { key: 'reasoning_effort', label: labels.reasoning, value: capitalized(valueOf(llm.reasoning_effort)) },
     { key: 'max_tokens', label: labels.maxTokens, value: maxTokens },
     { key: 'temperature', label: labels.temperature, value: valueOf(llm.temperature) },
   ];

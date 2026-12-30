@@ -15,6 +15,7 @@ const { mocks } = vi.hoisted(() => ({
     lastFiles: undefined,
     detailsFailed: [],
     lastStored: undefined,
+    defaultModel: null,
   },
 }));
 
@@ -28,6 +29,9 @@ vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
   ),
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 7 }));
+vi.mock('@/[fsd]/features/skill/lib/hooks/useSkillModels.hooks', () => ({
+  useSkillModels: () => ({ defaultModel: mocks.defaultModel, models: [], isLoadingModels: false }),
+}));
 vi.mock('@/[fsd]/features/skill/lib/helpers', async importOriginal => ({
   ...(await importOriginal()),
   isSkillVersionLocked: status => status === 'published',
@@ -288,7 +292,7 @@ describe('CompareSkillContentDiff', () => {
     };
     renderDiff({ skill: skill(10), other: skill(11) });
     expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('Changed');
-    expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('low');
+    expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('Low');
     cleanup();
     mocks.stored = { 10: stored('a'), 11: stored('a') };
     mocks.files = { 10: [file('x.md', '1')], 11: [file('x.md', '2')] };
@@ -318,14 +322,57 @@ describe('CompareSkillContentDiff', () => {
     expect(within(runSettings).getByText('Run settings')).toBeInTheDocument();
     expect(within(modelSettings).getByText('Model settings')).toBeInTheDocument();
     expect(within(modelSettings).getByText('Reasoning effort')).toBeInTheDocument();
-    expect(within(modelSettings).getByText('Max Tokens')).toBeInTheDocument();
     expect(within(modelSettings).getByText('Temperature')).toBeInTheDocument();
     expect(within(modelSettings).getByTestId('compare-skill-model-setting-temperature-1')).toHaveTextContent(
       '0.8',
     );
-    expect(within(modelSettings).getByTestId('compare-skill-model-setting-max_tokens-1')).toHaveTextContent(
-      'Default',
-    );
+    // Max tokens is the same on both sides, so it is not listed
+    expect(within(modelSettings).queryByText('Max Tokens')).not.toBeInTheDocument();
+  });
+
+  it('lists only the model settings that differ, and none when they are all the same', () => {
+    const withEffort = effort => ({
+      version_details: {
+        instructions: 'a',
+        run_settings: { ignore_project_context: false, llm_settings: { reasoning_effort: effort } },
+      },
+    });
+    mocks.stored = { 10: withEffort('high'), 11: withEffort('low') };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('High');
+    expect(screen.queryByTestId('compare-skill-model-setting-temperature-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('compare-skill-model-setting-max_tokens-1')).not.toBeInTheDocument();
+    cleanup();
+    mocks.stored = { 10: stored('a'), 11: stored('b') };
+    renderDiff({ skill: skill(10), other: skill(11) });
+    expect(screen.queryByTestId('compare-skill-diff-model-settings-1')).not.toBeInTheDocument();
+  });
+
+  it('shows a legacy skill without run settings with the default model settings, as the details page does', () => {
+    mocks.defaultModel = { name: 'luna', project_id: 1, supports_reasoning: true };
+    const withDefaults = {
+      version_details: {
+        instructions: 'a',
+        run_settings: {
+          ignore_project_context: false,
+          llm_settings: {
+            model_name: 'luna',
+            model_project_id: 1,
+            max_tokens: -1,
+            reasoning_effort: 'medium',
+          },
+        },
+      },
+    };
+    // A legacy version (no run settings) against one that saved exactly the default: nothing differs
+    mocks.stored = { 10: { version_details: { instructions: 'a', run_settings: null } }, 11: withDefaults };
+    renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'a' }) });
+    expect(screen.getByTestId('compare-skill-status-1')).toHaveTextContent('No differences');
+    cleanup();
+    // Shown on its own, the legacy skill lists the default values
+    renderDiff({ skill: skill(10) });
+    expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('Medium');
+    mocks.defaultModel = null;
   });
 
   it('does not show No differences when the files of one side could not be read', () => {
