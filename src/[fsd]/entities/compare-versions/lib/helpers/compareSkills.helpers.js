@@ -1,4 +1,7 @@
-import { DEFAULT_MAX_TOKENS } from '@/[fsd]/shared/lib/constants/llmSettings.constants';
+import {
+  DEFAULT_MAX_TOKENS,
+  REASONING_EFFORT_LABELS,
+} from '@/[fsd]/shared/lib/constants/llmSettings.constants';
 
 /** How tools and skills pair up: by `matchKey` when the side provides one, otherwise by type and id. */
 export const dependencyKey = d => d.matchKey ?? `${d.entityType}:${d.id}`;
@@ -16,8 +19,16 @@ export const sameText = (left = '', right = '') => (left ?? '').trimEnd() === (r
 // Only the settings the compare shows are compared: reasoning effort, max tokens and temperature. The model and the
 // project id differ between a fork and its public twin, so they are not a change in the skill's content.
 const SHOWN_LLM_KEYS = ['reasoning_effort', 'max_tokens', 'temperature'];
+// A value that is not set reads the same in every spelling (missing, null or empty), and an unset max tokens is the
+// Default option (-1): the status and the rows listed on screen follow this one rule
+const isUnset = value => value === null || value === undefined || value === '';
+const shownLlmValue = (llm, key) => {
+  const value = llm?.[key];
+  if (key === 'max_tokens' && (isUnset(value) || value === DEFAULT_MAX_TOKENS)) return DEFAULT_MAX_TOKENS;
+  return isUnset(value) ? null : value;
+};
 const sameLlmSettings = (left, right) =>
-  SHOWN_LLM_KEYS.every(key => (left?.[key] ?? null) === (right?.[key] ?? null));
+  SHOWN_LLM_KEYS.every(key => shownLlmValue(left, key) === shownLlmValue(right, key));
 
 // Files are compared by their content hash; a file present on one side only differs
 const sameFiles = (left = [], right = []) => {
@@ -56,13 +67,16 @@ export const buildSkillModelSettingsRows = (runSettings, labels, defaultLabel) =
   const llm = runSettings?.llm_settings ?? {};
   const valueOf = value =>
     value === null || value === undefined || value === '' ? defaultLabel : String(value);
-  // Reasoning effort is stored in lowercase ("medium"); it is shown capitalized like the other values
-  const capitalized = value =>
-    value === defaultLabel ? value : value.charAt(0).toUpperCase() + value.slice(1);
+  // Reasoning effort is stored in lowercase ("medium"); it is shown by the name the app gives that level
+  const reasoningEffort = valueOf(llm.reasoning_effort);
   // Max tokens of -1 is the Default option of the model settings, not a number of tokens
   const maxTokens = llm.max_tokens === DEFAULT_MAX_TOKENS ? defaultLabel : valueOf(llm.max_tokens);
   return [
-    { key: 'reasoning_effort', label: labels.reasoning, value: capitalized(valueOf(llm.reasoning_effort)) },
+    {
+      key: 'reasoning_effort',
+      label: labels.reasoning,
+      value: REASONING_EFFORT_LABELS[reasoningEffort] ?? reasoningEffort,
+    },
     { key: 'max_tokens', label: labels.maxTokens, value: maxTokens },
     { key: 'temperature', label: labels.temperature, value: valueOf(llm.temperature) },
   ];

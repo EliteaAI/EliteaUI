@@ -97,6 +97,22 @@ const readSkillOrigin = meta =>
     : null;
 
 /**
+ * The skill a published copy of a skill was made from: a skill published with an agent is a twin in the public project,
+ * and a new twin is made when the author changes the skill and publishes again. All the twins, and the forks of them,
+ * record the same source skill, so it tells that two skills are the same one when their own ids differ.
+ */
+export const readSkillSource = meta =>
+  meta?.agent_publish_parent_entity_id && meta?.agent_publish_parent_project_id
+    ? {
+        projectId: Number(meta.agent_publish_parent_project_id),
+        skillId: Number(meta.agent_publish_parent_entity_id),
+      }
+    : null;
+
+const isSameSkillRef = (left, right) =>
+  Boolean(left) && Boolean(right) && left.projectId === right.projectId && left.skillId === right.skillId;
+
+/**
  * A fork of a public skill is the same skill as its original, also after it was renamed. So each skill of this project
  * that records its original among the public skills takes the key of that public skill, and the two pair. The other
  * skills keep pairing by name.
@@ -106,11 +122,13 @@ export const pairSkillsByOrigin = (localSkills = [], publicSkills = []) => {
   return localSkills.map(skill => {
     const { origin } = skill;
     if (!origin) return skill;
-    const original = publicSkills.find(
-      candidate =>
-        Number(candidate.skill_id) === origin.skillId &&
-        Number(candidate.skill_project_id ?? origin.projectId) === origin.projectId,
-    );
+    // The skill it was forked from; else a twin of the same source, when the author published the skill again
+    const original =
+      publicSkills.find(
+        candidate =>
+          Number(candidate.skill_id) === origin.skillId &&
+          Number(candidate.skill_project_id ?? origin.projectId) === origin.projectId,
+      ) ?? publicSkills.find(candidate => isSameSkillRef(skill.source, candidate.source));
     if (!original) return skill;
     // The public skill is paired by name (see `toPublicCompareSkill`), so the fork takes that key
     const matchKey = buildPublicCompareKey({ entityType: 'skill', name: original.name });
@@ -134,6 +152,7 @@ const keepRunSettings = runSettings => runSettings;
  */
 export const enrichPublicSkill = (skill, details, files, withRunSettingsDefaults = keepRunSettings) => ({
   ...skill,
+  source: readSkillSource(details?.version_details?.meta) ?? skill.source ?? null,
   run_settings: withRunSettingsDefaults(details?.version_details?.run_settings ?? skill.run_settings ?? null),
   files: files ?? skill.files ?? [],
   contentUnknown: details === null || files === null || skill.contentUnknown === true,
@@ -154,6 +173,7 @@ export const toPublicCompareSkill = skill => ({
   instructions: skill.instructions ?? '',
   run_settings: skill.run_settings ?? null,
   files: skill.files ?? [],
+  source: skill.source ?? null,
   contentUnknown: skill.contentUnknown === true,
   entityType: 'skill',
   isPublic: true,
@@ -452,6 +472,7 @@ export const loadAttachedSkills = async ({
         matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
         instructions: details?.version_details?.instructions ?? '',
         origin: readSkillOrigin(details?.version_details?.meta),
+        source: readSkillSource(details?.version_details?.meta),
         run_settings: withRunSettingsDefaults(details?.version_details?.run_settings ?? null),
         // A read that failed leaves the content unknown: an empty list must not look like "no files" and compare equal
         files: files ?? [],

@@ -12,6 +12,7 @@ import {
   matchDependencies,
   pairNestedSkillsByOrigin,
   pairSkillsByOrigin,
+  readSkillSource,
   toPublicCompareSkill,
 } from '@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers';
 
@@ -264,6 +265,29 @@ describe('pairSkillsByOrigin', () => {
     expect(skill.matchKey).toBe('skill:skill-a-edited');
   });
 
+  it('pairs a renamed fork with the twin of the same source when the author published the skill again', () => {
+    const source = { projectId: 406, skillId: 229 };
+    const republished = { ...publicSkill, skill_id: 300, source };
+    const [skill] = pairSkillsByOrigin(
+      [{ ...local('skill-a-edited', { projectId: 1, skillId: 211 }), source }],
+      [republished],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a');
+  });
+
+  it('does not pair skills of different sources', () => {
+    const [skill] = pairSkillsByOrigin(
+      [
+        {
+          ...local('skill-a-edited', { projectId: 1, skillId: 211 }),
+          source: { projectId: 406, skillId: 1 },
+        },
+      ],
+      [{ ...publicSkill, skill_id: 300, source: { projectId: 406, skillId: 2 } }],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a-edited');
+  });
+
   it('never gives two skills the same key', () => {
     const skills = pairSkillsByOrigin(
       [local('skill-a', null), local('skill-a-edited', { projectId: 1, skillId: 211 })],
@@ -307,5 +331,18 @@ describe('pairNestedSkillsByOrigin', () => {
     const left = [{ key: 'agent:Sub', data: null, unavailable: true, children: [] }];
     const right = [entry('agent:Sub', [original])];
     expect(pairNestedSkillsByOrigin(left, right)).toEqual(left);
+  });
+});
+
+describe('readSkillSource', () => {
+  it('reads the source skill a twin was made from, and nothing for a skill that is not a twin', () => {
+    expect(
+      readSkillSource({ agent_publish_parent_entity_id: 229, agent_publish_parent_project_id: 406 }),
+    ).toEqual({
+      projectId: 406,
+      skillId: 229,
+    });
+    expect(readSkillSource({ parent_entity_id: 211, parent_project_id: 1 })).toBeNull();
+    expect(readSkillSource(undefined)).toBeNull();
   });
 });
