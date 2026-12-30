@@ -12,11 +12,14 @@ import {
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { buildErrorMessage } from '@/common/utils.jsx';
 
+import { useResolveSkillRunSettings } from './useResolveSkillRunSettings.hooks';
+
 const useSaveSkill = () => {
   const projectId = useSelectedProjectId();
   const { values, initialValues, resetForm } = useFormikContext();
   const { toastError, toastSuccess } = useToast();
   const [updateSkill, { isLoading: isSaving }] = useSkillUpdateMutation();
+  const resolveRunSettings = useResolveSkillRunSettings();
 
   const onSave = useCallback(async () => {
     const skillId = values?.id;
@@ -36,10 +39,10 @@ const useSaveSkill = () => {
 
     // The form shows the default model for a version that has none saved. Run settings are sent only when the user
     // changed them, so saving a new name or new instructions does not store that default on the version.
-    const runSettings = values?.version_details?.run_settings;
+    const formRunSettings = values?.version_details?.run_settings;
     const runSettingsChanged =
       hasVersionModelChanged(values, initialValues) ||
-      includesProjectContext(runSettings) !==
+      includesProjectContext(formRunSettings) !==
         includesProjectContext(initialValues?.version_details?.run_settings);
     const version = {
       id: selectedVersionId,
@@ -49,6 +52,7 @@ const useSaveSkill = () => {
     };
 
     try {
+      const runSettings = runSettingsChanged ? await resolveRunSettings(values, initialValues) : null;
       await updateSkill({
         projectId,
         skillId,
@@ -64,7 +68,16 @@ const useSaveSkill = () => {
       toastError(buildErrorMessage(e));
       return false;
     }
-  }, [values, initialValues, projectId, updateSkill, resetForm, toastSuccess, toastError]);
+  }, [
+    values,
+    initialValues,
+    projectId,
+    updateSkill,
+    resolveRunSettings,
+    resetForm,
+    toastSuccess,
+    toastError,
+  ]);
 
   return { onSave, isSaving };
 };

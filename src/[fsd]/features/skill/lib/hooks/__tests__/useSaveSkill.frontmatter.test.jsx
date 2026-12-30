@@ -10,6 +10,7 @@ const spies = vi.hoisted(() => ({ updateSkill: vi.fn() }));
 
 vi.mock('@/[fsd]/features/skill/api', () => ({
   useSkillUpdateMutation: () => [spies.updateSkill, { isLoading: false }],
+  useLazySkillDetailsQuery: () => [vi.fn()],
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => 2,

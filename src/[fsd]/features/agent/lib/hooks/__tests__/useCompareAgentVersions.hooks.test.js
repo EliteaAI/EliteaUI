@@ -34,7 +34,7 @@ vi.mock('@/[fsd]/features/skill', () => ({
   useLazySkillVersionFilesQuery: () => [mocks.fetchSkillFiles],
   useSkillUpdateMutation: () => [mocks.updateSkill],
   useResolveDefaultSkillModel: () => async () => null,
-  withDefaultSkillModel: runSettings => runSettings,
+  withDefaultSkillModelForCompare: runSettings => runSettings,
   toRunSettingsPayload: runSettings => runSettings,
 }));
 vi.mock('@/common/utils', () => ({ buildErrorMessage: error => error?.message ?? 'error' }));

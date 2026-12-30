@@ -6,10 +6,11 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 
 import useSaveSkillVersion from '../useSaveSkillVersion.hooks';
 
-const spies = vi.hoisted(() => ({ createVersion: vi.fn(), toastError: vi.fn() }));
+const spies = vi.hoisted(() => ({ createVersion: vi.fn(), toastError: vi.fn(), fetchDetails: vi.fn() }));
 
 vi.mock('@/[fsd]/features/skill/api', () => ({
   useSkillCreateVersionMutation: () => [spies.createVersion, { isLoading: false }],
+  useLazySkillDetailsQuery: () => [spies.fetchDetails],
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useSelectedProjectId: () => 2,
@@ -72,5 +73,37 @@ describe('useSaveSkillVersion instructions limit', () => {
     });
 
     expect(spies.createVersion).toHaveBeenCalledWith(expect.objectContaining({ filesFromVersionId: 70 }));
+  });
+
+  it('does not pin the seeded default model onto the new version', async () => {
+    spies.createVersion.mockReturnValue({ unwrap: () => Promise.resolve({ id: 71 }) });
+    spies.fetchDetails.mockReturnValue({
+      unwrap: () => Promise.resolve({ version_details: { run_settings: null } }),
+    });
+    const seeded = {
+      ignore_project_context: false,
+      llm_settings: { model_name: 'luna', reasoning_effort: 'medium' },
+    };
+    const { result } = renderHook(() => useSaveSkillVersion(), {
+      wrapper: ({ children }) => (
+        <Formik
+          initialValues={{
+            id: 7,
+            version_details: { id: 70, instructions: 'Do it.', tags: [], run_settings: seeded },
+          }}
+          onSubmit={vi.fn()}
+        >
+          {children}
+        </Formik>
+      ),
+    });
+
+    await act(async () => {
+      await result.current.onCreateNewVersion('v2');
+    });
+
+    expect(spies.createVersion).toHaveBeenCalledWith(
+      expect.objectContaining({ run_settings: { ignore_project_context: false } }),
+    );
   });
 });

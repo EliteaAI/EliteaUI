@@ -16,6 +16,7 @@ const { mocks } = vi.hoisted(() => ({
     detailsFailed: [],
     lastStored: undefined,
     defaultModel: null,
+    isLoadingModels: false,
   },
 }));
 
@@ -30,7 +31,11 @@ vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 7 }));
 vi.mock('@/[fsd]/features/skill/lib/hooks/useSkillModels.hooks', () => ({
-  useSkillModels: () => ({ defaultModel: mocks.defaultModel, models: [], isLoadingModels: false }),
+  useSkillModels: () => ({
+    defaultModel: mocks.defaultModel,
+    models: [],
+    isLoadingModels: mocks.isLoadingModels,
+  }),
 }));
 vi.mock('@/[fsd]/features/skill/lib/helpers', async importOriginal => ({
   ...(await importOriginal()),
@@ -373,6 +378,14 @@ describe('CompareSkillContentDiff', () => {
     renderDiff({ skill: skill(10) });
     expect(screen.getByTestId('compare-skill-model-setting-reasoning_effort-1')).toHaveTextContent('Medium');
     mocks.defaultModel = null;
+  });
+
+  it('shows no status while the models list is loading, so the status is not judged by the stored settings', () => {
+    mocks.stored = { 10: stored('same'), 11: stored('same') };
+    mocks.isLoadingModels = true;
+    renderDiff({ skill: skill(10), other: skill(11, { isPublic: true, instructions: 'same' }) });
+    expect(screen.queryByTestId('compare-skill-status-1')).not.toBeInTheDocument();
+    mocks.isLoadingModels = false;
   });
 
   it('does not show No differences when the files of one side could not be read', () => {

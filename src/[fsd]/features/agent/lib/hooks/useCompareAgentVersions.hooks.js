@@ -23,7 +23,7 @@ import {
   useResolveDefaultSkillModel,
   useSkillUpdateMutation,
   useUpdateSkillRelationMutation,
-  withDefaultSkillModel,
+  withDefaultSkillModelForCompare,
 } from '@/[fsd]/features/skill';
 import { WebhookConstants } from '@/[fsd]/shared/lib/constants';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
@@ -119,7 +119,8 @@ export const useCompareAgentVersions = ({
       // A skill that saved no model is shown with the default one, so it is compared with it. The default is waited for
       // here: a comparison loaded without it would judge a skill by its stored values and show another status.
       const defaultModel = await resolveDefaultSkillModel();
-      const withRunSettingsDefaults = runSettings => withDefaultSkillModel(runSettings, defaultModel);
+      const withRunSettingsDefaults = runSettings =>
+        withDefaultSkillModelForCompare(runSettings, defaultModel);
 
       // A sub-agent that cannot be read is kept as unavailable by the loader, so the rest still compares
       const fetchChild = buildLocalNestedFetcher(

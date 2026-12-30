@@ -36,7 +36,9 @@ export {
   withPinnedSkillVersion,
   withRunStepsLimit,
   withDefaultSkillModel,
+  withDefaultSkillModelForCompare,
   withRunSettings,
+  withStoredModelSettings,
 } from './skillRunSettings.helpers';
 export {
   buildSkillChatConversation,

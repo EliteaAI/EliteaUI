@@ -22,7 +22,7 @@ import {
   useLazySkillListQuery,
   useLazySkillVersionFilesQuery,
   useResolveDefaultSkillModel,
-  withDefaultSkillModel,
+  withDefaultSkillModelForCompare,
 } from '@/[fsd]/features/skill';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
 import {
@@ -151,7 +151,8 @@ export const useComparePublicAgentVersions = ({
       // A skill that saved no model is shown with the default one, so it is compared with it. The default is waited for
       // here: a comparison loaded without it would judge a skill by its stored values and show another status.
       const defaultModel = await resolveDefaultSkillModel();
-      const withRunSettingsDefaults = runSettings => withDefaultSkillModel(runSettings, defaultModel);
+      const withRunSettingsDefaults = runSettings =>
+        withDefaultSkillModelForCompare(runSettings, defaultModel);
 
       const [leftDetail, publicResponse, publicSkills] = await Promise.all([
         fetchLocalVersion({ projectId, applicationId, versionId: leftId }, PREFER_CACHED_RESULT).unwrap(),

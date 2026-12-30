@@ -31,7 +31,7 @@ vi.mock('@/[fsd]/features/skill', () => ({
   useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
   useLazySkillVersionFilesQuery: () => [mocks.fetchSkillFiles],
   useResolveDefaultSkillModel: () => async () => null,
-  withDefaultSkillModel: runSettings => runSettings,
+  withDefaultSkillModelForCompare: runSettings => runSettings,
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
 vi.mock('@/common/constants', () => ({
