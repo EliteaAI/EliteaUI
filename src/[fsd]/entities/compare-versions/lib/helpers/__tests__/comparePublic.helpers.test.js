@@ -134,6 +134,32 @@ describe('extractPublicAgentCompareData', () => {
     expect(result.tools.map(tool => tool.entityType)).toEqual(['agent', 'toolkit']);
   });
 
+  it('lists the pipelines attached to the public version, which are kept in the fork snapshot and not in its tools', () => {
+    const result = extractPublicAgentCompareData({
+      tools: [],
+      meta: {
+        fork_pipelines: {
+          attached: [{ key: 'n1', variables: [] }],
+          nodes: [
+            { key: 'n1', name: 'Hi', description: 'A pipeline', agent_type: 'pipeline' },
+            { key: 'n2', name: 'Reached from a pipeline', agent_type: 'openai' },
+          ],
+        },
+      },
+    });
+    expect(result.tools.map(tool => tool.matchKey)).toEqual(['pipeline:Hi']);
+    expect(result.tools[0].entityType).toBe('pipeline');
+  });
+
+  it('ignores a pipeline snapshot that is malformed or whose attached node is missing', () => {
+    expect(extractPublicAgentCompareData({ meta: { fork_pipelines: 'broken' } }).tools).toEqual([]);
+    expect(extractPublicAgentCompareData({ meta: { fork_pipelines: {} } }).tools).toEqual([]);
+    expect(
+      extractPublicAgentCompareData({ meta: { fork_pipelines: { attached: [{ key: 'gone' }], nodes: [] } } })
+        .tools,
+    ).toEqual([]);
+  });
+
   it('gives a sub-agent copy no id of this project, so it cannot be opened', () => {
     const [tool] = extractPublicAgentCompareData({ tools: [subAgentTool('Helper', 40)] }).tools;
     expect(tool.settings).toEqual({});

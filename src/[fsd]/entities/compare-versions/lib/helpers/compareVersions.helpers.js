@@ -128,19 +128,36 @@ const toPublicCompareTool = tool => ({
   matchKey: buildPublicCompareKey(tool),
 });
 
+// The pipelines attached to a published agent, read from the snapshot in `meta.fork_pipelines`: the pipeline itself is
+// not a tool of the public version, so each attached one is shaped like the sub-agent tool it is on the private side
+const readAttachedPipelines = forkPipelines => {
+  const attached = Array.isArray(forkPipelines?.attached) ? forkPipelines.attached : [];
+  const nodes = Array.isArray(forkPipelines?.nodes) ? forkPipelines.nodes : [];
+  return attached
+    .map(({ key }) => nodes.find(node => node.key === key))
+    .filter(Boolean)
+    .map(node => ({
+      type: 'application',
+      name: node.name,
+      description: node.description,
+      agent_type: node.agent_type ?? 'pipeline',
+    }));
+};
+
 /**
  * A published version of a public agent. Publishing keeps its toolkits as definitions in `meta.fork_toolkits` (without
- * credentials), not in `tools`; only the sub-agents are in `tools`.
+ * credentials) and its attached pipelines in `meta.fork_pipelines`, not in `tools`; only the agents are in `tools`.
  */
 export const extractPublicAgentCompareData = (versionDetail, publicSkills = []) => {
   const vd = versionDetail ?? {};
   const toolkits = Array.isArray(vd.meta?.fork_toolkits) ? vd.meta.fork_toolkits : [];
+  const pipelines = readAttachedPipelines(vd.meta?.fork_pipelines);
   return {
     instructions: vd.instructions ?? '',
     welcome_message: vd.welcome_message ?? '',
     conversation_starters: vd.conversation_starters ?? [],
     tools: [
-      ...[...(vd.tools ?? []), ...toolkits].map(toPublicCompareTool),
+      ...[...(vd.tools ?? []), ...toolkits, ...pipelines].map(toPublicCompareTool),
       ...publicSkills.map(toPublicCompareSkill),
     ],
   };
