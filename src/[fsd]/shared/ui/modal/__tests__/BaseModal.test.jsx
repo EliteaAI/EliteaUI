@@ -37,6 +37,22 @@ describe('BaseModal', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
+  it('names the dialog with ariaLabel and drops the label links to elements that do not exist', () => {
+    renderModal({ ariaLabel: 'Survey' });
+
+    const dialog = screen.getByRole('dialog', { name: 'Survey' });
+    expect(dialog).not.toHaveAttribute('aria-labelledby');
+    expect(dialog).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('keeps the existing label links when no ariaLabel is given', () => {
+    renderModal();
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).not.toHaveAttribute('aria-label');
+    expect(dialog).toHaveAttribute('aria-labelledby', 'alert-dialog-title');
+  });
+
   it('closes on a click outside by default', () => {
     renderModal({ onClose });
     clickBackdrop();

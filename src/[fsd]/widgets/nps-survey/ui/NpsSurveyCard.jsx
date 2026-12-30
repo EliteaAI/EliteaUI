@@ -10,15 +10,16 @@ import CheckboxQuestion from './CheckboxQuestion';
 import RadioQuestion from './RadioQuestion';
 import ScoreButton from './ScoreButton';
 import TextQuestion from './TextQuestion';
+import { npsSurveyCardStyles } from './npsSurveyCard.styles';
 
 const NpsSurveyCard = memo(props => {
   const {
-    survey,
     currentQuestion,
     currentQuestionIndex,
     totalQuestions,
     selectedAnswer,
     allAnswered,
+    canDismiss,
     isSubmitting,
     onSelectAnswer,
     onToggleCheckbox,
@@ -28,6 +29,7 @@ const NpsSurveyCard = memo(props => {
     onDismiss,
   } = props;
   const displayedQuestionRef = useRef(currentQuestion);
+  const scrollAreaRef = useRef(null);
 
   const [fadeIn, setFadeIn] = useState(true);
 
@@ -39,6 +41,8 @@ const NpsSurveyCard = memo(props => {
 
   const handleQuestionFadeOut = useCallback(() => {
     displayedQuestionRef.current = currentQuestion;
+    // The next question starts at its title, not where the previous one was scrolled to
+    if (scrollAreaRef.current) scrollAreaRef.current.scrollTop = 0;
     setFadeIn(true);
   }, [currentQuestion]);
 
@@ -58,7 +62,7 @@ const NpsSurveyCard = memo(props => {
       : selectedAnswer != null;
   const showNext = needsManualAdvance && !isLastQuestion;
 
-  const styles = npsSurveyCardStyles();
+  const styles = npsStepCardStyles();
 
   const renderQuestionBody = () => {
     switch (displayedType) {
@@ -119,29 +123,35 @@ const NpsSurveyCard = memo(props => {
 
   return (
     <Box sx={styles.card}>
-      <Fade
-        in={fadeIn}
-        timeout={300}
-        onExited={handleQuestionFadeOut}
+      <Box
+        ref={scrollAreaRef}
+        sx={styles.scrollArea}
       >
-        <Box sx={styles.questionContent}>
-          <Typography sx={styles.title}>{displayedQuestion.title}</Typography>
-        </Box>
-      </Fade>
+        <Fade
+          in={fadeIn}
+          timeout={300}
+          onExited={handleQuestionFadeOut}
+        >
+          <Box sx={styles.questionContent}>
+            <Typography sx={styles.title}>{displayedQuestion.title}</Typography>
+          </Box>
+        </Fade>
 
-      <Fade
-        in={fadeIn}
-        timeout={300}
-      >
-        <Box>{renderQuestionBody()}</Box>
-      </Fade>
+        <Fade
+          in={fadeIn}
+          timeout={300}
+        >
+          <Box>{renderQuestionBody()}</Box>
+        </Fade>
+      </Box>
 
       <Box sx={styles.actionsRow}>
-        {survey.dismissible && (
+        {canDismiss && (
           <Button.BaseBtn
             variant={BUTTON_VARIANTS.elitea}
             color={BUTTON_COLORS.secondary}
             onClick={onDismiss}
+            disabled={isSubmitting}
             sx={styles.notNowBtn}
           >
             Not now
@@ -176,21 +186,8 @@ const NpsSurveyCard = memo(props => {
 NpsSurveyCard.displayName = 'NpsSurveyCard';
 
 /** @type {MuiSx} */
-const npsSurveyCardStyles = () => ({
-  card: ({ palette }) => ({
-    position: 'relative',
-    paddingTop: '1rem',
-    paddingBottom: '1.5rem',
-    paddingLeft: '1.5rem',
-    paddingRight: '1.5rem',
-    borderRadius: '1rem',
-    background: palette.components.npsSurvey.background,
-    border: `0.0625rem solid ${palette.components.npsSurvey.border}`,
-    width: '27.375rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.25rem',
-  }),
+const npsStepCardStyles = () => ({
+  ...npsSurveyCardStyles,
   questionContent: {
     display: 'flex',
     flexDirection: 'column',
@@ -199,69 +196,12 @@ const npsSurveyCardStyles = () => ({
     justifyContent: 'center',
     width: '100%',
   },
-  title: ({ palette }) => ({
-    fontFamily: '"Montserrat", sans-serif',
-    fontWeight: 600,
-    fontSize: '0.875rem',
-    lineHeight: '1.5rem',
-    color: palette.text.alwaysDark,
-    textAlign: 'center',
-    width: '100%',
-  }),
-  scoresSection: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.25rem',
-    width: '100%',
-  },
-  scoresRow: {
-    display: 'flex',
-    gap: '0.25rem',
-    flexWrap: 'wrap',
-  },
-  labelsRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
   label: ({ palette }) => ({
     fontFamily: '"Montserrat", sans-serif',
     fontWeight: 500,
     fontSize: '0.625rem',
     lineHeight: '1rem',
     color: palette.components.npsSurvey.text.label,
-  }),
-  actionsRow: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '0.75rem',
-    alignItems: 'center',
-    width: '100%',
-  },
-  notNowBtn: ({ palette }) => ({
-    background: palette.components.npsSurvey.button.secondary.default,
-    color: palette.text.alwaysDark,
-    '&:hover': {
-      background: palette.components.npsSurvey.button.secondary.hover,
-    },
-    '&:active': {
-      background: palette.components.npsSurvey.button.secondary.pressed,
-      border: 'none',
-    },
-  }),
-  submitBtn: ({ palette }) => ({
-    background: palette.components.npsSurvey.button.primary.default,
-    color: palette.text.alwaysWhite,
-    '&:hover': {
-      background: palette.components.npsSurvey.button.primary.hover,
-    },
-    '&:active': {
-      background: palette.components.npsSurvey.button.primary.pressed,
-    },
-    '&:disabled': {
-      background: palette.components.npsSurvey.button.primary.disabled,
-      color: palette.text.alwaysWhite,
-    },
   }),
 });
 

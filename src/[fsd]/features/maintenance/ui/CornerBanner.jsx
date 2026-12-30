@@ -1,6 +1,4 @@
-import { memo, useEffect } from 'react';
-
-import { useDispatch } from 'react-redux';
+import { memo } from 'react';
 
 import { Box } from '@mui/material';
 
@@ -8,7 +6,6 @@ import { BANNER_CONTENT_LAYOUT } from '@/[fsd]/features/maintenance/lib/constant
 import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 import CloseIcon from '@/components/Icons/CloseIcon';
-import { actions as settingsActions } from '@/slices/settings';
 
 import BannerContent from './BannerContent';
 import MaintenaceTipsContainer from './MaintenaceTipsContainer';
@@ -16,16 +13,6 @@ import MaintenaceTipsContainer from './MaintenaceTipsContainer';
 /** Square notification card in the bottom-right corner. */
 const CornerBanner = memo(props => {
   const { banner, styleTokens, onClose } = props;
-
-  const dispatch = useDispatch();
-
-  // Holds the corner for as long as it is mounted; the NPS survey widget shows after it
-  useEffect(() => {
-    dispatch(settingsActions.setCornerBannerVisible(true));
-    return () => {
-      dispatch(settingsActions.setCornerBannerVisible(false));
-    };
-  }, [dispatch]);
 
   const styles = cornerBannerStyles(styleTokens);
 

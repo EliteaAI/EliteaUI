@@ -4,7 +4,7 @@ import { Button } from '@/[fsd]/shared/ui';
 import { BUTTON_VARIANTS } from '@/[fsd]/shared/ui/button/BaseBtn';
 
 const ScoreButton = memo(props => {
-  const { score, isSelected, onClick } = props;
+  const { score, isSelected, onClick, ariaLabel, testId } = props;
 
   const handleClick = useCallback(() => onClick(score), [onClick, score]);
 
@@ -12,6 +12,9 @@ const ScoreButton = memo(props => {
     <Button.BaseBtn
       variant={BUTTON_VARIANTS.secondary}
       onClick={handleClick}
+      aria-label={ariaLabel}
+      aria-pressed={isSelected}
+      data-testid={testId}
       sx={isSelected ? styles.selected : styles.default}
     >
       {score}
@@ -40,6 +43,10 @@ const styles = {
       background: palette.components.npsSurvey.optionBackgroundHover,
       border: `0.0625rem solid ${palette.components.npsSurvey.accent}`,
     },
+    '&.Mui-focusVisible, &:focus-visible': {
+      outline: `0.125rem solid ${palette.components.npsSurvey.accent}`,
+      outlineOffset: '0.125rem',
+    },
   }),
   selected: ({ palette }) => ({
     flex: 1,
@@ -57,6 +64,10 @@ const styles = {
     '&:hover': {
       background: palette.components.npsSurvey.accent,
       border: `0.0625rem solid ${palette.components.npsSurvey.accent}`,
+    },
+    '&.Mui-focusVisible, &:focus-visible': {
+      outline: `0.125rem solid ${palette.components.npsSurvey.accent}`,
+      outlineOffset: '0.125rem',
     },
   }),
 };
