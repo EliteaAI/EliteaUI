@@ -16,6 +16,7 @@ vi.mock('@/components/DotMenu', () => ({
           data-testid={item.key}
           data-disabled={String(Boolean(item.disabled))}
           data-to={item.to ?? ''}
+          data-target={item.target ?? ''}
           data-confirm={item.confirmText ?? ''}
         >
           {item.label}
@@ -58,6 +59,18 @@ describe('MonitoringRowActions', () => {
     expect(screen.getByTestId('monitoring-action-remove').dataset.confirm).toMatch(
       /past results and runs are kept/,
     );
+  });
+
+  it('opens the agent and its run in a new tab', () => {
+    render(
+      <MonitoringRowActions
+        row={ROW}
+        canManage={false}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByTestId('monitoring-action-open-agent')).toHaveAttribute('data-target', '_blank');
+    expect(screen.getByTestId('monitoring-action-open-run')).toHaveAttribute('data-target', '_blank');
   });
 
   it('gives an editor only the links', () => {

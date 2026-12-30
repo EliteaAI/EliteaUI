@@ -77,6 +77,7 @@ const MonitoringRowActions = memo(props => {
           label: 'Open agent',
           icon: <AgentIcon sx={ICON_SX} />,
           to: evaluateUrl(applicationId),
+          target: '_blank',
         },
         row.eval_run_id && {
           key: 'monitoring-action-open-run',
@@ -88,6 +89,7 @@ const MonitoringRowActions = memo(props => {
             />
           ),
           to: runUrl(applicationId, row.eval_run_id),
+          target: '_blank',
         },
         canManage && {
           key: 'monitoring-action-edit',

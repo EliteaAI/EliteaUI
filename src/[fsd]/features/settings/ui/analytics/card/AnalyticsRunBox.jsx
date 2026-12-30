@@ -85,6 +85,8 @@ const AnalyticsRunBox = memo(props => {
           <Link
             component={RouterLink}
             to={openHref}
+            target="_blank"
+            rel="noopener noreferrer"
             sx={styles.open}
             data-testid="analytics-run-box-open"
           >

@@ -68,6 +68,8 @@ const ComplexityRecentRuns = memo(props => {
           <Link
             component={RouterLink}
             to={runLink(run)}
+            target="_blank"
+            rel="noopener noreferrer"
             variant="bodyMedium"
             data-testid="complexity-run-link"
           >

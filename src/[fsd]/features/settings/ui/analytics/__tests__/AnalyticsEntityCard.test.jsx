@@ -318,6 +318,18 @@ describe.each(['dark', 'light'])('Analytics entity cards (%s theme)', mode => {
         );
       });
 
+      it('opens «Open run» in a new tab, keeping the card as it is', () => {
+        hooks.useAnalyticsEntityCard.mockImplementation(({ tab }) =>
+          result(tab, { runs: [run('r1', { rootProjectId: 1, conversationId: 55 })] }),
+        );
+        renderCard(mode, 'agents');
+        openRow();
+
+        const link = screen.getByTestId('analytics-run-box-open');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      });
+
       it('says so when the run left no usage', () => {
         hooks.useAnalyticsRunPage.mockReturnValue({
           page: null,

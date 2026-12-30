@@ -148,7 +148,11 @@ describe('ComplexityDetailContainer (#7581)', () => {
     });
     renderAt('/settings/complexity/3/7');
 
-    const href = screen.getByTestId('complexity-run-link').getAttribute('href');
+    const link = screen.getByTestId('complexity-run-link');
+    // the run opens in a new tab, so the detail page and its paging stay as they are
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const href = link.getAttribute('href');
     const [path, query] = href.split('?');
     expect(path).toBe('/pipelines/all/7/history/analytics');
     const params = new URLSearchParams(query);
