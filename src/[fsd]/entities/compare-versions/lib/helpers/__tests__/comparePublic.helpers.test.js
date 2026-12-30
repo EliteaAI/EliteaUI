@@ -4,6 +4,7 @@ import {
   MAX_NESTED_DEPTH,
   NESTED_STATUS,
   buildPublicCompareKey,
+  buildPublicPipelineEntries,
   countChangedNestedAgents,
   extractAgentCompareDataForPublic,
   extractPublicAgentCompareData,
@@ -132,6 +133,32 @@ describe('extractPublicAgentCompareData', () => {
       'toolkit:sharepoint:HawkSharePoint',
     ]);
     expect(result.tools.map(tool => tool.entityType)).toEqual(['agent', 'toolkit']);
+  });
+
+  it('lists the pipelines attached to the public version, which are kept in the fork snapshot and not in its tools', () => {
+    const result = extractPublicAgentCompareData({
+      tools: [],
+      meta: {
+        fork_pipelines: {
+          attached: [{ key: 'n1', variables: [] }],
+          nodes: [
+            { key: 'n1', name: 'Hi', description: 'A pipeline', agent_type: 'pipeline' },
+            { key: 'n2', name: 'Reached from a pipeline', agent_type: 'openai' },
+          ],
+        },
+      },
+    });
+    expect(result.tools.map(tool => tool.matchKey)).toEqual(['pipeline:Hi']);
+    expect(result.tools[0].entityType).toBe('pipeline');
+  });
+
+  it('ignores a pipeline snapshot that is malformed or whose attached node is missing', () => {
+    expect(extractPublicAgentCompareData({ meta: { fork_pipelines: 'broken' } }).tools).toEqual([]);
+    expect(extractPublicAgentCompareData({ meta: { fork_pipelines: {} } }).tools).toEqual([]);
+    expect(
+      extractPublicAgentCompareData({ meta: { fork_pipelines: { attached: [{ key: 'gone' }], nodes: [] } } })
+        .tools,
+    ).toEqual([]);
   });
 
   it('gives a sub-agent copy no id of this project, so it cannot be opened', () => {
@@ -454,6 +481,80 @@ describe('loadNestedAgents', () => {
     expect(await loadNestedAgents({ tools: [{ type: 'jira', name: 'Jira' }], fetchChild })).toEqual([]);
     expect(await loadNestedAgents({ tools: undefined, fetchChild })).toEqual([]);
     expect(fetchChild).not.toHaveBeenCalled();
+  });
+
+  describe('the pipelines a published version keeps outside its tools', () => {
+    const forkPipelines = {
+      attached: [{ key: 'n1', variables: [] }],
+      nodes: [
+        {
+          key: 'n1',
+          name: 'Hi',
+          agent_type: 'pipeline',
+          version: { instructions: 'yaml', welcome_message: 'w', conversation_starters: [] },
+          toolkits: [{ type: 'jira', name: 'Jira' }],
+          links: [{ key: 'n2' }],
+        },
+        { key: 'n2', name: 'Helper', agent_type: 'openai', version: { instructions: 'help' }, links: [] },
+      ],
+    };
+
+    it('are listed as sub-agents, read from the snapshot without a fetch', async () => {
+      const fetchChild = vi.fn();
+      const entries = await loadNestedAgents({ tools: [], forkPipelines, fetchChild });
+      expect(fetchChild).not.toHaveBeenCalled();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        key: 'pipeline:Hi',
+        name: 'Hi',
+        entityType: 'pipeline',
+        unavailable: false,
+      });
+      expect(entries[0].data.instructions).toBe('yaml');
+      expect(entries[0].data.tools.map(tool => tool.matchKey)).toEqual(['toolkit:jira:Jira', 'agent:Helper']);
+    });
+
+    it('carry the agents they call as their own sub-agents', async () => {
+      const [pipeline] = await loadNestedAgents({ tools: [], forkPipelines, fetchChild: vi.fn() });
+      expect(pipeline.children.map(child => [child.key, child.data.instructions])).toEqual([
+        ['agent:Helper', 'help'],
+      ]);
+    });
+
+    it('stop at a pipeline that calls one of its own parents', () => {
+      const looping = {
+        attached: [{ key: 'a' }],
+        nodes: [
+          { key: 'a', name: 'A', agent_type: 'pipeline', links: [{ key: 'b' }] },
+          { key: 'b', name: 'B', agent_type: 'pipeline', links: [{ key: 'a' }] },
+        ],
+      };
+      const [first] = buildPublicPipelineEntries(looping);
+      expect(first.children[0].children[0]).toMatchObject({
+        key: 'pipeline:A',
+        unavailable: true,
+        children: [],
+      });
+    });
+
+    it('pair with the pipeline of your own version, so it is not shown as only on one side', () => {
+      const [published] = buildPublicPipelineEntries(forkPipelines);
+      const mine = {
+        key: 'pipeline:Hi',
+        name: 'Hi',
+        data: { ...published.data },
+        unavailable: false,
+        children: [],
+      };
+      const [row] = matchNestedAgents([mine], [published]);
+      expect(row.left).not.toBeNull();
+      expect(row.right).not.toBeNull();
+    });
+
+    it('are ignored when the snapshot is malformed', async () => {
+      expect(await loadNestedAgents({ tools: [], forkPipelines: 'broken', fetchChild: vi.fn() })).toEqual([]);
+      expect(buildPublicPipelineEntries({ attached: [{ key: 'gone' }], nodes: [] })).toEqual([]);
+    });
   });
 
   it('loads sibling sub-agents side by side', async () => {
