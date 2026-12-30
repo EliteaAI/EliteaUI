@@ -37,20 +37,28 @@ const AnalyticsCardCell = memo(props => {
 
   const text = column.format(row);
   const target = column.link?.(row);
-  const content =
-    target && getHref ? (
-      <Link
-        component={RouterLink}
-        to={getHref(target)}
-        sx={styles.link}
-      >
-        {text}
-      </Link>
-    ) : (
-      text
-    );
+  const isLinked = Boolean(target && getHref);
+  const content = isLinked ? (
+    <Link
+      component={RouterLink}
+      to={getHref(target)}
+      sx={styles.link}
+    >
+      {text}
+    </Link>
+  ) : (
+    text
+  );
   const kind = column.kind?.(row);
-  if (kind) return <AnalyticsKindName kind={kind}>{content}</AnalyticsKindName>;
+  if (kind)
+    return (
+      <AnalyticsKindName
+        kind={kind}
+        isLinked={isLinked}
+      >
+        {content}
+      </AnalyticsKindName>
+    );
   if (!column.isText) return content;
 
   return (

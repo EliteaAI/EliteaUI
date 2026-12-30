@@ -27,6 +27,7 @@ const AnalyticsEntityName = memo(props => {
         <AnalyticsKindIcon
           kind={kind}
           label={hint}
+          isLinked
         />
       )}
       <Link
