@@ -75,7 +75,7 @@ describe('AppLink', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves a plain click to the browser when the link opens in a new tab', () => {
+  it('runs onClick, then leaves a plain click to the browser when the link opens in a new tab', () => {
     const onClick = vi.fn();
     renderLink({ target: '_blank', rel: 'noopener noreferrer', onClick });
     const link = screen.getByTestId('link');
@@ -84,8 +84,15 @@ describe('AppLink', () => {
 
     const notPrevented = fireEvent.click(link);
     expect(notPrevented).toBe(true);
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('location')).not.toHaveTextContent('/agents');
+  });
+
+  it('skips onClick for a modified click even when the link opens in a new tab', () => {
+    const onClick = vi.fn();
+    renderLink({ target: '_blank', onClick });
+    fireEvent.click(screen.getByTestId('link'), { ctrlKey: true });
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it('still navigates in-app on a plain click when the target is _self', () => {

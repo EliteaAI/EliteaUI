@@ -17,6 +17,12 @@ vi.mock('@/[fsd]/features/settings/lib/hooks', async importOriginal => ({
   ...hooks,
 }));
 
+// AppLink reads the active project from the store to prefix the href of a link that opens in a new tab
+vi.mock('react-redux', async importOriginal => ({
+  ...(await importOriginal()),
+  useSelector: select => select({ settings: { project: { id: 1 } } }),
+}));
+
 vi.mock('@/[fsd]/shared/lib/hooks', async importOriginal => ({
   ...(await importOriginal()),
   useSelectedProjectName: () => 'Project',
@@ -328,6 +334,8 @@ describe.each(['dark', 'light'])('Analytics entity cards (%s theme)', mode => {
         const link = screen.getByTestId('analytics-run-box-open');
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        // the new tab has no project of its own, so the link carries the active one
+        expect(link.getAttribute('href')).toMatch(/^\/1\//);
       });
 
       it('says so when the run left no usage', () => {

@@ -1,11 +1,10 @@
 import { memo, useMemo } from 'react';
 
-import { Link as RouterLink } from 'react-router-dom';
-
-import { Box, CircularProgress, Link, Typography } from '@mui/material';
+import { Box, CircularProgress, Typography } from '@mui/material';
 
 import { AnalyticsFormatHelpers, AnalyticsRunHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { useAnalyticsRunPage } from '@/[fsd]/features/settings/lib/hooks';
+import { AppLink } from '@/[fsd]/shared/ui';
 import OpenInNewIcon from '@/assets/open-new-icon.svg?react';
 
 import AnalyticsRunBoxList from './AnalyticsRunBoxList';
@@ -82,8 +81,7 @@ const AnalyticsRunBox = memo(props => {
           ))}
         </Box>
         {openHref && (
-          <Link
-            component={RouterLink}
+          <AppLink
             to={openHref}
             target="_blank"
             rel="noopener noreferrer"
@@ -92,7 +90,7 @@ const AnalyticsRunBox = memo(props => {
           >
             Open run
             <OpenInNewIcon />
-          </Link>
+          </AppLink>
         )}
       </Box>
       {parts.length > 0 && (
