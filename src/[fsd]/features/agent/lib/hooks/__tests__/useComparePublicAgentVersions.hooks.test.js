@@ -30,6 +30,8 @@ vi.mock('@/[fsd]/features/skill', () => ({
   useLazySkillListQuery: () => [mocks.fetchSkillList],
   useLazySkillDetailsQuery: () => [mocks.fetchSkillDetails],
   useLazySkillVersionFilesQuery: () => [mocks.fetchSkillFiles],
+  useResolveDefaultSkillModel: () => async () => null,
+  withDefaultSkillModelForCompare: runSettings => runSettings,
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useToast: () => ({ toastError: mocks.toastError }) }));
 vi.mock('@/common/constants', () => ({
@@ -48,6 +50,8 @@ vi.mock('@/[fsd]/entities/compare-versions', async () => {
     unknownSkillPlaceholder: helpers.unknownSkillPlaceholder,
     resolveLinkedPublicVersionName: helpers.resolveLinkedPublicVersionName,
     extractAgentCompareDataForPublic: helpers.extractAgentCompareDataForPublic,
+    pairSkillsByOrigin: helpers.pairSkillsByOrigin,
+    pairNestedSkillsByOrigin: helpers.pairNestedSkillsByOrigin,
     extractPublicAgentCompareData: helpers.extractPublicAgentCompareData,
     findPublicParentApplicationId: helpers.findPublicParentApplicationId,
     loadNestedAgents: helpers.loadNestedAgents,

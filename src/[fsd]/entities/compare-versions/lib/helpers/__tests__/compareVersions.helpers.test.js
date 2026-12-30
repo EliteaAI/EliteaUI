@@ -10,6 +10,9 @@ import {
   loadAttachedSkills,
   loadSkillsOrUnknown,
   matchDependencies,
+  pairNestedSkillsByOrigin,
+  pairSkillsByOrigin,
+  readSkillSource,
   toPublicCompareSkill,
 } from '@/[fsd]/entities/compare-versions/lib/helpers/compareVersions.helpers';
 
@@ -137,6 +140,46 @@ describe('loadAttachedSkills', () => {
   });
 });
 
+describe('run settings with defaults', () => {
+  const fulfilled = value => ({ unwrap: () => Promise.resolve(value) });
+  const withDefaults = runSettings => ({ ...runSettings, seeded: true });
+
+  it('gives an attached skill the run settings it is shown with', async () => {
+    const api = {
+      fetchSkills: () => fulfilled({ skills: [{ skill_id: 1, version_id: 10, name: 'Writer' }] }),
+      fetchSkillDetails: () => fulfilled({ version_details: { instructions: 'x', run_settings: null } }),
+      fetchSkillFiles: () => fulfilled([]),
+    };
+    const [skill] = await loadAttachedSkills({
+      api,
+      projectId: 7,
+      appVersionId: 3,
+      withRunSettingsDefaults: withDefaults,
+    });
+    expect(skill.run_settings).toEqual({ seeded: true });
+  });
+
+  it('keeps the stored run settings when no defaults are given', async () => {
+    const api = {
+      fetchSkills: () => fulfilled({ skills: [{ skill_id: 1, version_id: 10, name: 'Writer' }] }),
+      fetchSkillDetails: () => fulfilled({ version_details: { instructions: 'x', run_settings: null } }),
+      fetchSkillFiles: () => fulfilled([]),
+    };
+    const [skill] = await loadAttachedSkills({ api, projectId: 7, appVersionId: 3 });
+    expect(skill.run_settings).toBeNull();
+  });
+
+  it('gives a public skill the run settings it is shown with', () => {
+    const enriched = enrichPublicSkill(
+      { skill_id: 1, name: 'Writer' },
+      { version_details: { run_settings: null } },
+      [],
+      withDefaults,
+    );
+    expect(enriched.run_settings).toEqual({ seeded: true });
+  });
+});
+
 describe('public skill content that cannot be read', () => {
   const publicSkill = { skill_id: 9, skill_version_id: 90, name: 'Writer', version_name: 'v1' };
 
@@ -193,5 +236,113 @@ describe('loadSkillsOrUnknown', () => {
     const skills = await loadSkillsOrUnknown({ api, projectId: 7, appVersionId: 3 });
     expect(skills).toHaveLength(1);
     expect(skills[0]).toMatchObject({ name: 'W', matchKey: 'skill:W', contentUnknown: false });
+  });
+});
+
+describe('pairSkillsByOrigin', () => {
+  const local = (name, origin) => ({ name, matchKey: `skill:${name}`, origin });
+  // As read from the public project: it has no `matchKey` yet
+  const publicSkill = { skill_id: 211, skill_project_id: 1, name: 'skill-a' };
+
+  it('pairs a renamed fork with the public skill it came from', () => {
+    const [skill] = pairSkillsByOrigin(
+      [local('skill-a-edited', { projectId: 1, skillId: 211 })],
+      [publicSkill],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a');
+  });
+
+  it('keeps pairing by name for a skill that is not a fork', () => {
+    const [skill] = pairSkillsByOrigin([local('skill-a-edited', null)], [publicSkill]);
+    expect(skill.matchKey).toBe('skill:skill-a-edited');
+  });
+
+  it('does not pair a fork with an original of another project', () => {
+    const [skill] = pairSkillsByOrigin(
+      [local('skill-a-edited', { projectId: 2, skillId: 211 })],
+      [publicSkill],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a-edited');
+  });
+
+  it('pairs a renamed fork with the twin of the same source when the author published the skill again', () => {
+    const source = { projectId: 406, skillId: 229 };
+    const republished = { ...publicSkill, skill_id: 300, source };
+    const [skill] = pairSkillsByOrigin(
+      [{ ...local('skill-a-edited', { projectId: 1, skillId: 211 }), source }],
+      [republished],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a');
+  });
+
+  it('does not pair skills of different sources', () => {
+    const [skill] = pairSkillsByOrigin(
+      [
+        {
+          ...local('skill-a-edited', { projectId: 1, skillId: 211 }),
+          source: { projectId: 406, skillId: 1 },
+        },
+      ],
+      [{ ...publicSkill, skill_id: 300, source: { projectId: 406, skillId: 2 } }],
+    );
+    expect(skill.matchKey).toBe('skill:skill-a-edited');
+  });
+
+  it('never gives two skills the same key', () => {
+    const skills = pairSkillsByOrigin(
+      [local('skill-a', null), local('skill-a-edited', { projectId: 1, skillId: 211 })],
+      [publicSkill],
+    );
+    expect(skills.map(skill => skill.matchKey)).toEqual(['skill:skill-a', 'skill:skill-a-edited']);
+  });
+});
+
+describe('pairNestedSkillsByOrigin', () => {
+  const entry = (key, skills, children = []) => ({ key, data: { tools: skills }, children });
+  const fork = {
+    name: 'skill-a-edited',
+    entityType: 'skill',
+    matchKey: 'skill:skill-a-edited',
+    origin: { projectId: 1, skillId: 211 },
+  };
+  const original = {
+    name: 'skill-a',
+    entityType: 'skill',
+    skill_id: 211,
+    skill_project_id: 1,
+    matchKey: 'skill:skill-a',
+  };
+
+  it('pairs the skills of a sub-agent and of the sub-agents below it, and keeps the other tools in place', () => {
+    const toolkit = { name: 'jira', entityType: 'toolkit', matchKey: 'toolkit:jira' };
+    const left = [entry('agent:Sub', [toolkit, fork], [entry('agent:Deep', [fork])])];
+    const right = [entry('agent:Sub', [original], [entry('agent:Deep', [original])])];
+    const [paired] = pairNestedSkillsByOrigin(left, right);
+    expect(paired.data.tools.map(tool => tool.matchKey)).toEqual(['toolkit:jira', 'skill:skill-a']);
+    expect(paired.children[0].data.tools[0].matchKey).toBe('skill:skill-a');
+  });
+
+  it('leaves a sub-agent that only the left side has as it is', () => {
+    const left = [entry('agent:Sub', [fork])];
+    expect(pairNestedSkillsByOrigin(left, [])).toEqual(left);
+  });
+
+  it('leaves a sub-agent that could not be read as it is', () => {
+    const left = [{ key: 'agent:Sub', data: null, unavailable: true, children: [] }];
+    const right = [entry('agent:Sub', [original])];
+    expect(pairNestedSkillsByOrigin(left, right)).toEqual(left);
+  });
+});
+
+describe('readSkillSource', () => {
+  it('reads the source skill a twin was made from, and nothing for a skill that is not a twin', () => {
+    expect(
+      readSkillSource({ agent_publish_parent_entity_id: 229, agent_publish_parent_project_id: 406 }),
+    ).toEqual({
+      projectId: 406,
+      skillId: 229,
+    });
+    expect(readSkillSource({ parent_entity_id: 211, parent_project_id: 1 })).toBeNull();
+    expect(readSkillSource(undefined)).toBeNull();
   });
 });

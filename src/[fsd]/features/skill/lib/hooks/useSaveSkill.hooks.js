@@ -3,15 +3,23 @@ import { useCallback } from 'react';
 import { useFormikContext } from 'formik';
 
 import { useSkillUpdateMutation } from '@/[fsd]/features/skill/api';
-import { normalizeTagsForSave, withRunSettings } from '@/[fsd]/features/skill/lib/helpers';
+import {
+  hasVersionModelChanged,
+  includesProjectContext,
+  normalizeTagsForSave,
+  withRunSettings,
+} from '@/[fsd]/features/skill/lib/helpers';
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { buildErrorMessage } from '@/common/utils.jsx';
 
+import { useResolveSkillRunSettings } from './useResolveSkillRunSettings.hooks';
+
 const useSaveSkill = () => {
   const projectId = useSelectedProjectId();
-  const { values, resetForm } = useFormikContext();
+  const { values, initialValues, resetForm } = useFormikContext();
   const { toastError, toastSuccess } = useToast();
   const [updateSkill, { isLoading: isSaving }] = useSkillUpdateMutation();
+  const resolveRunSettings = useResolveSkillRunSettings();
 
   const onSave = useCallback(async () => {
     const skillId = values?.id;
@@ -29,16 +37,28 @@ const useSaveSkill = () => {
       return false;
     }
 
+    // The form shows the default model for a version that has none saved. Run settings are sent only when the user
+    // changed them, so saving a new name or new instructions does not store that default on the version.
+    const formRunSettings = values?.version_details?.run_settings;
+    const runSettingsChanged =
+      hasVersionModelChanged(values, initialValues) ||
+      includesProjectContext(formRunSettings) !==
+        includesProjectContext(initialValues?.version_details?.run_settings);
+    const version = {
+      id: selectedVersionId,
+      instructions,
+      tags,
+      ...(frontmatter && { meta: { frontmatter } }),
+    };
+
     try {
+      const runSettings = runSettingsChanged ? await resolveRunSettings(values, initialValues) : null;
       await updateSkill({
         projectId,
         skillId,
         name,
         description,
-        version: withRunSettings(
-          { id: selectedVersionId, instructions, tags, ...(frontmatter && { meta: { frontmatter } }) },
-          values?.version_details?.run_settings,
-        ),
+        version: runSettingsChanged ? withRunSettings(version, runSettings) : version,
       }).unwrap();
 
       resetForm({ values });
@@ -48,7 +68,16 @@ const useSaveSkill = () => {
       toastError(buildErrorMessage(e));
       return false;
     }
-  }, [values, projectId, updateSkill, resetForm, toastSuccess, toastError]);
+  }, [
+    values,
+    initialValues,
+    projectId,
+    updateSkill,
+    resolveRunSettings,
+    resetForm,
+    toastSuccess,
+    toastError,
+  ]);
 
   return { onSave, isSaving };
 };

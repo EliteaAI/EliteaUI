@@ -24,6 +24,22 @@ describe('isSkillContentChanged', () => {
     expect(isSkillContentChanged(skill(), skill())).toBe(false);
   });
 
+  it('is not a change when the instructions differ only by whitespace at the end', () => {
+    expect(isSkillContentChanged(skill(), skill({ instructions: 'Write well\n' }))).toBe(false);
+  });
+
+  it('is not a change when max tokens is unset on one side and -1 (Default) on the other', () => {
+    const withMaxTokens = maxTokens => ({
+      run_settings: {
+        ignore_project_context: false,
+        llm_settings: { model_name: 'luna', reasoning_effort: 'low', max_tokens: maxTokens },
+      },
+    });
+    expect(isSkillContentChanged(skill(withMaxTokens(undefined)), skill(withMaxTokens(-1)))).toBe(false);
+    expect(isSkillContentChanged(skill(withMaxTokens(null)), skill(withMaxTokens(-1)))).toBe(false);
+    expect(isSkillContentChanged(skill(withMaxTokens(500)), skill(withMaxTokens(-1)))).toBe(true);
+  });
+
   it('is a change when the instructions differ', () => {
     expect(isSkillContentChanged(skill(), skill({ instructions: 'Write badly' }))).toBe(true);
   });
@@ -166,10 +182,19 @@ describe('buildSkillModelSettingsRows', () => {
       'Default',
     );
     expect(rows.map(row => [row.key, row.label, row.value])).toEqual([
-      ['reasoning_effort', 'Reasoning effort', 'medium'],
+      ['reasoning_effort', 'Reasoning effort', 'Medium'],
       ['max_tokens', 'Max Tokens', '800'],
       ['temperature', 'Temperature', '0.8'],
     ]);
+  });
+
+  it('shows every reasoning effort value by the name the app gives it and leaves the unset label as it is', () => {
+    const effortOf = effort =>
+      buildSkillModelSettingsRows({ llm_settings: { reasoning_effort: effort } }, LABELS, 'Default')[0].value;
+    expect(['low', 'medium', 'high'].map(effortOf)).toEqual(['Low', 'Medium', 'High']);
+    expect(['none', 'xhigh'].map(effortOf)).toEqual(['Off', 'Extra high']);
+    expect(effortOf('custom-level')).toBe('custom-level');
+    expect(effortOf(undefined)).toBe('Default');
   });
 
   it('shows the max tokens of -1 as Default, the Default option of the model settings', () => {

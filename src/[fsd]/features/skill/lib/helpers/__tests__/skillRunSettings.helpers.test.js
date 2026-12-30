@@ -12,9 +12,11 @@ import {
   testPanelSettingsFor,
   toRunSettingsPayload,
   withDefaultSkillModel,
+  withDefaultSkillModelForCompare,
   withPinnedSkillVersion,
   withRunSettings,
   withRunStepsLimit,
+  withStoredModelSettings,
   withoutSkillChatModel,
 } from '@/[fsd]/features/skill/lib/helpers/skillRunSettings.helpers';
 import { DEFAULT_MAX_TOKENS, DEFAULT_TEMPERATURE } from '@/[fsd]/shared/lib/constants/llmSettings.constants';
@@ -363,5 +365,52 @@ describe('withRunStepsLimit', () => {
 
   it('sends nothing once the version model is saved or discarded', () => {
     expect(withRunStepsLimit(null, { model_name: 'stale', steps_limit: 12 })).toBeNull();
+  });
+});
+
+describe('withDefaultSkillModelForCompare', () => {
+  const REASONING_MODEL = {
+    name: 'luna',
+    project_id: 1,
+    reasoning_effort: 'medium',
+    supports_reasoning: true,
+  };
+
+  it('fills in the default model for a version that has none saved', () => {
+    const { llm_settings } = withDefaultSkillModelForCompare(null, REASONING_MODEL);
+
+    expect(llm_settings).toMatchObject({ model_name: 'luna', max_tokens: DEFAULT_MAX_TOKENS });
+  });
+
+  it('keeps a temperature the model-less version stores, also when the default model uses reasoning', () => {
+    const { llm_settings } = withDefaultSkillModelForCompare(
+      { llm_settings: { temperature: 0.2 } },
+      REASONING_MODEL,
+    );
+
+    expect(llm_settings.temperature).toBe(0.2);
+  });
+
+  it('keeps a chosen model as it is', () => {
+    const fixed = { llm_settings: { model_name: 'sonnet', model_project_id: 2 } };
+
+    expect(withDefaultSkillModelForCompare(fixed, REASONING_MODEL)).toBe(fixed);
+  });
+});
+
+describe('withStoredModelSettings', () => {
+  it('takes the model settings of the stored version and the rest of the form', () => {
+    expect(
+      withStoredModelSettings(
+        { ignore_project_context: true, llm_settings: { model_name: 'luna' } },
+        { ignore_project_context: false, llm_settings: { temperature: 0.2 } },
+      ),
+    ).toEqual({ ignore_project_context: true, llm_settings: { temperature: 0.2 } });
+  });
+
+  it('leaves out the model settings when the stored version has none', () => {
+    expect(
+      withStoredModelSettings({ ignore_project_context: true, llm_settings: { model_name: 'luna' } }, null),
+    ).toEqual({ ignore_project_context: true, llm_settings: undefined });
   });
 });

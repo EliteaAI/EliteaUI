@@ -80,17 +80,80 @@ export const buildPublicCompareKey = tool => {
  */
 export const extractAgentCompareDataForPublic = versionDetail => {
   const data = extractAgentCompareData(versionDetail);
-  return { ...data, tools: data.tools.map(tool => ({ ...tool, matchKey: buildPublicCompareKey(tool) })) };
+  return {
+    ...data,
+    tools: data.tools.map(tool => ({
+      ...tool,
+      // A skill keeps the key it was given (see `pairSkillsByOrigin`)
+      matchKey: tool.entityType === 'skill' && tool.matchKey ? tool.matchKey : buildPublicCompareKey(tool),
+    })),
+  };
 };
+
+/** The skill a forked skill version came from, read from its meta; `null` for a skill that is not a fork. */
+const readSkillOrigin = meta =>
+  meta?.parent_entity_id && meta?.parent_project_id
+    ? { projectId: Number(meta.parent_project_id), skillId: Number(meta.parent_entity_id) }
+    : null;
+
+/**
+ * The skill a published copy of a skill was made from: a skill published with an agent is a twin in the public project,
+ * and a new twin is made when the author changes the skill and publishes again. All the twins, and the forks of them,
+ * record the same source skill, so it tells that two skills are the same one when their own ids differ.
+ */
+export const readSkillSource = meta =>
+  meta?.agent_publish_parent_entity_id && meta?.agent_publish_parent_project_id
+    ? {
+        projectId: Number(meta.agent_publish_parent_project_id),
+        skillId: Number(meta.agent_publish_parent_entity_id),
+      }
+    : null;
+
+const isSameSkillRef = (left, right) =>
+  Boolean(left) && Boolean(right) && left.projectId === right.projectId && left.skillId === right.skillId;
+
+/**
+ * A fork of a public skill is the same skill as its original, also after it was renamed. So each skill of this project
+ * that records its original among the public skills takes the key of that public skill, and the two pair. The other
+ * skills keep pairing by name.
+ */
+export const pairSkillsByOrigin = (localSkills = [], publicSkills = []) => {
+  const taken = new Set(localSkills.map(skill => skill.matchKey));
+  return localSkills.map(skill => {
+    const { origin } = skill;
+    if (!origin) return skill;
+    // The skill it was forked from; else a twin of the same source, when the author published the skill again
+    const original =
+      publicSkills.find(
+        candidate =>
+          Number(candidate.skill_id) === origin.skillId &&
+          Number(candidate.skill_project_id ?? origin.projectId) === origin.projectId,
+      ) ?? publicSkills.find(candidate => isSameSkillRef(skill.source, candidate.source));
+    if (!original) return skill;
+    // The public skill is paired by name (see `toPublicCompareSkill`), so the fork takes that key
+    const matchKey = buildPublicCompareKey({ entityType: 'skill', name: original.name });
+    // Another skill of this project that already has that key keeps it: two skills never share a row
+    if (taken.has(matchKey)) return skill;
+    taken.add(matchKey);
+    return { ...skill, matchKey };
+  });
+};
+
+/**
+ * The run settings as stored. A caller that shows a skill with defaults (a skill that saved no model is shown with the
+ * default one) passes its own function, so a skill is judged changed by what is shown, not by what is stored.
+ */
+const keepRunSettings = runSettings => runSettings;
 
 /**
  * A public skill with the content the compare reads that its runtime payload does not carry: the run settings and the
  * files of the skill version it links to. `details` and `files` come from the skill of the public project. A read that
  * failed (`null`) leaves the content unknown, so the skill is never shown as equal to the other side.
  */
-export const enrichPublicSkill = (skill, details, files) => ({
+export const enrichPublicSkill = (skill, details, files, withRunSettingsDefaults = keepRunSettings) => ({
   ...skill,
-  run_settings: details?.version_details?.run_settings ?? skill.run_settings ?? null,
+  source: readSkillSource(details?.version_details?.meta) ?? skill.source ?? null,
+  run_settings: withRunSettingsDefaults(details?.version_details?.run_settings ?? skill.run_settings ?? null),
   files: files ?? skill.files ?? [],
   contentUnknown: details === null || files === null || skill.contentUnknown === true,
 });
@@ -110,6 +173,7 @@ export const toPublicCompareSkill = skill => ({
   instructions: skill.instructions ?? '',
   run_settings: skill.run_settings ?? null,
   files: skill.files ?? [],
+  source: skill.source ?? null,
   contentUnknown: skill.contentUnknown === true,
   entityType: 'skill',
   isPublic: true,
@@ -243,6 +307,22 @@ export const matchNestedAgents = (leftEntries = [], rightEntries = []) => {
   });
 };
 
+/**
+ * `pairSkillsByOrigin` for the skills of the sub-agents (and theirs): each sub-agent of the left side is paired with the
+ * one of the right side that has the same key, and the skills of the two are paired by origin.
+ */
+export const pairNestedSkillsByOrigin = (leftEntries = [], rightEntries = []) =>
+  leftEntries.map(left => {
+    const right = rightEntries.find(entry => entry.key === left.key);
+    if (!right) return left;
+    const children = pairNestedSkillsByOrigin(left.children ?? [], right.children ?? []);
+    if (!left.data || !right.data) return { ...left, children };
+    const paired = pairSkillsByOrigin(skillsOf(left.data), skillsOf(right.data));
+    let next = 0;
+    const tools = (left.data.tools ?? []).map(tool => (tool.entityType === 'skill' ? paired[next++] : tool));
+    return { ...left, data: { ...left.data, tools }, children };
+  });
+
 // Agents nest at most this deep (the platform's tier limit); a branch stops there
 export const MAX_NESTED_DEPTH = 3;
 
@@ -363,8 +443,14 @@ export const resolveLinkedPublicVersionName = (response, linkedVersionId) => {
  * @param {object} api `{ fetchSkills, fetchSkillDetails, fetchSkillFiles }`: the lazy RTK Query triggers
  * @param {number|string} projectId the project the skills are read in
  * @param {number|string} appVersionId the agent version the skills are attached to
+ * @param {Function} [withRunSettingsDefaults] gives the run settings a skill is shown with; the stored ones by default
  */
-export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
+export const loadAttachedSkills = async ({
+  api,
+  projectId,
+  appVersionId,
+  withRunSettingsDefaults = keepRunSettings,
+}) => {
   const { skills = [] } = await api.fetchSkills({ projectId, appVersionId }, PREFER_CACHED_RESULT).unwrap();
   return Promise.all(
     skills.map(async skill => {
@@ -385,7 +471,9 @@ export const loadAttachedSkills = async ({ api, projectId, appVersionId }) => {
         entityType: 'skill',
         matchKey: buildPublicCompareKey({ entityType: 'skill', name: skill.name }),
         instructions: details?.version_details?.instructions ?? '',
-        run_settings: details?.version_details?.run_settings ?? null,
+        origin: readSkillOrigin(details?.version_details?.meta),
+        source: readSkillSource(details?.version_details?.meta),
+        run_settings: withRunSettingsDefaults(details?.version_details?.run_settings ?? null),
         // A read that failed leaves the content unknown: an empty list must not look like "no files" and compare equal
         files: files ?? [],
         contentUnknown: details === null || files === null,
@@ -412,9 +500,9 @@ export const unknownSkillPlaceholder = () => ({
  * The attached skills of a sub-agent. When the list cannot be read, one placeholder stands for the skills it is unknown
  * to have, so the sub-agent is shown as changed while the rest of its row still compares.
  */
-export const loadSkillsOrUnknown = async ({ api, projectId, appVersionId }) => {
+export const loadSkillsOrUnknown = async ({ api, projectId, appVersionId, withRunSettingsDefaults }) => {
   try {
-    return await loadAttachedSkills({ api, projectId, appVersionId });
+    return await loadAttachedSkills({ api, projectId, appVersionId, withRunSettingsDefaults });
   } catch {
     return [unknownSkillPlaceholder()];
   }
@@ -428,22 +516,29 @@ export const loadSkillsOrUnknown = async ({ api, projectId, appVersionId }) => {
  * @param {Function} fetchVersion the lazy `getApplicationVersionDetail` trigger
  * @param {number|string} projectId the project the sub-agents live in
  * @param {object} [skillApi] the skill lazy triggers, see `loadAttachedSkills`; without it no skill is compared
+ * @param {Function} [withRunSettingsDefaults] see `loadAttachedSkills`
  */
-export const buildLocalNestedFetcher = (fetchVersion, projectId, skillApi) => async tool => {
-  const versionId = tool.settings.application_version_id;
-  const detail = await fetchVersion(
-    { projectId, applicationId: tool.settings.application_id, versionId },
-    PREFER_CACHED_RESULT,
-  ).unwrap();
-  const skills = skillApi
-    ? await loadSkillsOrUnknown({ api: skillApi, projectId, appVersionId: versionId })
-    : [];
-  const data = extractAgentCompareDataForPublic({ ...detail, skills });
-  return {
-    data: { ...data, comparePinnedVersion: true },
-    tools: detail.tools,
+export const buildLocalNestedFetcher =
+  (fetchVersion, projectId, skillApi, withRunSettingsDefaults) => async tool => {
+    const versionId = tool.settings.application_version_id;
+    const detail = await fetchVersion(
+      { projectId, applicationId: tool.settings.application_id, versionId },
+      PREFER_CACHED_RESULT,
+    ).unwrap();
+    const skills = skillApi
+      ? await loadSkillsOrUnknown({
+          api: skillApi,
+          projectId,
+          appVersionId: versionId,
+          withRunSettingsDefaults,
+        })
+      : [];
+    const data = extractAgentCompareDataForPublic({ ...detail, skills });
+    return {
+      data: { ...data, comparePinnedVersion: true },
+      tools: detail.tools,
+    };
   };
-};
 
 /** The tools of a version that are sub-agents or pipelines, with the ids needed to load them. */
 export const getNestedAgentTools = tools =>

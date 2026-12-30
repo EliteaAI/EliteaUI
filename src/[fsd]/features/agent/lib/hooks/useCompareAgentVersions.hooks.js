@@ -20,8 +20,10 @@ import {
   useLazyGetApplicationSkillsQuery,
   useLazySkillDetailsQuery,
   useLazySkillVersionFilesQuery,
+  useResolveDefaultSkillModel,
   useSkillUpdateMutation,
   useUpdateSkillRelationMutation,
+  withDefaultSkillModelForCompare,
 } from '@/[fsd]/features/skill';
 import { WebhookConstants } from '@/[fsd]/shared/lib/constants';
 import { useToast } from '@/[fsd]/shared/lib/hooks';
@@ -66,6 +68,7 @@ export const useCompareAgentVersions = ({
   const [fetchSkillDetails] = useLazySkillDetailsQuery();
   const [fetchSkillFiles] = useLazySkillVersionFilesQuery();
   const [updateSkillVersion] = useSkillUpdateMutation();
+  const resolveDefaultSkillModel = useResolveDefaultSkillModel();
   // The skills of a sub-agent are read the same way as the skills of the compared versions
   const skillApi = useMemo(
     () => ({ fetchSkills: fetchApplicationSkills, fetchSkillDetails, fetchSkillFiles }),
@@ -113,8 +116,19 @@ export const useCompareAgentVersions = ({
       ]);
       versionDetailsRef.current = { left: leftDetail, right: rightDetail };
 
+      // A skill that saved no model is shown with the default one, so it is compared with it. The default is waited for
+      // here: a comparison loaded without it would judge a skill by its stored values and show another status.
+      const defaultModel = await resolveDefaultSkillModel();
+      const withRunSettingsDefaults = runSettings =>
+        withDefaultSkillModelForCompare(runSettings, defaultModel);
+
       // A sub-agent that cannot be read is kept as unavailable by the loader, so the rest still compares
-      const fetchChild = buildLocalNestedFetcher(fetchAgentVersion, projectId, skillApi);
+      const fetchChild = buildLocalNestedFetcher(
+        fetchAgentVersion,
+        projectId,
+        skillApi,
+        withRunSettingsDefaults,
+      );
       const [leftNested, rightNested] = await Promise.all([
         loadNestedAgents({ tools: leftDetail.tools, fetchChild }),
         loadNestedAgents({ tools: rightDetail.tools, fetchChild }),
@@ -128,7 +142,15 @@ export const useCompareAgentVersions = ({
         rightVersionMeta: pickMeta(rightDetail),
       };
     },
-    [fetchAgentVersion, fetchApplicationSkills, isPipeline, projectId, applicationId, skillApi],
+    [
+      fetchAgentVersion,
+      fetchApplicationSkills,
+      isPipeline,
+      projectId,
+      applicationId,
+      skillApi,
+      resolveDefaultSkillModel,
+    ],
   );
 
   const saveVersion = useCallback(

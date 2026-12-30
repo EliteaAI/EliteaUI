@@ -52,6 +52,29 @@ export const withDefaultSkillModel = (runSettings, defaultModel) =>
         }),
       };
 
+/**
+ * `withDefaultSkillModel` for the compare: the stored model settings are kept, and the default only fills in what the
+ * version does not set. A model-less version that stores a temperature (or a reasoning effort the default model does
+ * not use) keeps it, so two versions that store different values are never shown as equal.
+ */
+export const withDefaultSkillModelForCompare = (runSettings, defaultModel) => {
+  const seeded = withDefaultSkillModel(runSettings, defaultModel);
+  if (seeded === runSettings) return runSettings;
+  const stored = Object.fromEntries(
+    Object.entries(runSettings?.llm_settings || {}).filter(([, value]) => isSet(value)),
+  );
+  return { ...seeded, llm_settings: { ...seeded.llm_settings, ...stored } };
+};
+
+/**
+ * The run settings to save when the user did not change the model: the form's settings with the model settings the
+ * version stores. The form shows the default model for a version that has none saved, and that is not saved onto it.
+ */
+export const withStoredModelSettings = (runSettings, storedRunSettings) => ({
+  ...runSettings,
+  llm_settings: storedRunSettings?.llm_settings,
+});
+
 export const hasSkillChatModelOverride = entitySettings => choosesModel(entitySettings?.llm_settings);
 
 export const withPinnedSkillVersion = (skill, versionId) =>

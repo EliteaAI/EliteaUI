@@ -11,14 +11,16 @@ import {
 import { useSelectedProjectId, useToast } from '@/[fsd]/shared/lib/hooks';
 import { buildErrorMessage } from '@/common/utils.jsx';
 
+import { useResolveSkillRunSettings } from './useResolveSkillRunSettings.hooks';
 import { useSkillInstructionsMaxLength } from './useSkillInstructionsMaxLength.hooks';
 
 const useSaveSkillVersion = () => {
   const projectId = useSelectedProjectId();
-  const { values, resetForm } = useFormikContext();
+  const { values, initialValues, resetForm } = useFormikContext();
   const { toastError, toastSuccess } = useToast();
   const [createVersion, { isLoading: isSavingNewVersion }] = useSkillCreateVersionMutation();
   const maxInstructionsLength = useSkillInstructionsMaxLength();
+  const resolveRunSettings = useResolveSkillRunSettings();
 
   const onCreateNewVersion = useCallback(
     async name => {
@@ -28,6 +30,8 @@ const useSaveSkillVersion = () => {
         return null;
       }
       try {
+        // The default model the form shows for a version that has none saved is not saved onto the new version
+        const runSettings = await resolveRunSettings(values, initialValues);
         const created = await createVersion({
           projectId,
           skillId: values?.id,
@@ -35,7 +39,7 @@ const useSaveSkillVersion = () => {
           instructions,
           tags: normalizeTagsForSave(values?.version_details?.tags),
           meta: values?.version_details?.meta || {},
-          run_settings: toRunSettingsPayload(values?.version_details?.run_settings),
+          run_settings: toRunSettingsPayload(runSettings),
           filesFromVersionId: values?.version_details?.id,
         }).unwrap();
 
@@ -47,7 +51,17 @@ const useSaveSkillVersion = () => {
         return null;
       }
     },
-    [createVersion, projectId, values, resetForm, toastSuccess, toastError, maxInstructionsLength],
+    [
+      createVersion,
+      projectId,
+      values,
+      initialValues,
+      resolveRunSettings,
+      resetForm,
+      toastSuccess,
+      toastError,
+      maxInstructionsLength,
+    ],
   );
 
   return { onCreateNewVersion, isSavingNewVersion };
