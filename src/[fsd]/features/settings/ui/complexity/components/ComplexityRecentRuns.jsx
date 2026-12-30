@@ -59,7 +59,7 @@ const ComplexityRecentRuns = memo(props => {
     [kind, entityId, entityProjectId],
   );
 
-  const styles = complexityRecentRunsStyles();
+  const styles = useMemo(() => complexityRecentRunsStyles(), []);
 
   const columns = useMemo(
     () => [
