@@ -26,6 +26,7 @@ const BasicMenuItem = ({
   skipConfirmation,
   testId,
   to,
+  target,
 }) => {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
@@ -55,8 +56,10 @@ const BasicMenuItem = ({
   return (
     <>
       <MenuItem
-        // Navigation-only items get a real href so the browser can open them in a new tab
-        {...(to && !disabled && !subMenuItems?.length ? { component: AppLink, to } : {})}
+        // Navigation-only items get a real href so the browser can open them in a new tab; `target` makes it open there
+        {...(to && !disabled && !subMenuItems?.length
+          ? { component: AppLink, to, ...(target ? { target, rel: 'noopener noreferrer' } : {}) }
+          : {})}
         data-testid={testId ? `${testId}-menuitem` : undefined}
         onClick={subMenuItems?.length ? onClickMenu : onClick}
         disabled={disabled}
@@ -398,6 +401,7 @@ const DotMenu = memo(props => {
                 showCheckIcon: item.showCheckIcon,
                 testId: item.key,
                 to: item.to,
+                target: item.target,
               };
 
               return item.onConfirm || item.confirmText ? (
@@ -460,6 +464,7 @@ const DotMenu = memo(props => {
                     showCheckIcon: item.showCheckIcon,
                     testId: item.key,
                     to: item.to,
+                    target: item.target,
                   };
                   return item.onConfirm || item.confirmText ? (
                     <TooltipWrapper

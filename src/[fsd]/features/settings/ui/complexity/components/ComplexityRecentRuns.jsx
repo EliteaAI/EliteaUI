@@ -1,14 +1,15 @@
 import { memo, useCallback, useMemo } from 'react';
 
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
-import { Box, Link, TablePagination } from '@mui/material';
+import { Box, TablePagination } from '@mui/material';
 
 import { buildOwnerViewModeParams } from '@/[fsd]/entities/schedule';
 import { ComplexityConstants } from '@/[fsd]/features/settings/lib/constants';
 import { ComplexityHelpers } from '@/[fsd]/features/settings/lib/helpers';
 import { AnalyticsBreakdownTable } from '@/[fsd]/features/settings/ui/analytics';
 import { NavigationHelpers } from '@/[fsd]/shared/lib/helpers';
+import { AppLink } from '@/[fsd]/shared/ui';
 import { SearchParams } from '@/common/constants';
 import RouteDefinitions from '@/routes';
 
@@ -58,6 +59,8 @@ const ComplexityRecentRuns = memo(props => {
     [kind, entityId, entityProjectId],
   );
 
+  const styles = useMemo(() => complexityRecentRunsStyles(), []);
+
   const columns = useMemo(
     () => [
       {
@@ -65,14 +68,16 @@ const ComplexityRecentRuns = memo(props => {
         label: 'Start time',
         flex: 1.9,
         render: run => (
-          <Link
-            component={RouterLink}
+          <AppLink
             to={runLink(run)}
+            target="_blank"
+            rel="noopener noreferrer"
             variant="bodyMedium"
+            sx={styles.runLink}
             data-testid="complexity-run-link"
           >
             {ComplexityHelpers.formatAsOf(run.started_at)}
-          </Link>
+          </AppLink>
         ),
       },
       {
@@ -108,12 +113,10 @@ const ComplexityRecentRuns = memo(props => {
         render: run => <ComplexityBreakdownBar breakdown={run.breakdown} />,
       },
     ],
-    [runLink, versions],
+    [runLink, versions, styles],
   );
 
   const rows = useMemo(() => (runs ?? []).map(run => ({ ...run, key: run.run_id })), [runs]);
-
-  const styles = complexityRecentRunsStyles();
 
   return (
     <AnalyticsBreakdownTable
@@ -151,6 +154,12 @@ ComplexityRecentRuns.displayName = 'ComplexityRecentRuns';
 
 /** @type {MuiSx} */
 const complexityRecentRunsStyles = () => ({
+  // AppLink inherits its colour and has no underline; the run link keeps the look of the theme link it replaced
+  runLink: ({ palette }) => ({
+    color: palette.primary.main,
+    textDecoration: 'underline',
+    '&:hover': { textDecoration: 'underline' },
+  }),
   footer: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
   pagination: ({ palette }) => ({
     color: palette.text.secondary,
