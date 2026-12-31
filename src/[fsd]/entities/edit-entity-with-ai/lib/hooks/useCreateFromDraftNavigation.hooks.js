@@ -7,9 +7,9 @@ import { PrivateApplicationTabs, SearchParams, ViewMode } from '@/common/constan
 import useNavBlocker from '@/hooks/useNavBlocker';
 
 /**
- * What the Build with AI create hooks (agent and pipeline) do once the entity exists:
+ * What the Build with AI create hooks (agent, pipeline and skill) do once the entity exists:
  * - `releaseCreateForm` clears the create form the user typed into, so leaving it does not show the
- *   unsaved-changes prompt (EL-7637). The form is optional: the Agents and Pipelines lists have none.
+ *   unsaved-changes prompt (EL-7637). The form is optional: the Agents, Pipelines and Skills lists have none.
  * - `redirectToEntity` opens the new entity's configuration under `basePath` (agents or pipelines route).
  */
 export const useCreateFromDraftNavigation = () => {

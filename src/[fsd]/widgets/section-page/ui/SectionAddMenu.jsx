@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 
 import { BuildAgentWithAiModal } from '@/[fsd]/features/agent/ui/build-agent-modal';
 import { BuildPipelineWithAiModal } from '@/[fsd]/features/pipelines/ai-edit-pipeline';
-import { GenerateSkillModal } from '@/[fsd]/features/skill/ui/generate-skill-modal';
+import { BuildSkillWithAiModal } from '@/[fsd]/features/skill/ui/build-skill-modal';
 import SkillImportModal from '@/[fsd]/features/skill/ui/import/SkillImportModal';
 import {
   BUILD_WITH_AI_KINDS,
@@ -92,7 +92,7 @@ const SectionAddMenu = memo(props => {
         />
       )}
       {isBuildWithAiOpen && buildWithAi === BUILD_WITH_AI_KINDS.skill && (
-        <GenerateSkillModal
+        <BuildSkillWithAiModal
           open
           onClose={onCloseBuildWithAi}
         />

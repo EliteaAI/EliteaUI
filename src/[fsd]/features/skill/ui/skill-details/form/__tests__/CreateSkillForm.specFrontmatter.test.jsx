@@ -20,7 +20,7 @@ vi.mock('@/[fsd]/features/skill/lib/hooks', async () => ({
   useSkillInstructionsMaxLength: () => 50000,
   useSkillModels: () => ({ models: [] }),
 }));
-vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillButton: () => null }));
+vi.mock('@/[fsd]/features/skill/ui/build-skill-modal', () => ({ GenerateSkillButton: () => null }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFieldFocus: () => ({ toggleFieldFocus: vi.fn(), isFocused: () => false }),
   useSelectedProjectId: () => 1,

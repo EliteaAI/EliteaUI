@@ -18,6 +18,7 @@ export {
   validateSkillDraft,
 } from './skillDraftValidation.helpers';
 export * as SkillAIEditionStepsHelpers from './skillAIEditionSteps.helpers';
+export * as SkillBuildHelpers from './skillBuild.helpers';
 export {
   findRunnableModel,
   findSkillSavedModel,

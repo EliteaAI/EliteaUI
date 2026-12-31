@@ -23,7 +23,7 @@ vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoveryCheckN
 vi.mock('@/[fsd]/features/settings/ui/discoverability/components/DiscoverySwitch', () => ({
   default: () => null,
 }));
-vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillButton: () => null }));
+vi.mock('@/[fsd]/features/skill/ui/build-skill-modal', () => ({ GenerateSkillButton: () => null }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({
   useFieldFocus: () => ({ toggleFieldFocus: vi.fn(), isFocused: () => false }),
   useSelectedProjectId: () => 2,

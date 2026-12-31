@@ -1,14 +1,24 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 
 import { Box, Typography } from '@mui/material';
 
+import { useDraftFieldChange } from '@/[fsd]/entities/edit-entity-with-ai';
 import { SKILL_NAME_MAX_LENGTH } from '@/[fsd]/features/skill/lib/constants';
+import { validateSkillDraft } from '@/[fsd]/features/skill/lib/helpers';
 import { useSkillInstructionsMaxLength } from '@/[fsd]/features/skill/lib/hooks';
 import { Input, Text } from '@/[fsd]/shared/ui';
 import { MAX_DESCRIPTION_LENGTH } from '@/common/constants';
 
 const SummaryStep = memo(props => {
-  const { currentData, draftData, onDraftChange, fieldApplyFlags, onToggleField } = props;
+  const {
+    currentData,
+    draftData,
+    onDraftChange,
+    fieldApplyFlags,
+    onToggleField,
+    onValidationChange,
+    isBuildMode = false,
+  } = props;
   const maxInstructionsLength = useSkillInstructionsMaxLength();
 
   const { mergedName, mergedDescription, mergedInstructions } = useMemo(
@@ -24,13 +34,25 @@ const SummaryStep = memo(props => {
     [currentData, draftData, fieldApplyFlags],
   );
 
-  const handleFieldChange = useCallback(
-    (field, value) => {
-      if (!fieldApplyFlags[field]) onToggleField(field);
-      onDraftChange({ ...draftData, [field]: value });
-    },
-    [draftData, fieldApplyFlags, onDraftChange, onToggleField],
+  const handleFieldChange = useDraftFieldChange({ draftData, fieldApplyFlags, onDraftChange, onToggleField });
+
+  // Only when building: the same rules as the create form. An existing skill is saved through its own
+  // validation, and Apply must not be blocked here.
+  const validationErrors = useMemo(
+    () =>
+      isBuildMode
+        ? validateSkillDraft(
+            { name: mergedName, description: mergedDescription, instructions: mergedInstructions },
+            maxInstructionsLength,
+          )
+        : {},
+    [isBuildMode, mergedName, mergedDescription, mergedInstructions, maxInstructionsLength],
   );
+  const isValid = Object.keys(validationErrors).length === 0;
+
+  useEffect(() => {
+    onValidationChange?.(isValid);
+  }, [isValid, onValidationChange]);
 
   return (
     <Box sx={styles.container}>
@@ -47,6 +69,7 @@ const SummaryStep = memo(props => {
             sx={styles.cardInput}
           />
         </Box>
+        {validationErrors.name && <Typography sx={styles.fieldError}>{validationErrors.name}</Typography>}
         <Text.CharacterCounter
           value={mergedName}
           maxLength={SKILL_NAME_MAX_LENGTH}
@@ -71,6 +94,9 @@ const SummaryStep = memo(props => {
             sx={styles.cardInput}
           />
         </Box>
+        {validationErrors.description && (
+          <Typography sx={styles.fieldError}>{validationErrors.description}</Typography>
+        )}
         <Text.CharacterCounter
           value={mergedDescription}
           maxLength={MAX_DESCRIPTION_LENGTH}
@@ -95,6 +121,9 @@ const SummaryStep = memo(props => {
             sx={styles.cardInput}
           />
         </Box>
+        {validationErrors.instructions && (
+          <Typography sx={styles.fieldError}>{validationErrors.instructions}</Typography>
+        )}
         <Text.CharacterCounter
           value={mergedInstructions}
           maxLength={maxInstructionsLength}
@@ -165,6 +194,11 @@ const styles = {
       margin: '0 !important',
     },
     padding: 0,
+  }),
+  fieldError: ({ palette }) => ({
+    fontSize: '0.75rem',
+    lineHeight: '1rem',
+    color: palette.error.main,
   }),
   characterCounter: {
     alignSelf: 'flex-end',
