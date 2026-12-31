@@ -123,6 +123,7 @@ const ToolsSkillsStep = memo(props => {
               toolsLabel="Tools:"
               skillsLabel="Skills:"
               testIdPrefix="ai-edit-agent-current"
+              stickyLabels
               renderItem={item => (
                 <ValidatedToolItemCard
                   item={item}
@@ -137,7 +138,10 @@ const ToolsSkillsStep = memo(props => {
         </Box>
       }
       suggestedContent={
-        <Box sx={styles.suggestedColumn}>
+        <Box
+          sx={styles.suggestedColumn}
+          data-testid="ai-edit-agent-suggested-column"
+        >
           {suggestedSections.map(section => (
             <Box
               key={section.id}
@@ -171,6 +175,8 @@ const styles = {
   suggestedColumn: {
     display: 'flex',
     flexDirection: 'column',
+    // the column scrolls on its own, so the last card needs room above the footer border
+    paddingBottom: '1.5rem',
   },
   section: {
     display: 'flex',

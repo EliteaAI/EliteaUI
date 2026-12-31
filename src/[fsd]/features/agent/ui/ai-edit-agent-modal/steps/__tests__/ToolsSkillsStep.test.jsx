@@ -17,11 +17,14 @@ vi.mock('@/[fsd]/entities/edit-entity-with-ai', () => ({
   ),
   ToolItemCard: ({ item }) => <span>{item.name}</span>,
   // a group is shown only when it has items, with its own heading and test id, like the real component
-  ToolSkillGroups: ({ items, renderItem, toolsLabel, skillsLabel, testIdPrefix }) => {
+  ToolSkillGroups: ({ items, renderItem, toolsLabel, skillsLabel, testIdPrefix, stickyLabels }) => {
     const tools = items.filter(item => item.entityType !== 'skill');
     const skills = items.filter(item => item.entityType === 'skill');
     return (
-      <div>
+      <div
+        data-testid={`${testIdPrefix}-root`}
+        data-sticky={String(Boolean(stickyLabels))}
+      >
         {tools.length > 0 && (
           <div data-testid={`${testIdPrefix}-tools`}>
             <span>{toolsLabel}</span>
@@ -103,6 +106,24 @@ describe('ToolsSkillsStep', () => {
     expect(
       within(screen.getByTestId('ai-edit-agent-current-skills')).getByText('Skills:'),
     ).toBeInTheDocument();
+  });
+
+  it('pins the group headings in both columns, which scroll on their own', () => {
+    renderStep({
+      currentTools: [{ id: 1, name: 'jira', type: 'jira' }],
+      draftData: { suggested_toolkits: [{ id: 2, name: 'confluence' }] },
+    });
+
+    expect(screen.getByTestId('ai-edit-agent-current-root')).toHaveAttribute('data-sticky', 'true');
+    expect(screen.getByTestId('ai-edit-agent-toadd-root')).toHaveAttribute('data-sticky', 'true');
+  });
+
+  it('leaves room under the last suggestion so it does not touch the footer border', () => {
+    renderStep({ draftData: { suggested_toolkits: [{ id: 1, name: 'jira' }] } });
+
+    expect(getComputedStyle(screen.getByTestId('ai-edit-agent-suggested-column')).paddingBottom).toBe(
+      '1.5rem',
+    );
   });
 
   it('uses plain "Suggested tools:" headings when a new agent only gets additions', () => {
