@@ -62,6 +62,7 @@ const ProjectSelect = memo(props => {
     isEditingToolkit,
     isEditingPipeline,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
     warningMessage,
   } = useSelector(state => state.settings.navBlocker);
 
@@ -75,9 +76,22 @@ const ProjectSelect = memo(props => {
   const { personal_project_id: privateProjectId } = useSelector(state => state.user);
   const { project, projects } = useSelector(state => state.settings);
 
+  // A preview without unsaved edits has nothing to discard, so it must not trigger the discard alert
   const isAnyEditorOpen = useMemo(
-    () => isEditingCanvas || isEditingAgent || isEditingToolkit || isEditingPipeline || isEditingArtifact,
-    [isEditingCanvas, isEditingAgent, isEditingToolkit, isEditingPipeline, isEditingArtifact],
+    () =>
+      isEditingCanvas ||
+      isEditingAgent ||
+      isEditingToolkit ||
+      isEditingPipeline ||
+      (isEditingArtifact && hasUnsavedArtifactChanges),
+    [
+      isEditingCanvas,
+      isEditingAgent,
+      isEditingToolkit,
+      isEditingPipeline,
+      isEditingArtifact,
+      hasUnsavedArtifactChanges,
+    ],
   );
 
   const selectedProject = useMemo(() => {

@@ -54,6 +54,7 @@ const ChatEditorPanel = memo(props => {
     previewingArtifact,
     projectId,
     onCloseArtifactEditor,
+    onArtifactUnsavedChangesUpdate,
     // Skill
     isEditingSkill,
     editingSkill,
@@ -169,6 +170,7 @@ const ChatEditorPanel = memo(props => {
           projectId={projectId}
           bucket={previewingArtifact.bucket}
           onClose={onCloseArtifactEditor}
+          onUnsavedChangesUpdate={onArtifactUnsavedChangesUpdate}
         />
       )}
 

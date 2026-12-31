@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import useNavBlocker from '@/hooks/useNavBlocker';
 
 export const useEditingArtifactsNavBlocker = () => {
-  const { setArtifactEditingBlockNav } = useNavBlocker();
+  const { setArtifactEditingBlockNav, hasUnsavedArtifactChanges, setArtifactUnsavedChanges } =
+    useNavBlocker();
 
   const [previewingArtifact, setPreviewingArtifact] = useState(null);
 
@@ -12,6 +13,18 @@ export const useEditingArtifactsNavBlocker = () => {
   useEffect(() => {
     setArtifactEditingBlockNav(!!previewingArtifact);
   }, [setArtifactEditingBlockNav, previewingArtifact]);
+
+  // A different (or closed) preview starts clean
+  useEffect(() => {
+    setArtifactUnsavedChanges(false);
+  }, [setArtifactUnsavedChanges, previewingArtifact]);
+
+  const onArtifactUnsavedChangesUpdate = useCallback(
+    hasChanges => {
+      setArtifactUnsavedChanges(!!hasChanges);
+    },
+    [setArtifactUnsavedChanges],
+  );
 
   useEffect(() => {
     return () => {
@@ -33,6 +46,8 @@ export const useEditingArtifactsNavBlocker = () => {
     previewingArtifact,
     setPreviewingArtifact,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
+    onArtifactUnsavedChangesUpdate,
     artifactGutterStyles,
   };
 };
