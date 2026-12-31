@@ -79,22 +79,17 @@ describe('EditEntityComparisonLayout', () => {
       />,
     );
 
-    const leftColumn = screen.getByText('left column').parentElement;
-    const rightColumn = screen.getByText('right column').parentElement;
-
-    expect(getComputedStyle(leftColumn).overflowY).toBe('auto');
-    expect(getComputedStyle(rightColumn).overflowY).toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-current-column')).overflowY).toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-suggested-column')).overflowY).toBe('auto');
     // the area around the columns does not scroll, so the headers and bottom area stay in place
-    expect(getComputedStyle(leftColumn.parentElement.parentElement).overflowY).not.toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-comparison-body')).overflowY).not.toBe('auto');
   });
 
   it('scrolls the columns together by default', () => {
     renderWithLayout(columns);
 
-    const leftColumn = screen.getByText('left column').parentElement;
-
-    expect(getComputedStyle(leftColumn).overflowY).not.toBe('auto');
-    expect(getComputedStyle(leftColumn.parentElement.parentElement).overflowY).toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-current-column')).overflowY).not.toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-comparison-body')).overflowY).toBe('auto');
   });
 
   it('renders only the suggested column and the bottom area in the one-column window', () => {

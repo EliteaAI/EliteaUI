@@ -81,6 +81,8 @@ const toolSkillGroupsStyles = stickyLabels => ({
       top: 0,
       zIndex: 1,
       padding: '0.5rem 0',
+      // The pinned heading must cover the list scrolling under it, so this background has to match the
+      // surface the groups are rendered on (here the non-simple BaseModal paper).
       backgroundColor: palette.background.default.tertiary,
     }),
   }),

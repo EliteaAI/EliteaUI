@@ -54,10 +54,23 @@ const EditEntityComparisonLayout = memo(props => {
           </Typography>
         </Box>
       </Box>
-      <Box sx={independentScroll ? styles.fixedArea : styles.scrollable}>
+      <Box
+        sx={independentScroll ? styles.fixedArea : styles.scrollable}
+        data-testid="edit-entity-comparison-body"
+      >
         <Box sx={[styles.columnsRow, independentScroll && styles.columnsRowIndependent]}>
-          <Box sx={[styles.column, independentScroll && styles.columnScrollable]}>{currentContent}</Box>
-          <Box sx={[styles.column, independentScroll && styles.columnScrollable]}>{suggestedContent}</Box>
+          <Box
+            sx={[styles.column, independentScroll && styles.columnScrollable]}
+            data-testid="edit-entity-current-column"
+          >
+            {currentContent}
+          </Box>
+          <Box
+            sx={[styles.column, independentScroll && styles.columnScrollable]}
+            data-testid="edit-entity-suggested-column"
+          >
+            {suggestedContent}
+          </Box>
         </Box>
         {bottomContent}
       </Box>

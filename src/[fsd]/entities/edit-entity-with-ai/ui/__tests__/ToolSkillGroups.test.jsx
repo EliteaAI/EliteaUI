@@ -14,13 +14,18 @@ const ITEMS = [
   { id: 3, name: 'helper', entityType: 'agent' },
 ];
 
-const renderGroups = items =>
+const stickyTheme = createTheme({
+  palette: { background: { default: { tertiary: 'rgb(1, 2, 3)' } } },
+});
+
+const renderGroups = (items, props = {}, theme = createTheme()) =>
   render(
-    <ThemeProvider theme={createTheme()}>
+    <ThemeProvider theme={theme}>
       <ToolSkillGroups
         items={items}
         testIdPrefix="groups"
         renderItem={item => <span>{item.name}</span>}
+        {...props}
       />
     </ThemeProvider>,
   );
@@ -64,5 +69,21 @@ describe('ToolSkillGroups', () => {
 
     expect(screen.queryByTestId('groups-tools')).not.toBeInTheDocument();
     expect(screen.getByTestId('groups-skills')).toBeInTheDocument();
+  });
+
+  it('keeps the group headings in the flow by default', () => {
+    renderGroups(ITEMS);
+
+    expect(getComputedStyle(screen.getByText('Tools:')).position).not.toBe('sticky');
+  });
+
+  it('pins the group headings to the top of the scroll container when stickyLabels is set', () => {
+    renderGroups(ITEMS, { stickyLabels: true }, stickyTheme);
+
+    const heading = screen.getByText('Tools:');
+
+    expect(getComputedStyle(heading).position).toBe('sticky');
+    expect(getComputedStyle(heading).top).toBe('0px');
+    expect(getComputedStyle(heading).backgroundColor).toBe('rgb(1, 2, 3)');
   });
 });
