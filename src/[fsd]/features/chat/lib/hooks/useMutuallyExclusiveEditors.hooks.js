@@ -64,6 +64,22 @@ export const useMutuallyExclusiveEditors = ({
     if (isArtifactPreviewClean) onCloseArtifactEditor?.();
   }, [isArtifactPreviewClean, onCloseArtifactEditor]);
 
+  // Single gate for every open/create action: warn when an editor holds unsaved work, otherwise close a clean
+  // artifact preview (unless the action replaces it) and open right away
+  const openWhenClear = useCallback(
+    (blockInfo, open, { shouldCloseCleanPreview = true } = {}) => {
+      if (isAnyEditorOpen || isEditingGeneratedEntities) {
+        setEditingAlert(true);
+        setNewEditingBlockInfo(blockInfo);
+        return;
+      }
+
+      if (shouldCloseCleanPreview) closeCleanArtifactPreview();
+      open();
+    },
+    [isAnyEditorOpen, isEditingGeneratedEntities, closeCleanArtifactPreview],
+  );
+
   // Enhanced closeHandlers with editor state mapping
   const closeHandlers = useMemo(
     () => ({
@@ -184,42 +200,23 @@ export const useMutuallyExclusiveEditors = ({
       message,
       { rawData, codeBlock, language, isBlock, startPos, endPos, canvasId, messageItemId, blockId, viewOnly },
     ) => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({
-          forCanvas: true,
-          information: {
-            message,
-            rawData,
-            codeBlock,
-            language,
-            isBlock,
-            startPos,
-            endPos,
-            canvasId,
-            messageItemId,
-            blockId,
-            viewOnly,
-          },
-        });
-      } else {
-        closeCleanArtifactPreview();
-        onShowCanvasEditor({
-          message,
-          rawData,
-          codeBlock,
-          language,
-          isBlock,
-          startPos,
-          endPos,
-          canvasId,
-          messageItemId,
-          blockId,
-          viewOnly,
-        });
-      }
+      const information = {
+        message,
+        rawData,
+        codeBlock,
+        language,
+        isBlock,
+        startPos,
+        endPos,
+        canvasId,
+        messageItemId,
+        blockId,
+        viewOnly,
+      };
+
+      openWhenClear({ forCanvas: true, information }, () => onShowCanvasEditor(information));
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowCanvasEditor, closeCleanArtifactPreview],
+    [openWhenClear, onShowCanvasEditor],
   );
 
   const onCloseEditorAlert = useCallback(() => {
@@ -228,16 +225,11 @@ export const useMutuallyExclusiveEditors = ({
   }, []);
 
   const onEditToolkit = useCallback(
-    theSelectedParticipant => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forToolkit: true, information: theSelectedParticipant });
-      } else {
-        closeCleanArtifactPreview();
-        onShowToolkitEditor(theSelectedParticipant);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditor, closeCleanArtifactPreview],
+    theSelectedParticipant =>
+      openWhenClear({ forToolkit: true, information: theSelectedParticipant }, () =>
+        onShowToolkitEditor(theSelectedParticipant),
+      ),
+    [openWhenClear, onShowToolkitEditor],
   );
 
   const onConfirmCloseEditor = useCallback(() => {
@@ -260,113 +252,72 @@ export const useMutuallyExclusiveEditors = ({
   }, [getCurrentEditorState, closeHandlers, openHandlers, newEditingBlockInfo]);
 
   const onEditAgent = useCallback(
-    theSelectedParticipant => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forAgent: true, information: theSelectedParticipant });
-      } else {
-        closeCleanArtifactPreview();
-        onShowAgentEditor(theSelectedParticipant);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditor, closeCleanArtifactPreview],
+    theSelectedParticipant =>
+      openWhenClear({ forAgent: true, information: theSelectedParticipant }, () =>
+        onShowAgentEditor(theSelectedParticipant),
+      ),
+    [openWhenClear, onShowAgentEditor],
   );
 
   // Direct agent creation that checks for editor conflicts
-  const onCreateAgent = useCallback(() => {
-    if (isAnyEditorOpen || isEditingGeneratedEntities) {
-      setEditingAlert(true);
-      setNewEditingBlockInfo({ forAgentCreation: true });
-    } else {
-      closeCleanArtifactPreview();
-      onShowAgentEditorCreator();
-    }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditorCreator, closeCleanArtifactPreview]);
+  const onCreateAgent = useCallback(
+    () => openWhenClear({ forAgentCreation: true }, () => onShowAgentEditorCreator()),
+    [openWhenClear, onShowAgentEditorCreator],
+  );
 
   // Direct toolkit creation that checks for editor conflicts
   const onCreateToolkit = useCallback(
-    (isMCP = false) => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forToolkitCreation: true, information: { isMCP } });
-      } else {
-        closeCleanArtifactPreview();
-        onShowToolkitEditorCreator(isMCP);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditorCreator, closeCleanArtifactPreview],
+    (isMCP = false) =>
+      openWhenClear({ forToolkitCreation: true, information: { isMCP } }, () =>
+        onShowToolkitEditorCreator(isMCP),
+      ),
+    [openWhenClear, onShowToolkitEditorCreator],
   );
 
   const onEditPipeline = useCallback(
-    theSelectedParticipant => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forPipeline: true, information: theSelectedParticipant });
-      } else {
-        closeCleanArtifactPreview();
-        onShowPipelineEditor(theSelectedParticipant);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditor, closeCleanArtifactPreview],
+    theSelectedParticipant =>
+      openWhenClear({ forPipeline: true, information: theSelectedParticipant }, () =>
+        onShowPipelineEditor(theSelectedParticipant),
+      ),
+    [openWhenClear, onShowPipelineEditor],
   );
 
   // Direct pipeline creation that checks for editor conflicts
-  const onCreatePipeline = useCallback(() => {
-    if (isAnyEditorOpen || isEditingGeneratedEntities) {
-      setEditingAlert(true);
-      setNewEditingBlockInfo({ forPipelineCreation: true });
-    } else {
-      closeCleanArtifactPreview();
-      onShowPipelineEditorCreator();
-    }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditorCreator, closeCleanArtifactPreview]);
+  const onCreatePipeline = useCallback(
+    () => openWhenClear({ forPipelineCreation: true }, () => onShowPipelineEditorCreator()),
+    [openWhenClear, onShowPipelineEditorCreator],
+  );
 
+  // Opening an artifact replaces a clean preview in place, so there is nothing to close first
   const onEditArtifact = useCallback(
-    artifactData => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forArtifact: true, information: artifactData });
-      } else {
-        onShowArtifactEditor(artifactData);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowArtifactEditor],
+    artifactData =>
+      openWhenClear(
+        { forArtifact: true, information: artifactData },
+        () => onShowArtifactEditor(artifactData),
+        { shouldCloseCleanPreview: false },
+      ),
+    [openWhenClear, onShowArtifactEditor],
   );
 
   const onEditSkill = useCallback(
-    theSelectedSkill => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forSkill: true, information: theSelectedSkill });
-      } else {
-        closeCleanArtifactPreview();
-        onShowSkillEditor(theSelectedSkill);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditor, closeCleanArtifactPreview],
+    theSelectedSkill =>
+      openWhenClear({ forSkill: true, information: theSelectedSkill }, () =>
+        onShowSkillEditor(theSelectedSkill),
+      ),
+    [openWhenClear, onShowSkillEditor],
   );
 
-  const onCreateSkill = useCallback(() => {
-    if (isAnyEditorOpen || isEditingGeneratedEntities) {
-      setEditingAlert(true);
-      setNewEditingBlockInfo({ forSkillCreation: true });
-    } else {
-      closeCleanArtifactPreview();
-      onShowSkillEditorCreator();
-    }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditorCreator, closeCleanArtifactPreview]);
+  const onCreateSkill = useCallback(
+    () => openWhenClear({ forSkillCreation: true }, () => onShowSkillEditorCreator()),
+    [openWhenClear, onShowSkillEditorCreator],
+  );
 
   const onEditProjectContext = useCallback(
-    theSelectedProjectContext => {
-      if (isAnyEditorOpen || isEditingGeneratedEntities) {
-        setEditingAlert(true);
-        setNewEditingBlockInfo({ forProjectContext: true, information: theSelectedProjectContext });
-      } else {
-        closeCleanArtifactPreview();
-        onShowProjectContextEditor(theSelectedProjectContext);
-      }
-    },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowProjectContextEditor, closeCleanArtifactPreview],
+    theSelectedProjectContext =>
+      openWhenClear({ forProjectContext: true, information: theSelectedProjectContext }, () =>
+        onShowProjectContextEditor(theSelectedProjectContext),
+      ),
+    [openWhenClear, onShowProjectContextEditor],
   );
 
   return {
