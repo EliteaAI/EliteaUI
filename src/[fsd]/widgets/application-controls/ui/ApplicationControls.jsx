@@ -104,8 +104,9 @@ const ApplicationControls = memo(props => {
 
   // "Compare to public version": only for an agent forked from a public agent. The public side is read only;
   // the user's own version can be edited and saved, as in Compare versions
+  const canLookForPublicVersion = !isFromPipeline && viewMode !== ViewMode.Public && Boolean(id);
   const {
-    publicApplicationId,
+    hasPublishedPublicVersion,
     publicVersions,
     isLoadingPublicVersions,
     publicLoadError,
@@ -116,11 +117,12 @@ const ApplicationControls = memo(props => {
     applicationId: id,
     versionMeta: formik?.values?.version_details?.meta,
     versions: formik?.values?.versions ?? [],
-    open: comparePublicOpen,
+    enabled: canLookForPublicVersion,
     onLeftVersionLoaded: registerLeftVersionDetail,
   });
-  const canComparePublic =
-    !isFromPipeline && viewMode !== ViewMode.Public && Boolean(id) && Boolean(publicApplicationId);
+  // Offered only when the public agent has a published version to compare to: a copy that only has embedded versions
+  // (the fork of a sub-agent) or one that no longer exists cannot be compared
+  const canComparePublic = canLookForPublicVersion && hasPublishedPublicVersion;
   const canEditOwnVersion = isPrivate || checkPermission(PERMISSIONS.applications.update);
 
   const openVersionId = formik?.values?.version_details?.id;

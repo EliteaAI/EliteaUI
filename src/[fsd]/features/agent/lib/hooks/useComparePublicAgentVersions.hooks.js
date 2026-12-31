@@ -60,7 +60,8 @@ const getPublicVersionDetail = response => response?.version_details ?? response
  * @param {number|string} options.applicationId the forked agent
  * @param {object} options.versionMeta the meta of the open version: it says which public agent it was forked from
  * @param {object[]} options.versions the versions of the forked agent
- * @param {boolean} options.open the dialog is open: the public versions are only requested then
+ * @param {boolean} [options.enabled] the agent can be compared to a public one: the public versions are only requested
+ * then. They are requested before the dialog opens, as the comparison is only offered when one is published.
  * @param {Function} [options.onLeftVersionLoaded] called with the stored detail of the forked agent's version
  */
 export const useComparePublicAgentVersions = ({
@@ -68,7 +69,7 @@ export const useComparePublicAgentVersions = ({
   applicationId,
   versionMeta,
   versions,
-  open,
+  enabled = true,
   onLeftVersionLoaded,
 }) => {
   const publicApplicationId = useMemo(
@@ -91,10 +92,11 @@ export const useComparePublicAgentVersions = ({
     isFetching: isLoadingPublicVersions,
   } = usePublicApplicationDetailsQuery(
     { applicationId: publicApplicationId },
-    { skip: !open || !publicApplicationId },
+    { skip: !enabled || !publicApplicationId },
   );
 
-  // Embedded versions are the copies of sub-agents: only the versions published for the catalog are offered
+  // Embedded versions are the copies of sub-agents: only the versions published for the catalog are offered.
+  // A public agent that has none, or that no longer exists, cannot be compared to.
   const publicVersions = useMemo(
     () =>
       (publicApplication?.versions ?? []).filter(version => version.status === CollectionStatus.Published),
@@ -300,6 +302,7 @@ export const useComparePublicAgentVersions = ({
     resolveLocalSkill,
     publicApplicationId,
     publicVersions,
+    hasPublishedPublicVersion: publicVersions.length > 0,
     isLoadingPublicVersions,
     publicLoadError: publicError ? COMPARE_MESSAGES.publicLoadFailed : '',
     loadVersions,

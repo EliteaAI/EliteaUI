@@ -114,7 +114,7 @@ const setup = (overrides = {}) =>
       applicationId: 4,
       versionMeta: { parent_project_id: 1, parent_entity_id: 12 },
       versions: [],
-      open: true,
+      enabled: true,
       ...overrides,
     }),
   );
@@ -162,8 +162,8 @@ describe('useComparePublicAgentVersions', () => {
   });
 
   describe('the public versions', () => {
-    it('are requested only while the dialog is open, and only for a forked agent', () => {
-      setup({ open: false });
+    it('are requested only while the agent can be compared, and only for a forked agent', () => {
+      setup({ enabled: false });
       expect(mocks.publicQueryArgs.at(-1).options.skip).toBe(true);
       setup({ versionMeta: {} });
       expect(mocks.publicQueryArgs.at(-1).options.skip).toBe(true);
@@ -173,6 +173,18 @@ describe('useComparePublicAgentVersions', () => {
 
     it('offer only the versions published to the catalog, not the copies of sub-agents', () => {
       expect(setup().result.current.publicVersions.map(version => version.id)).toEqual([501, 502]);
+    });
+
+    it('say whether a published version exists', () => {
+      expect(setup().result.current.hasPublishedPublicVersion).toBe(true);
+      mocks.publicQuery = {
+        data: { versions: [{ id: 901, name: 'base_subagent', status: 'embedded' }] },
+        error: undefined,
+        isFetching: false,
+      };
+      expect(setup().result.current.hasPublishedPublicVersion).toBe(false);
+      mocks.publicQuery = { data: undefined, error: { status: 400 }, isFetching: false };
+      expect(setup().result.current.hasPublishedPublicVersion).toBe(false);
     });
 
     it('pass on the loading state, and the message of the compare dialog for an error', () => {
@@ -463,7 +475,7 @@ describe('useComparePublicAgentVersions skills', () => {
         applicationId: 4,
         versionMeta: { parent_entity_id: 12, parent_project_id: 1 },
         versions: [],
-        open: true,
+        enabled: true,
       }),
     );
   };
