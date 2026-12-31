@@ -14,6 +14,7 @@ export default function useNavBlocker(options) {
     isEditingToolkit,
     isEditingPipeline,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
     isEditingSkill,
     isEditingProjectContext,
     isToolkitCreateMode,
@@ -93,6 +94,12 @@ export default function useNavBlocker(options) {
     },
     [dispatch],
   );
+  const setArtifactUnsavedChanges = useCallback(
+    value => {
+      dispatch(settingsActions.setArtifactUnsavedChanges(value));
+    },
+    [dispatch],
+  );
   const setSkillEditingBlockNav = useCallback(
     value => {
       dispatch(settingsActions.setSkillEditingBlockNav(value));
@@ -132,6 +139,7 @@ export default function useNavBlocker(options) {
     isEditingToolkit,
     isEditingPipeline,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
     isEditingSkill,
     isEditingProjectContext,
     isToolkitCreateMode,
@@ -145,6 +153,7 @@ export default function useNavBlocker(options) {
     setToolkitEditingBlockNav,
     setPipelineEditingBlockNav,
     setArtifactEditingBlockNav,
+    setArtifactUnsavedChanges,
     setSkillEditingBlockNav,
     setProjectContextEditingBlockNav,
     setToolkitCreateMode,

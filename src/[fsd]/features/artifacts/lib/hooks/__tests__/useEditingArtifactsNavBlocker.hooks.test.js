@@ -1,38 +1,58 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
 
+import { Provider } from 'react-redux';
+import { describe, expect, it, vi } from 'vitest';
+
+import settingsReducer from '@/slices/settings';
+import { configureStore } from '@reduxjs/toolkit';
 import { act, renderHook } from '@testing-library/react';
 
 import { useEditingArtifactsNavBlocker } from '../useEditingArtifactsNavBlocker.hooks';
 
-const setArtifactEditingBlockNav = vi.hoisted(() => vi.fn());
+// The settings slice listens to endpoints other modules inject; the nav blocker state under test needs none of them
+vi.mock('@/api/eliteaApi.js', () => {
+  const endpoint = { matchFulfilled: () => false };
 
-vi.mock('@/hooks/useNavBlocker', () => ({
-  default: () => ({ setArtifactEditingBlockNav }),
-}));
+  return {
+    eliteaApi: {
+      endpoints: new Proxy({}, { get: () => endpoint }),
+    },
+  };
+});
+
+const renderBlocker = () => {
+  const store = configureStore({
+    reducer: { settings: settingsReducer },
+    middleware: getDefaultMiddleware => getDefaultMiddleware({ serializableCheck: false }),
+  });
+  const wrapper = ({ children }) => createElement(Provider, { store }, children);
+
+  return { store, ...renderHook(() => useEditingArtifactsNavBlocker(), { wrapper }) };
+};
+
+const navBlocker = store => store.getState().settings.navBlocker;
 
 describe('useEditingArtifactsNavBlocker unsaved changes', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('starts clean', () => {
-    const { result } = renderHook(() => useEditingArtifactsNavBlocker());
+    const { result } = renderBlocker();
 
     expect(result.current.hasUnsavedArtifactChanges).toBe(false);
   });
 
-  it('tracks the unsaved state reported by the preview', () => {
-    const { result } = renderHook(() => useEditingArtifactsNavBlocker());
+  it('shares the unsaved state reported by the preview through the nav blocker store', () => {
+    const { result, store } = renderBlocker();
 
     act(() => result.current.setPreviewingArtifact({ name: 'report.html', bucket: 'qa' }));
     act(() => result.current.onArtifactUnsavedChangesUpdate(true));
 
     expect(result.current.hasUnsavedArtifactChanges).toBe(true);
+    expect(navBlocker(store).isEditingArtifact).toBe(true);
+    expect(navBlocker(store).hasUnsavedArtifactChanges).toBe(true);
   });
 
   it('coerces a falsy report to a clean state', () => {
-    const { result } = renderHook(() => useEditingArtifactsNavBlocker());
+    const { result } = renderBlocker();
 
     act(() => result.current.onArtifactUnsavedChangesUpdate(true));
     act(() => result.current.onArtifactUnsavedChangesUpdate(''));
@@ -41,7 +61,7 @@ describe('useEditingArtifactsNavBlocker unsaved changes', () => {
   });
 
   it('resets to clean when another file is previewed', () => {
-    const { result } = renderHook(() => useEditingArtifactsNavBlocker());
+    const { result } = renderBlocker();
 
     act(() => result.current.setPreviewingArtifact({ name: 'report.html', bucket: 'qa' }));
     act(() => result.current.onArtifactUnsavedChangesUpdate(true));
@@ -51,13 +71,14 @@ describe('useEditingArtifactsNavBlocker unsaved changes', () => {
   });
 
   it('resets to clean when the preview closes', () => {
-    const { result } = renderHook(() => useEditingArtifactsNavBlocker());
+    const { result, store } = renderBlocker();
 
     act(() => result.current.setPreviewingArtifact({ name: 'report.html', bucket: 'qa' }));
     act(() => result.current.onArtifactUnsavedChangesUpdate(true));
     act(() => result.current.setPreviewingArtifact(null));
 
     expect(result.current.hasUnsavedArtifactChanges).toBe(false);
-    expect(result.current.isEditingArtifact).toBe(false);
+    expect(navBlocker(store).isEditingArtifact).toBe(false);
+    expect(navBlocker(store).hasUnsavedArtifactChanges).toBe(false);
   });
 });

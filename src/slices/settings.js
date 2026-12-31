@@ -101,6 +101,8 @@ const settingsSlice = createSlice({
       isEditingPipeline: false,
       isEditingToolkit: false,
       isEditingArtifact: false,
+      // The open artifact preview has edits that were not saved (a clean preview has nothing to discard)
+      hasUnsavedArtifactChanges: false,
       isEditingSkill: false,
       isEditingProjectContext: false,
       isToolkitCreateMode: false,
@@ -232,6 +234,8 @@ const settingsSlice = createSlice({
     },
     setArtifactEditingBlockNav: (state, { payload }) => {
       state.navBlocker.isEditingArtifact = payload;
+      // Closing the preview drops its unsaved-changes flag with it
+      if (!payload) state.navBlocker.hasUnsavedArtifactChanges = false;
       state.navBlocker.warningMessage = getMessage(
         state.navBlocker.isBlockNav,
         state.navBlocker.isStreaming,
@@ -243,6 +247,9 @@ const settingsSlice = createSlice({
         state.navBlocker.streamingType,
         state.navBlocker.isToolkitCreateMode,
       );
+    },
+    setArtifactUnsavedChanges: (state, { payload }) => {
+      state.navBlocker.hasUnsavedArtifactChanges = !!payload;
     },
     setSkillEditingBlockNav: (state, { payload }) => {
       state.navBlocker.isEditingSkill = payload;
