@@ -3,9 +3,8 @@ import { useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useCreateFromDraftNavigation } from '@/[fsd]/entities/edit-entity-with-ai/lib/hooks/useCreateFromDraftNavigation.hooks';
-import { LATEST_VERSION_NAME } from '@/[fsd]/entities/version';
 import { useSkillCreateMutation } from '@/[fsd]/features/skill/api';
-import { toRunSettingsPayload } from '@/[fsd]/features/skill/lib/helpers';
+import { buildCreateSkillPayload } from '@/[fsd]/features/skill/lib/helpers';
 import { useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { SearchParams, SkillsTabs } from '@/common/constants';
 import RouteDefinitions from '@/routes';
@@ -41,23 +40,15 @@ export const useCreateSkillFromDraft = ({ onSkillCreated } = {}) => {
   return useCallback(
     async ({ values, formValues }) => {
       // What the user already set on the create page (tags, icon, run settings) is kept
-      const formDetails = formValues?.version_details || {};
-      const runSettings = toRunSettingsPayload(formDetails.run_settings);
-
-      const result = await createSkill({
-        projectId,
-        name: (values.name || '').trim(),
-        description: (values.description || '').trim(),
-        versions: [
-          {
-            name: LATEST_VERSION_NAME,
-            instructions: values.instructions || '',
-            tags: formDetails.tags || [],
-            meta: formDetails.meta || {},
-            ...(runSettings ? { run_settings: runSettings } : {}),
-          },
-        ],
-      }).unwrap();
+      const result = await createSkill(
+        buildCreateSkillPayload({
+          projectId,
+          name: values.name,
+          description: values.description,
+          instructions: values.instructions,
+          versionDetails: formValues?.version_details,
+        }),
+      ).unwrap();
 
       // `onSkillCreated` stays the last step: in the chat editor it switches the editor to the new skill
       // and unmounts the caller

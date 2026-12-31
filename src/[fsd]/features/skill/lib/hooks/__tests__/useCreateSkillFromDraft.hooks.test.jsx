@@ -20,10 +20,13 @@ vi.mock('react-router-dom', () => ({
 vi.mock('@/[fsd]/entities/edit-entity-with-ai/lib/hooks/useCreateFromDraftNavigation.hooks', () => ({
   useCreateFromDraftNavigation: () => ({ releaseCreateForm: mocks.releaseCreateForm }),
 }));
-vi.mock('@/[fsd]/entities/version', () => ({ LATEST_VERSION_NAME: 'latest' }));
+vi.mock('@/[fsd]/entities/version/lib/constants', () => ({ LATEST_VERSION_NAME: 'latest' }));
 vi.mock('@/[fsd]/features/skill/api', () => ({ useSkillCreateMutation: () => [mocks.createSkill] }));
-vi.mock('@/[fsd]/features/skill/lib/helpers', () => ({
-  toRunSettingsPayload: runSettings => (runSettings ? { ignore_project_context: false } : null),
+vi.mock('../../helpers/skillRunSettings.helpers', () => ({
+  toRunSettingsPayload: runSettings => (runSettings ? { ignore_project_context: true } : null),
+}));
+vi.mock('@/[fsd]/features/skill/lib/helpers', async () => ({
+  buildCreateSkillPayload: (await import('../../helpers/skillCreatePayload.helpers')).buildCreateSkillPayload,
 }));
 vi.mock('@/[fsd]/shared/lib/hooks', () => ({ useSelectedProjectId: () => 2 }));
 vi.mock('@/common/constants', () => ({
@@ -59,7 +62,11 @@ describe('useCreateSkillFromDraft', () => {
     await run(undefined, {
       values: { name: '  pdf-reader ', description: ' Reads PDFs ', instructions: 'Read it' },
       formValues: {
-        version_details: { tags: [{ id: 1 }], meta: { icon_meta: 'x' }, run_settings: { a: 1 } },
+        version_details: {
+          tags: [{ id: 1 }],
+          meta: { icon_meta: 'x' },
+          run_settings: { ignore_project_context: 1 },
+        },
       },
     });
 
@@ -73,7 +80,7 @@ describe('useCreateSkillFromDraft', () => {
           instructions: 'Read it',
           tags: [{ id: 1 }],
           meta: { icon_meta: 'x' },
-          run_settings: { ignore_project_context: false },
+          run_settings: { ignore_project_context: true },
         },
       ],
     });
@@ -88,7 +95,7 @@ describe('useCreateSkillFromDraft', () => {
     const version = mocks.createSkill.mock.calls[0][0].versions[0];
     expect(version.tags).toEqual([]);
     expect(version.meta).toEqual({});
-    expect(version).not.toHaveProperty('run_settings');
+    expect(version.run_settings).toBeNull();
   });
 
   it('releases the create form, then opens the new skill', async () => {
