@@ -15,7 +15,7 @@ const { state, runHistoryArgs, saveAsVersion } = vi.hoisted(() => ({
     versionCount: 0,
     isPrivate: true,
     canUpdate: true,
-    publicApplicationId: null,
+    hasPublishedPublicVersion: false,
     publicArgs: { current: null },
     publicModalProps: { current: null },
   },
@@ -69,7 +69,7 @@ vi.mock('@/[fsd]/features/agent/lib/hooks', () => ({
   useComparePublicAgentVersions: args => {
     state.publicArgs.current = args;
     return {
-      publicApplicationId: state.publicApplicationId,
+      hasPublishedPublicVersion: state.hasPublishedPublicVersion,
       publicVersions: [],
       isLoadingPublicVersions: false,
       publicLoadError: '',
@@ -250,12 +250,12 @@ describe('ApplicationControls Compare to public version', () => {
     state.id = 7;
     state.versionCount = 1;
     state.isPrivate = true;
-    state.publicApplicationId = 12;
+    state.hasPublishedPublicVersion = true;
     state.publicArgs.current = null;
     state.publicModalProps.current = null;
   });
   afterEach(() => {
-    state.publicApplicationId = null;
+    state.hasPublishedPublicVersion = false;
     cleanup();
   });
 
@@ -275,7 +275,10 @@ describe('ApplicationControls Compare to public version', () => {
   });
 
   it.each([
-    ['an agent that is not forked from a public agent', () => (state.publicApplicationId = null)],
+    [
+      'an agent whose public parent has no published version',
+      () => (state.hasPublishedPublicVersion = false),
+    ],
     ['a pipeline', () => (state.isFromPipeline = true)],
     ['the public view', () => (state.viewMode = 'public')],
     ['an agent that is not saved yet', () => (state.id = undefined)],
@@ -285,13 +288,26 @@ describe('ApplicationControls Compare to public version', () => {
     expect(menuKeys()).not.toContain('compare-to-public-version');
   });
 
-  it('loads the public versions only while the dialog is open', () => {
+  it('looks for the public versions for a saved agent in the owner view', () => {
     renderControls();
-    expect(state.publicArgs.current.open).toBe(false);
+    expect(state.publicArgs.current.enabled).toBe(true);
+  });
+
+  it.each([
+    ['a pipeline', () => (state.isFromPipeline = true)],
+    ['the public view', () => (state.viewMode = 'public')],
+    ['an agent that is not saved yet', () => (state.id = undefined)],
+  ])('does not look for the public versions for %s', (_, arrange) => {
+    arrange();
+    renderControls();
+    expect(state.publicArgs.current.enabled).toBe(false);
+  });
+
+  it('opens the compare dialog from the menu item', () => {
+    renderControls();
     expect(screen.queryByTestId('compare-public-modal')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Compare to public version'));
-    expect(state.publicArgs.current.open).toBe(true);
     expect(screen.getByTestId('compare-public-modal')).toBeInTheDocument();
   });
 
