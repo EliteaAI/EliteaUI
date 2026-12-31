@@ -114,6 +114,7 @@ const ToolsSkillsStep = memo(props => {
 
   return (
     <EditEntityComparisonLayout
+      independentScroll
       currentContent={
         <Box sx={styles.currentColumn}>
           {currentItemsNormalized.length > 0 ? (
@@ -122,6 +123,7 @@ const ToolsSkillsStep = memo(props => {
               toolsLabel="Tools:"
               skillsLabel="Skills:"
               testIdPrefix="ai-edit-agent-current"
+              stickyLabels
               renderItem={item => (
                 <ValidatedToolItemCard
                   item={item}
@@ -136,7 +138,10 @@ const ToolsSkillsStep = memo(props => {
         </Box>
       }
       suggestedContent={
-        <Box sx={styles.suggestedColumn}>
+        <Box
+          sx={styles.suggestedColumn}
+          data-testid="ai-edit-agent-suggested-column"
+        >
           {suggestedSections.map(section => (
             <Box
               key={section.id}
@@ -147,6 +152,7 @@ const ToolsSkillsStep = memo(props => {
                 toolsLabel={onlyAdditions ? 'Suggested tools:' : section.toolsLabel}
                 skillsLabel={onlyAdditions ? 'Suggested skills:' : section.skillsLabel}
                 testIdPrefix={`ai-edit-agent-${section.id}`}
+                stickyLabels
                 renderItem={section.render}
               />
             </Box>
@@ -169,6 +175,8 @@ const styles = {
   suggestedColumn: {
     display: 'flex',
     flexDirection: 'column',
+    // the column scrolls on its own, so the last card needs room above the footer border
+    paddingBottom: '1.5rem',
   },
   section: {
     display: 'flex',

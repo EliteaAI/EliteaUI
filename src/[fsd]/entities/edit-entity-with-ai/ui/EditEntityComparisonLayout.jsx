@@ -7,8 +7,17 @@ import { useEditEntityLayout } from '../lib/hooks/useEditEntityLayout.hooks';
 // bottomContent (optional) scrolls with the columns, below them.
 // Labels default to the ones the surrounding EditEntityModal provides (CURRENT / YOUR INPUT).
 // In a one-column window only the suggested content is shown.
+// independentScroll makes each column scroll on its own (the other column and the bottomContent stay in place)
+// instead of the two columns scrolling together.
 const EditEntityComparisonLayout = memo(props => {
-  const { currentLabel, suggestedLabel, currentContent, suggestedContent, bottomContent } = props;
+  const {
+    currentLabel,
+    suggestedLabel,
+    currentContent,
+    suggestedContent,
+    bottomContent,
+    independentScroll = false,
+  } = props;
 
   const layoutValue = useEditEntityLayout();
   const resolvedCurrentLabel = currentLabel ?? layoutValue.currentLabel;
@@ -45,10 +54,23 @@ const EditEntityComparisonLayout = memo(props => {
           </Typography>
         </Box>
       </Box>
-      <Box sx={styles.scrollable}>
-        <Box sx={styles.columnsRow}>
-          <Box sx={styles.column}>{currentContent}</Box>
-          <Box sx={styles.column}>{suggestedContent}</Box>
+      <Box
+        sx={independentScroll ? styles.fixedArea : styles.scrollable}
+        data-testid="edit-entity-comparison-body"
+      >
+        <Box sx={[styles.columnsRow, independentScroll && styles.columnsRowIndependent]}>
+          <Box
+            sx={[styles.column, independentScroll && styles.columnScrollable]}
+            data-testid="edit-entity-current-column"
+          >
+            {currentContent}
+          </Box>
+          <Box
+            sx={[styles.column, independentScroll && styles.columnScrollable]}
+            data-testid="edit-entity-suggested-column"
+          >
+            {suggestedContent}
+          </Box>
         </Box>
         {bottomContent}
       </Box>
@@ -113,13 +135,27 @@ const styles = {
     minHeight: 0,
     overflowY: 'auto',
   },
+  fixedArea: {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: 1,
+    minHeight: 0,
+  },
   columnsRow: {
     display: 'flex',
     marginBottom: '1rem',
   },
+  columnsRowIndependent: {
+    flex: 1,
+    minHeight: 0,
+    marginBottom: 0,
+  },
   column: {
     flex: 1,
     minWidth: 0,
+  },
+  columnScrollable: {
+    overflowY: 'auto',
   },
 };
 

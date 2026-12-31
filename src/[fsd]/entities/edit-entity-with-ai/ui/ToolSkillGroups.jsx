@@ -7,6 +7,7 @@ import { splitToolsAndSkills } from '../lib/helpers';
 /**
  * Lists items in two groups under their own headings: tools (toolkits, MCP servers, agents, pipelines) and
  * skills. A group without items is not shown.
+ * stickyLabels keeps a group heading at the top of the scrolling container while its group is scrolled through.
  */
 const ToolSkillGroups = memo(props => {
   const {
@@ -17,11 +18,12 @@ const ToolSkillGroups = memo(props => {
     toolsLabel = 'Tools:',
     skillsLabel = 'Skills:',
     testIdPrefix = 'tool-skill-groups',
+    stickyLabels = false,
   } = props;
 
   const { tools, skills } = useMemo(() => splitToolsAndSkills(items, getEntityType), [items, getEntityType]);
 
-  const styles = toolSkillGroupsStyles();
+  const styles = toolSkillGroupsStyles(stickyLabels);
 
   const groups = [
     { id: 'tools', label: toolsLabel, groupItems: tools },
@@ -56,7 +58,7 @@ const ToolSkillGroups = memo(props => {
 ToolSkillGroups.displayName = 'ToolSkillGroups';
 
 /** @type {MuiSx} */
-const toolSkillGroupsStyles = () => ({
+const toolSkillGroupsStyles = stickyLabels => ({
   root: {
     display: 'flex',
     flexDirection: 'column',
@@ -67,14 +69,23 @@ const toolSkillGroupsStyles = () => ({
     flexDirection: 'column',
     gap: '1rem',
   },
-  groupLabel: {
+  groupLabel: ({ palette }) => ({
     fontSize: '0.75rem',
     fontWeight: 500,
     lineHeight: '1rem',
     letterSpacing: '0.045rem',
     textTransform: 'uppercase',
     color: 'text.primary',
-  },
+    ...(stickyLabels && {
+      position: 'sticky',
+      top: 0,
+      zIndex: 1,
+      padding: '0.5rem 0',
+      // The pinned heading must cover the list scrolling under it, so this background has to match the
+      // surface the groups are rendered on (here the non-simple BaseModal paper).
+      backgroundColor: palette.background.default.tertiary,
+    }),
+  }),
   list: {
     display: 'flex',
     flexDirection: 'column',

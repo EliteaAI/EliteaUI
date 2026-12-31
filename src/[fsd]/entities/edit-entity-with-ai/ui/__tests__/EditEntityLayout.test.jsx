@@ -69,6 +69,29 @@ describe('EditEntityComparisonLayout', () => {
     expect(screen.getByText('BEFORE')).toBeInTheDocument();
   });
 
+  it('lets each column scroll on its own when independentScroll is set', () => {
+    renderWithLayout(
+      <EditEntityComparisonLayout
+        independentScroll
+        currentContent={<span>left column</span>}
+        suggestedContent={<span>right column</span>}
+        bottomContent={<span>bottom area</span>}
+      />,
+    );
+
+    expect(getComputedStyle(screen.getByTestId('edit-entity-current-column')).overflowY).toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-suggested-column')).overflowY).toBe('auto');
+    // the area around the columns does not scroll, so the headers and bottom area stay in place
+    expect(getComputedStyle(screen.getByTestId('edit-entity-comparison-body')).overflowY).not.toBe('auto');
+  });
+
+  it('scrolls the columns together by default', () => {
+    renderWithLayout(columns);
+
+    expect(getComputedStyle(screen.getByTestId('edit-entity-current-column')).overflowY).not.toBe('auto');
+    expect(getComputedStyle(screen.getByTestId('edit-entity-comparison-body')).overflowY).toBe('auto');
+  });
+
   it('renders only the suggested column and the bottom area in the one-column window', () => {
     renderWithLayout(columns, buildValue({ layout: EDIT_ENTITY_LAYOUTS.single }));
 
