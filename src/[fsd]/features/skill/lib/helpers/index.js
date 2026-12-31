@@ -18,6 +18,8 @@ export {
   validateSkillDraft,
 } from './skillDraftValidation.helpers';
 export * as SkillAIEditionStepsHelpers from './skillAIEditionSteps.helpers';
+export * as SkillBuildHelpers from './skillBuild.helpers';
+export { buildCreateSkillPayload } from './skillCreatePayload.helpers';
 export {
   findRunnableModel,
   findSkillSavedModel,

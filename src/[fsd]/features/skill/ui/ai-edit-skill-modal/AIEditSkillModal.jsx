@@ -9,7 +9,11 @@ import {
   EditEntityModal,
 } from '@/[fsd]/entities/edit-entity-with-ai';
 import { useGenerateSkillDraftMutation, useSkillUpdateMutation } from '@/[fsd]/features/skill/api';
-import { EDIT_STEP_KEYS, SKILL_NAME_MAX_LENGTH } from '@/[fsd]/features/skill/lib/constants';
+import {
+  DEFAULT_SKILL_FIELD_FLAGS,
+  EDIT_STEP_KEYS,
+  SKILL_NAME_MAX_LENGTH,
+} from '@/[fsd]/features/skill/lib/constants';
 import { SkillAIEditionStepsHelpers, instructionsTooLongMessage } from '@/[fsd]/features/skill/lib/helpers';
 import {
   useSaveSkill,
@@ -22,8 +26,6 @@ import { Input, Modal } from '@/[fsd]/shared/ui';
 import { buildErrorMessage } from '@/common/utils';
 
 import { SummaryStep } from './steps';
-
-const DEFAULT_FIELD_FLAGS = { name: true, description: true, instructions: true };
 
 const AIEditSkillModal = memo(props => {
   const { open, onClose } = props;
@@ -48,7 +50,7 @@ const AIEditSkillModal = memo(props => {
   onCreateNewVersionRef.current = onCreateNewVersion;
 
   const [steps, setSteps] = useState([]);
-  const [fieldApplyFlags, setFieldApplyFlags] = useState(DEFAULT_FIELD_FLAGS);
+  const [fieldApplyFlags, setFieldApplyFlags] = useState(DEFAULT_SKILL_FIELD_FLAGS);
   const [showVersionModal, setShowVersionModal] = useState(false);
   const [versionName, setVersionName] = useState('');
   const [isSavingAsVersion, setIsSavingAsVersion] = useState(false);
@@ -56,7 +58,7 @@ const AIEditSkillModal = memo(props => {
   useEffect(() => {
     if (!open) {
       setSteps([]);
-      setFieldApplyFlags(DEFAULT_FIELD_FLAGS);
+      setFieldApplyFlags(DEFAULT_SKILL_FIELD_FLAGS);
       setShowVersionModal(false);
       setVersionName('');
       setIsSavingAsVersion(false);
@@ -81,7 +83,7 @@ const AIEditSkillModal = memo(props => {
 
   const handleDraftGenerated = useCallback(draftData => {
     setSteps(SkillAIEditionStepsHelpers.computeVisibleSteps(currentDataRef.current, draftData));
-    setFieldApplyFlags({ ...DEFAULT_FIELD_FLAGS });
+    setFieldApplyFlags({ ...DEFAULT_SKILL_FIELD_FLAGS });
     return draftData;
   }, []);
 

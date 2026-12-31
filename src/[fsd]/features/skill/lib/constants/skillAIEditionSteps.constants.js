@@ -11,3 +11,10 @@ export const STEP_LABELS = {
 };
 
 export const SKILL_NAME_MAX_LENGTH = 64;
+
+// "Use suggested" / "Apply changes" flags of the fields a skill draft can change; every field starts applied
+export const DEFAULT_SKILL_FIELD_FLAGS = {
+  name: true,
+  description: true,
+  instructions: true,
+};

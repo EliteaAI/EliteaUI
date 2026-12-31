@@ -20,6 +20,7 @@ export { useSkillModels } from './useSkillModels.hooks';
 export { useResolveSkillRunSettings } from './useResolveSkillRunSettings.hooks';
 export { useResolveDefaultSkillModel } from './useResolveDefaultSkillModel.hooks';
 export { useCreateSkill } from './useCreateSkill.hooks';
+export { useCreateSkillFromDraft } from './useCreateSkillFromDraft.hooks';
 export { useSkillFrontmatterEditor } from './useSkillFrontmatterEditor.hooks';
 export { useSkillInstructionsMaxLength } from './useSkillInstructionsMaxLength.hooks';
 export { useSkillValidationSchema } from './useSkillValidationSchema.hooks';

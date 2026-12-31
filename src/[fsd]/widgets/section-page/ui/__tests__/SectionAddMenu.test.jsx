@@ -19,7 +19,7 @@ vi.mock('@/[fsd]/widgets/section-page/lib/hooks', () => ({
 }));
 vi.mock('@/[fsd]/features/agent/ui/build-agent-modal', () => ({ BuildAgentWithAiModal: () => null }));
 vi.mock('@/[fsd]/features/pipelines/ai-edit-pipeline', () => ({ BuildPipelineWithAiModal: () => null }));
-vi.mock('@/[fsd]/features/skill/ui/generate-skill-modal', () => ({ GenerateSkillModal: () => null }));
+vi.mock('@/[fsd]/features/skill/ui/build-skill-modal', () => ({ BuildSkillWithAiModal: () => null }));
 vi.mock('@/[fsd]/features/skill/ui/import/SkillImportModal', () => ({
   default: props => {
     fixture.importModalProps = props;

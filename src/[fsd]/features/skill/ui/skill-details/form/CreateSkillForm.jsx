@@ -17,7 +17,7 @@ import {
   useSkillInstructionsMaxLength,
   useSkillModels,
 } from '@/[fsd]/features/skill/lib/hooks';
-import { GenerateSkillButton } from '@/[fsd]/features/skill/ui/generate-skill-modal';
+import { GenerateSkillButton } from '@/[fsd]/features/skill/ui/build-skill-modal';
 import { AccordionConstants, MarkdownConstants } from '@/[fsd]/shared/lib/constants';
 import { useFieldFocus, useSelectedProjectId } from '@/[fsd]/shared/lib/hooks';
 import { Field, Input, Markdown, MarkdownEditorActions, Text } from '@/[fsd]/shared/ui';
