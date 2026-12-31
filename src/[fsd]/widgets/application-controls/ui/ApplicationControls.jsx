@@ -121,7 +121,8 @@ const ApplicationControls = memo(props => {
     onLeftVersionLoaded: registerLeftVersionDetail,
   });
   // Offered only when the public agent has a published version to compare to: a copy that only has embedded versions
-  // (the fork of a sub-agent) or one that no longer exists cannot be compared
+  // (the fork of a sub-agent) or one that no longer exists cannot be compared. A lookup that failed (for example a
+  // temporary server error) is treated the same way, as nothing to compare to: the item is hidden without a message.
   const canComparePublic = canLookForPublicVersion && hasPublishedPublicVersion;
   const canEditOwnVersion = isPrivate || checkPermission(PERMISSIONS.applications.update);
 

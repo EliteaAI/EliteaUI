@@ -288,7 +288,22 @@ describe('ApplicationControls Compare to public version', () => {
     expect(menuKeys()).not.toContain('compare-to-public-version');
   });
 
-  it('looks for the public versions only for an agent that can be compared', () => {
+  it('looks for the public versions for a saved agent in the owner view', () => {
+    renderControls();
+    expect(state.publicArgs.current.enabled).toBe(true);
+  });
+
+  it.each([
+    ['a pipeline', () => (state.isFromPipeline = true)],
+    ['the public view', () => (state.viewMode = 'public')],
+    ['an agent that is not saved yet', () => (state.id = undefined)],
+  ])('does not look for the public versions for %s', (_, arrange) => {
+    arrange();
+    renderControls();
+    expect(state.publicArgs.current.enabled).toBe(false);
+  });
+
+  it('opens the compare dialog from the menu item', () => {
     renderControls();
     expect(screen.queryByTestId('compare-public-modal')).not.toBeInTheDocument();
 
