@@ -566,6 +566,8 @@ const NewChat = props => {
     previewingArtifact,
     setPreviewingArtifact,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
+    onArtifactUnsavedChangesUpdate,
     artifactGutterStyles,
   } = useEditingArtifactsNavBlocker();
 
@@ -598,6 +600,7 @@ const NewChat = props => {
     refetchParticipantDetails,
     activeVersionName,
     activateParticipant,
+    hasUnsavedArtifactChanges,
   });
 
   const {
@@ -756,8 +759,8 @@ const NewChat = props => {
   ]);
 
   const isEditorOpenWithCanvas = useMemo(
-    () => !!(selectedCodeBlockInfo || isEditorOpen || isEditingArtifact),
-    [selectedCodeBlockInfo, isEditorOpen, isEditingArtifact],
+    () => !!(selectedCodeBlockInfo || isEditorOpen || (isEditingArtifact && hasUnsavedArtifactChanges)),
+    [selectedCodeBlockInfo, isEditorOpen, isEditingArtifact, hasUnsavedArtifactChanges],
   );
 
   const onCloseEditor = useCallback(() => {
@@ -786,6 +789,15 @@ const NewChat = props => {
     selectedCodeBlockInfo,
   ]);
 
+  // A preview without unsaved edits has nothing to protect, so it closes quietly when the chat changes
+  const onSelectConversationClosingCleanArtifact = useCallback(
+    conversation => {
+      if (isEditingArtifact && !hasUnsavedArtifactChanges) onCloseArtifactEditor();
+      return onSelectConversation(conversation);
+    },
+    [isEditingArtifact, hasUnsavedArtifactChanges, onCloseArtifactEditor, onSelectConversation],
+  );
+
   const {
     openAlert: openEditorAlert,
     alertContent,
@@ -797,7 +809,7 @@ const NewChat = props => {
     isEditorOpen: isEditorOpenWithCanvas,
     onCloseEditor,
     onSelectParticipant,
-    onSelectConversation,
+    onSelectConversation: onSelectConversationClosingCleanArtifact,
     onSelectThisParticipant,
   });
 
@@ -1436,6 +1448,7 @@ const NewChat = props => {
                 previewingArtifact={previewingArtifact}
                 projectId={projectId}
                 onCloseArtifactEditor={onCloseArtifactEditor}
+                onArtifactUnsavedChangesUpdate={onArtifactUnsavedChangesUpdate}
                 // Skill
                 isEditingSkill={isEditingSkill}
                 editingSkill={editingSkill}

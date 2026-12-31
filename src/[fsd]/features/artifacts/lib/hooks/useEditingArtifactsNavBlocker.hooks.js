@@ -6,12 +6,22 @@ export const useEditingArtifactsNavBlocker = () => {
   const { setArtifactEditingBlockNav } = useNavBlocker();
 
   const [previewingArtifact, setPreviewingArtifact] = useState(null);
+  const [hasUnsavedArtifactChanges, setHasUnsavedArtifactChanges] = useState(false);
 
   const isEditingArtifact = useMemo(() => !!previewingArtifact, [previewingArtifact]);
 
   useEffect(() => {
     setArtifactEditingBlockNav(!!previewingArtifact);
   }, [setArtifactEditingBlockNav, previewingArtifact]);
+
+  // A different (or closed) preview starts clean
+  useEffect(() => {
+    setHasUnsavedArtifactChanges(false);
+  }, [previewingArtifact]);
+
+  const onArtifactUnsavedChangesUpdate = useCallback(hasChanges => {
+    setHasUnsavedArtifactChanges(!!hasChanges);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -33,6 +43,8 @@ export const useEditingArtifactsNavBlocker = () => {
     previewingArtifact,
     setPreviewingArtifact,
     isEditingArtifact,
+    hasUnsavedArtifactChanges,
+    onArtifactUnsavedChangesUpdate,
     artifactGutterStyles,
   };
 };

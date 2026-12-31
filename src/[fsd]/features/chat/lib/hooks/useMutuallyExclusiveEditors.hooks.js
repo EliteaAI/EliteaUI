@@ -34,6 +34,8 @@ export const useMutuallyExclusiveEditors = ({
   // Generated entities tab panel (local state, not Redux)
   isEditingGeneratedEntities = false,
   onCloseGeneratedEntitiesPanel,
+  // Artifact preview only counts as an editor to protect once it has unsaved edits
+  hasUnsavedArtifactChanges = false,
 }) => {
   const [openEditingAlert, setEditingAlert] = useState(false);
   const [newEditingBlockInfo, setNewEditingBlockInfo] = useState();
@@ -45,8 +47,22 @@ export const useMutuallyExclusiveEditors = ({
     isEditingArtifact,
     isEditingSkill,
     isEditingProjectContext,
-    isAnyEditorOpen,
   } = useNavBlocker();
+
+  const isArtifactPreviewClean = isEditingArtifact && !hasUnsavedArtifactChanges;
+  const isOtherEditorOpen =
+    isEditingCanvas ||
+    isEditingAgent ||
+    isEditingToolkit ||
+    isEditingPipeline ||
+    isEditingSkill ||
+    isEditingProjectContext;
+  // An untouched artifact preview has nothing to discard, so it must not trigger the discard warning
+  const isAnyEditorOpen = isOtherEditorOpen || (isEditingArtifact && hasUnsavedArtifactChanges);
+
+  const closeCleanArtifactPreview = useCallback(() => {
+    if (isArtifactPreviewClean) onCloseArtifactEditor?.();
+  }, [isArtifactPreviewClean, onCloseArtifactEditor]);
 
   // Enhanced closeHandlers with editor state mapping
   const closeHandlers = useMemo(
@@ -187,6 +203,7 @@ export const useMutuallyExclusiveEditors = ({
           },
         });
       } else {
+        closeCleanArtifactPreview();
         onShowCanvasEditor({
           message,
           rawData,
@@ -202,7 +219,7 @@ export const useMutuallyExclusiveEditors = ({
         });
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowCanvasEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowCanvasEditor, closeCleanArtifactPreview],
   );
 
   const onCloseEditorAlert = useCallback(() => {
@@ -216,10 +233,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forToolkit: true, information: theSelectedParticipant });
       } else {
+        closeCleanArtifactPreview();
         onShowToolkitEditor(theSelectedParticipant);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditor, closeCleanArtifactPreview],
   );
 
   const onConfirmCloseEditor = useCallback(() => {
@@ -247,10 +265,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forAgent: true, information: theSelectedParticipant });
       } else {
+        closeCleanArtifactPreview();
         onShowAgentEditor(theSelectedParticipant);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditor, closeCleanArtifactPreview],
   );
 
   // Direct agent creation that checks for editor conflicts
@@ -259,9 +278,10 @@ export const useMutuallyExclusiveEditors = ({
       setEditingAlert(true);
       setNewEditingBlockInfo({ forAgentCreation: true });
     } else {
+      closeCleanArtifactPreview();
       onShowAgentEditorCreator();
     }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditorCreator]);
+  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowAgentEditorCreator, closeCleanArtifactPreview]);
 
   // Direct toolkit creation that checks for editor conflicts
   const onCreateToolkit = useCallback(
@@ -270,10 +290,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forToolkitCreation: true, information: { isMCP } });
       } else {
+        closeCleanArtifactPreview();
         onShowToolkitEditorCreator(isMCP);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditorCreator],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowToolkitEditorCreator, closeCleanArtifactPreview],
   );
 
   const onEditPipeline = useCallback(
@@ -282,10 +303,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forPipeline: true, information: theSelectedParticipant });
       } else {
+        closeCleanArtifactPreview();
         onShowPipelineEditor(theSelectedParticipant);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditor, closeCleanArtifactPreview],
   );
 
   // Direct pipeline creation that checks for editor conflicts
@@ -294,9 +316,10 @@ export const useMutuallyExclusiveEditors = ({
       setEditingAlert(true);
       setNewEditingBlockInfo({ forPipelineCreation: true });
     } else {
+      closeCleanArtifactPreview();
       onShowPipelineEditorCreator();
     }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditorCreator]);
+  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowPipelineEditorCreator, closeCleanArtifactPreview]);
 
   const onEditArtifact = useCallback(
     artifactData => {
@@ -316,10 +339,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forSkill: true, information: theSelectedSkill });
       } else {
+        closeCleanArtifactPreview();
         onShowSkillEditor(theSelectedSkill);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditor, closeCleanArtifactPreview],
   );
 
   const onCreateSkill = useCallback(() => {
@@ -327,9 +351,10 @@ export const useMutuallyExclusiveEditors = ({
       setEditingAlert(true);
       setNewEditingBlockInfo({ forSkillCreation: true });
     } else {
+      closeCleanArtifactPreview();
       onShowSkillEditorCreator();
     }
-  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditorCreator]);
+  }, [isAnyEditorOpen, isEditingGeneratedEntities, onShowSkillEditorCreator, closeCleanArtifactPreview]);
 
   const onEditProjectContext = useCallback(
     theSelectedProjectContext => {
@@ -337,10 +362,11 @@ export const useMutuallyExclusiveEditors = ({
         setEditingAlert(true);
         setNewEditingBlockInfo({ forProjectContext: true, information: theSelectedProjectContext });
       } else {
+        closeCleanArtifactPreview();
         onShowProjectContextEditor(theSelectedProjectContext);
       }
     },
-    [isAnyEditorOpen, isEditingGeneratedEntities, onShowProjectContextEditor],
+    [isAnyEditorOpen, isEditingGeneratedEntities, onShowProjectContextEditor, closeCleanArtifactPreview],
   );
 
   return {

@@ -37,6 +37,7 @@ export const useChatEditors = ({
   refetchParticipantDetails,
   activeVersionName,
   activateParticipant,
+  hasUnsavedArtifactChanges = false,
 }) => {
   // Editor-state hooks
   const {
@@ -291,6 +292,7 @@ export const useChatEditors = ({
     onCloseProjectContextEditor,
     isEditingGeneratedEntities,
     onCloseGeneratedEntitiesPanel: handleCloseGeneratedEntitiesPanel,
+    hasUnsavedArtifactChanges,
   });
 
   const handleSetActiveParticipant = useCallback(
