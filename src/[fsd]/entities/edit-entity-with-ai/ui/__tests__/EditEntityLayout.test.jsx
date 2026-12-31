@@ -69,6 +69,34 @@ describe('EditEntityComparisonLayout', () => {
     expect(screen.getByText('BEFORE')).toBeInTheDocument();
   });
 
+  it('lets each column scroll on its own when independentScroll is set', () => {
+    renderWithLayout(
+      <EditEntityComparisonLayout
+        independentScroll
+        currentContent={<span>left column</span>}
+        suggestedContent={<span>right column</span>}
+        bottomContent={<span>bottom area</span>}
+      />,
+    );
+
+    const leftColumn = screen.getByText('left column').parentElement;
+    const rightColumn = screen.getByText('right column').parentElement;
+
+    expect(getComputedStyle(leftColumn).overflowY).toBe('auto');
+    expect(getComputedStyle(rightColumn).overflowY).toBe('auto');
+    // the area around the columns does not scroll, so the headers and bottom area stay in place
+    expect(getComputedStyle(leftColumn.parentElement.parentElement).overflowY).not.toBe('auto');
+  });
+
+  it('scrolls the columns together by default', () => {
+    renderWithLayout(columns);
+
+    const leftColumn = screen.getByText('left column').parentElement;
+
+    expect(getComputedStyle(leftColumn).overflowY).not.toBe('auto');
+    expect(getComputedStyle(leftColumn.parentElement.parentElement).overflowY).toBe('auto');
+  });
+
   it('renders only the suggested column and the bottom area in the one-column window', () => {
     renderWithLayout(columns, buildValue({ layout: EDIT_ENTITY_LAYOUTS.single }));
 

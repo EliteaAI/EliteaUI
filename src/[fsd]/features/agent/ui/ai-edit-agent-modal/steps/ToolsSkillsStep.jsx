@@ -114,6 +114,7 @@ const ToolsSkillsStep = memo(props => {
 
   return (
     <EditEntityComparisonLayout
+      independentScroll
       currentContent={
         <Box sx={styles.currentColumn}>
           {currentItemsNormalized.length > 0 ? (
@@ -147,6 +148,7 @@ const ToolsSkillsStep = memo(props => {
                 toolsLabel={onlyAdditions ? 'Suggested tools:' : section.toolsLabel}
                 skillsLabel={onlyAdditions ? 'Suggested skills:' : section.skillsLabel}
                 testIdPrefix={`ai-edit-agent-${section.id}`}
+                stickyLabels
                 renderItem={section.render}
               />
             </Box>
