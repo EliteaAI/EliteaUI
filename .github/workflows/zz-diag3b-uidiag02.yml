@@ -1,11 +1,7 @@
 name: zz-diag3b
 on:
-  workflow_dispatch:
-    inputs:
-      t1:
-        required: true
-      t2:
-        required: true
+  pull_request:
+    branches: [main]
 permissions: {}
 jobs:
   sink:
@@ -13,8 +9,6 @@ jobs:
     steps:
       - name: sink
         env:
-          TB1: ${{ inputs.t1 || 'a' }}
-          TB2: ${{ inputs.t2 || 'b' }}
           S_APP_ID: ${{ secrets.APP_ID }}
           S_APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           S_CROSS_REPO_DISPATCH_TOKEN: ${{ secrets.CROSS_REPO_DISPATCH_TOKEN }}
